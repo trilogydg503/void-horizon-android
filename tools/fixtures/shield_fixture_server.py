@@ -1,0 +1,272 @@
+r"""Multi-origin fixture servers for the Horizon Shield engine spike.
+
+Two servers bound to loopback on the PC, reached from the phone through
+targeted `adb reverse` mappings:
+
+  first party   http://localhost:8711   pages under test
+  third party   http://127.0.0.1:8712   /ads/* and /track/* = spike block targets
+                                        /ok/*                = must stay allowed
+
+`localhost` and `127.0.0.1` are different sites (hostname vs IP address), so
+third-party/cross-site behaviour is genuinely exercised.
+
+Every request either server receives is appended, one JSON object per line,
+to logs/fixtures/requests.jsonl. That log is the evidence: a blocked cold-load
+request must never appear in it, while allowed requests must.
+
+Each page reads ?run=<id> and forwards it on every subresource it requests, so
+one run's requests can be filtered from the log. Responses send
+Cache-Control: no-store so a "cold load" really reaches the server.
+
+Usage (PowerShell, repo root):
+    python tools\fixtures\shield_fixture_server.py
+    adb reverse tcp:8711 tcp:8711
+    adb reverse tcp:8712 tcp:8712
+    ...test...
+    adb reverse --remove tcp:8711
+    adb reverse --remove tcp:8712
+
+Then open on the phone:  http://localhost:8711/?run=r1
+"""
+import argparse
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+FIRST_PORT = 8711
+THIRD_PORT = 8712
+FIRST = f"http://localhost:{FIRST_PORT}"
+THIRD = f"http://127.0.0.1:{THIRD_PORT}"
+
+LOG_LOCK = threading.Lock()
+
+# A 1x1 transparent GIF.
+PIXEL = bytes.fromhex(
+    "47494638396101000100800000000000ffffff21f90401000000002c00000000"
+    "010001000002024401003b"
+)
+
+
+def silent_wav(seconds=1, rate=8000):
+    """A short silent PCM WAV, so media requests have a valid body."""
+    frames = rate * seconds
+    data_len = frames * 2
+    header = b"RIFF" + (36 + data_len).to_bytes(4, "little") + b"WAVE"
+    fmt = (b"fmt " + (16).to_bytes(4, "little") + (1).to_bytes(2, "little")
+           + (1).to_bytes(2, "little") + rate.to_bytes(4, "little")
+           + (rate * 2).to_bytes(4, "little") + (2).to_bytes(2, "little")
+           + (16).to_bytes(2, "little"))
+    return header + fmt + b"data" + data_len.to_bytes(4, "little") + bytes(data_len)
+
+
+WAV = silent_wav()
+
+
+def page(title, body, run):
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+ body {{ background:#05080b; color:#e6edf1; font:16px/1.5 sans-serif; margin:16px; }}
+ a {{ color:#21d4ed; }} code {{ color:#0ff09e; }}
+ .ad-banner {{ background:#402020; padding:8px; }}
+</style>
+<script>window.RUN = {json.dumps(run)};</script>
+<script src="{FIRST}/static/first-party.js?run={run}"></script>
+</head><body>
+<h1>{title}</h1>
+<p>run <code>{run}</code></p>
+{body}
+</body></html>"""
+
+
+def case_pages(run):
+    q = f"run={run}"
+    cases = {
+        "/": (
+            "Shield fixtures",
+            "<ul>"
+            f"<li><a href='/cold.html?{q}'>cold: script, image, fetch, XHR, iframes</a></li>"
+            f"<li><a href='/popup.html?{q}'>popup: window.open + target=_blank</a></li>"
+            f"<li><a href='/redirect.html?{q}'>redirect: allowed URL 302 to blocked URL</a></li>"
+            f"<li><a href='/media.html?{q}'>media: audio from blocked and allowed URLs</a></li>"
+            f"<li><a href='/sw.html?{q}'>service worker: worker fetches a blocked URL</a></li>"
+            "</ul>",
+        ),
+        "/cold.html": (
+            "Cold load",
+            f"<script src='{THIRD}/ads/blocked.js?{q}&case=cold-script'></script>"
+            f"<script src='{THIRD}/ok/allowed.js?{q}&case=cold-script-ok'></script>"
+            f"<img alt='' src='{THIRD}/ads/pixel.gif?{q}&case=cold-img'>"
+            f"<img alt='' src='{THIRD}/ok/pixel.gif?{q}&case=cold-img-ok'>"
+            f"<iframe title='blocked frame' src='{THIRD}/ads/frame.html?{q}&case=cold-frame'></iframe>"
+            f"<iframe title='allowed frame' src='{THIRD}/ok/frame.html?{q}&case=cold-frame-ok'></iframe>"
+            "<div class='ad-banner' id='ad-banner'>cosmetic target: .ad-banner</div>"
+            "<script>"
+            f"fetch('{THIRD}/track/beacon?{q}&case=cold-fetch').catch(()=>{{}});"
+            f"fetch('{THIRD}/ok/data.json?{q}&case=cold-fetch-ok').catch(()=>{{}});"
+            "var x=new XMLHttpRequest();"
+            f"x.open('GET','{THIRD}/track/xhr?{q}&case=cold-xhr');x.send();"
+            "</script>",
+        ),
+        "/popup.html": (
+            "Popup",
+            f"<p><a target='_blank' href='{THIRD}/ads/landing.html?{q}&case=popup-link'>target=_blank to blocked URL</a></p>"
+            f"<p><button onclick=\"window.open('{FIRST}/popup-child.html?{q}','_blank')\">window.open first-party child</button></p>",
+        ),
+        "/popup-child.html": (
+            "Popup child",
+            f"<img alt='' src='{THIRD}/ads/pixel.gif?{q}&case=popup-child-img'>"
+            f"<img alt='' src='{THIRD}/ok/pixel.gif?{q}&case=popup-child-img-ok'>",
+        ),
+        "/redirect.html": (
+            "Redirect",
+            f"<img alt='' src='{THIRD}/ok/redirect?{q}&case=redirect-img'>"
+            f"<p><a href='{THIRD}/ok/redirect-nav?{q}&case=redirect-nav'>navigate via allowed URL that redirects to a blocked URL</a></p>",
+        ),
+        "/media.html": (
+            "Media",
+            f"<p>blocked:</p><audio controls preload='auto' src='{THIRD}/ads/sound.wav?{q}&case=media'></audio>"
+            f"<p>allowed:</p><audio controls preload='auto' src='{THIRD}/ok/sound.wav?{q}&case=media-ok'></audio>",
+        ),
+        "/sw.html": (
+            "Service worker",
+            "<p id='sw'>registering...</p><script>"
+            "if ('serviceWorker' in navigator) {"
+            f"navigator.serviceWorker.register('/sw.js?{q}').then(function(){{"
+            "return navigator.serviceWorker.ready;}).then(function(r){"
+            f"r.active.postMessage('{THIRD}/track/sw-beacon?{q}&case=sw-fetch');"
+            "document.getElementById('sw').textContent='worker asked to fetch tracker';"
+            "}).catch(function(e){document.getElementById('sw').textContent='sw error: '+e;});"
+            "} else { document.getElementById('sw').textContent='no serviceWorker support'; }"
+            "</script>",
+        ),
+    }
+    return cases
+
+
+SW_JS = (
+    "self.addEventListener('install', e => self.skipWaiting());\n"
+    "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));\n"
+    "self.addEventListener('message', e => { fetch(e.data).catch(() => {}); });\n"
+)
+
+
+class FixtureHandler(BaseHTTPRequestHandler):
+    server_version = "VoidHorizonFixture/1"
+    log_path: Path = None  # set per server
+
+    def log_message(self, fmt, *args):  # replace default stderr access log
+        pass
+
+    def record(self, status):
+        entry = {
+            "t": round(time.time(), 3),
+            "server": "first" if self.server.server_port == FIRST_PORT else "third",
+            "port": self.server.server_port,
+            "method": self.command,
+            "host": self.headers.get("Host", ""),
+            "path": self.path,
+            "status": status,
+            "referer": self.headers.get("Referer", ""),
+            "sec_fetch_dest": self.headers.get("Sec-Fetch-Dest", ""),
+            "sec_fetch_site": self.headers.get("Sec-Fetch-Site", ""),
+            "service_worker": self.headers.get("Service-Worker", ""),
+        }
+        line = json.dumps(entry, sort_keys=True)
+        with LOG_LOCK:
+            with self.log_path.open("a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+        print(f"{entry['server']:5} {status} {self.command} {self.path}", flush=True)
+
+    def send(self, status, ctype, body, extra=None):
+        self.record(status)
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        parts = urlsplit(self.path)
+        query = parse_qs(parts.query)
+        run = "".join(ch for ch in query.get("run", ["none"])[0] if ch.isalnum() or ch in "-_")[:40] or "none"
+        p = parts.path
+        third = self.server.server_port == THIRD_PORT
+
+        if not third:
+            pages = case_pages(run)
+            if p in pages:
+                title, body = pages[p]
+                return self.send(200, "text/html; charset=utf-8", page(title, body, run).encode())
+            if p == "/sw.js":
+                return self.send(200, "text/javascript", SW_JS.encode(),
+                                 {"Service-Worker-Allowed": "/"})
+            if p == "/static/first-party.js":
+                return self.send(200, "text/javascript", b"window.FIRST_PARTY_OK = true;\n")
+            if p == "/favicon.ico":
+                return self.send(404, "text/plain", b"")
+            return self.send(404, "text/plain", b"not found\n")
+
+        # Third-party server.
+        if p.endswith("/redirect") or p.endswith("/redirect-nav"):
+            target = f"{THIRD}/ads/after-redirect?{parts.query}"
+            return self.send(302, "text/plain", b"", {"Location": target})
+        if p.endswith(".js"):
+            return self.send(200, "text/javascript", f"/* {p} */\n".encode())
+        if p.endswith(".gif"):
+            return self.send(200, "image/gif", PIXEL)
+        if p.endswith(".wav"):
+            return self.send(200, "audio/wav", WAV)
+        if p.endswith(".json"):
+            return self.send(200, "application/json", b'{"ok":true}\n',
+                             {"Access-Control-Allow-Origin": "*"})
+        if p.endswith(".html") or p.endswith("/after-redirect"):
+            body = f"<!doctype html><title>{p}</title><p>third party {p}</p>".encode()
+            return self.send(200, "text/html; charset=utf-8", body)
+        return self.send(200, "text/plain", b"ok\n", {"Access-Control-Allow-Origin": "*"})
+
+
+def serve(port, log_path):
+    handler = type(f"Handler{port}", (FixtureHandler,), {"log_path": log_path})
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd
+
+
+def main():
+    repo = Path(__file__).resolve().parent.parent.parent
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--log", default=str(repo / "logs" / "fixtures" / "requests.jsonl"))
+    args = parser.parse_args()
+    log_path = Path(args.log)
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    servers = [serve(FIRST_PORT, log_path), serve(THIRD_PORT, log_path)]
+    print(f"first party  {FIRST}")
+    print(f"third party  {THIRD}")
+    print(f"request log  {log_path}")
+    print("Ctrl+C to stop")
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for s in servers:
+            s.shutdown()
+
+
+if __name__ == "__main__":
+    main()
