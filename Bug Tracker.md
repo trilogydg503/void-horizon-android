@@ -29,7 +29,7 @@ None open. BUG-001, BUG-002 and BUG-003 are Verified/Closed (entries kept below)
                 then moves focus back to the first focusable view (the address bar, URL selected). Physical
                 keyboards behave the same; on-screen Go does not. Owner hand-check with the on-screen Go
                 key is still welcome.
-- Commits:      the Phase 1 slice 1 feature commit (hash recorded in the next docs commit).
+- Commits:      `3566580` (fixed before the slice's first commit; patch script included)
 
 ### BUG-002 — Address bar shows and pre-fills `about:blank`
 - Severity:     low (UX; no security impact — the app refused to open it)
@@ -50,7 +50,7 @@ None open. BUG-001, BUG-002 and BUG-003 are Verified/Closed (entries kept below)
                 fixed before commit — both runs now report "already applied".
 - Verification: device PASS — after the fix the new tab shows the hint, typed text replaces it and the
                 fixture loads (`logs\vh_shot_shell3_typed.png`, run `app2`: 7 requests, 0 LEAKs).
-- Commits:      the Phase 1 slice 1 feature commit (hash recorded in the next docs commit).
+- Commits:      `3566580` (fixed before the slice's first commit; patch script included)
 
 ## Upstream / engine gaps
 

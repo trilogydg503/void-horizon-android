@@ -8,167 +8,101 @@ milestone; commit it in a docs commit.
 ## 1. Snapshot
 
 - **Date:** 2026-10-12
-- **Branch:** `main` (local only; never pushed — no remote configured)
-- **Latest implementation commit:** `d0e01a5` feat: Safe Browsing off by default in the GeckoView spike (owner policy)
+- **Branch:** `main` (local only; no remote, never pushed)
+- **Latest implementation commit:** `3566580` feat: Phase 1 slice 1 - GeckoView browser shell with Horizon Shield attached before first load
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
-  `local.properties`, `logs\` (build/test logs, screenshot, `fixtures\requests.jsonl`, `spike\*.txt`).
+  `local.properties`, `logs\` (build/test logs, screenshots, `fixtures\`, `spike\`, `gecko-net\`).
+- **Phase:** 0 closed (engine chosen: GeckoView). Phase 1 slice 1 delivered.
 
 ## 2. Device
 
 - **Model / Android / SDK:** Pixel 9a, Android 17, SDK 37 (`sdk_full` 37.2),
-  build DP11.260918.006 (product `tegu_beta`, i.e. a beta/QPR build), user build.
-- **System WebView:** `com.google.android.webview` 156.0.8078.25.
-- **Connection at milestone:** USB, authorized `device`; USB powered: true; battery 80 %.
-- **Last successful install:** `com.voidhorizon.browser.debug` 0.1.0-debug from
-  `22f26df`, first installed 2026-10-12 10:59 (phone time); test APK
-  `com.voidhorizon.browser.debug.test` is also installed.
-- **Spike apps installed:** `com.voidhorizon.spike.webview` (from `9ba65dc`)
-  and `com.voidhorizon.spike.gecko` (~200 MB, from `4789e71`). Throwaway;
-  removing them is harmless but is still an uninstall → ask the owner first.
-- **SDK:** AGP auto-installed SDK Platform 37.2 (needed by GeckoView).
+  build DP11.260918.006 (`tegu_beta`), user build. WebView 156.0.8078.25 (unused now).
+- **Connection at session end:** USB, authorized; USB powered; battery 80 %.
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `3566580`
+  (first installed 10:59, data kept through every update), its test APK,
+  and the two spike apps `com.voidhorizon.spike.webview` / `.gecko`.
 
-## 3. What changed
+## 3. What changed (this session)
 
-- Owner confirmed **application ID `com.voidhorizon.browser`** (debug suffix
-  `.debug`) and **minSdk 26**. Owner installed the SDK via Studio's setup wizard.
-- Git initialized with local identity; AGENTS.md adopted as the governing
-  contract (CLAUDE.md points at it); HANDOFF moved from `docs/` to the root.
-- Toolchain verified from upstream and pinned: AGP **9.4.1**, Gradle 9.6.1
-  (SHA-256 pinned), Kotlin 2.4.21 (AGP built-in Kotlin), Compose BOM
-  2026.09.00, compile/target SDK 37. Builds use Studio's JBR (OpenJDK 25.0.3).
-- Scaffold: single activity, Compose + Material 3, VOID dark palette, honest
-  foundation screen ("no engine, Shield not active"). No permissions; all
-  backup/device-transfer excluded; cleartext off; config changes handled
-  in-activity; predictive back; edge-to-edge.
-- BUG-001 (test tooling): Compose ui-test pulled espresso-core 3.5.0, which
-  crashes on API 37 → pinned 3.7.0.
-- **Discovered safety hazard:** AGP's `connectedDebugAndroidTest`
-  **uninstalls the app after the run** by default, wiping the profile. Always
-  run it with `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`
-  (README, and with owner approval AGENTS.md §7 and CLAUDE.md, updated).
-- Fixture servers for the spike: `tools/fixtures/shield_fixture_server.py`
-  (ports **8711** first party `localhost`, **8712** third party `127.0.0.1`).
-- **WebView engine spike** (`:spike-webview`, `tools/spike/Invoke-SpikeCase.ps1`):
-  results in `docs/ARCHITECTURE.md` §5.1. Network blocking works for cold
-  loads, iframes (incl. inside allowed frames), popups, media, main-frame
-  redirects and service workers (with the SW client). **Engine gaps:**
-  subresource redirect hops and WebSockets are never offered to the app.
-  MULTI_PROFILE is supported on this phone. ~206 MB PSS after a cold load.
-- **GeckoView engine spike** (owner-approved "Install any test you need"):
-  `:spike-gecko`, built-in WebExtension with `webRequestBlocking`. 0 leaks in
-  19 runs, **including the two WebView gaps** (subresource redirect,
-  WebSocket), service worker, popup, private mode and 6/6 startup-race runs.
-  Costs: 198.5 MB debug APK (arm64), ~739 MB PSS vs ~206 MB, compileSdk 37.2,
-  app must ship Gecko security updates, and **27.6 MB of self-initiated
-  first-run traffic** (Mozilla Remote Settings; Safe Browsing v5 despite
-  `SafeBrowsing.NONE`). Details and comparison: ARCHITECTURE §5.2 and §6.
-- To reset the spike's own Gecko profile for the first-run traffic test, the
-  spike gained a `reset_profile` extra that deletes only
-  `com.voidhorizon.spike.gecko`'s `files/mozilla` (never the product app).
-- **Owner decision: GeckoView.** Keep certificate revocation + Gecko tracker
-  lists (attributed separately in the Shield panel); Safe Browsing off by
-  default, later a visible opt-in with disclosure. Implemented in the spike
-  with five extra prefs (GAP-GK-2) and device-verified: **0 Google hosts**
-  (run `gkfirst2`). Policy + pref list: ARCHITECTURE §7.
-- **Gecko bump routine** added to CLAUDE.md with
-  `tools\gecko\Get-GeckoRelease.ps1` (pinned 158.0.20261007201254 = latest).
+- Phase 0: Git, contracts, scaffold, fixture servers, WebView and GeckoView
+  spikes with server-verified results (ARCHITECTURE §5–6).
+- **Owner decisions:** app ID `com.voidhorizon.browser`, minSdk 26, engine
+  **GeckoView**; keep certificate revocation + Gecko tracker lists (attributed
+  separately in the Shield panel); Safe Browsing off by default (later opt-in);
+  GPU blocklist + both webcompat lists kept; add-on settings sync off; add-on
+  blocklist and password recipes cannot be turned off by pref (GAP-GK-4/5,
+  approved with note); Gecko bump routine in CLAUDE.md and AGENTS.md §10A.
+- **Engine prefs** single source of truth `app/src/main/assets/gecko/engine-prefs.json`;
+  `tools\gecko\check_gecko_prefs.py` verified 21/21 against `FIREFOX_158_0_BUILD2`.
+- **Filter-engine comparison** written: `docs/FILTER-ENGINE.md` (owner gate).
+- **Phase 1 slice 1** (`3566580`): GeckoView in `:app`; Horizon Shield
+  built-in extension attached before the first load (release: empty rule set,
+  says so; debug: fixture pipeline-test rules); one tab, address bar,
+  back/forward/reload/stop, navigation policy, crash notice; BUG-002/BUG-003
+  fixed. Details: README "Current state", ARCHITECTURE §3.
+- New tools: `tools\spike\Watch-UidSockets.ps1` (primary self-traffic check),
+  `tools\gecko\Get-GeckoRelease.ps1`, `tools\gecko\check_gecko_prefs.py`.
 
 ## 4. Verification
 
 | Check | Result |
 | --- | --- |
-| Local Git identity | automated PASS |
-| Gradle wrapper distribution SHA-256 vs published | automated PASS |
-| Fixture servers: pages, redirect hop, request log (curl on PC) | automated PASS |
-| `.\gradlew.bat lintDebug` | automated PASS — 0 errors, 3 accepted warnings (see ARCHITECTURE §1) |
-| `.\gradlew.bat testDebugUnitTest` | NO-SOURCE — no unit tests exist yet (honest baseline) |
-| `.\gradlew.bat assembleDebug` | automated PASS — `app-debug.apk` 11.9 MB |
-| Device check (adb devices, props, battery) | device PASS |
-| `.\gradlew.bat installDebug` (install over, no wipe) | device PASS |
-| Launch via monkey; `MainActivity` top-resumed; screenshot reviewed | device PASS |
-| App log during launch (PID-scoped, 42 lines) | device PASS — no errors/crashes |
-| `connectedDebugAndroidTest -P...leaveApksInstalledAfterRun=true` | device PASS — 3/3 (after BUG-001 fix); app still installed, same firstInstallTime |
-| Rotation / split screen / theme switch keep state | NOT RUN — needs owner hands or a settings change |
-| Icons regenerate identically on Windows | NOT RUN — numpy/Pillow not installed (Linux check of 2026-10-10 stands) |
-| Launcher icon (App info / launcher) | **owner-confirmed PASS** 2026-10-12 — "close enough"; the star field is not visible at launcher size (optional owner-gated generator tweak, not a bug) |
-| Themed (monochrome) icon | NOT RUN — owner has not checked it yet (optional) |
-| `:spike-webview` unit tests (`SpikeRulesTest`) | automated PASS — 4/4 |
-| `:spike-webview` lint | automated PASS — 0 errors (4 spike-only warnings; `MissingOnRenderProcessGone` is a false positive, override present) |
-| WebView spike: cold/iframe/popup/media/main-frame redirect/SW | device PASS — 0 leaks in the fixture server log (runs `wvcold1`, `wvpopup1`, `wvmedia1`, `wvrnav1`, `wvswon1`) |
-| WebView spike: subresource redirect, WebSocket | **FAIL (engine gap)** — 1 leak each (`wvredir1`, `wvws1`) |
-| WebView spike: SW client off (control) | FAIL as expected — 1 leak (`wvswoff1`) |
-| WebView private profile isolation | NOT RUN |
-| `:spike-gecko` unit tests (`SpikeCasesTest`) | automated PASS — 3/3 |
-| All modules `lintDebug` | automated PASS — 0 errors (app 3, webview 4, gecko 3 warnings) |
-| Gecko spike: cold/iframe/redirects/WebSocket/media/SW/popup (pref)/private | device PASS — 0 leaks (runs `gk*`, see ARCHITECTURE §5.2) |
-| Gecko spike: startup race, load before Shield ready | device PASS — 0 leaks 6/6 (mechanism not verified in Gecko source) |
-| Gecko spike: scripted popup with default prefs (`gkpopup1`) | NOT RUN (popup blocker) |
-| Gecko self-traffic, fresh profile 120 s (`gkfirst1`) | measured — 27.6 MB in / 311 KB out; hosts listed in ARCHITECTURE §5.2 |
-| WebView self-traffic (SB + metrics off), 10+ runs | measured — 0 B |
-| Gecko self-traffic with Safe Browsing prefs off, fresh profile 120 s (`gkfirst2`) | device PASS — 0 Google hosts; 20.8 MB in / 201 KB out to Mozilla Remote Settings only |
-| `tools\gecko\Get-GeckoRelease.ps1` | automated PASS — pinned = latest, exit 0 |
-| Private-session storage isolation (either engine) | NOT RUN |
+| `lintDebug` (app / spike-webview / spike-gecko) | automated PASS — 0 errors (4 / 4 / 3 accepted warnings) |
+| `testDebugUnitTest` (app 14, webview spike 4, gecko spike 3) | automated PASS |
+| `assembleDebug` | automated PASS — app debug APK ~208 MB (arm64) |
+| `installDebug` over existing app | device PASS — `firstInstallTime` unchanged |
+| Shield READY before any page; truthful strip | device PASS (`logs\vh_shot_shell1.png`) |
+| Fixture cold page typed into the app (`app2`, `app3`) | device PASS — 0 LEAKs, 7 requests, 8 blocks |
+| `connectedDebugAndroidTest -P…leaveApksInstalledAfterRun=true` | device PASS — 8/8 |
+| App self-traffic, fresh launch 60 s (`Watch-UidSockets.ps1`) | device PASS — only `content-signature-2.cdn.mozilla.net:443` (approved) |
+| App first-run (fresh Gecko profile) host list | NOT RUN — needs clearing the debug app's data (owner gate); spike `gkfirst3` stands |
+| Spike `gkfirst3`: add-on settings off, Shield loads with add-on data off | device PASS — 0 leaks, collections as approved |
+| `check_gecko_prefs.py` vs `FIREFOX_158_0_BUILD2` | automated PASS — 21/21 |
+| Launcher icon | owner-confirmed PASS ("close enough") |
+| On-screen keyboard Go (by hand) | NOT RUN by owner — automated IME test passes |
+| Rotation / split screen / dark-light keep the page | NOT RUN |
+| Audio is King (media, background, screen off) | NOT RUN — no media session yet |
 
 ## 5. Bugs
 
-- **Open:** none
-- **Closed:** BUG-001 (Espresso 3.5.0 on API 37) — fixed in `22f26df`
-- **Next free ID:** `BUG-002`
-- **Upstream / engine gaps:** GAP-WV-1 (subresource redirect hops), GAP-WV-2
-  (WebSockets), GAP-WV-3 (SW client mandatory), GAP-GK-1 (first-run Remote
-  Settings traffic), GAP-GK-2 (Safe Browsing v5 despite NONE), GAP-GK-3
-  (popup blocker) — see Bug Tracker
+- **Open:** none. Closed: BUG-001, BUG-002, BUG-003. **Next free ID:** `BUG-004`.
+- **Engine gaps:** GAP-WV-1..3 (WebView, not used), GAP-GK-1..5 — see Bug Tracker.
 
 ## 6. Blocked on owner
 
-1. ~~Pick the engine~~ — **done: GeckoView** (2026-10-12).
-2. **Remaining Remote Settings collections** seen in `gkfirst2` (Mozilla
-   metadata, no browsing data): `blocklists/gfx` (GPU driver blocklist),
-   `blocklists/addons-bloomfilters`, `main/addons-manager-settings`,
-   `main/password-recipes`, `main/url-parser-default-unknown-schemes-interventions`,
-   `main/moz-essential-domain-fallbacks` — keep or turn off? (Agent suggestion:
-   keep `gfx` for stability; turn off add-on and password-recipe syncs if prefs
-   allow; keep the two web-compat ones.)
-3. **Filter engine for the built-in Shield extension** — licence decision
-   (e.g. MPL-2.0 adblock-rust compiled to WASM vs GPL-3.0 uBlock Origin core).
-   Agent to prepare a short comparison first.
-4. Optional: mirror the Gecko bump routine into AGENTS.md so Codex follows it.
-5. Optional: themed-icon check; star-visibility generator tweak; uninstall the
-   two spike apps when Phase 0 closes.
+1. 🛑 **Filter engine** (`docs/FILTER-ENGINE.md`): A) Ghostery adblocker
+   MPL-2.0 (recommended), B) adblock-rust MPL-2.0 via WASM, C) uBO core
+   GPL-3.0+, D) AdGuard GPL-3.0-only. Nothing installed until chosen.
+2. **Default search provider** (or none): today search text shows a message
+   and nothing is sent.
+3. **HTTPS-only interstitial:** Gecko lets the user "continue to HTTP" from
+   its error page. Keep that, or block HTTP-only sites outright?
+4. **Fresh-profile check of the app:** OK to clear the *debug* app's data once
+   (`adb shell pm clear com.voidhorizon.browser.debug`) to verify its
+   first-run host list? It holds no real browsing yet.
+5. Optional by hand: tap the address bar, type a site, press the keyboard's
+   Go; rotate the phone on a loaded page.
 
-## 7. Next task — Phase 1, slice 1: GeckoView in the app
+## 7. Next task
 
-Move the engine into `:app` behind clear boundaries (no giant Activity):
+After the filter-engine choice (A recommended): build it into the Shield
+extension with bundled EasyList + EasyPrivacy (no CDN calls), replacing the
+pipeline-test rules for release; then the Shield panel (blocked counts per
+page, Gecko tracker lists and certificate data attributed separately).
 
-1. Patch `:app` with GeckoView (same catalog entry, compileSdk 37.2, arm64
-   filter), `INTERNET`, and one `GeckoRuntime` owned by the Application.
-2. Engine config module: the spike's privacy prefs incl. the five Safe
-   Browsing prefs (ARCHITECTURE §7.1), `remoteDebuggingEnabled(false)`.
-3. Horizon Shield built-in extension (spike rules for now) installed with
-   `ensureBuiltIn`; **first navigation gated on the extension's READY
-   message**; allowed in private browsing.
-4. One tab: `GeckoSession` + Compose-hosted `GeckoView` surviving
-   recomposition and config changes; minimal address bar (http/https only;
-   `.i2p`/`.onion` → separate-network message).
-
-**Acceptance (phone):** app installs over the existing debug app without data
-loss; fixture `cold` page via the app shows 0 LEAKs; self-traffic host list
-equals the approved list; instrumented tests pass with
-`leaveApksInstalledAfterRun=true`; README/HANDOFF updated.
+**Acceptance:** `docs/FILTER-ENGINE.md` acceptance list (fixture suite 0
+LEAKs, real list syntax incl. exceptions, cosmetic hiding, 0 new hosts via
+`Watch-UidSockets.ps1`, startup time + memory recorded, licence notices).
 
 ## 8. Safety notes
 
-- Never uninstall or clear app data on the phone without a human gate. Always
-  pass `leaveApksInstalledAfterRun=true` to connected tests.
-- Fixture mappings: remove only this project's (`adb reverse --remove tcp:8711`,
-  `tcp:8712`); never `--remove-all`. **None are active now**; fixture server stopped.
-- Memory measurements: `ps -A` on the phone lists other apps' processes — record
-  only this project's numbers; never copy other app names into docs.
-- `dumpsys netstats detail` output includes the owner's Wi-Fi network name —
-  use `tools\spike\Get-UidTraffic.ps1` (bytes only) and never paste raw output.
-- Gecko MOZ_LOG files (`logs\gecko-net\`) contain Safe Browsing API keys in
-  URLs — local only, git-ignored; redact `key=` before quoting.
-- Temp files: `/data/local/tmp/vh_shot.png` was removed after pulling.
-- Debug-only network security config for fixtures; never in release.
-- No serials, keystores, signing passwords, or browsing logs in Git. The device
-  serial lives only in the session's `ANDROID_SERIAL`.
+- Never uninstall or clear app data without a human gate; connected tests
+  always with `leaveApksInstalledAfterRun=true`.
+- Fixture mappings: only `adb reverse --remove tcp:8711` / `tcp:8712`.
+  **None active now**; fixture server stopped.
+- `dumpsys netstats` / `ps -A` output contains the owner's Wi-Fi name and
+  other apps — use the byte/socket scripts, never paste raw output.
+- Gecko `MOZ_LOG` files (`logs\gecko-net\`) can contain API keys in URLs —
+  local only; redact `key=` before quoting.
+- Verified Gecko/Gradle downloads live only in the session scratchpad.
