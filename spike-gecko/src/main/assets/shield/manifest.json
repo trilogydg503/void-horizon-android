@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "VOID HORIZON Shield spike",
+  "version": "1.0.0",
+  "description": "Engine spike only: blocks fixture /ads/ and /track/ on 127.0.0.1:8712.",
+  "browser_specific_settings": {
+    "gecko": { "id": "shield-spike@voidhorizon.invalid" }
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>",
+    "nativeMessaging",
+    "geckoViewAddons"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "incognito": "spanning"
+}

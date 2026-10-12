@@ -18,6 +18,15 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   (run `wvws1`). Only a page-level document-start shim is possible.
 - **GAP-WV-3 — WebView: service-worker fetches need the process-wide
   `ServiceWorkerController` client** (control run `wvswoff1` leaked; `wvswon1` blocked).
+- **GAP-GK-1 — GeckoView: self-initiated traffic on first run** — 27.6 MB from
+  Mozilla Remote Settings (tracking-protection lists, certificate revocation
+  data, signatures) with the services that GeckoView settings expose turned off
+  (run `gkfirst1`, GeckoView 158).
+- **GAP-GK-2 — GeckoView: Safe Browsing v5 list update to
+  `safebrowsing.googleapis.com` despite `ContentBlocking.SafeBrowsing.NONE`**
+  and the v4 `browser.safebrowsing.*` prefs off (run `gkfirst1`).
+- **GAP-GK-3 — GeckoView: scripted popups need a user gesture** (popup
+  blocker); default browser behaviour, noted for popup tests (`gkpopup1`).
 
 ---
 

@@ -31,6 +31,9 @@ param(
     [string]$Activity = ".SpikeActivity",
     [bool]$SwClient = $true,
     [switch]$Fresh,
+    [ValidateSet("", "ready", "installed", "none")]
+    [string]$Gate = "",
+    [switch]$Private,
     [int]$WaitSeconds = 8
 )
 
@@ -49,6 +52,8 @@ $startArgs = @("shell", "am", "start", "-W", "-n", "$Package/$Activity",
     "--es", "case", $Case, "--es", "run", $Run,
     "--ez", "sw_client", $SwClient.ToString().ToLower(),
     "--ez", "fresh", $Fresh.IsPresent.ToString().ToLower())
+if ($Gate) { $startArgs += @("--es", "gate", $Gate) }
+if ($Private) { $startArgs += @("--ez", "private", "true") }
 & $adb @startArgs | Out-Null
 Start-Sleep -Seconds $WaitSeconds
 
@@ -60,9 +65,11 @@ if ($appPid) {
     Set-Content -Encoding utf8 $logFile "no process for $Package"
 }
 
-Write-Output "case=$Case run=$Run sw_client=$SwClient fresh=$($Fresh.IsPresent) pid=$appPid"
+Write-Output "case=$Case run=$Run package=$Package gate=$Gate private=$($Private.IsPresent) sw_client=$SwClient fresh=$($Fresh.IsPresent) pid=$appPid"
 Write-Output "--- engine decisions (logs\spike\$Run.txt)"
 Get-Content $logFile | Where-Object { $_ -match "INTERCEPT|NAV |POPUP|RENDERER_GONE|REJECT" } |
+    ForEach-Object { ($_ -replace "^.*VHSpike\s*:\s*", "") -replace "\?run=[^& ]*&?", "?" }
+Get-Content $logFile | Where-Object { $_ -match "SHIELD_|LOAD |READY_TIMEOUT|ENGINE" } |
     ForEach-Object { ($_ -replace "^.*VHSpike\s*:\s*", "") -replace "\?run=[^& ]*&?", "?" }
 
 Write-Output "--- reached fixture servers"

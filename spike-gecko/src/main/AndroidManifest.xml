@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!--
+        GeckoView engine spike. Loads only allow-listed fixture pages on
+        http://localhost:8711 (see SpikeCases). Blocking is done by a bundled
+        built-in WebExtension (assets/shield/). Gecko services that can be
+        switched off are switched off via a generated config file.
+    -->
+    <application
+        android:allowBackup="false"
+        android:label="VH Gecko spike"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+
+        <!-- Exported only so `adb shell am start` can drive it; it accepts allow-listed fixture cases only. -->
+        <activity
+            android:name=".GeckoSpikeActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale" />
+    </application>
+
+</manifest>

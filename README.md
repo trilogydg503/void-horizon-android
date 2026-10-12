@@ -26,10 +26,15 @@ What does **not** exist yet:
 The engine (Android System WebView vs GeckoView) is chosen by the owner after a
 measured Phase 0 spike; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-### Engine spike (Phase 0, not part of the app)
+### Engine spikes (Phase 0, not part of the app)
 
-`spike-webview/` is a throwaway prototype (`com.voidhorizon.spike.webview`)
-that measures what WebView lets an app block. It is driven from the PC:
+`spike-webview/` (`com.voidhorizon.spike.webview`) and `spike-gecko/`
+(`com.voidhorizon.spike.gecko`, GeckoView 158, arm64 only, ~200 MB debug APK)
+are throwaway prototypes that measure what each engine lets an app block.
+Results and the side-by-side comparison: `docs/ARCHITECTURE.md` §5–6.
+They are driven from the PC (WebView shown; for Gecko add
+`-Package com.voidhorizon.spike.gecko -Activity .GeckoSpikeActivity -Gate ready`,
+optionally `-Private`):
 
 ```powershell
 python tools\fixtures\shield_fixture_server.py          # separate window
@@ -47,6 +52,12 @@ Cases: `cold`, `popup-auto`, `redirect`, `redirect-nav`, `media`, `sw`
 (`-SwClient $false` for the control run), `ws`. A **LEAK** line means a
 blocked request reached the fixture server. Server logs land in
 `logs\fixtures\`, spike logs in `logs\spike\` (both git-ignored).
+
+Engine self-traffic: `.\tools\spike\Get-UidTraffic.ps1 -Package <spike package>`
+prints the bytes Android counted for that app on Wi-Fi/mobile (run
+`adb shell dumpsys netstats --poll` first). Fixture traffic over `adb reverse`
+is loopback and is not counted, so any increase is the engine talking to the
+outside world on its own.
 
 | | |
 | --- | --- |

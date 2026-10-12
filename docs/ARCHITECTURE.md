@@ -47,7 +47,7 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 
 | Boundary | Current state |
 | --- | --- |
-| Engine spike (not shipped) | `:spike-webview` module, own app ID `com.voidhorizon.spike.webview` |
+| Engine spikes (not shipped) | `:spike-webview` (`com.voidhorizon.spike.webview`), `:spike-gecko` (`com.voidhorizon.spike.gecko`) |
 | Browser activity / UI (trusted) | `MainActivity` + `FoundationScreen` placeholder; no engine attached |
 | Tab & session manager | not started |
 | Horizon Shield | not started; UI states "not active in this build" |
@@ -72,7 +72,7 @@ Decisions already in the manifest:
 - Release builds: R8 minify + resource shrinking enabled (unverified until
   Phase 4; release builds are a human gate).
 
-## 4. Engine spike — plan (NOT RUN)
+## 4. Engine spike — plan (run 2026-10-12; results in §5–6)
 
 Two bounded prototypes, not two browsers. Measure on the owner's phone.
 
@@ -144,12 +144,94 @@ navigation.
 the system WebView). After a cold load: app process 176 MB PSS + renderer
 30 MB PSS ≈ 206 MB.
 
-### 5.2 GeckoView
+### 5.2 GeckoView — run 2026-10-12 (owner-approved)
 
-NOT RUN — awaiting owner approval to add the dependency (it ships its own
-engine and may make its own network requests; see HANDOFF "Blocked on owner").
-Latest release on maven.mozilla.org at time of writing: `158.0.20261007201254`.
+Module `:spike-gecko` (`com.voidhorizon.spike.gecko`, never released).
+`org.mozilla.geckoview:geckoview-arm64-v8a:158.0.20261007201254` (MPL-2.0)
+from `maven.mozilla.org` (repository restricted to the `org.mozilla.geckoview`
+group). Requires **compileSdk 37.2** (AAR metadata); AGP auto-installed SDK
+Platform 37.2. POM also pulls `play-services-fido`, media3/ExoPlayer and
+snakeyaml.
 
-## 6. Engine decision
+Mechanism: a **built-in WebExtension** (`assets/shield/`, MV2,
+`webRequest` + `webRequestBlocking`, `incognito: spanning`) cancels blocked
+requests in `onBeforeRequest` and reports each decision to the app by native
+messaging. Installed with `WebExtensionController.ensureBuiltIn`; allowed in
+private browsing with `setAllowedInPrivateBrowsing`. GeckoView has no
+`shouldInterceptRequest` equivalent; navigation callbacks are observe-only here.
 
-🛑 Owner decision after the spike. Not made.
+| Case (run id) | Result | Evidence |
+| --- | --- | --- |
+| Cold load: script, image, fetch, XHR, iframe, iframe-inner (`gkcold1`) | device PASS — 0 leaks, 7/7 allowed arrived | Preloader requests were also offered and blocked |
+| **Subresource redirect allowed → blocked (`gkredir1`)** | **device PASS — 0 leaks** | The redirect hop was offered to `onBeforeRequest` and cancelled (WebView leaked here) |
+| Main-frame redirect (`gkrnav1`) | device PASS — 0 leaks | Hop seen as `main_frame` and cancelled |
+| **WebSocket `ws://` (`gkws1`)** | **device PASS — 0 leaks** | `type=websocket` offered and cancelled (WebView leaked here) |
+| Media `<audio>` (`gkmedia1`) | device PASS — 0 leaks | `type=media` |
+| Service-worker fetch (`gksw1`) | device PASS — 0 leaks | No separate hook needed |
+| Popup, scripted (`gkpopup1`) | NOT RUN (inconclusive) | Gecko's popup blocker stopped the gesture-less `window.open` |
+| Popup with test pref `dom.disable_open_during_load=false` (`gkpopup3`) | device PASS — 0 leaks | Extension applies runtime-wide; popup's blocked image cancelled |
+| Private session: cold + WebSocket (`gkpriv1`, `gkprivws1`) | device PASS — 0 leaks | Requests reported `incognito=true` |
+| **Startup race: load before Shield ready** (`gkracenone1-3`, `gkraceinstalled1-3`) | device PASS — 0 leaks in 6/6 | Load requested ~650–730 ms before the install callback; Gecko appears to hold requests until blocking `webRequest` listeners start (mechanism not verified in source) |
+| `gkpopup2` | spike-tooling flake | Activity logged REJECT right after reinstall; not reproduced |
+
+**Self-initiated traffic (measured, not assumed).** Method: Android per-UID
+netstats (`tools\spike\Get-UidTraffic.ps1`, after `dumpsys netstats --poll`;
+loopback fixture traffic is not counted — the WebView spike UID shows
+**0 bytes** after 10+ runs) plus Gecko's own `MOZ_LOG` (`nsHostResolver`,
+`nsHttp`, `sync`). GeckoView config: `ContentBlocking.SafeBrowsing.NONE`,
+remote debugging off, and prefs off for captive portal, connectivity service,
+telemetry, health report, add-on updates, DNS prefetch, predictor, push and
+`browser.safebrowsing.*` v4 features.
+
+| Measurement | Result |
+| --- | --- |
+| Fresh Gecko profile, 120 s idle on a fixture page (`gkfirst1`) | **27.6 MB received, 311 KB sent** |
+| Existing profile, 45 s run (`gknet1`) | 0 B in the per-run delta; log shows only `localhost` (periodic sync interval not measured) |
+| Cumulative after ~20 runs | 11.8 MB received / 178 KB sent before the fresh-profile run |
+
+Hosts contacted on first run (from the HTTP log; paths summarised):
+
+- `firefox.settings.services.mozilla.com` — Remote Settings changesets.
+- `firefox-settings-attachments.cdn.mozilla.net` — Remote Settings attachments:
+  Mozilla **tracking-protection lists** (ads, analytics, social, content,
+  cryptomining, fingerprinting, email, consent-manager, anti-fraud) and
+  **certificate revocation data** (`security-state-staging/cert-revocations`).
+- `content-signature-2.cdn.mozilla.net` — signature chains verifying that data.
+- `safebrowsing.googleapis.com` — **Safe Browsing v5** `hashLists:batchGet`
+  (lists `se-4b`, `mw-4b`, `uwsa-4b`) **despite `SafeBrowsing.NONE`** and the
+  v4 prefs being off.
+
+None of these requests carried browsing URLs, but each discloses the device's
+IP address and Gecko version to Mozilla/Google. Some are security-positive
+(certificate revocation) or useful to Shield (tracking-protection lists).
+Whether to keep, disable or proxy each one is an owner decision; turning off
+revocation data weakens TLS checks.
+
+**Size / memory (debug build, arm64 only, single sample):** spike APK
+**198.5 MB** (native libraries stored uncompressed). After a cold load:
+**~739 MB PSS across 7 processes** — main 229, GPU 168, crash helper 37,
+four content/extension processes 71–81 each.
+
+## 6. Engine comparison (Pixel 9a, Android 17, 2026-10-12)
+
+| | Android System WebView 156 | GeckoView 158 |
+| --- | --- | --- |
+| Cold-load blocking (script/img/fetch/XHR/iframe) | ✅ 0 leaks | ✅ 0 leaks |
+| Subresource redirect hop | ❌ leaks (API never offers the hop) | ✅ blocked |
+| WebSocket | ❌ leaks (never offered) | ✅ blocked |
+| Service worker | ✅ with process-wide SW client | ✅ no extra hook |
+| Popups | ✅ client set before first navigation | ✅ runtime-wide extension |
+| Private sessions | Multi-profile supported; isolation NOT RUN | ✅ blocking proven in private mode; isolation semantics NOT RUN |
+| Startup race | Synchronous client; no race by construction | 0/6 leaks; product should still gate on "ready" |
+| Filter-engine path | Native (e.g. a Rust/C++ engine via JNI) in `shouldInterceptRequest` | Extension JS/WASM engine in `webRequest` (license review: uBO is GPL-3; adblock-rust is MPL-2.0) |
+| Cosmetic filtering | Document-start script (supported) | Extension content scripts |
+| Self-initiated traffic (as configured) | **0 bytes** | **27.6 MB first run** to Mozilla + Google; more pref work needed |
+| APK (debug, arm64) | 1.4 MB (engine from the OS) | 198.5 MB |
+| Memory after cold load | ~206 MB PSS | ~739 MB PSS |
+| Engine security updates | Google via Play, automatic | **This app must ship each Gecko release** (4-week cadence) |
+| compileSdk | 37 | 37.2 |
+
+## 7. Engine decision
+
+🛑 Owner decision. Not made. Recommendation in HANDOFF / session report.
+
