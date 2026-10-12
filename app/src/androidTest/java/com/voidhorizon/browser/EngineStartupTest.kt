@@ -19,13 +19,13 @@ class EngineStartupTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun shieldAttachesWithDebugPipelineRules() {
+    fun shieldAttachesWithRealListsPlusDebugFixtureRules() {
         val app = compose.activity.application as VoidHorizonApp
         compose.waitUntil(timeoutMillis = 30_000) { app.engine().shield !is ShieldStatus.Starting }
         val status = app.engine().shield
         assertTrue("Shield did not become active: $status", status is ShieldStatus.Active)
-        assertEquals("pipeline-test", (status as ShieldStatus.Active).ruleset)
-        assertEquals(1, status.ruleCount)
+        assertEquals("EasyList + EasyPrivacy + debug fixture rules", (status as ShieldStatus.Active).ruleset)
+        assertTrue("too few rules: ${status.ruleCount}", status.ruleCount > 100_000)
     }
 
     @Test

@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Horizon Shield",
-  "version": "0.1.0",
-  "description": "VOID HORIZON built-in content blocker. Filter engine pending owner decision (docs/FILTER-ENGINE.md).",
+  "version": "0.2.0",
+  "description": "VOID HORIZON built-in content blocker: Ghostery adblocker engine (MPL-2.0) with bundled EasyList + EasyPrivacy.",
   "browser_specific_settings": {
     "gecko": { "id": "horizon-shield@voidhorizon.browser" }
   },
@@ -17,5 +17,14 @@
     "scripts": ["background.js"],
     "persistent": true
   },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
   "incognito": "spanning"
 }

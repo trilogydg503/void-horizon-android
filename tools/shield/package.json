@@ -1,0 +1,20 @@
+{
+  "name": "void-horizon-shield-build",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Builds the Horizon Shield built-in Gecko extension: Ghostery adblocker engine (MPL-2.0) serialized from bundled EasyList/EasyPrivacy, plus bundled background and content scripts. Output is committed under app/src/*/assets/shield/.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "@ghostery/adblocker": "2.20.1",
+    "@ghostery/adblocker-webextension": "2.20.1",
+    "@ghostery/adblocker-webextension-cosmetics": "2.20.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -20,7 +20,7 @@
 #>
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("index", "cold", "popup", "popup-auto", "redirect", "redirect-nav", "ws", "media", "sw")]
+    [ValidateSet("index", "cold", "popup", "popup-auto", "redirect", "redirect-nav", "ws", "media", "sw", "engine")]
     [string]$Case,
 
     [Parameter(Mandatory = $true)]

@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -162,9 +163,8 @@ private fun ShieldStrip(engine: BrowserEngine) {
     val text = when {
         status is ShieldStatus.Starting -> stringResource(R.string.shield_starting)
         status is ShieldStatus.Active && status.ruleset == "none" -> stringResource(R.string.shield_active_none)
-        status is ShieldStatus.Active && status.ruleset == "pipeline-test" ->
-            stringResource(R.string.shield_active_test, status.ruleCount)
-        status is ShieldStatus.Active -> stringResource(R.string.shield_active_rules, status.ruleset)
+        status is ShieldStatus.Active ->
+            stringResource(R.string.shield_active_rules, status.ruleset, "%,d".format(status.ruleCount))
         engine.continueWithoutShield -> stringResource(R.string.shield_unprotected)
         status is ShieldStatus.Failed -> stringResource(R.string.shield_failed, status.reason)
         else -> ""
@@ -229,8 +229,13 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
 /** Hosts the tab's GeckoSession. The session is owned by the tab, so releasing the view never closes it. */
 @Composable
 private fun GeckoHost(tab: BrowserTab) {
+    val viewRef = remember { arrayOfNulls<GeckoView>(1) }
+    // BUG-004: after Go, keyboard focus belongs to the page (also outside touch mode).
+    LaunchedEffect(tab.contentFocusRequest) {
+        if (tab.contentFocusRequest > 0) viewRef[0]?.requestFocus()
+    }
     AndroidView(
-        factory = { context -> GeckoView(context) },
+        factory = { context -> GeckoView(context).also { viewRef[0] = it } },
         update = { view -> if (view.session !== tab.session) view.setSession(tab.session) },
         onRelease = { view -> view.releaseSession() },
         modifier = Modifier.fillMaxSize(),

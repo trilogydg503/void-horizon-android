@@ -1,7 +1,0 @@
-{
-  "ruleset": "pipeline-test",
-  "_comment": "Debug builds only. Fixture rules that prove Shield's wiring on the phone (tools/fixtures/shield_fixture_server.py). Not a filter list.",
-  "blocked": [
-    { "host": "127.0.0.1", "port": 8712, "prefixes": ["/ads/", "/track/"] }
-  ]
-}

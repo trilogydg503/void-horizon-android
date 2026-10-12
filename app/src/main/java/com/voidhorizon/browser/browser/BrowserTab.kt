@@ -51,6 +51,10 @@ class BrowserTab(private val engine: BrowserEngine) {
     var started: Boolean by mutableStateOf(false)
         private set
 
+    /** Incremented when keyboard focus should move to the page (BUG-004). */
+    var contentFocusRequest: Int by mutableStateOf(0)
+        private set
+
     /** A URL the user submitted before Shield was attached. */
     var pendingUrl: String? by mutableStateOf(null)
         private set
@@ -71,6 +75,7 @@ class BrowserTab(private val engine: BrowserEngine) {
                 // input — page-initiated loads wait for the committed location (no spoofing).
                 url = r.url
                 load(r.url)
+                contentFocusRequest++
             }
             is AddressResult.SeparateNetwork -> notice = TabNotice.SeparateNetwork(r.network)
             is AddressResult.UnsupportedScheme -> notice = TabNotice.UnsupportedScheme(r.scheme)

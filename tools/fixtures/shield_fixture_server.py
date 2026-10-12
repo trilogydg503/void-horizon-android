@@ -103,7 +103,7 @@ def case_pages(run):
             f"<script src='{THIRD}/ads/blocked.js?{q}&case=cold-script'></script>"
             f"<script src='{THIRD}/ok/allowed.js?{q}&case=cold-script-ok'></script>"
             f"<img alt='' src='{THIRD}/ads/pixel.gif?{q}&case=cold-img'>"
-            f"<img alt='' src='{THIRD}/ok/pixel.gif?{q}&case=cold-img-ok'>"
+            f"<img alt='' src='{THIRD}/ok/photo.gif?{q}&case=cold-img-ok'>"
             f"<iframe title='blocked frame' src='{THIRD}/ads/frame.html?{q}&case=cold-frame'></iframe>"
             f"<iframe title='allowed frame' src='{THIRD}/ok/frame.html?{q}&case=cold-frame-ok'></iframe>"
             "<div class='ad-banner' id='ad-banner'>cosmetic target: .ad-banner</div>"
@@ -129,7 +129,7 @@ def case_pages(run):
         "/popup-child.html": (
             "Popup child",
             f"<img alt='' src='{THIRD}/ads/pixel.gif?{q}&case=popup-child-img'>"
-            f"<img alt='' src='{THIRD}/ok/pixel.gif?{q}&case=popup-child-img-ok'>",
+            f"<img alt='' src='{THIRD}/ok/photo.gif?{q}&case=popup-child-img-ok'>",
         ),
         "/redirect.html": (
             "Redirect",
@@ -152,6 +152,20 @@ def case_pages(run):
             "catch(e){out.textContent+=' throw:'+e;}}"
             f"open('ws://127.0.0.1:{THIRD_PORT}/ads/socket?{q}&case=ws');"
             f"open('ws://127.0.0.1:{THIRD_PORT}/ok/socket?{q}&case=ws-ok');"
+            "</script>",
+        ),
+        "/engine.html": (
+            "Engine: exception + cosmetic",
+            f"<img alt='' src='{THIRD}/ads/exception-allowed.gif?{q}&case=engine-exception'>"
+            f"<img alt='' src='{THIRD}/ads/pixel.gif?{q}&case=engine-blocked'>"
+            "<div class='ad-banner' id='ad-banner'>cosmetic target: .ad-banner</div>"
+            "<p id='state'>checking...</p><script>"
+            "setTimeout(function(){"
+            "var el=document.getElementById('ad-banner');"
+            "var hidden=getComputedStyle(el).display==='none';"
+            "document.getElementById('state').textContent=hidden?'banner hidden':'banner visible';"
+            f"fetch('{THIRD}/ok/cosmetic-report?{q}&case=cosmetic&state='+(hidden?'hidden':'visible')).catch(function(){{}});"
+            "},3000);"
             "</script>",
         ),
         "/media.html": (

@@ -1,0 +1,21 @@
+{
+  "ruleset": "EasyList + EasyPrivacy",
+  "lists": [
+    {
+      "title": "EasyList",
+      "version": "202610121919",
+      "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94"
+    },
+    {
+      "title": "EasyPrivacy",
+      "version": "202610121919",
+      "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa"
+    }
+  ],
+  "networkFilters": 110181,
+  "cosmeticFilters": 24397,
+  "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+  "scriptlets": false,
+  "redirectResources": false,
+  "engineSha256": "a95111d154951866f67ac9474fac40b5594b07a9c5219a5013bd73edb2cd54d8"
+}

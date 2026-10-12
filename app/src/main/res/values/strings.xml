@@ -11,8 +11,7 @@
     <string name="cd_stop">Stop loading</string>
     <string name="shield_starting">Horizon Shield is starting…</string>
     <string name="shield_active_none">Horizon Shield is attached, but no filter lists are installed yet, so it blocks nothing.</string>
-    <string name="shield_active_test">Horizon Shield: debug test rules only (%1$d) — blocks test-fixture requests, not real ads.</string>
-    <string name="shield_active_rules">Horizon Shield is on — %1$s</string>
+    <string name="shield_active_rules">Horizon Shield is on — %1$s (%2$s rules). Gecko\'s own tracker lists and certificate checks are separate.</string>
     <string name="shield_failed">Horizon Shield failed to start (%1$s). Pages won\'t load until you retry or choose to browse without protection.</string>
     <string name="shield_retry">Retry Shield</string>
     <string name="shield_continue">Browse without Shield</string>
