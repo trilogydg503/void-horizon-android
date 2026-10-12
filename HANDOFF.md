@@ -41,8 +41,7 @@ milestone; commit it in a docs commit.
 - **Discovered safety hazard:** AGP's `connectedDebugAndroidTest`
   **uninstalls the app after the run** by default, wiping the profile. Always
   run it with `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`
-  (README updated). AGENTS.md §7 and CLAUDE.md still list the bare command;
-  the owner should approve a wording change to those contracts.
+  (README, and with owner approval AGENTS.md §7 and CLAUDE.md, updated).
 - Fixture servers for the spike: `tools/fixtures/shield_fixture_server.py`
   (ports **8711** first party `localhost`, **8712** third party `127.0.0.1`).
 
@@ -63,7 +62,8 @@ milestone; commit it in a docs commit.
 | `connectedDebugAndroidTest -P...leaveApksInstalledAfterRun=true` | device PASS — 3/3 (after BUG-001 fix); app still installed, same firstInstallTime |
 | Rotation / split screen / theme switch keep state | NOT RUN — needs owner hands or a settings change |
 | Icons regenerate identically on Windows | NOT RUN — numpy/Pillow not installed (Linux check of 2026-10-10 stands) |
-| Launcher icon on home screen + themed icon | NOT RUN — owner-confirmed check pending |
+| Launcher icon (App info / launcher) | **owner-confirmed PASS** 2026-10-12 — "close enough"; the star field is not visible at launcher size (optional owner-gated generator tweak, not a bug) |
+| Themed (monochrome) icon | NOT RUN — owner has not checked it yet (optional) |
 
 ## 5. Bugs
 
@@ -74,12 +74,10 @@ milestone; commit it in a docs commit.
 
 ## 6. Blocked on owner
 
-1. **Icon check:** on the Pixel's home screen / app drawer, confirm the
-   VOID HORIZON icon looks right; then enable *Wallpaper & style → Themed
-   icons* (if you use it) and confirm the monochrome arc + sparkle reads well.
-2. **Contract wording:** approve adding the `leaveApksInstalledAfterRun`
-   property to the `connectedDebugAndroidTest` command in AGENTS.md / CLAUDE.md.
-3. After the spike: **pick the engine** (WebView or GeckoView).
+1. Optional: themed-icon check (*Wallpaper & style → Themed icons*).
+   Optional: decide whether the generator should make the stars visible at
+   launcher size (redesign/regeneration is owner-gated).
+2. After the spike: **pick the engine** (WebView or GeckoView).
 
 ## 7. Next task — WebView engine spike
 

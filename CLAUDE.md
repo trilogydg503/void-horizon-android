@@ -140,9 +140,11 @@ connected** and do not close the milestone.
 .\gradlew.bat testDebugUnitTest
 .\gradlew.bat assembleDebug
 .\gradlew.bat installDebug
-.\gradlew.bat connectedDebugAndroidTest
+.\gradlew.bat connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true"
 ```
 
+- **Never run connected tests without `leaveApksInstalledAfterRun=true`** —
+  AGP otherwise uninstalls the app after the run and wipes the profile.
 - **Install over, never wipe.** `installDebug` / `adb install -r` keep app data.
   `adb uninstall`, `pm clear`, and clearing app data destroy the owner's
   profile → 🛑 human gate first.

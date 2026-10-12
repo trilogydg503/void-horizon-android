@@ -172,8 +172,12 @@ Provide/run the applicable commands from the Android project root:
 .\gradlew.bat testDebugUnitTest
 .\gradlew.bat assembleDebug
 .\gradlew.bat installDebug
-.\gradlew.bat connectedDebugAndroidTest
+.\gradlew.bat connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true"
 ```
+
+**Always pass `leaveApksInstalledAfterRun=true` to connected tests.** Without
+it, AGP uninstalls the app after the run, which wipes the owner's profile
+(found 2026-10-12; owner-approved wording).
 
 Check exit status after each step; stop dependent steps on failure. Ensure Gradle
 targets only the selected device, or install the built APK with targeted
