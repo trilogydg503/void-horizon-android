@@ -9,10 +9,10 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `57c1957` feat: Horizon Shield on the Ghostery adblocker engine with bundled EasyList + EasyPrivacy
+- **Latest implementation commit:** `4b75f29` feat: add DuckDuckGo search with local privacy guards
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
-- **Phase:** 1 in progress — browser shell + real Horizon Shield delivered.
+- **Phase:** 1 in progress — browser shell + real Horizon Shield + DuckDuckGo delivered.
 
 ## 2. Device
 
@@ -20,14 +20,27 @@ milestone; commit it in a docs commit.
   build DP11.260918.006 (`tegu_beta`), user build.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
   touch mode restored (`mInTouchMode=true`).
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `57c1957`
-  (its data was cleared once, with owner approval, for the fresh-profile
-  traffic check), its test APK, and the two spike apps.
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `4b75f29`,
+  its test APK, and the two spike apps. Installed over; firstInstallTime
+  remains 2026-10-12 10:59:14, lastUpdateTime 13:00:01 (phone time).
+  Historical one-time clear was approved/done in the previous Shield session;
+  no clears or uninstalls this session.
 
 ## 3. What changed (this milestone)
 
-- **Owner decisions 2026-10-12:** filter engine **A — Ghostery adblocker**
-  (MPL-2.0); **no search provider** for now; **keep** Gecko's HTTPS-only
+- **Current owner decision:** **DuckDuckGo** search (later instruction
+  2026-10-12; supersedes the earlier “no search for now”). Search text is sent
+  only on Go via HTTPS; suggestions remain off. Search control offers a
+  persistent local DuckDuckGo/Disabled choice without page reload.
+- **BUG-006 closed:** malformed, encoded, trailing-dot and Unicode
+  `.onion`/`.i2p` input stays local before any search fallback. Malformed
+  explicit HTTP(S) URLs produce a local error instead of search.
+- **BUG-007 closed:** opening search options dismisses the address keyboard.
+- **BUG-005 open:** owner reports YouTube ads still getting through. Agent
+  reproduction/format evidence pending; missing scriptlet integration is a
+  candidate gap, not an established cause. Do not claim YouTube is fixed.
+- **Historical owner decisions 2026-10-12:** filter engine **A — Ghostery adblocker**
+  (MPL-2.0); originally **no search provider** for now; **keep** Gecko's HTTPS-only
   "continue to HTTP"; one-time clear of the debug app approved and done.
 - **Horizon Shield** now runs the Ghostery engine serialized from bundled
   EasyList + EasyPrivacy (`tools/shield/`, deterministic, committed output;
@@ -46,6 +59,23 @@ milestone; commit it in a docs commit.
 
 ## 4. Verification
 
+Current search milestone (2026-10-12):
+
+| Check | Result |
+| --- | --- |
+| `Get-GeckoRelease.ps1`; JBR `java -version`; `gradlew.bat --version` | automated PASS — pinned/latest Gecko 158.0.20261007201254; JDK 25.0.3; Gradle 9.6.1 |
+| `gradlew.bat :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --console=plain` | automated PASS — lint 0 errors/5 warnings/2 hints; units 17/17; debug APK 211,030,308 bytes |
+| `gradlew.bat :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain` | device PASS (agent-observed) — final 12/12 incl. submit-only search, disabled mode, settings persistence, BUG-006 and BUG-007 |
+| Initial instrumentation attempt | 10/11: test raced prior DuckDuckGo redirect; test isolated with stable fixture; rerun 11/11, final 12/12 after BUG-007 test |
+| DuckDuckGo through address bar Go | device PASS (agent-observed) — actual result page loaded; local `logs/duckduckgo-results.png` |
+| `python tools/patches/duckduckgo-search.py`, `python tools/patches/search-network-marker-hardening.py` | automated PASS — applied then repeated verified no-op; diff reviewed |
+| `npm test` in `tools/shield` | automated PASS — 11/11 shipped-engine checks |
+| `Invoke-AppCase.ps1 -Case cold -Run ddgcold1`, `-Case engine -Run ddgengine1` | device PASS (agent-observed) — 0 LEAKs, all allowed controls arrived; exception arrived, cosmetic report hidden |
+| `Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch -Seconds 30` | device PASS (agent-observed) — one approved Mozilla endpoint, 0 unapproved; no fresh-profile run/data wipe |
+| Audio/background/YouTube playback, rotation/split screen | NOT RUN this session; media architecture unchanged |
+
+Previous Shield milestone evidence (retained, not upgraded or all rerun):
+
 | Check | Result |
 | --- | --- |
 | `npm test` (tools/shield, against shipped engine.bin) | automated PASS — 11/11 |
@@ -63,7 +93,8 @@ milestone; commit it in a docs commit.
 
 ## 5. Bugs
 
-- **Open:** none. Closed: BUG-001 … BUG-004. **Next free ID:** `BUG-005`.
+- **Open:** BUG-005 (YouTube ads, owner report). Closed: BUG-001 … BUG-004,
+  BUG-006 and BUG-007 (`4b75f29`). **Next free ID:** `BUG-008`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -73,10 +104,12 @@ milestone; commit it in a docs commit.
    Android Private DNS if you use it), or turn it off (all lookups through
    Android's resolver, respecting Private DNS)? To *test* the bypass I would
    need you to switch Private DNS on temporarily (phone setting).
-2. **Hand check (optional):** open two or three real sites you use (a news
-   site, a recipe site) and tell me how they look — ad gaps, breakage.
-3. **Next priority:** Shield panel (per-page counts, Off for this site) vs
-   multiple tabs vs media/background audio (Audio is King).
+2. **Sensory checks still pending:** launcher/themed icon, audible background
+   playback and stop behavior (AGENTS.md §8/12). No new media claims.
+3. **For BUG-005 investigation later:** capture a repeatable YouTube ad case
+   (pre-roll/mid-roll/banner; signed-in versus signed-out) and confirm audible
+   normal playback/stop after any video filtering change. Not blocking search
+   or the next Shield panel slice.
 
 ## 7. Next task (default if no other priority is given)
 
@@ -89,6 +122,11 @@ hosts; never global). Acceptance: fixture page shows the right count;
 "Off for this site" lets `/ads/` through only on that site and the server
 log proves it; turning it back on blocks again; private sessions unaffected.
 
+Then investigate BUG-005 using current Ghostery-supported scriptlets/resources
+and upstream rules with licence/source review and deterministic fixtures before
+testing the actual video scenario. Preserve the site player and user-started
+playback; no blanket video-host blocks or fabricated success.
+
 ## 8. Safety notes
 
 - Never uninstall or clear app data without a human gate (the one-time debug
@@ -97,7 +135,10 @@ log proves it; turning it back on blocks again; private sessions unaffected.
 - `Invoke-AppCase.ps1` sends a hardware Enter → the phone leaves touch mode;
   tap the screen to restore before touch-sensitive tests.
 - Fixture mappings: only `adb reverse --remove tcp:8711` / `tcp:8712`.
-  **None active now**; fixture server stopped.
+  **None active now**; project fixture helpers stopped and 0 listeners remain.
+- Phone left in the app's new-tab screen with DuckDuckGo selected, Shield
+  active, keyboard hidden and touch mode restored. Pulled screenshots/local
+  logs remain ignored; project-owned phone screenshot temp removed.
 - `dumpsys netstats` / `ps -A` output contains the owner's Wi-Fi name and
   other apps — use the byte/socket scripts, never paste raw output.
 - Gecko `MOZ_LOG` files can contain API keys in URLs — local only.

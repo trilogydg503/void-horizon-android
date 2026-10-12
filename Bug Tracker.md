@@ -41,7 +41,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Verification: device PASS (agent-observed) — `searchOptionsDismissTheAddressKeyboard`
                 observes IME visible before the control tap, hidden afterwards, and both provider choices present.
                 Final full phone suite 12/12; lint 0 errors, unit 17/17, debug/test builds PASS.
-- Commits:      Pending.
+- Commits:      `4b75f29`
 
 ### BUG-006 — Malformed separate-network addresses can fall through to search
 - Severity:     high (privacy once a search provider is enabled)
@@ -62,7 +62,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 and displays the separate-network notice. Full phone suite 11/11 with APK-retention property.
                 First run 10/11: unrelated prior DuckDuckGo redirect raced the unchanged-URL assertion;
                 test now starts from a stable local fixture. Unicode labels/dots and invalid-percent edge cases unit-tested.
-- Commits:      Pending.
+- Commits:      `4b75f29`
 
 ### BUG-004 â€” Outside touch mode, focus returns to the address bar after Go
 - Severity:     low (accessibility: hardware keyboard, D-pad, switch access)
