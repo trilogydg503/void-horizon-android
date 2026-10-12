@@ -60,4 +60,4 @@ IDs are never reused; closed entries are kept. Statuses: **Open**,
 - Fix:          Pin `androidx.test.espresso:espresso-core:3.7.0` on the androidTest classpath
                 (dependency report: `3.5.0 -> 3.7.0`).
 - Verification: device PASS — `connectedDebugAndroidTest` on Pixel 9a / Android 17: 3 tests, 0 failures.
-- Commits:      recorded in the next docs commit.
+- Commits:      `22f26df` (fix landed together with the scaffold it was found in)
