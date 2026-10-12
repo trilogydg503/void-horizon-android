@@ -25,6 +25,12 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
 - **GAP-GK-2 — GeckoView: Safe Browsing v5 list update to
   `safebrowsing.googleapis.com` despite `ContentBlocking.SafeBrowsing.NONE`**
   and the v4 `browser.safebrowsing.*` prefs off (run `gkfirst1`).
+  **Worked around** in the spike by also disabling
+  `browser.safebrowsing.provider.google5.enabled`,
+  `features.{malware,phishing,harmfuladdon}.update` and
+  `downloads.remote.enabled` (`tools\patches\spike_gecko_safebrowsing_off.py`);
+  device-verified 0 Google hosts in run `gkfirst2`. Must be re-checked on every
+  Gecko bump (pref names can change).
 - **GAP-GK-3 — GeckoView: scripted popups need a user gesture** (popup
   blocker); default browser behaviour, noted for popup tests (`gkpopup1`).
 

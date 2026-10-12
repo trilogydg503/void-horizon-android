@@ -243,6 +243,62 @@ Record actual capabilities, gaps, APK size, and memory use in
 `docs/ARCHITECTURE.md`, then 🛑 **human gate: owner picks the engine.** Do not
 start a Chromium fork.
 
+**Decided 2026-10-12 by the owner: GeckoView** (spike evidence:
+`docs/ARCHITECTURE.md` §5–7). Engine self-traffic policy:
+
+- **Keep** certificate revocation (`security-state/*`) and Gecko's tracker
+  lists (tracking-protection lists, URL-decoration stripping). The Shield panel
+  attributes them **separately** from Horizon Shield's own filter lists.
+- **Safe Browsing off by default**; later a visible opt-in with disclosure
+  (Google contact, what is sent). `ContentBlocking.SafeBrowsing.NONE` alone is
+  **not enough** — also set `browser.safebrowsing.provider.google5.enabled`,
+  `browser.safebrowsing.features.{malware,phishing,harmfuladdon}.update` and
+  `browser.safebrowsing.downloads.remote.enabled` to `false` (verified: 0
+  Google hosts, run `gkfirst2`).
+- Any other self-initiated host or Remote Settings collection needs owner
+  approval before it ships.
+
+## 🦎 Gecko bump routine — every GeckoView release
+
+The app ships its own engine, so engine security updates are **our** job.
+GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
+("dot") releases.
+
+1. **Check** at every session start and before any release build:
+
+   ```powershell
+   .\tools\gecko\Get-GeckoRelease.ps1
+   ```
+
+   Exit 2 = newer release. Open <https://www.mozilla.org/security/advisories/>;
+   if the release fixes critical/high issues, tell the owner at once and do
+   the bump before other work.
+2. **Read the delta:** GeckoView changelog (API breaks/deprecations) and the
+   new POM's dependency list. A new transitive dependency or engine feature
+   that makes its own network requests → 🛑 owner gate.
+3. **Update** with a patch script `tools\patches\gecko-bump-<version>.py`
+   (version catalog `geckoview = "…"`; compileSdk only if AAR metadata
+   demands it). Never hand-edit.
+4. **Re-verify our prefs still exist.** Download the new `all.js`,
+   `geckoview-prefs.js` and `StaticPrefList.yaml` for that release tag and
+   confirm every pref we set is still defined — a renamed pref fails
+   silently.
+5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`.
+6. **Device test** (Device Check first; install over, never wipe):
+   - Shield fixture suite: every case 0 LEAKs, every `/ok/` request arrives
+     (`tools\spike\Invoke-SpikeCase.ps1` until the app has its own suite),
+     including private mode and the startup race.
+   - Self-traffic: fresh test profile, `Get-UidTraffic.ps1` + `MOZ_LOG` host
+     list must equal the approved list (no Google hosts).
+   - Smoke: launch, page load, back/forward, media play/stop; Audio is King
+     checks are owner-confirmed when media code or Gecko media changed.
+   - Record APK size and memory next to the previous release.
+7. **Commit** `chore: bump GeckoView to <version>` with the patch script;
+   update `docs/ARCHITECTURE.md` toolchain table and HANDOFF. A regression is
+   logged in Bug Tracker and rolled back with `git revert` (rollback is a
+   phase); never stay on a known-vulnerable engine silently — if the bump is
+   blocked, say so in HANDOFF under **Blocked on owner**.
+
 Keep clear boundaries: browser activity/UI (trusted) · tab & session manager ·
 Horizon Shield (filter engine, policy, scoped exceptions, explainable events) ·
 profile storage (versioned, migrations) · diagnostics (bounded, local,
@@ -271,8 +327,8 @@ redacted). Untrusted page content never reaches app internals.
   without explicit opt-in. Search provider is configurable.
 - Don't advertise anonymity, fingerprint resistance, phishing protection, or
   encrypted DNS without implemented, verified mechanisms. Google Safe
-  Browsing (WebView) sends data to Google — disclose it and make it a visible
-  setting.
+  Browsing sends data to Google — off by default, disclose it and make it a
+  visible opt-in setting (owner decision 2026-10-12).
 
 ## Horizon Shield on Android
 

@@ -1,8 +1,8 @@
 # ARCHITECTURE — VOID HORIZON for Android
 
-Status: **Phase 0 — Foundation.** The browser engine is **not chosen yet**.
-This document records the verified toolchain, structural decisions, and (once
-run) the engine spike evidence the owner uses to pick an engine.
+Status: **Phase 0 — Foundation.** Engine: **GeckoView** (owner decision
+2026-10-12, §7). This document records the verified toolchain, structural
+decisions, and the engine spike evidence behind that decision.
 
 ## 1. Toolchain (verified 2026-10-12 against upstream release pages)
 
@@ -231,7 +231,40 @@ four content/extension processes 71–81 each.
 | Engine security updates | Google via Play, automatic | **This app must ship each Gecko release** (4-week cadence) |
 | compileSdk | 37 | 37.2 |
 
-## 7. Engine decision
+## 7. Engine decision — GeckoView (owner, 2026-10-12)
 
-🛑 Owner decision. Not made. Recommendation in HANDOFF / session report.
+**Chosen: GeckoView.** Reason: complete network-level blocking (redirect hops
+and WebSockets, which WebView cannot offer to an app), proven in private mode
+and across the startup race. Accepted costs: large APK, ~3.6× memory, compileSdk
+37.2, and owning engine security updates (CLAUDE.md "Gecko bump routine",
+`tools\gecko\Get-GeckoRelease.ps1`).
+
+### 7.1 Engine self-traffic policy (owner)
+
+| Traffic | Decision | Product requirement |
+| --- | --- | --- |
+| Certificate revocation — Remote Settings `security-state/cert-revocations`, `onecrl`, `intermediates` | **Keep** | Attributed in the Shield panel as engine security data, separate from Horizon Shield lists |
+| Gecko tracker lists — `tracking-protection-lists`, `main/anti-tracking-url-decoration` | **Keep** | Attributed separately from Horizon Shield's own filter lists |
+| Remote Settings sync — `monitor/changes`, content signatures | Keep (needed by the above) | — |
+| Google Safe Browsing (v5 provider, malware/phishing/harmful-addon list updates, remote download checks) | **Off by default** | Visible opt-in with disclosure later |
+| `blocklists/gfx`, `blocklists/addons-bloomfilters`, `main/addons-manager-settings`, `main/password-recipes`, `main/url-parser-default-unknown-schemes-interventions`, `main/moz-essential-domain-fallbacks` | **Pending owner decision** | Mozilla metadata, no browsing data; observed in `gkfirst2` |
+
+Prefs that implement "Safe Browsing off" (verified in Gecko `all.js` /
+`geckoview-prefs.js`, firefox main, 2026-10-12):
+
+```text
+ContentBlocking.SafeBrowsing.NONE                          (GeckoView API)
+browser.safebrowsing.provider.google5.enabled        false (all.js default: true)
+browser.safebrowsing.features.malware.update         false (geckoview-prefs.js: true)
+browser.safebrowsing.features.phishing.update        false (geckoview-prefs.js: true)
+browser.safebrowsing.features.harmfuladdon.update    false (geckoview-prefs.js: true)
+browser.safebrowsing.downloads.remote.enabled        false (all.js default: true)
+```
+
+**Verification (`gkfirst2`, fresh spike profile, 120 s):** 20.8 MB received /
+201 KB sent; hosts: `firefox-settings-attachments.cdn.mozilla.net`,
+`content-signature-2.cdn.mozilla.net`, `firefox.settings.services.mozilla.com`
+only — **0 Google hosts** (was `safebrowsing.googleapis.com` in `gkfirst1`).
+Bulk is certificate-revocation data (82 attachment requests) and tracker lists
+(24). Steady-state polling interval not yet measured.
 

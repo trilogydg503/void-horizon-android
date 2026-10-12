@@ -23,8 +23,15 @@ What does **not** exist yet:
 - **Horizon Shield is not active.** The app says so on screen.
 - Tabs, address bar, private browsing, downloads, media — all later phases.
 
-The engine (Android System WebView vs GeckoView) is chosen by the owner after a
-measured Phase 0 spike; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+**Engine: GeckoView** (owner decision 2026-10-12, after a measured spike of
+both engines; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7). It is
+not wired into the app yet. GeckoView is bundled, so the project ships engine
+security updates itself — check with `.\tools\gecko\Get-GeckoRelease.ps1` and
+follow the Gecko bump routine in `CLAUDE.md`.
+
+Engine network policy: certificate-revocation data and Gecko's tracker lists
+are kept (Mozilla Remote Settings); Google Safe Browsing is **off by default**
+and will become a visible opt-in.
 
 ### Engine spikes (Phase 0, not part of the app)
 
