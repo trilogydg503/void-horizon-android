@@ -52,10 +52,10 @@ exception boundary, not full private storage isolation.
 control messages; `ui/ShieldPanel.kt` renders the sheet. The bundled background
 extension owns PSL matching, exceptions and request-ID counts (`site-policy.js`).
 The blocking listener is registered synchronously and awaits engine/config
-initialization. UI commands include the specific tab ID, generation and site;
+initialization. UI commands include the specific tab ID, generation and site.
 missing control initialization rejects after 15 seconds (BUG-013). The app's
 navigation gate stays closed until retry or an explicit unprotected choice.
-stale or private commands are refused. The UI displays pending status while
+Stale or private commands are refused. The UI displays pending status while
 its visible URL and the background snapshot disagree.
 
 The Gecko-only `nativeMessagingFromContent` permission enables a **read-only**

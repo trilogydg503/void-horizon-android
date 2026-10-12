@@ -46,7 +46,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 the allowed image arrived. Normal regression results recorded in HANDOFF.
                 First combined report treated a JUnit assumption as a failure despite Gradle
                 exit 0; test now explicitly checks normal startup unless fault mode is requested.
-- Commits:      Pending.
+- Commits:      `2d711c1`.
 
 ### BUG-008 — Shield panel keeps the old session's protection handle after recovery
 - Severity:     medium
@@ -64,7 +64,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Verification: device PASS (agent-observed) — `bug008RecoveryReplacesTheProtectionHandle`
                 invokes the actual explicit recovery routine, verifies a new session/handle and receives
                 real fixture blocks. Final phone suite 17/17. Actual renderer death is a separate NOT RUN check.
-- Commits:      Pending.
+- Commits:      `4c7d5d2`.
 
 ### BUG-009 — Ordinary domains lose subdomain exception scope with experimental PSL flags
 - Severity:     medium
@@ -83,7 +83,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 device PASS (agent-observed) — `bug009OrdinaryDomainUsesTheRegistrableSiteOnDevice`
                 observes the bundled extension resolve IANA's reserved `a.example.com` to `example.com`.
                 Server audit also proves the normal localhost choice does not exempt the different IP site.
-- Commits:      Pending.
+- Commits:      `4c7d5d2`.
 
 ### BUG-010 — Shield cannot bind per-page state without the Gecko content-messaging permission
 - Severity:     medium
@@ -100,7 +100,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Fix:          Add privileged built-in extension permission; read-only BIND handler verifies extension ID, sender environment, actual session, top frame and URL. Site control remains background-only. Bump extension to 0.3.1 so ensureBuiltIn refreshes its manifest.
 - Verification: device PASS (agent-observed) — normal/private binding, panel controls and counts
                 work after reinstall-over; final full suite 17/17. No web-page-to-native command bridge exposed.
-- Commits:      Pending.
+- Commits:      `4c7d5d2`.
 
 ### BUG-011 — Private page counts can be lost before the native session binding arrives
 - Severity:     low (diagnostic count; requests remain blocked)
@@ -120,7 +120,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 allowed control arrived. Temporary metadata trace showed BIND's count 2 after an unbound count 3;
                 refresh returned the current count. Later Gecko retries had distinct IDs and increased it to 5.
                 The test's incorrect fixed count=3 assumption was also corrected. Final full suite 17/17.
-- Commits:      Pending.
+- Commits:      `4c7d5d2`.
 
 ### BUG-012 — Shield site controls become unavailable after an SPA/fragment URL change
 - Severity:     medium
@@ -139,7 +139,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 device PASS (agent-observed) — `bug012SpaLocationKeepsSiteControlsAndDocumentCount`
                 proves history.pushState updates the visible URL and snapshot, retains generation/count and
                 leaves the site controls present. Server audit: 0 ad/track arrivals, allowed control arrived.
-- Commits:      Pending.
+- Commits:      `4c7d5d2`.
 
 ### BUG-007 — Search settings leave the address keyboard open
 - Severity:     low (less room for settings, especially with large text)
