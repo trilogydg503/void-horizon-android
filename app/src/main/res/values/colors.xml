@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same palette as the launcher artwork (tools/make_android_icons.py). -->
+    <color name="void_obsidian">#FF05080B</color>
+</resources>

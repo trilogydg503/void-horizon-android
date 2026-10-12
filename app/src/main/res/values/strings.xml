@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">VOID HORIZON</string>
+    <string name="tagline">Own your horizon.</string>
+    <string name="foundation_status">Phase 0 foundation build. No browsing engine is attached yet, so this build loads no web content and makes no network requests.</string>
+    <string name="shield_status">Horizon Shield: not active in this build.</string>
+    <string name="version_label">Version %1$s</string>
+</resources>
