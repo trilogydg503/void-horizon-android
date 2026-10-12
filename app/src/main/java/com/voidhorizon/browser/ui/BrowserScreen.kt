@@ -64,6 +64,7 @@ fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
         ) {
             Toolbar(tab)
             ShieldStrip(engine)
+            SearchOptions(tab.searchSettings)
             if (tab.loading) {
                 LinearProgressIndicator(
                     progress = { tab.progress / 100f },
@@ -205,6 +206,7 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
         is TabNotice.ExternalSchemeBlocked -> stringResource(R.string.notice_external, notice.scheme)
         is TabNotice.UnsupportedScheme -> stringResource(R.string.notice_unsupported, notice.scheme)
         TabNotice.NoSearchProvider -> stringResource(R.string.notice_no_search)
+        TabNotice.InvalidAddress -> stringResource(R.string.notice_invalid_address)
         TabNotice.Crashed -> stringResource(R.string.notice_crashed)
     }
     Surface(

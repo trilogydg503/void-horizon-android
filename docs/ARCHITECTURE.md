@@ -1,6 +1,6 @@
 # ARCHITECTURE — VOID HORIZON for Android
 
-Status: **Phase 0 — Foundation.** Engine: **GeckoView** (owner decision
+Status: **Phase 1 — browser shell, Shield and search.** Engine: **GeckoView** (owner decision
 2026-10-12, §7). This document records the verified toolchain, structural
 decisions, and the engine spike evidence behind that decision.
 
@@ -52,7 +52,7 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 | Engine | `engine/BrowserEngine` — one `GeckoRuntime`, prefs from `assets/gecko/engine-prefs.json` rendered by `engine/EngineConfig` into `files/gecko/engine-config.yaml` (`configFilePath`), Shield install + truthful `ShieldStatus` |
 | Horizon Shield | Built-in extension `assets/shield/` (MV2 `webRequestBlocking`, listener registered synchronously, decisions await the deserialized engine). Engine: Ghostery adblocker 2.20.1 serialized from bundled EasyList + EasyPrivacy (`engine.bin`, built by `tools/shield/`); debug builds add fixture rules (`src/debug/assets/shield/engine.bin`). Cosmetics via content script + `tabs.insertCSS`. Details and device evidence: `docs/FILTER-ENGINE.md` |
 | Tab | `browser/BrowserTab` — one `GeckoSession` owned outside Compose; first navigation waits for Shield READY or an explicit "browse without Shield" choice; crash → notice, nothing reloads/plays until Reload |
-| Address bar / navigation policy | `browser/AddressInput` (HTTPS-first, local hosts http, `.onion`/`.i2p` notice, unsafe schemes refused, no search provider → nothing sent), `browser/NavigationPolicy` (external schemes denied, never auto-launched) |
+| Address bar / navigation policy | `browser/AddressInput` (HTTPS-first, local hosts http, `.onion`/`.i2p` guard before every fallback, unsafe schemes refused, malformed explicit URLs stay local), `browser/SearchProvider` (DuckDuckGo HTTPS query on Go), `browser/SearchSettings` (local DuckDuckGo/Disabled choice), `browser/NavigationPolicy` (external schemes denied, never auto-launched) |
 | Browser activity / UI (trusted) | `MainActivity` + `ui/BrowserScreen` (toolbar, Shield strip, notices, Compose-hosted `GeckoView`, predictive back walks history) |
 | Profile storage | not started (GeckoView's own profile only) |
 | Diagnostics | debug builds only: PID-scoped `VHEngine` log, Gecko `MOZ_LOG` to app-private files |
@@ -70,12 +70,35 @@ so a future Gecko could restrict it — the bump routine's self-traffic check
 would catch that.
 
 **Single-tab simplifications (slice 1):** popups/`target=_blank` open in the
-same tab; **no search provider** (owner decision 2026-10-12: none for now —
-search text shows a message and nothing is sent); HTTPS-only mode is on and
+same tab; **DuckDuckGo search** (owner's later instruction on 2026-10-12,
+superseding the earlier “none for now” decision; no suggestions; configurable
+to Disabled with a local persistent setting); HTTPS-only mode is on and
 Gecko's interstitial "continue to HTTP" option is **kept** (owner decision
 2026-10-12: a deliberate, visible per-site user choice); no
 downloads, prompts (alerts are dismissed) or site permissions (GeckoView
 default: denied).
+
+### 3.2 Search slice verification (Pixel 9a, Android 17, 2026-10-12)
+
+- Automated PASS: `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+  :app:assembleDebugAndroidTest`; 17 unit tests, 0 lint errors (5 warnings,
+  2 hints; toolchain/icons/arm64 scope and SharedPreferences KTX suggestion).
+- Device PASS (agent-observed): `:app:connectedDebugAndroidTest
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`, 12/12.
+  Submit-only search, disabled mode, persistent selection without navigation,
+  BUG-006 malformed separate-network guard, BUG-007 settings keyboard dismissal,
+  and existing startup/focus checks.
+- First device run 10/11: privacy test raced the preceding real DuckDuckGo
+  redirect; isolated with a stable local fixture and rerun successfully.
+- DuckDuckGo result page visibly loaded after address-bar Go; local ignored
+  screenshot `logs/duckduckgo-results.png`. No profile wipe or media changes.
+- Bundled Gecko release check: 158.0.20261007201254 still current; unchanged.
+- Shield `Invoke-AppCase.ps1 -Case cold -Run ddgcold1` and `-Case engine
+  -Run ddgengine1`: device PASS, 0 LEAKs, all allowed controls arrived; exception
+  arrived and cosmetic report was hidden. `Watch-UidSockets.ps1 -Package
+  com.voidhorizon.browser.debug -Launch -Seconds 30`: device PASS, one approved
+  endpoint, 0 unapproved. Fresh profile traffic not rerun (no data wipe).
+- YouTube ads remain owner-reported BUG-005; reproduction/fix NOT RUN.
 
 ### 3.1 Phase 1 slice 1 device verification (Pixel 9a, Android 17, 2026-10-12)
 

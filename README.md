@@ -7,7 +7,7 @@ VOID HORIZON is a clear-web browser with built-in ad and tracker blocking,
 the desktop edition and from the I2P-only Void Browser (Android): no shared
 application IDs, profiles, signing keys or network settings.
 
-## Current state — Phase 1, slice 1: browser shell
+## Current state — Phase 1: browser shell, Shield and DuckDuckGo search
 
 What works on the phone (Pixel 9a, Android 17):
 
@@ -20,8 +20,13 @@ What works on the phone (Pixel 9a, Android 17):
     and `127.x` open over http.
   - `.onion` / `.i2p` → "needs a separate network/browser" message; never searched.
   - `javascript:`, `data:`, `file:`, `intent:`, `about:` … are refused.
-  - **No search provider yet:** search-like text shows a message and **nothing
-    is sent**.
+  - **DuckDuckGo search:** words/phrases search over HTTPS when you press Go.
+    Suggestions are off; typing alone sends nothing. Tap **Search: DuckDuckGo**
+    to choose DuckDuckGo or Disabled; the local preference survives restart.
+    Changing it does not reload the current page or interrupt its media.
+  - Malformed explicit HTTP(S) URLs show a local error instead of becoming
+    search queries. Malformed, encoded, trailing-dot and Unicode `.onion` /
+    `.i2p` input remains local (BUG-006).
   - Links to other apps (`intent:`, `market:`, `tel:` …) are blocked, never
     auto-launched. Popups open in the same tab.
 - **Horizon Shield** runs as a built-in Gecko extension and is attached
@@ -37,9 +42,22 @@ What works on the phone (Pixel 9a, Android 17):
   choose **Browse without Shield**.
 - The VOID HORIZON launcher icon, generated from the desktop artwork.
 
-Not yet: multiple tabs, private tabs, search (owner: none for now),
+Not yet: multiple tabs, private tabs,
 downloads, site permissions, media session / background audio, bookmarks,
 history, session restore.
+
+**YouTube ads:** the owner reports ads still appearing (BUG-005, Open).
+Network and cosmetic rules are active, but scriptlets/redirect resources are
+not integrated. Video-specific work needs a repeatable case and playback
+checks; current protection does not promise ad-free YouTube.
+
+**Search verification (2026-10-12):** lint (0 errors), unit tests 17/17,
+instrumented phone tests 12/12; DuckDuckGo results visibly loaded on the Pixel
+9a. Tests cover submit-only navigation, query encoding, the disabled mode,
+local settings persistence, BUG-006, and settings keyboard dismissal (BUG-007).
+Shield cold-load/exception/cosmetic fixtures still pass with 0 LEAKs; the
+30-second idle socket check found only an approved Mozilla endpoint.
+Debug APK: 211,030,308 bytes.
 
 ### Rebuilding Horizon Shield (only when lists or Shield code change)
 
@@ -175,8 +193,10 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
 
 ## Privacy and network behaviour (current build)
 
-- Nothing loads until you submit an address; typed text never leaves the
-  phone before you press Go, and search text is never sent (no provider yet).
+- Nothing loads until you submit an address/search; typed text never leaves
+  the phone before Go. Search queries go to `https://duckduckgo.com/?q=...`
+  only on submission. There are no suggestion, prefetch or search-settings
+  network calls. DuckDuckGo's result page can make its own site requests.
 - No telemetry, no accounts, no Safe Browsing (off by default).
 - The engine's own traffic is limited to the three approved Mozilla Remote
   Settings hosts (certificate revocation, tracker lists, signatures). Check it

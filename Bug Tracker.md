@@ -1,10 +1,68 @@
 # Bug Tracker â€” VOID HORIZON for Android
 
-**Next free ID:** `BUG-005`
+**Next free ID:** `BUG-008`
 
 ## Open bugs
 
-None open. BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
+BUG-005: YouTube ads still appear (owner report; Open).
+BUG-006 closed after source/unit/phone regression verification.
+BUG-007 closed after phone keyboard-dismissal regression verification.
+BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
+
+### BUG-005 — YouTube ads still appear with Horizon Shield
+- Severity:     medium
+- Status:       Open
+- Found:        2026-10-12 (owner report this session)
+- Device:       Owner's Pixel 9a, Android 17 (SDK 37); installed GeckoView 158.0.20261007201254, 0.1.0-debug / `57c1957`; exact page/ad format not captured
+- Repro:        Owner reports ads while browsing YouTube with Shield enabled. Capture a repeatable ad example when video-specific blocking is investigated.
+- Expected:     Supported YouTube ad rules prevent ads while keeping user-started playback working.
+- Actual:       Ads still appear; no claim that every YouTube ad is blocked.
+- Evidence:     Owner report; agent reproduction NOT RUN.
+- Files:        `tools/shield/src/`, bundled lists and generated Shield assets
+- Root cause:   Not established. Scriptlet/redirect integration is currently absent; this is a candidate gap, not proof of the cause.
+- Patch script: Pending investigation.
+- Fix:          Pending; do not block all video hosts, skip user consent, or replace the site player.
+- Verification: NOT RUN — requires a repeatable site scenario and owner-confirmed audible play/stop checks.
+- Commits:      None.
+
+### BUG-007 — Search settings leave the address keyboard open
+- Severity:     low (less room for settings, especially with large text)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Pixel 9a / Android 17 / GeckoView 158 / uncommitted search slice
+- Repro:        Focus the address bar, then tap Search: DuckDuckGo.
+- Expected:     Keyboard dismisses while the search settings dialog is open.
+- Actual:       Address keyboard stays visible behind the dialog.
+- Evidence:     Agent-observed screenshot `logs/search-options.png` (local only).
+- Files:        New `ui/SearchOptions.kt`, `SearchSubmissionTest.kt`
+- Root cause:   New settings control did not hide the keyboard/release address focus.
+- Patch script: None needed — fixed in new files before their first implementation commit.
+- Fix:          Hide keyboard and clear focus before opening the dialog.
+- Verification: device PASS (agent-observed) — `searchOptionsDismissTheAddressKeyboard`
+                observes IME visible before the control tap, hidden afterwards, and both provider choices present.
+                Final full phone suite 12/12; lint 0 errors, unit 17/17, debug/test builds PASS.
+- Commits:      Pending.
+
+### BUG-006 — Malformed separate-network addresses can fall through to search
+- Severity:     high (privacy once a search provider is enabled)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Source review before DuckDuckGo integration; Pixel 9a / Android 17 / GeckoView 158 / `57c1957`
+- Repro:        Submit `https://abc.onion/a b`, `abc.onion.`, or `https://abc%2eonion/` after enabling a provider.
+- Expected:     Separate-network notice; no clear-web navigation/search.
+- Actual:       URI parse failure or trailing/encoded dot can yield NoSearchProvider; replacing that fallback with search would disclose the input.
+- Evidence:     `AddressInput.resolve` parses explicit web URLs before scanning search-like text; trailing-dot host misses the suffix check.
+- Files:        `browser/AddressInput.kt`, its unit/device tests
+- Root cause:   Separate-network detection runs only on parsed hosts or one whitespace branch, not before all search fallbacks.
+- Patch script: `tools/patches/duckduckgo-search.py`, `tools/patches/search-network-marker-hardening.py`
+- Fix:          Preflight separate-network markers before any fallback; malformed explicit web URLs get a local invalid-address notice.
+- Verification: automated PASS — 17/17 units, lint 0 errors, debug/test APK build;
+                device PASS (agent-observed) — `SearchSubmissionTest.bug006SeparateNetworkInputNeverChangesThePage`
+                checks malformed `.onion`, trailing-dot `.onion`, encoded `.i2p` input keeps the page unchanged
+                and displays the separate-network notice. Full phone suite 11/11 with APK-retention property.
+                First run 10/11: unrelated prior DuckDuckGo redirect raced the unchanged-URL assertion;
+                test now starts from a stable local fixture. Unicode labels/dots and invalid-percent edge cases unit-tested.
+- Commits:      Pending.
 
 ### BUG-004 â€” Outside touch mode, focus returns to the address bar after Go
 - Severity:     low (accessibility: hardware keyboard, D-pad, switch access)

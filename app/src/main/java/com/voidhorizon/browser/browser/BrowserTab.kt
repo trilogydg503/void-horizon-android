@@ -17,6 +17,7 @@ sealed interface TabNotice {
     data class ExternalSchemeBlocked(val scheme: String) : TabNotice
     data class UnsupportedScheme(val scheme: String) : TabNotice
     data object NoSearchProvider : TabNotice
+    data object InvalidAddress : TabNotice
     data object Crashed : TabNotice
 }
 
@@ -26,7 +27,7 @@ sealed interface TabNotice {
  * recreated. The first navigation waits until Horizon Shield is attached
  * (or the user explicitly chose to continue without it).
  */
-class BrowserTab(private val engine: BrowserEngine) {
+class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSettings) {
 
     var session: GeckoSession by mutableStateOf(newSession())
         private set
@@ -69,7 +70,7 @@ class BrowserTab(private val engine: BrowserEngine) {
     /** Address-bar submission. */
     fun submit(text: String) {
         notice = null
-        when (val r = AddressInput.resolve(text)) {
+        when (val r = AddressInput.resolve(text, searchSettings.provider)) {
             is AddressResult.Navigate -> {
                 // BUG-003: show the user's own typed target while it loads. Only for typed
                 // input — page-initiated loads wait for the committed location (no spoofing).
@@ -81,6 +82,7 @@ class BrowserTab(private val engine: BrowserEngine) {
             is AddressResult.UnsupportedScheme -> notice = TabNotice.UnsupportedScheme(r.scheme)
             AddressResult.NoSearchProvider -> notice = TabNotice.NoSearchProvider
             AddressResult.Empty -> Unit
+            AddressResult.InvalidAddress -> notice = TabNotice.InvalidAddress
         }
     }
 

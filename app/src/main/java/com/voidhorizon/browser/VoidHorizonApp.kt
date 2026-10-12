@@ -3,6 +3,7 @@ package com.voidhorizon.browser
 import android.app.Application
 import androidx.annotation.MainThread
 import com.voidhorizon.browser.browser.BrowserTab
+import com.voidhorizon.browser.browser.SearchSettings
 import com.voidhorizon.browser.engine.BrowserEngine
 
 /**
@@ -18,5 +19,5 @@ class VoidHorizonApp : Application() {
     fun engine(): BrowserEngine = engine ?: BrowserEngine.create(this).also { engine = it }
 
     @MainThread
-    fun tab(): BrowserTab = tab ?: BrowserTab(engine()).also { tab = it }
+    fun tab(): BrowserTab = tab ?: BrowserTab(engine(), SearchSettings(this)).also { tab = it }
 }

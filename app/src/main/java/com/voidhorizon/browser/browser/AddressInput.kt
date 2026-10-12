@@ -2,6 +2,7 @@ package com.voidhorizon.browser.browser
 
 import java.net.IDN
 import java.net.URI
+import java.net.URLDecoder
 import java.net.URISyntaxException
 
 /** What the address bar should do with the text the user submitted. */
@@ -12,13 +13,16 @@ sealed interface AddressResult {
     /** `.onion` / `.i2p`: needs a separate network and browser; never searched. */
     data class SeparateNetwork(val network: Network) : AddressResult
 
-    /** Looks like a search, but no search provider is configured yet. Nothing is sent. */
+    /** Search was disabled by the user. Nothing is sent. */
     data object NoSearchProvider : AddressResult
 
     /** A scheme VOID HORIZON does not open from the address bar. */
     data class UnsupportedScheme(val scheme: String) : AddressResult
 
     data object Empty : AddressResult
+
+    /** Malformed explicit URL: never disclose it to a search provider. */
+    data object InvalidAddress : AddressResult
 
     enum class Network { TOR, I2P }
 }
@@ -34,25 +38,27 @@ object AddressInput {
     private val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
     private val IPV4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
 
-    fun resolve(raw: String): AddressResult {
+    fun resolve(raw: String, provider: SearchProvider = SearchProvider.DUCKDUCKGO): AddressResult {
         val text = raw.trim()
         if (text.isEmpty()) return AddressResult.Empty
+        // BUG-006: detect even malformed/encoded separate-network input before any search fallback.
+        separateNetworkInText(text)?.let { return it }
 
         val scheme = SCHEME.find(text)?.groupValues?.get(1)?.lowercase()
         if (scheme != null && !looksLikeHostPort(text)) {
             if (scheme !in WEB_SCHEMES) return AddressResult.UnsupportedScheme(scheme)
-            val uri = parse(text) ?: return AddressResult.NoSearchProvider
-            val host = uri.host?.lowercase() ?: return AddressResult.NoSearchProvider
+            val uri = parse(text) ?: return AddressResult.InvalidAddress
+            val host = uri.host?.lowercase() ?: return AddressResult.InvalidAddress
             separateNetwork(host)?.let { return it }
             return AddressResult.Navigate(normalize(uri, scheme))
         }
 
-        if (text.any { it.isWhitespace() }) return separateNetworkInText(text) ?: AddressResult.NoSearchProvider
+        if (text.any { it.isWhitespace() }) return provider.search(text)
 
-        val candidate = parse("https://$text") ?: return AddressResult.NoSearchProvider
-        val host = candidate.host?.lowercase() ?: return AddressResult.NoSearchProvider
+        val candidate = parse("https://$text") ?: return provider.search(text)
+        val host = candidate.host?.lowercase() ?: return provider.search(text)
         separateNetwork(host)?.let { return it }
-        if (!looksLikeHost(host)) return AddressResult.NoSearchProvider
+        if (!looksLikeHost(host)) return provider.search(text)
         val chosen = if (isLocal(host)) "http" else "https"
         return AddressResult.Navigate(normalize(parse("$chosen://$text") ?: candidate, chosen))
     }
@@ -79,10 +85,13 @@ object AddressInput {
 
     /** Even inside "search-like" text, an .onion/.i2p address is never sent to a search engine. */
     private fun separateNetworkInText(text: String): AddressResult? {
-        val lower = text.lowercase()
+        // Escape malformed percent signs so one invalid escape cannot hide a valid encoded marker.
+        val escaped = text.replace(Regex("%(?![0-9a-fA-F]{2})"), "%25")
+        val decoded = URLDecoder.decode(escaped, "UTF-8")
+        val lower = decoded.lowercase().replace('。', '.').replace('．', '.').replace('｡', '.')
         return when {
-            Regex("[a-z0-9-]+\\.onion\\b").containsMatchIn(lower) -> AddressResult.SeparateNetwork(AddressResult.Network.TOR)
-            Regex("[a-z0-9-]+\\.i2p\\b").containsMatchIn(lower) -> AddressResult.SeparateNetwork(AddressResult.Network.I2P)
+            Regex("\\.onion\\b").containsMatchIn(lower) -> AddressResult.SeparateNetwork(AddressResult.Network.TOR)
+            Regex("\\.i2p\\b").containsMatchIn(lower) -> AddressResult.SeparateNetwork(AddressResult.Network.I2P)
             else -> null
         }
     }

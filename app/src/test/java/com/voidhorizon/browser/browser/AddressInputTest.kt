@@ -60,9 +60,9 @@ class AddressInputTest {
     }
 
     @Test
-    fun searchLikeTextIsNotSentAnywhere() {
-        assertEquals(AddressResult.NoSearchProvider, nav("how to make tea"))
-        assertEquals(AddressResult.NoSearchProvider, nav("tea"))
+    fun disabledSearchSendsNothing() {
+        assertEquals(AddressResult.NoSearchProvider, AddressInput.resolve("how to make tea", SearchProvider.NONE))
+        assertEquals(AddressResult.NoSearchProvider, AddressInput.resolve("tea", SearchProvider.NONE))
         assertEquals(AddressResult.Empty, nav("   "))
     }
 }

@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name" translatable="false">VOID HORIZON</string>
     <string name="tagline">Own your horizon.</string>
-    <string name="foundation_note">Type an address to start. Nothing loads, and nothing you type leaves the phone, until you press Go.</string>
-    <string name="address_hint">Enter a web address</string>
+    <string name="foundation_note">Enter a web address or search with DuckDuckGo. Nothing loads, and nothing you type leaves the phone, until you press Go.</string>
+    <string name="address_hint">Search or enter an address</string>
     <string name="cd_address_bar">Address bar</string>
     <string name="cd_back">Back</string>
     <string name="cd_forward">Forward</string>
@@ -21,8 +21,14 @@
     <string name="notice_i2p">.i2p addresses are on the I2P network. VOID HORIZON is a clear-web browser — open this in an I2P browser.</string>
     <string name="notice_external">This page tried to open another app (%1$s:). VOID HORIZON doesn\'t open other apps yet.</string>
     <string name="notice_unsupported">VOID HORIZON only opens http and https addresses (%1$s: was not opened).</string>
-    <string name="notice_no_search">Search isn\'t set up yet, so nothing was sent. Enter a web address such as example.com.</string>
+    <string name="notice_no_search">Search is disabled, so nothing was sent. Enter a web address such as example.com.</string>
     <string name="notice_crashed">This page stopped working. Nothing will reload or play until you tap Reload.</string>
     <string name="notice_dismiss">Dismiss</string>
     <string name="version_label">Version %1$s</string>
+    <string name="notice_invalid_address">This web address is invalid. Check it and try again; nothing was sent to search.</string>
+    <string name="search_title">Search engine</string>
+    <string name="search_duckduckgo" translatable="false">DuckDuckGo</string>
+    <string name="search_disabled">Disabled</string>
+    <string name="search_current">Search: %1$s</string>
+    <string name="search_disclosure">Search terms are sent to DuckDuckGo over HTTPS only when you press Go. Suggestions are off. Changing this setting does not reload the page.</string>
 </resources>

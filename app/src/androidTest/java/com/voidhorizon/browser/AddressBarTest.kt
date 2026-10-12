@@ -36,16 +36,25 @@ class AddressBarTest {
         assertEquals("http://localhost:8711/cold.html?run=itest", app.tab().url)
     }
 
-    /** Search-like text is never sent anywhere while no search provider exists. */
+    /** Disabled search remains local and displays an explicit notice. */
     @Test
-    fun searchTextShowsNoticeAndSendsNothing() {
-        val bar = compose.onNodeWithTag("address_bar")
-        bar.performClick()
-        bar.performTextReplacement("how to make tea")
-        bar.performImeAction()
-        compose.waitForIdle()
-        assertEquals(TabNotice.NoSearchProvider, app.tab().notice)
-        compose.onNodeWithTag("notice").assertIsDisplayed()
+    fun disabledSearchShowsNoticeAndSendsNothing() {
+        val settings = app.tab().searchSettings
+        val saved = settings.provider
+        try {
+            compose.runOnIdle { settings.select(com.voidhorizon.browser.browser.SearchProvider.NONE) }
+            val before = app.tab().url
+            val bar = compose.onNodeWithTag("address_bar")
+            bar.performClick()
+            bar.performTextReplacement("how to make tea")
+            bar.performImeAction()
+            compose.waitForIdle()
+            assertEquals(TabNotice.NoSearchProvider, app.tab().notice)
+            assertEquals(before, app.tab().url)
+            compose.onNodeWithTag("notice").assertIsDisplayed()
+        } finally {
+            compose.runOnIdle { settings.select(saved) }
+        }
     }
 
     /** .onion input gets the separate-network message, never a navigation or search. */
