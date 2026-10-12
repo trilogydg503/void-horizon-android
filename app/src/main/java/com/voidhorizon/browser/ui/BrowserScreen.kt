@@ -63,7 +63,7 @@ fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
                 .imePadding(),
         ) {
             Toolbar(tab)
-            ShieldStrip(engine)
+            ShieldStrip(engine, tab)
             SearchOptions(tab.searchSettings)
             if (tab.loading) {
                 LinearProgressIndicator(
@@ -159,13 +159,20 @@ private fun NavButton(glyph: String, label: String, enabled: Boolean, onClick: (
 }
 
 @Composable
-private fun ShieldStrip(engine: BrowserEngine) {
+private fun ShieldStrip(engine: BrowserEngine, tab: BrowserTab) {
+    var panel by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    if (panel) ShieldPanel(engine, tab) { panel = false }
     val status = engine.shield
     val text = when {
         status is ShieldStatus.Starting -> stringResource(R.string.shield_starting)
         status is ShieldStatus.Active && status.ruleset == "none" -> stringResource(R.string.shield_active_none)
-        status is ShieldStatus.Active ->
-            stringResource(R.string.shield_active_rules, status.ruleset, "%,d".format(status.ruleCount))
+        status is ShieldStatus.Active -> when {
+            !engine.protection.connected || tab.protection.state?.url != tab.url -> stringResource(R.string.shield_ready_strip)
+            tab.protection.state?.off == true -> stringResource(R.string.shield_site_off_strip)
+            else -> stringResource(R.string.shield_on_strip)
+        }
         engine.continueWithoutShield -> stringResource(R.string.shield_unprotected)
         status is ShieldStatus.Failed -> stringResource(R.string.shield_failed, status.reason)
         else -> ""
@@ -183,6 +190,8 @@ private fun ShieldStrip(engine: BrowserEngine) {
             color = color,
             modifier = Modifier.testTag("shield_status"),
         )
+        TextButton(onClick = { keyboard?.hide(); focus.clearFocus(force = true); panel = true },
+            modifier = Modifier.testTag("shield_panel_open")) { Text(stringResource(R.string.shield_details)) }
         if (status is ShieldStatus.Failed) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = engine::retryShield) { Text(stringResource(R.string.shield_retry)) }

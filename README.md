@@ -7,7 +7,7 @@ VOID HORIZON is a clear-web browser with built-in ad and tracker blocking,
 the desktop edition and from the I2P-only Void Browser (Android): no shared
 application IDs, profiles, signing keys or network settings.
 
-## Current state — Phase 1: browser shell, Shield and DuckDuckGo search
+## Current state — Phase 1: browser shell, Shield panel and DuckDuckGo search
 
 What works on the phone (Pixel 9a, Android 17):
 
@@ -35,9 +35,15 @@ What works on the phone (Pixel 9a, Android 17):
   cosmetic filters) — it blocks ad and tracker requests (including redirect
   hops, WebSockets and service-worker requests) and hides ad elements. It
   works offline from first launch and downloads nothing itself. Debug builds
-  add a few rules for the test fixtures. The Shield strip shows the real rule
-  set and count. Not yet: scriptlets (`+js`), `$redirect` resources, list
-  updates inside the app, per-site "Off for this site", Strict mode, counters.
+  add a few rules for the test fixtures. Tap **Shield details** for the actual
+  site mode, observed request count and bundled list versions, with Gecko's
+  tracker/security data shown separately. **Turn off/on for this site** is
+  scoped to the registrable domain (including private hosting suffixes),
+  saved locally for normal browsing and excluded from private sessions.
+  It never reloads the page automatically; **Reload this page** applies it to
+  already loaded content when you choose. Same-origin SPA URL changes keep
+  the controls and document count. Not yet: scriptlets (`+js`), `$redirect`
+  resources, in-app list updates or Strict mode.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**.
 - The VOID HORIZON launcher icon, generated from the desktop artwork.
@@ -58,6 +64,44 @@ local settings persistence, BUG-006, and settings keyboard dismissal (BUG-007).
 Shield cold-load/exception/cosmetic fixtures still pass with 0 LEAKs; the
 30-second idle socket check found only an approved Mozilla endpoint.
 Debug APK: 211,030,308 bytes.
+
+**Shield panel verification (2026-10-12):** lint/build PASS, 17/17 Android
+units, 16/16 Node filter/policy tests, 17/17 phone tests. Server logs prove
+On → Off → On, another site and a private session remain independently
+protected; Off persists over app restart. Cosmetics are hidden with On and
+visible after loading with Off. Current debug APK: **211,038,410 bytes**.
+Details, counter definitions and known limits: [`docs/SHIELD-PANEL.md`](docs/SHIELD-PANEL.md).
+
+To reproduce the panel fixture tests (separate PowerShell windows for the
+servers, one explicitly selected phone; ports 8711/8712/8713):
+
+```powershell
+python tools\fixtures\shield_fixture_server.py
+python tools\fixtures\shield_panel_server.py
+```
+
+In the test window:
+
+```powershell
+$env:ANDROID_SERIAL = "<selected serial from adb devices -l>"
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices -l
+& $adb reverse tcp:8711 tcp:8711
+& $adb reverse tcp:8712 tcp:8712
+& $adb reverse tcp:8713 tcp:8713
+Get-Date -Format o | Set-Content -Encoding utf8 "logs\panel-final-start.txt"
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true"
+python tools\fixtures\verify_shield_panel.py --since-file logs\panel-final-start.txt
+& $adb reverse --remove tcp:8711
+& $adb reverse --remove tcp:8712
+& $adb reverse --remove tcp:8713
+```
+
+Check each exit status before dependent steps. The suite restores fixture site
+choices and closes its own synthetic private session; it never clears profiles.
+BUG-009's phone check also observes a navigation to IANA's reserved
+`a.example.com` namespace. Fixture prevention evidence comes from the server,
+not from the panel counter. Stop both project fixture servers after testing.
 
 ### Rebuilding Horizon Shield (only when lists or Shield code change)
 

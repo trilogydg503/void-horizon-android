@@ -92,6 +92,14 @@ scriptlets (`+js`), `$redirect` resources, CSP filters, HTML filtering.
 `enableBlockingInBrowser` and the `fromPrebuilt…`/`fromLists` helpers are
 never called (they would add listeners or download lists).
 
+Later Phase 1 slice on 2026-10-12: Shield 0.3.3 adds a native panel, bounded
+request-ID counts, persistent normal-site Off/On, PSL/private-hosting scope,
+validated read-only GeckoSession binding and same-origin SPA URL updates.
+Decisions wait for both the bundled engine and validated local exceptions.
+Normal exceptions do not affect private sessions or Gecko's own protections.
+No new runtime downloads; list/engine data remain unchanged. Device/server
+evidence and limitations: [`SHIELD-PANEL.md`](SHIELD-PANEL.md).
+
 ## Acceptance results (Pixel 9a, Android 17, GeckoView 158, 2026-10-12)
 
 | # | Criterion | Result |

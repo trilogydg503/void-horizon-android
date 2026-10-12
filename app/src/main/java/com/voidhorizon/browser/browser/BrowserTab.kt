@@ -60,6 +60,9 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
     var pendingUrl: String? by mutableStateOf(null)
         private set
 
+    var protection by mutableStateOf(engine.protection.bind(session))
+        private set
+
     private var lastRequestedUrl: String? = null
 
     init {
@@ -116,7 +119,8 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
     private fun recoverFromCrash() {
         notice = null
         val again = lastRequestedUrl
-        session = newSession().also { it.open(engine.runtime) }
+        engine.protection.unbind(session)
+        session = newSession().also { protection = engine.protection.bind(it); it.open(engine.runtime) }
         if (again != null) load(url.ifEmpty { again })
     }
 

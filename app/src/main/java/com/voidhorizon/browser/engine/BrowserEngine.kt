@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONObject
+import com.voidhorizon.browser.shield.ShieldController
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -21,7 +22,7 @@ sealed interface ShieldStatus {
     data object Starting : ShieldStatus
 
     /** Shield's listener is attached. [ruleset] "none" means no filter lists are loaded yet. */
-    data class Active(val ruleset: String, val ruleCount: Int) : ShieldStatus
+    data class Active(val ruleset: String, val ruleCount: Int, val lists: List<String> = emptyList()) : ShieldStatus
 
     data class Failed(val reason: String) : ShieldStatus
 }
@@ -34,7 +35,10 @@ sealed interface ShieldStatus {
 class BrowserEngine private constructor(
     val runtime: GeckoRuntime,
     private val debuggable: Boolean,
+    context: Context,
 ) {
+    val protection = ShieldController(context)
+
     var shield: ShieldStatus by mutableStateOf(ShieldStatus.Starting)
         private set
 
@@ -74,6 +78,7 @@ class BrowserEngine private constructor(
                 fail("Shield extension did not install")
                 return@accept
             }
+            protection.attach(ext)
             ext.setMessageDelegate(ShieldMessages(), NATIVE_APP)
             runtime.webExtensionController.setAllowedInPrivateBrowsing(ext, true)
         }, { err ->
@@ -97,25 +102,41 @@ class BrowserEngine private constructor(
     }
 
     private inner class ShieldMessages : WebExtension.MessageDelegate {
+        override fun onConnect(port: WebExtension.Port) {
+            protection.connect(port, ::receive)
+        }
+
         override fun onMessage(
             nativeApp: String,
             message: Any,
             sender: WebExtension.MessageSender,
         ): GeckoResult<Any>? {
+            if (nativeApp != NATIVE_APP || sender.webExtension.id != SHIELD_ID ||
+                sender.environmentType != WebExtension.MessageSender.ENV_TYPE_EXTENSION || sender.session != null) return null
             val json = message as? JSONObject ?: return null
+            receive(json)
+            return null
+        }
+
+        private fun receive(json: JSONObject) {
             when (json.optString("event")) {
                 "READY" -> {
-                    shield = ShieldStatus.Active(json.optString("ruleset", "unknown"), json.optInt("ruleCount", 0))
+                    val lists = json.optJSONArray("lists")
+                    val labels = if (lists == null) emptyList() else (0 until lists.length()).map {
+                        val list = lists.getJSONObject(it)
+                        "${list.optString("title")} · ${list.optString("version")}"
+                    }
+                    shield = ShieldStatus.Active(json.optString("ruleset", "unknown"), json.optInt("ruleCount", 0), labels)
                     Log.i(TAG, "Shield active ruleset=${json.optString("ruleset")} rules=${json.optInt("ruleCount")}")
                     notifyReady()
                 }
                 "FAILED" -> fail("Shield rules failed to load")
-                "BLOCK" -> if (debuggable) {
+                "BLOCK" -> if (debuggable && !json.optBoolean("incognito")) {
                     // Debug builds only: fixture URLs. Release builds never log page URLs.
                     Log.i(TAG, "BLOCK type=${json.optString("type")} url=${json.optString("url")}")
                 }
             }
-            return null
+            // Background messages never invoke page or native code.
         }
     }
 
@@ -140,7 +161,7 @@ class BrowserEngine private constructor(
                 )
                 .build()
             val runtime = GeckoRuntime.create(app, settings)
-            return BrowserEngine(runtime, debuggable).also { it.installShield() }
+            return BrowserEngine(runtime, debuggable, app).also { it.installShield() }
         }
 
         /**

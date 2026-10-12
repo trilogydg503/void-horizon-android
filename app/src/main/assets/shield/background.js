@@ -12418,11 +12418,157 @@ ${scripts.join("\n\n")}}
     }
   };
 
+  // src/site-policy.js
+  function siteKey(input) {
+    try {
+      const url = new URL(input);
+      if (!["http:", "https:"].includes(url.protocol)) return null;
+      const host = url.hostname.toLowerCase().replace(/\.$/, "");
+      if (!host || host.endsWith(".onion") || host.endsWith(".i2p")) return null;
+      const parsed = parse(host, { allowPrivateDomains: true, validateHostname: true });
+      if (!parsed.domain && (parsed.isIcann || parsed.isPrivate)) return null;
+      return parsed.domain || host;
+    } catch {
+      return null;
+    }
+  }
+  var SitePolicy = class {
+    constructor() {
+      this.off = /* @__PURE__ */ new Set();
+      this.pages = /* @__PURE__ */ new Map();
+      this.generation = 0;
+    }
+    initialize(sites) {
+      if (!Array.isArray(sites) || sites.length > 512) throw new Error("Invalid site preferences");
+      if (sites.some((s) => typeof s !== "string" || siteKey(`https://${s}/`) !== s)) {
+        throw new Error("Noncanonical site preference");
+      }
+      this.off = new Set(sites);
+    }
+    observe(details) {
+      if (details.tabId < 0) return null;
+      let page = this.pages.get(details.tabId);
+      if (details.type === "main_frame") {
+        if (!page || page.requestId !== details.requestId) {
+          if (this.pages.size >= 128 && !this.pages.has(details.tabId)) return null;
+          page = {
+            tabId: details.tabId,
+            generation: ++this.generation,
+            requestId: details.requestId,
+            url: details.url,
+            private: !!details.incognito,
+            seen: /* @__PURE__ */ new Set(),
+            capped: false
+          };
+          this.pages.set(details.tabId, page);
+        } else {
+          page.url = details.url;
+        }
+      }
+      return page || null;
+    }
+    disabled(page) {
+      return !!page && !page.private && this.off.has(siteKey(page.url));
+    }
+    sameDocumentUrl(tabId, url) {
+      const page = this.pages.get(tabId);
+      if (!page || !siteKey(url)) return null;
+      try {
+        if (new URL(page.url).origin !== new URL(url).origin) return null;
+      } catch {
+        return null;
+      }
+      page.url = url;
+      return page;
+    }
+    count(page, requestId) {
+      if (!page || this.pages.get(page.tabId) !== page || page.seen.has(requestId)) return false;
+      if (page.seen.size >= 4096) {
+        page.capped = true;
+        return false;
+      }
+      page.seen.add(requestId);
+      return true;
+    }
+    snapshot(page) {
+      if (!page) return null;
+      return {
+        tabId: page.tabId,
+        generation: page.generation,
+        url: page.url,
+        site: siteKey(page.url),
+        private: page.private,
+        off: this.disabled(page),
+        blocked: page.seen.size,
+        capped: page.capped
+      };
+    }
+    setMode(command) {
+      const page = this.pages.get(command.tabId);
+      if (!page || page.private || page.generation !== command.generation || siteKey(page.url) !== command.site || !command.site || typeof command.off !== "boolean") return false;
+      if (command.off && !this.off.has(command.site) && this.off.size >= 512) return false;
+      if (command.off) this.off.add(command.site);
+      else this.off.delete(command.site);
+      return true;
+    }
+  };
+
   // src/background.js
   var NATIVE_APP = "horizon";
+  var policy = new SitePolicy();
+  var nativePort = null;
+  var initialize;
+  var rejectConfiguration;
+  var initialized = false;
+  var configuration = new Promise((resolve, reject) => {
+    initialize = resolve;
+    rejectConfiguration = reject;
+  });
+  var connectionAttempts = 0;
+  function connectControls() {
+    if (++connectionAttempts > 60) return;
+    try {
+      const port = browser.runtime.connectNative(NATIVE_APP);
+      nativePort = port;
+      port.onMessage.addListener((command) => {
+        if (command?.command === "INIT" && !initialized) {
+          try {
+            policy.initialize(command.offSites);
+            initialized = true;
+            initialize();
+          } catch {
+            rejectConfiguration(new Error("Site preferences failed validation"));
+          }
+        } else if (command?.command === "SNAPSHOT" && Number.isInteger(command.tabId)) {
+          publish(policy.pages.get(command.tabId));
+        } else if (command?.command === "MODE" && initialized && Number.isInteger(command.request)) {
+          const ok = policy.setMode(command);
+          if (ok) {
+            for (const page of policy.pages.values()) publish(page);
+          }
+          report({ event: "MODE_RESULT", request: command.request, ok, offSites: [...policy.off].sort() });
+        }
+      });
+      port.onDisconnect.addListener(() => {
+        if (nativePort === port) nativePort = null;
+        setTimeout(connectControls, 250);
+      });
+    } catch {
+      setTimeout(connectControls, 250);
+    }
+  }
+  connectControls();
+  function publish(page) {
+    if (page) report({ event: "STATE", page: policy.snapshot(page) });
+  }
+  browser.tabs.onRemoved.addListener((id) => policy.pages.delete(id));
+  browser.tabs.onUpdated.addListener((id, changes) => {
+    if (changes.url) publish(policy.sameDocumentUrl(id, changes.url));
+  });
   function report(msg) {
     try {
-      browser.runtime.sendNativeMessage(NATIVE_APP, msg).catch(() => {
+      if (nativePort) nativePort.postMessage(msg);
+      else browser.runtime.sendNativeMessage(NATIVE_APP, msg).catch(() => {
       });
     } catch (e) {
     }
@@ -12432,20 +12578,25 @@ ${scripts.join("\n\n")}}
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
     return kind === "json" ? response.json() : new Uint8Array(await response.arrayBuffer());
   }
-  var ready = Promise.all([loadAsset("engine.bin", "bytes"), loadAsset("engine-info.json", "json")]).then(
+  var ready = Promise.all([loadAsset("engine.bin", "bytes"), loadAsset("engine-info.json", "json"), configuration]).then(
     ([bytes, info]) => ({ blocker: WebExtensionBlocker.deserialize(bytes), info })
   );
   browser.webRequest.onBeforeRequest.addListener(
     async (details) => {
+      const page = policy.observe(details);
+      if (details.type === "main_frame") publish(page);
       let blocker;
       try {
         ({ blocker } = await ready);
       } catch (e) {
         return {};
       }
+      if (policy.disabled(page)) return {};
       const response = blocker.onBeforeRequest(browser, details) || {};
       if (response.cancel || response.redirectUrl) {
-        report({
+        policy.count(page, details.requestId);
+        publish(page);
+        if (!details.incognito) report({
           event: "BLOCK",
           type: details.type,
           incognito: !!details.incognito,
@@ -12457,14 +12608,23 @@ ${scripts.join("\n\n")}}
     { urls: ["<all_urls>"] },
     ["blocking"]
   );
-  browser.runtime.onMessage.addListener(
-    (msg, sender) => ready.then(({ blocker }) => blocker.onRuntimeMessage(browser, msg, sender))
-  );
+  browser.runtime.onMessage.addListener(async (msg, sender) => {
+    const { blocker } = await ready;
+    const page = policy.pages.get(sender.tab?.id);
+    if (msg?.action === "horizon-bind" && sender.frameId === 0 && page) {
+      if (sender.url !== page.url) return null;
+      return policy.snapshot(page);
+    }
+    if (msg?.action !== "getCosmeticsFilters") return void 0;
+    if (policy.disabled(page)) return { active: false, styles: "", scripts: [], extended: [] };
+    return blocker.onRuntimeMessage(browser, msg, sender);
+  });
   ready.then(
     ({ info }) => report({
       event: "READY",
       ruleset: info.ruleset,
-      ruleCount: info.networkFilters + info.cosmeticFilters
+      ruleCount: info.networkFilters + info.cosmeticFilters,
+      lists: info.lists
     }),
     (err) => report({ event: "FAILED", reason: String(err) })
   );

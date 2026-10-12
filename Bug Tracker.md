@@ -1,10 +1,11 @@
 # Bug Tracker â€” VOID HORIZON for Android
 
-**Next free ID:** `BUG-008`
+**Next free ID:** `BUG-013`
 
 ## Open bugs
 
 BUG-005: YouTube ads still appear (owner report; Open).
+BUG-008 … BUG-012 are Verified/Closed after the Shield panel phone regressions.
 BUG-006 closed after source/unit/phone regression verification.
 BUG-007 closed after phone keyboard-dismissal regression verification.
 BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
@@ -24,6 +25,99 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Fix:          Pending; do not block all video hosts, skip user consent, or replace the site player.
 - Verification: NOT RUN — requires a repeatable site scenario and owner-confirmed audible play/stop checks.
 - Commits:      None.
+
+### BUG-008 — Shield panel keeps the old session's protection handle after recovery
+- Severity:     medium
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Source review of uncommitted Shield panel; Pixel 9a / Android 17 / GeckoView 158
+- Repro:        Open a page, replace a crashed session via Reload, then inspect the panel.
+- Expected:     Panel follows the new session's page, counts and site controls.
+- Actual:       Initial panel integration kept a val pointing to the old session's ShieldPage.
+- Evidence:     Source lifetime review; phone regression pending.
+- Files:        `browser/BrowserTab.kt`, `ShieldPanelTest.kt`
+- Root cause:   Session was replaced without replacing its UI protection handle.
+- Patch script: `tools/patches/BUG-008-shield-page-after-session-replacement.py`
+- Fix:          Unbind old session; replace observable ShieldPage with the new session's binding.
+- Verification: device PASS (agent-observed) — `bug008RecoveryReplacesTheProtectionHandle`
+                invokes the actual explicit recovery routine, verifies a new session/handle and receives
+                real fixture blocks. Final phone suite 17/17. Actual renderer death is a separate NOT RUN check.
+- Commits:      Pending.
+
+### BUG-009 — Ordinary domains lose subdomain exception scope with experimental PSL flags
+- Severity:     medium
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Node policy tests; uncommitted Shield panel / tldts-experimental 7.4.18
+- Repro:        Resolve `https://sub.example.com/` as a site key.
+- Expected:     `example.com`, with private hosting suffixes kept separate.
+- Actual:       Initial code gated domain on isIcann/isPrivate, yielding the exact subdomain for ordinary TLDs.
+- Evidence:     PSL test FAIL; direct package parse has domain=`evil.com` but isIcann=false for `example.co.uk.evil.com`.
+- Files:        New `tools/shield/src/site-policy.js`, `policy.test.mjs`
+- Root cause:   Experimental PSL compresses ordinary TLD flags; domain is authoritative.
+- Patch script: Not needed — fixed in new files before their first commit.
+- Fix:          Use parsed domain; reject recognized public-suffix-only input; IP/localhost exact-host fallback.
+- Verification: automated PASS — PSL/co.uk/private suffix/IDNA/lookalike checks;
+                device PASS (agent-observed) — `bug009OrdinaryDomainUsesTheRegistrableSiteOnDevice`
+                observes the bundled extension resolve IANA's reserved `a.example.com` to `example.com`.
+                Server audit also proves the normal localhost choice does not exempt the different IP site.
+- Commits:      Pending.
+
+### BUG-010 — Shield cannot bind per-page state without the Gecko content-messaging permission
+- Severity:     medium
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Pixel 9a / Android 17 / GeckoView 158 / uncommitted Shield 0.3.0
+- Repro:        Load the fixture and open the panel.
+- Expected:     The top-level extension content script binds its actual GeckoSession to page state.
+- Actual:       No page snapshot; tests time out. Gecko rejects the native message as Unexpected messaging sender.
+- Evidence:     Bounded PID-scoped `logs/panel-live.txt`; GeckoViewWebExtension.sys.mjs line 208. Source docs require nativeMessagingFromContent.
+- Files:        `assets/shield/manifest.json`, `shield/ShieldController.kt`
+- Root cause:   nativeMessaging/geckoViewAddons allow background messaging but not content-script native messaging.
+- Patch script: `tools/patches/shield-panel-hardening.py`
+- Fix:          Add privileged built-in extension permission; read-only BIND handler verifies extension ID, sender environment, actual session, top frame and URL. Site control remains background-only. Bump extension to 0.3.1 so ensureBuiltIn refreshes its manifest.
+- Verification: device PASS (agent-observed) — normal/private binding, panel controls and counts
+                work after reinstall-over; final full suite 17/17. No web-page-to-native command bridge exposed.
+- Commits:      Pending.
+
+### BUG-011 — Private page counts can be lost before the native session binding arrives
+- Severity:     low (diagnostic count; requests remain blocked)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Pixel 9a / Android 17 / GeckoView 158 / uncommitted Shield 0.3.1
+- Repro:        Open a private fixture session while a normal site exception is active; wait for its three-block state.
+- Expected:     Private page is protected and its ephemeral count reflects observed cancellations.
+- Actual:       Private count test times out; normal page binding and recovery test pass. Fixture requests are blocked.
+- Evidence:     Targeted phone suite 1/3; private fixture resources did not reach server. Native handler discards unbound private STATE events.
+- Files:        `shield/ShieldController.kt`, `tools/shield/src/background.js`
+- Root cause:   Content-process BIND can arrive after early STATE events; the initial BIND snapshot predates those decisions.
+- Patch script: `tools/patches/BUG-011-private-count-resync.py`
+- Fix:          Request a fresh background snapshot after validating/binding the real session. Keep unbound private state uncached.
+- Verification: device PASS (agent-observed) — private fixture remains protected while normal is Off,
+                receives its current count, and normal state stays separate; server audit: 0 private ad/track arrivals,
+                allowed control arrived. Temporary metadata trace showed BIND's count 2 after an unbound count 3;
+                refresh returned the current count. Later Gecko retries had distinct IDs and increased it to 5.
+                The test's incorrect fixed count=3 assumption was also corrected. Final full suite 17/17.
+- Commits:      Pending.
+
+### BUG-012 — Shield site controls become unavailable after an SPA/fragment URL change
+- Severity:     medium
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Source review of uncommitted Shield 0.3.2; Pixel 9a / Android 17 / GeckoView 158
+- Repro:        Load a protected document, then change its same-origin URL with history.pushState or a fragment.
+- Expected:     Panel keeps the same document count and permits a site choice without a reload.
+- Actual:       BrowserTab URL changes; extension snapshot keeps the first main-frame URL; strict panel URL comparison hides the controls.
+- Evidence:     Source mismatch; deterministic SPA fixture added for phone regression.
+- Files:        `tools/shield/src/background.js`, new `site-policy.js`, `ShieldPanelTest.kt`
+- Root cause:   State was updated on main-frame network requests only, missing same-document URL changes.
+- Patch script: `tools/patches/BUG-012-shield-spa-location.py`
+- Fix:          Follow browser-owned tabs.onUpdated URL events for the same origin, retain generation/counts, reject cross-origin changes in this path.
+- Verification: automated PASS — same-origin URL/count preservation and cross-origin rejection;
+                device PASS (agent-observed) — `bug012SpaLocationKeepsSiteControlsAndDocumentCount`
+                proves history.pushState updates the visible URL and snapshot, retains generation/count and
+                leaves the site controls present. Server audit: 0 ad/track arrivals, allowed control arrived.
+- Commits:      Pending.
 
 ### BUG-007 — Search settings leave the address keyboard open
 - Severity:     low (less room for settings, especially with large text)

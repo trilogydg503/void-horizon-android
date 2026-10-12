@@ -1,0 +1,169 @@
+package com.voidhorizon.browser.shield
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONArray
+import org.json.JSONObject
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.WebExtension
+
+data class PageProtection(
+    val tabId: Int, val generation: Int, val url: String, val site: String,
+    val private: Boolean, val off: Boolean, val blocked: Int, val capped: Boolean,
+)
+
+class ShieldPage {
+    var state: PageProtection? by mutableStateOf(null)
+        internal set
+}
+
+/** Trusted controls travel only through the bundled background port. Content can bind a page, never set policy. */
+class ShieldController(context: Context) {
+    private val preferences = context.getSharedPreferences("shield-sites-v1", Context.MODE_PRIVATE)
+    private val main = Handler(Looper.getMainLooper())
+    private var extension: WebExtension? = null
+    private var port: WebExtension.Port? = null
+    private val sessions = mutableMapOf<GeckoSession, ShieldPage>()
+    private val bindings = mutableMapOf<GeckoSession, Int>()
+    private val states = mutableMapOf<Int, PageProtection>()
+    private var nextRequest = 0
+    private var pendingRequest: Int? = null
+
+    var changing: Boolean by mutableStateOf(false)
+        private set
+    var error: String? by mutableStateOf(null)
+        private set
+    var connected: Boolean by mutableStateOf(false)
+        private set
+
+    fun bind(session: GeckoSession): ShieldPage = sessions.getOrPut(session) { ShieldPage() }.also {
+        extension?.let { installSessionDelegate(session, it) }
+    }
+
+    fun unbind(session: GeckoSession) {
+        sessions.remove(session)
+        bindings.remove(session)?.let { states.remove(it) }
+        extension?.let { session.webExtensionController.setMessageDelegate(it, null, "horizon") }
+    }
+
+    fun attach(extension: WebExtension) {
+        this.extension = extension
+        sessions.keys.forEach { installSessionDelegate(it, extension) }
+    }
+
+    private fun valid(sender: WebExtension.MessageSender) = sender.webExtension.id == ID
+
+    fun connect(candidate: WebExtension.Port, event: (JSONObject) -> Unit) {
+        if (candidate.name != "horizon" || !valid(candidate.sender) || candidate.sender.session != null ||
+            candidate.sender.environmentType != WebExtension.MessageSender.ENV_TYPE_EXTENSION) {
+            candidate.disconnect()
+            return
+        }
+        port?.disconnect()
+        port = candidate
+        connected = true
+        candidate.setDelegate(object : WebExtension.PortDelegate {
+            override fun onPortMessage(message: Any, source: WebExtension.Port) {
+                if (source !== port) return
+                val json = message as? JSONObject ?: return
+                when (json.optString("event")) {
+                    "STATE" -> decode(json.optJSONObject("page"))?.let { update(it) }
+                    "MODE_RESULT" -> {
+                        if (json.optInt("request", -1) != pendingRequest) return
+                        pendingRequest = null
+                        changing = false
+                        if (json.optBoolean("ok")) {
+                            val sites = json.optJSONArray("offSites") ?: return
+                            if (sites.length() > 512) return
+                            val values = (0 until sites.length()).map { sites.optString(it) }.toSet()
+                            preferences.edit().putStringSet("off", values).apply()
+                        } else { error = "The page changed or the site choice could not be applied. Try again." }
+                    }
+                    else -> event(json)
+                }
+            }
+
+            override fun onDisconnect(source: WebExtension.Port) {
+                if (source !== port) return
+                port = null
+                connected = false
+                changing = false
+                pendingRequest = null
+                error = "Shield controls disconnected. Site status is unavailable."
+            }
+        })
+        candidate.postMessage(JSONObject().put("command", "INIT").put(
+            "offSites", JSONArray(preferences.getStringSet("off", emptySet()).orEmpty().sorted()),
+        ))
+    }
+
+    fun setMode(page: PageProtection, off: Boolean) {
+        val channel = port ?: return
+        if (page.private || page.site.isEmpty() || changing) return
+        val current = states[page.tabId] ?: return
+        if (current.generation != page.generation || current.site != page.site) return
+        error = null
+        changing = true
+        val request = ++nextRequest
+        pendingRequest = request
+        channel.postMessage(JSONObject().put("command", "MODE").put("request", request)
+            .put("tabId", page.tabId).put("generation", page.generation).put("site", page.site).put("off", off))
+        main.postDelayed({
+            if (pendingRequest == request) {
+                pendingRequest = null
+                changing = false
+                error = "Shield did not acknowledge the site choice. Check the status before retrying."
+            }
+        }, 5_000)
+    }
+
+    private fun update(page: PageProtection) {
+        // Private snapshots are retained only while the specific live session is bound.
+        if (page.private && page.tabId !in bindings.values) return
+        if (states.size >= 128 && page.tabId !in states) return
+        val previous = states[page.tabId]
+        if (previous != null && page.generation < previous.generation) return
+        states[page.tabId] = page
+        bindings.forEach { (session, id) -> if (id == page.tabId) sessions[session]?.state = page }
+    }
+
+    private fun installSessionDelegate(session: GeckoSession, ext: WebExtension) {
+        session.webExtensionController.setMessageDelegate(ext, object : WebExtension.MessageDelegate {
+            override fun onMessage(nativeApp: String, message: Any, sender: WebExtension.MessageSender): GeckoResult<Any>? {
+                if (nativeApp != "horizon" || !valid(sender) || sender.session !== session || !sender.isTopLevel ||
+                    sender.environmentType != WebExtension.MessageSender.ENV_TYPE_CONTENT_SCRIPT) return null
+                val json = message as? JSONObject ?: return null
+                if (json.optString("event") != "BIND") return null
+                val page = decode(json.optJSONObject("page")) ?: return null
+                if (page.url != sender.url || page.private != session.settings.usePrivateMode) return null
+                bindings[session] = page.tabId
+                val latest = states[page.tabId]?.takeIf { it.generation >= page.generation } ?: page
+                update(latest)
+                // BIND travels through the content process. Refresh after binding so private
+                // counts emitted before this callback need not be cached while unbound.
+                port?.postMessage(JSONObject().put("command", "SNAPSHOT").put("tabId", page.tabId))
+                return null
+            }
+        }, "horizon")
+    }
+
+    private fun decode(json: JSONObject?): PageProtection? {
+        json ?: return null
+        val id = json.optInt("tabId", -1)
+        val generation = json.optInt("generation", -1)
+        val count = json.optInt("blocked", -1)
+        val url = json.optString("url")
+        val site = json.optString("site")
+        if (id < 0 || generation < 0 || count !in 0..4096 || url.length > 16_384 || site.length > 253) return null
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+        return PageProtection(id, generation, url, site, json.optBoolean("private"),
+            json.optBoolean("off"), count, json.optBoolean("capped"))
+    }
+
+    companion object { const val ID = "horizon-shield@voidhorizon.browser" }
+}

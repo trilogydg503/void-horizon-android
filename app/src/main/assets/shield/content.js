@@ -921,4 +921,10 @@
 
   // src/content.js
   injectCosmetics(window, true);
+  if (window === window.top) {
+    browser.runtime.sendMessage({ action: "horizon-bind" }).then((page) => {
+      if (page) return browser.runtime.sendNativeMessage("horizon", { event: "BIND", page });
+    }).catch(() => {
+    });
+  }
 })();
