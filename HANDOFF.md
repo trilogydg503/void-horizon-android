@@ -9,7 +9,7 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; never pushed — no remote configured)
-- **Latest implementation commit:** `4789e71` feat: GeckoView engine spike with blocking, race and self-traffic results
+- **Latest implementation commit:** `d0e01a5` feat: Safe Browsing off by default in the GeckoView spike (owner policy)
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\` (build/test logs, screenshot, `fixtures\requests.jsonl`, `spike\*.txt`).
 
@@ -65,6 +65,13 @@ milestone; commit it in a docs commit.
 - To reset the spike's own Gecko profile for the first-run traffic test, the
   spike gained a `reset_profile` extra that deletes only
   `com.voidhorizon.spike.gecko`'s `files/mozilla` (never the product app).
+- **Owner decision: GeckoView.** Keep certificate revocation + Gecko tracker
+  lists (attributed separately in the Shield panel); Safe Browsing off by
+  default, later a visible opt-in with disclosure. Implemented in the spike
+  with five extra prefs (GAP-GK-2) and device-verified: **0 Google hosts**
+  (run `gkfirst2`). Policy + pref list: ARCHITECTURE §7.
+- **Gecko bump routine** added to CLAUDE.md with
+  `tools\gecko\Get-GeckoRelease.ps1` (pinned 158.0.20261007201254 = latest).
 
 ## 4. Verification
 
@@ -98,6 +105,8 @@ milestone; commit it in a docs commit.
 | Gecko spike: scripted popup with default prefs (`gkpopup1`) | NOT RUN (popup blocker) |
 | Gecko self-traffic, fresh profile 120 s (`gkfirst1`) | measured — 27.6 MB in / 311 KB out; hosts listed in ARCHITECTURE §5.2 |
 | WebView self-traffic (SB + metrics off), 10+ runs | measured — 0 B |
+| Gecko self-traffic with Safe Browsing prefs off, fresh profile 120 s (`gkfirst2`) | device PASS — 0 Google hosts; 20.8 MB in / 201 KB out to Mozilla Remote Settings only |
+| `tools\gecko\Get-GeckoRelease.ps1` | automated PASS — pinned = latest, exit 0 |
 | Private-session storage isolation (either engine) | NOT RUN |
 
 ## 5. Bugs
@@ -112,33 +121,40 @@ milestone; commit it in a docs commit.
 
 ## 6. Blocked on owner
 
-1. 🛑 **Pick the engine: WebView or GeckoView** (ARCHITECTURE §6).
-   Agent recommendation: **GeckoView**, because Horizon Shield's blocking is
-   the product, and WebView's two leak classes cannot be fixed in app code.
-   Conditions: commit to shipping each Gecko security release; decide the
-   self-traffic policy (keep certificate revocation and tracking-protection
-   lists? find the pref that stops Safe Browsing v5?); measure a release build
-   for size. Choose WebView if a small, low-memory, auto-updated app with
-   documented gaps matters more.
-2. Optional: themed-icon check; optional star-visibility generator tweak.
-3. Optional: uninstall the two spike apps when Phase 0 closes.
+1. ~~Pick the engine~~ — **done: GeckoView** (2026-10-12).
+2. **Remaining Remote Settings collections** seen in `gkfirst2` (Mozilla
+   metadata, no browsing data): `blocklists/gfx` (GPU driver blocklist),
+   `blocklists/addons-bloomfilters`, `main/addons-manager-settings`,
+   `main/password-recipes`, `main/url-parser-default-unknown-schemes-interventions`,
+   `main/moz-essential-domain-fallbacks` — keep or turn off? (Agent suggestion:
+   keep `gfx` for stability; turn off add-on and password-recipe syncs if prefs
+   allow; keep the two web-compat ones.)
+3. **Filter engine for the built-in Shield extension** — licence decision
+   (e.g. MPL-2.0 adblock-rust compiled to WASM vs GPL-3.0 uBlock Origin core).
+   Agent to prepare a short comparison first.
+4. Optional: mirror the Gecko bump routine into AGENTS.md so Codex follows it.
+5. Optional: themed-icon check; star-visibility generator tweak; uninstall the
+   two spike apps when Phase 0 closes.
 
-## 7. Next task
+## 7. Next task — Phase 1, slice 1: GeckoView in the app
 
-After the engine choice: **Phase 0 close-out + Phase 1 start.**
+Move the engine into `:app` behind clear boundaries (no giant Activity):
 
-- GeckoView chosen: settle the self-traffic policy (find and verify the
-  pref(s) for Safe Browsing v5 and Remote Settings, re-measure with
-  `Get-UidTraffic.ps1` from a fresh spike profile → target 0 B or an
-  owner-approved list), pick the filter-engine route for the built-in
-  extension (license review), then move the engine into `:app` behind a
-  tab/session boundary.
-- WebView chosen: prove multi-profile private isolation in `:spike-webview`
-  (`ProfileStore`; fixture has-cookie boolean, never values), pick a native
-  filter engine for `shouldInterceptRequest`, document GAP-WV-1/2 to users.
+1. Patch `:app` with GeckoView (same catalog entry, compileSdk 37.2, arm64
+   filter), `INTERNET`, and one `GeckoRuntime` owned by the Application.
+2. Engine config module: the spike's privacy prefs incl. the five Safe
+   Browsing prefs (ARCHITECTURE §7.1), `remoteDebuggingEnabled(false)`.
+3. Horizon Shield built-in extension (spike rules for now) installed with
+   `ensureBuiltIn`; **first navigation gated on the extension's READY
+   message**; allowed in private browsing.
+4. One tab: `GeckoSession` + Compose-hosted `GeckoView` surviving
+   recomposition and config changes; minimal address bar (http/https only;
+   `.i2p`/`.onion` → separate-network message).
 
-**Acceptance:** server-log / netstats evidence for each claim, recorded in
-ARCHITECTURE; engine decision recorded in ARCHITECTURE §7.
+**Acceptance (phone):** app installs over the existing debug app without data
+loss; fixture `cold` page via the app shows 0 LEAKs; self-traffic host list
+equals the approved list; instrumented tests pass with
+`leaveApksInstalledAfterRun=true`; README/HANDOFF updated.
 
 ## 8. Safety notes
 
