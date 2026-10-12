@@ -2,11 +2,14 @@ package com.voidhorizon.browser
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextRange
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.ShieldStatus
@@ -34,6 +37,23 @@ class AddressBarTest {
         compose.waitForIdle()
         bar.assertIsNotFocused()
         assertEquals("http://localhost:8711/cold.html?run=itest", app.tab().url)
+    }
+
+    /** BUG-014: a real tap selects the whole address, so typing replaces it instead of splicing. */
+    @Test
+    fun bug014TapSelectsTheWholeAddress() {
+        compose.waitUntil(timeoutMillis = 30_000) { app.engine().shield is ShieldStatus.Active }
+        val address = "http://localhost:8711/cold.html?run=bug014"
+        compose.runOnIdle { app.tab().submit("localhost:8711/cold.html?run=bug014") }
+        compose.waitUntil(timeoutMillis = 15_000) { app.tab().url == address && !app.tab().loading }
+        val bar = compose.onNodeWithTag("address_bar")
+        bar.assertIsNotFocused()
+        bar.performClick() // touch input at the centre of the field, as a finger tap
+        compose.waitForIdle()
+        assertEquals(TextRange(0, address.length), bar.fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+        bar.performTextInput("example.org")
+        compose.waitForIdle()
+        assertEquals("example.org", bar.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
     }
 
     /** Disabled search remains local and displays an explicit notice. */

@@ -10,6 +10,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.NavigationDelegate.LoadRequest
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.WebRequestError
 
 /** Something the tab must tell the user. Page-provided text is never shown here. */
 sealed interface TabNotice {
@@ -19,6 +20,7 @@ sealed interface TabNotice {
     data object NoSearchProvider : TabNotice
     data object InvalidAddress : TabNotice
     data object Crashed : TabNotice
+    data class LoadFailed(val kind: LoadFailure, val code: Int) : TabNotice
 }
 
 /**
@@ -65,6 +67,9 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
 
     private var lastRequestedUrl: String? = null
 
+    /** The top-level address whose load failed (BUG-015); Retry requests it again through [load]. */
+    private var failedUrl: String? = null
+
     init {
         session.open(engine.runtime)
         engine.onNavigationAllowed { pendingUrl?.let { load(it) } }
@@ -103,11 +108,18 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
     fun goBack() = session.goBack()
     fun goForward() = session.goForward()
     fun reload() {
-        if (notice == TabNotice.Crashed) {
-            recoverFromCrash()
-        } else {
-            session.reload()
+        when {
+            notice == TabNotice.Crashed -> recoverFromCrash()
+            notice is TabNotice.LoadFailed -> retryFailedLoad()
+            else -> session.reload()
         }
+    }
+
+    /** BUG-015: Retry after a failed load requests the failed address again; never a bypass. */
+    private fun retryFailedLoad() {
+        val target = failedUrl
+        notice = null
+        if (target != null && LoadFailure.retryable(target)) load(target) else session.reload()
     }
 
     fun stop() = session.stop()
@@ -175,6 +187,16 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
             }
             return null
         }
+
+        override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
+            if (session === this@BrowserTab.session) {
+                loading = false
+                failedUrl = uri
+                notice = TabNotice.LoadFailed(LoadFailure.from(error.code, error.category), error.code)
+            }
+            // BUG-015: halt and explain in trusted UI; no engine error page, no certificate/HTTPS-only bypass.
+            return null
+        }
     }
 
     private inner class Progress : GeckoSession.ProgressDelegate {
@@ -189,6 +211,7 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
             if (session === this@BrowserTab.session) {
                 loading = false
                 progress = 100
+                if (success && notice is TabNotice.LoadFailed) notice = null
             }
         }
 

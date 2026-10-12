@@ -42,6 +42,14 @@
     <string name="notice_no_search">Search is disabled, so nothing was sent. Enter a web address such as example.com.</string>
     <string name="notice_crashed">This page stopped working. Nothing will reload or play until you tap Reload.</string>
     <string name="notice_dismiss">Dismiss</string>
+    <string name="notice_retry">Retry</string>
+    <string name="notice_load_offline">No internet connection, so this page didn\'t load. Tap Retry when you\'re back online.</string>
+    <string name="notice_load_unknown_host">This site\'s address couldn\'t be found. Check the spelling, then tap Retry.</string>
+    <string name="notice_load_connection">The site didn\'t respond or refused the connection. Tap Retry to try again.</string>
+    <string name="notice_load_insecure">This site\'s secure connection can\'t be trusted (certificate or encryption problem), so VOID HORIZON didn\'t load it. There is no option to continue anyway.</string>
+    <string name="notice_load_no_https">This site doesn\'t offer a secure (HTTPS) connection, so VOID HORIZON didn\'t load it. Opening insecure HTTP sites isn\'t available.</string>
+    <string name="notice_load_redirect_loop">This site keeps redirecting and never finishes loading.</string>
+    <string name="notice_load_other">This page couldn\'t load (engine error %1$d).</string>
     <string name="version_label">Version %1$s</string>
     <string name="notice_invalid_address">This web address is invalid. Check it and try again; nothing was sent to search.</string>
     <string name="search_title">Search engine</string>

@@ -46,6 +46,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.voidhorizon.browser.R
 import com.voidhorizon.browser.browser.AddressResult
 import com.voidhorizon.browser.browser.BrowserTab
+import com.voidhorizon.browser.browser.LoadFailure
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
@@ -94,6 +95,8 @@ fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
 private fun Toolbar(tab: BrowserTab) {
     var editing by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(TextFieldValue("")) }
+    // BUG-014: the focusing tap's caret placement must not undo select-all.
+    var keepSelectAll by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val addressLabel = stringResource(R.string.cd_address_bar)
@@ -108,7 +111,14 @@ private fun Toolbar(tab: BrowserTab) {
         NavButton("→", stringResource(R.string.cd_forward), enabled = tab.canGoForward, onClick = tab::goForward)
         OutlinedTextField(
             value = if (editing) text else TextFieldValue(tab.url),
-            onValueChange = { text = it },
+            onValueChange = { value ->
+                text = if (keepSelectAll && value.text == text.text) {
+                    value.copy(selection = TextRange(0, value.text.length))
+                } else {
+                    value
+                }
+                keepSelectAll = false
+            },
             singleLine = true,
             placeholder = { Text(stringResource(R.string.address_hint)) },
             keyboardOptions = KeyboardOptions(
@@ -132,8 +142,10 @@ private fun Toolbar(tab: BrowserTab) {
                         // BUG-002: select all so typing replaces the current address.
                         text = TextFieldValue(tab.url, selection = TextRange(0, tab.url.length))
                         editing = true
+                        keepSelectAll = true
                     } else if (!state.isFocused) {
                         editing = false
+                        keepSelectAll = false
                     }
                 },
         )
@@ -217,6 +229,15 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
         TabNotice.NoSearchProvider -> stringResource(R.string.notice_no_search)
         TabNotice.InvalidAddress -> stringResource(R.string.notice_invalid_address)
         TabNotice.Crashed -> stringResource(R.string.notice_crashed)
+        is TabNotice.LoadFailed -> when (notice.kind) {
+            LoadFailure.OFFLINE -> stringResource(R.string.notice_load_offline)
+            LoadFailure.UNKNOWN_HOST -> stringResource(R.string.notice_load_unknown_host)
+            LoadFailure.CONNECTION -> stringResource(R.string.notice_load_connection)
+            LoadFailure.INSECURE_CONNECTION -> stringResource(R.string.notice_load_insecure)
+            LoadFailure.NO_SECURE_VERSION -> stringResource(R.string.notice_load_no_https)
+            LoadFailure.REDIRECT_LOOP -> stringResource(R.string.notice_load_redirect_loop)
+            LoadFailure.OTHER -> stringResource(R.string.notice_load_other, notice.code)
+        }
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -230,6 +251,11 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (notice == TabNotice.Crashed) {
                     TextButton(onClick = onReload) { Text(stringResource(R.string.cd_reload)) }
+                }
+                if (notice is TabNotice.LoadFailed) {
+                    TextButton(onClick = onReload, modifier = Modifier.testTag("notice_retry")) {
+                        Text(stringResource(R.string.notice_retry))
+                    }
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.notice_dismiss)) }
             }
