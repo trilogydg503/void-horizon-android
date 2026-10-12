@@ -283,6 +283,12 @@ class GeckoSpikeActivity : Activity() {
             "browser.safebrowsing.phishing.enabled" to "false",
             "browser.safebrowsing.downloads.enabled" to "false",
             "browser.safebrowsing.blockedURIs.enabled" to "false",
+            // Owner policy: Safe Browsing off by default (GAP-GK-2). Tracker-list updates stay on.
+            "browser.safebrowsing.provider.google5.enabled" to "false",
+            "browser.safebrowsing.features.malware.update" to "false",
+            "browser.safebrowsing.features.phishing.update" to "false",
+            "browser.safebrowsing.features.harmfuladdon.update" to "false",
+            "browser.safebrowsing.downloads.remote.enabled" to "false",
             // Test-only: allow /popup-auto.html to open its popup without a tap.
             "dom.disable_open_during_load" to "false",
         )
