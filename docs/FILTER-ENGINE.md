@@ -1,0 +1,85 @@
+# Horizon Shield filter engine — options for the owner
+
+Status: **decision pending (owner gate).** Nothing below is installed.
+Facts checked 2026-10-12 against npm, crates.io and the projects' READMEs.
+This is an engineering comparison, **not legal advice**.
+
+## Where the engine runs
+
+Engine = GeckoView. Phase 0 proved that a **built-in WebExtension** using
+`webRequest` + `webRequestBlocking` sees every request type we tested,
+including redirect hops, WebSockets, service workers and private sessions
+(`docs/ARCHITECTURE.md` §5.2). So the filter engine has to run **inside that
+extension** (JavaScript or WebAssembly). Calling back into Kotlin for each
+request (native messaging) would add an IPC round trip to every request and is
+not proposed.
+
+The engine must handle: network rules, exceptions, `$domain`/`$third-party`
+options, cosmetic hiding (element hiding, generic and site-specific), and
+ideally scriptlets — for EasyList / EasyPrivacy (Balanced) and supported
+annoyance lists (Strict).
+
+## Candidates
+
+| | **Ghostery adblocker** (`@ghostery/adblocker` + `-webextension`) | **Brave adblock-rust** (crate `adblock`) | **uBlock Origin core** (`@gorhill/ubo-core`) | **AdGuard** (`@adguard/tsurlfilter` + `tswebextension`) |
+| --- | --- | --- | --- | --- |
+| Version / last release | 2.20.1 / 2026-10-09 | 0.13.3 / 2026-08-20 | 0.1.30 / **2024-10-07** (npm package stale; engine lives on in the uBO repo) | 6.0.3 / 2026-08-25; 6.0.0 / 2026-09-29 |
+| Licence | **MPL-2.0** | **MPL-2.0** | **GPL-3.0-or-later** | **GPL-3.0-only** |
+| Same licence family as GeckoView (MPL-2.0) | ✅ | ✅ | ❌ copyleft | ❌ copyleft |
+| Language in the extension | TypeScript/JS, runs as-is | Rust → **WASM build we own** (JS bindings `adblock-rs` exist, maintainer status unclear) | JS (+ WASM parts) | TypeScript |
+| Filter syntax | "99% of EasyList and uBlock Origin filters" (README) | EasyList + uBO syntax extensions, uBO-compatible scriptlet resources | uBO — the reference | AdGuard + uBO/EasyList |
+| WebExtension integration | **Ready-made** (`enableBlockingInBrowser`), Firefox + Chrome | None — we write the webRequest + cosmetic glue | Partial (core only; uBO itself is the integration) | Ready-made (`tswebextension`), large |
+| Cosmetic filtering / scriptlets | Yes (`adblocker-content`) | Yes (engine returns selectors/scriptlets; we inject) | Yes (in uBO, not in the core package) | Yes |
+| Production use | Ghostery extensions (millions of users) | Brave browser's native blocker | uBlock Origin | AdGuard extensions |
+| Runtime dependencies | 7 small (tldts, url-parser, smaz…) | none at runtime (WASM) | none | ~20 (zod, lodash-es, idb…) |
+| Network calls built in | **Yes, must avoid:** `fromPrebuilt…()` downloads lists from Ghostery's CDN | No | No | Filter-update helpers; avoidable |
+
+## What each choice means for VOID HORIZON
+
+**Ghostery adblocker (MPL-2.0).** Lowest effort and risk: a maintained,
+production engine already shaped like our extension. Licence compatible with
+MPL-2.0 GeckoView; file-level copyleft only (modified MPL files stay MPL).
+Conditions: never call the `fromPrebuilt…` helpers (they fetch from Ghostery's
+CDN); we build the engine from **our own bundled lists** and serialize it at
+build time; list updates go through our own reviewed, size-bounded HTTPS
+updater. Needs a small JS build step (bundler) for the extension.
+
+**adblock-rust (MPL-2.0).** The strongest engine on paper (Brave's), same
+licence family. Cost: we own a Rust → WASM toolchain, the bindings, and all of
+the webRequest/cosmetic/scriptlet glue. Good fallback if Ghostery's coverage
+or performance fails our fixtures; a bigger project.
+
+**uBlock Origin core (GPL-3.0+).** Reference-quality filtering, but GPL
+copyleft would apply to the extension that includes it and possibly raises
+questions for the app as distributed together — an owner/legal decision. The
+packaged library has not been published since 2024; we would be vendoring
+from the uBO repository.
+
+**AdGuard (GPL-3.0-only).** Complete and maintained, but GPL-only and the
+heaviest integration. Same copyleft question as uBO.
+
+## Filter lists (separate from the engine)
+
+EasyList and EasyPrivacy are **dual-licensed GPL-3.0+ or CC BY-SA 3.0+**;
+attribution: "The EasyList authors (https://easylist.to/)". Bundling them as
+data under CC BY-SA with attribution in the app's licence notices is the
+usual route. Strict-mode annoyance lists need their own licence check before
+they are added.
+
+## Recommendation
+
+**Ghostery adblocker (`@ghostery/adblocker-webextension`), MPL-2.0**, with
+bundled EasyList + EasyPrivacy, no Ghostery CDN calls, and our own updater.
+Keep adblock-rust as the documented fallback.
+
+## Acceptance before it can replace the spike rules
+
+1. All Phase 0 fixture cases still 0 LEAKs, allowed requests arrive
+   (cold, iframe, redirect hops, WebSocket, SW, popup, private, startup race).
+2. Real EasyList/EasyPrivacy rules block real-world-shaped fixture URLs;
+   exceptions (`@@`) and `$third-party`/`$domain` behave.
+3. Cosmetic hiding works on the fixture `.ad-banner` element.
+4. Engine self-traffic: **zero** new hosts (netstats + MOZ_LOG).
+5. Cold-start cost: time from runtime start to Shield READY, and memory, are
+   measured on the Pixel 9a and recorded.
+6. Licence notices for the engine and lists added.
