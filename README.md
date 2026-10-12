@@ -26,6 +26,28 @@ What does **not** exist yet:
 The engine (Android System WebView vs GeckoView) is chosen by the owner after a
 measured Phase 0 spike; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+### Engine spike (Phase 0, not part of the app)
+
+`spike-webview/` is a throwaway prototype (`com.voidhorizon.spike.webview`)
+that measures what WebView lets an app block. It is driven from the PC:
+
+```powershell
+python tools\fixtures\shield_fixture_server.py          # separate window
+adb reverse tcp:8711 tcp:8711
+adb reverse tcp:8712 tcp:8712
+.\gradlew.bat :spike-webview:assembleDebug
+adb install -r "spike-webview\build\outputs\apk\debug\spike-webview-debug.apk"
+$env:ANDROID_SERIAL = "<serial from adb devices>"
+.\tools\spike\Invoke-SpikeCase.ps1 -Case cold -Run wv-cold-1 -Fresh
+adb reverse --remove tcp:8711
+adb reverse --remove tcp:8712
+```
+
+Cases: `cold`, `popup-auto`, `redirect`, `redirect-nav`, `media`, `sw`
+(`-SwClient $false` for the control run), `ws`. A **LEAK** line means a
+blocked request reached the fixture server. Server logs land in
+`logs\fixtures\`, spike logs in `logs\spike\` (both git-ignored).
+
 | | |
 | --- | --- |
 | Application ID | `com.voidhorizon.browser` (debug: `com.voidhorizon.browser.debug`) |

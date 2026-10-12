@@ -92,6 +92,7 @@ def case_pages(run):
             "<ul>"
             f"<li><a href='/cold.html?{q}'>cold: script, image, fetch, XHR, iframes</a></li>"
             f"<li><a href='/popup.html?{q}'>popup: window.open + target=_blank</a></li>"
+            f"<li><a href='/popup-auto.html?{q}'>popup: automatic window.open</a></li>"
             f"<li><a href='/redirect.html?{q}'>redirect: allowed URL 302 to blocked URL</a></li>"
             f"<li><a href='/media.html?{q}'>media: audio from blocked and allowed URLs</a></li>"
             f"<li><a href='/sw.html?{q}'>service worker: worker fetches a blocked URL</a></li>"
@@ -118,6 +119,13 @@ def case_pages(run):
             f"<p><a target='_blank' href='{THIRD}/ads/landing.html?{q}&case=popup-link'>target=_blank to blocked URL</a></p>"
             f"<p><button onclick=\"window.open('{FIRST}/popup-child.html?{q}','_blank')\">window.open first-party child</button></p>",
         ),
+        "/popup-auto.html": (
+            "Popup (automatic)",
+            "<p id='p'>opening...</p><script>"
+            f"var w=window.open('{FIRST}/popup-child.html?{q}','_blank');"
+            "document.getElementById('p').textContent = w ? 'window.open returned a window' : 'window.open returned null';"
+            "</script>",
+        ),
         "/popup-child.html": (
             "Popup child",
             f"<img alt='' src='{THIRD}/ads/pixel.gif?{q}&case=popup-child-img'>"
@@ -127,6 +135,24 @@ def case_pages(run):
             "Redirect",
             f"<img alt='' src='{THIRD}/ok/redirect?{q}&case=redirect-img'>"
             f"<p><a href='{THIRD}/ok/redirect-nav?{q}&case=redirect-nav'>navigate via allowed URL that redirects to a blocked URL</a></p>",
+        ),
+        "/redirect-nav-auto.html": (
+            "Redirect (navigation)",
+            "<p>navigating...</p><script>"
+            f"location.href='{THIRD}/ok/redirect-nav?{q}&case=redirect-nav-auto';"
+            "</script>",
+        ),
+        "/ws.html": (
+            "WebSocket",
+            "<p id='ws'>opening...</p><script>"
+            "var out=document.getElementById('ws');out.textContent='';"
+            "function open(u){try{var s=new WebSocket(u);"
+            "s.onerror=function(){out.textContent+=' error:'+u.split('?')[0];};"
+            "s.onopen=function(){out.textContent+=' open:'+u.split('?')[0];};}"
+            "catch(e){out.textContent+=' throw:'+e;}}"
+            f"open('ws://127.0.0.1:{THIRD_PORT}/ads/socket?{q}&case=ws');"
+            f"open('ws://127.0.0.1:{THIRD_PORT}/ok/socket?{q}&case=ws-ok');"
+            "</script>",
         ),
         "/media.html": (
             "Media",
@@ -232,6 +258,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if p.endswith(".json"):
             return self.send(200, "application/json", b'{"ok":true}\n',
                              {"Access-Control-Allow-Origin": "*"})
+        if p == "/ok/frame.html":
+            body = (f"<!doctype html><title>allowed frame</title><p>allowed frame</p>"
+                    f"<img alt='' src='{THIRD}/ads/frame-inner.gif?{parts.query}'>"
+                    f"<img alt='' src='{THIRD}/ok/frame-inner.gif?{parts.query}'>").encode()
+            return self.send(200, "text/html; charset=utf-8", body)
         if p.endswith(".html") or p.endswith("/after-redirect"):
             body = f"<!doctype html><title>{p}</title><p>third party {p}</p>".encode()
             return self.send(200, "text/html; charset=utf-8", body)

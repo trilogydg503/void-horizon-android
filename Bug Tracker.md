@@ -8,8 +8,16 @@ None open. BUG-001 (test tooling) is Verified/Closed.
 
 ## Upstream / engine gaps
 
-To be recorded by the Phase 0 engine spike (WebView vs GeckoView). Engine and
-platform limits are listed here separately from app defects.
+Engine and platform limits, kept separate from app defects. Evidence and runs:
+`docs/ARCHITECTURE.md` §5.
+
+- **GAP-WV-1 — WebView: subresource redirect hops bypass `shouldInterceptRequest`.**
+  Allowed URL → 302 → blocked URL is fetched (run `wvredir1`, Pixel 9a,
+  WebView 156.0.8078.25). No network-level mitigation in the WebView API.
+- **GAP-WV-2 — WebView: WebSocket handshakes bypass `shouldInterceptRequest`**
+  (run `wvws1`). Only a page-level document-start shim is possible.
+- **GAP-WV-3 — WebView: service-worker fetches need the process-wide
+  `ServiceWorkerController` client** (control run `wvswoff1` leaked; `wvswon1` blocked).
 
 ---
 

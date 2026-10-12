@@ -47,6 +47,7 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 
 | Boundary | Current state |
 | --- | --- |
+| Engine spike (not shipped) | `:spike-webview` module, own app ID `com.voidhorizon.spike.webview` |
 | Browser activity / UI (trusted) | `MainActivity` + `FoundationScreen` placeholder; no engine attached |
 | Tab & session manager | not started |
 | Horizon Shield | not started; UI states "not active in this build" |
@@ -92,8 +93,62 @@ private session.
 
 ## 5. Spike findings
 
-Not yet run. Results will be recorded here with labels: automated PASS,
-device PASS (agent-observed), owner-confirmed PASS, NOT RUN, BLOCKED, FAIL.
+Labels: automated PASS, device PASS (agent-observed), owner-confirmed PASS,
+NOT RUN, BLOCKED, FAIL. "Leak" = a request the spike rules block was found in
+the **fixture server's own log** (`logs/fixtures/requests.jsonl`).
+
+### 5.1 Android System WebView — run 2026-10-12
+
+Module `:spike-webview` (`com.voidhorizon.spike.webview`, never released).
+Pixel 9a, Android 17 (SDK 37), `com.google.android.webview` 156.0.8078.25,
+androidx.webkit 1.17.1. Safe Browsing and WebView metrics disabled in the spike
+(manifest meta-data + `safeBrowsingEnabled = false`) so the engine made no
+self-initiated traffic during measurement. Reproduce with
+`tools\spike\Invoke-SpikeCase.ps1` (see its header).
+
+Mechanism: `WebViewClient.shouldInterceptRequest` returning an empty 403 for
+blocked URLs; `shouldOverrideUrlLoading` cancelling blocked navigations;
+`ServiceWorkerController.setServiceWorkerClient` for worker fetches. The client
+is set on every WebView (including `onCreateWindow` popups) before its first
+navigation.
+
+| Case (run id) | Result | Evidence |
+| --- | --- | --- |
+| Cold load: script, image, fetch, XHR, iframe (`wvcold1`) | device PASS — 0 leaks, 7/7 allowed arrived | All six blocked requests offered to the app and blocked |
+| Blocked image inside an allowed cross-site iframe (`wvcold1`) | device PASS — 0 leaks | `/ads/frame-inner.gif` intercepted; `/ok/frame-inner.gif` arrived |
+| Popup via `window.open`, no gesture (`wvpopup1`) | device PASS — 0 leaks | Popup WebView created with the client before its first navigation |
+| Media `<audio>` source (`wvmedia1`) | device PASS — 0 leaks | Blocked source intercepted; allowed source arrived |
+| Main-frame redirect allowed → blocked (`wvrnav1`) | device PASS — 0 leaks | `shouldOverrideUrlLoading` saw the hop (`redirect=true`) and cancelled it |
+| **Subresource redirect allowed → blocked (`wvredir1`)** | **FAIL — 1 leak** | The 302 hop to `/ads/after-redirect` was **never offered** to `shouldInterceptRequest` |
+| Service-worker fetch, SW client on (`wvswon1`) | device PASS — 0 leaks | Worker's `/track/sw-beacon` intercepted (`source=sw`) |
+| Service-worker fetch, SW client off — control (`wvswoff1`) | FAIL as expected — 1 leak | Proves the test is sensitive; the SW client is mandatory |
+| **WebSocket `ws://` (`wvws1`)** | **FAIL — 1 leak** | WebSocket handshakes are never offered to the app |
+| `WebStorage.deleteAllData()` reset | observation | Did not remove the service-worker registration before the next load |
+| Engine features at runtime | recorded | `MULTI_PROFILE`, `SERVICE_WORKER_*`, `DOCUMENT_START_SCRIPT`, `WEB_MESSAGE_LISTENER`, `SAFE_BROWSING_ENABLE` all **true** |
+| Private profile isolation (multi-profile) | NOT RUN | Feature present; isolation still to be proven |
+| Cosmetic filtering | NOT RUN | `DOCUMENT_START_SCRIPT` available for injection |
+
+**Engine gaps (WebView, not app bugs):**
+
+1. **Subresource redirect hops bypass interception.** A blocked URL reached via
+   a redirect from an allowed URL is fetched. Real-world impact: trackers
+   behind allowed redirectors/CDNs. No supported API sees the hop; re-fetching
+   resources ourselves is ruled out by AGENTS.md §9. Possible partial
+   mitigation: none at network level.
+2. **WebSockets bypass interception.** Partial mitigation only: a
+   document-start script wrapping `WebSocket` (page-level, bypassable).
+3. Service workers are covered only if the process-wide SW client is installed
+   before any worker starts.
+
+**Size / memory (debug build, single sample):** spike APK 1.4 MB (engine is
+the system WebView). After a cold load: app process 176 MB PSS + renderer
+30 MB PSS ≈ 206 MB.
+
+### 5.2 GeckoView
+
+NOT RUN — awaiting owner approval to add the dependency (it ships its own
+engine and may make its own network requests; see HANDOFF "Blocked on owner").
+Latest release on maven.mozilla.org at time of writing: `158.0.20261007201254`.
 
 ## 6. Engine decision
 

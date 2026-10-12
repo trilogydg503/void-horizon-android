@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "VoidHorizon"
 include(":app")
+include(":spike-webview")
