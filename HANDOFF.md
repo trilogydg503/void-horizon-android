@@ -9,9 +9,9 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; never pushed — no remote configured)
-- **Latest implementation commit:** `22f26df` feat: Phase 0 Kotlin + Compose scaffold, verified on Pixel 9a / Android 17
+- **Latest implementation commit:** `9ba65dc` feat: WebView engine spike with server-verified blocking results
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
-  `local.properties`, `logs\` (build/test logs, `vh_shot_foundation.png`).
+  `local.properties`, `logs\` (build/test logs, screenshot, `fixtures\requests.jsonl`, `spike\*.txt`).
 
 ## 2. Device
 
@@ -22,6 +22,9 @@ milestone; commit it in a docs commit.
 - **Last successful install:** `com.voidhorizon.browser.debug` 0.1.0-debug from
   `22f26df`, first installed 2026-10-12 10:59 (phone time); test APK
   `com.voidhorizon.browser.debug.test` is also installed.
+- **Spike app installed:** `com.voidhorizon.spike.webview` 0.0.1-spike (from
+  `9ba65dc`). Throwaway; removing it later is harmless but is still an
+  uninstall → ask the owner first.
 
 ## 3. What changed
 
@@ -44,6 +47,15 @@ milestone; commit it in a docs commit.
   (README, and with owner approval AGENTS.md §7 and CLAUDE.md, updated).
 - Fixture servers for the spike: `tools/fixtures/shield_fixture_server.py`
   (ports **8711** first party `localhost`, **8712** third party `127.0.0.1`).
+- **WebView engine spike** (`:spike-webview`, `tools/spike/Invoke-SpikeCase.ps1`):
+  results in `docs/ARCHITECTURE.md` §5.1. Network blocking works for cold
+  loads, iframes (incl. inside allowed frames), popups, media, main-frame
+  redirects and service workers (with the SW client). **Engine gaps:**
+  subresource redirect hops and WebSockets are never offered to the app.
+  MULTI_PROFILE is supported on this phone. ~206 MB PSS after a cold load.
+- GeckoView spike **not started**: it is a new dependency from a new Maven
+  repository that bundles its own engine and may make its own network
+  requests → owner gate (CLAUDE.md human gates).
 
 ## 4. Verification
 
@@ -64,47 +76,56 @@ milestone; commit it in a docs commit.
 | Icons regenerate identically on Windows | NOT RUN — numpy/Pillow not installed (Linux check of 2026-10-10 stands) |
 | Launcher icon (App info / launcher) | **owner-confirmed PASS** 2026-10-12 — "close enough"; the star field is not visible at launcher size (optional owner-gated generator tweak, not a bug) |
 | Themed (monochrome) icon | NOT RUN — owner has not checked it yet (optional) |
+| `:spike-webview` unit tests (`SpikeRulesTest`) | automated PASS — 4/4 |
+| `:spike-webview` lint | automated PASS — 0 errors (4 spike-only warnings; `MissingOnRenderProcessGone` is a false positive, override present) |
+| WebView spike: cold/iframe/popup/media/main-frame redirect/SW | device PASS — 0 leaks in the fixture server log (runs `wvcold1`, `wvpopup1`, `wvmedia1`, `wvrnav1`, `wvswon1`) |
+| WebView spike: subresource redirect, WebSocket | **FAIL (engine gap)** — 1 leak each (`wvredir1`, `wvws1`) |
+| WebView spike: SW client off (control) | FAIL as expected — 1 leak (`wvswoff1`) |
+| WebView private profile isolation | NOT RUN |
+| GeckoView spike | BLOCKED — owner approval for the dependency |
 
 ## 5. Bugs
 
 - **Open:** none
 - **Closed:** BUG-001 (Espresso 3.5.0 on API 37) — fixed in `22f26df`
 - **Next free ID:** `BUG-002`
-- **Upstream / engine gaps:** to be recorded by the Phase 0 spike
+- **Upstream / engine gaps:** GAP-WV-1 (subresource redirect hops), GAP-WV-2
+  (WebSockets), GAP-WV-3 (SW client mandatory) — see Bug Tracker
 
 ## 6. Blocked on owner
 
-1. Optional: themed-icon check (*Wallpaper & style → Themed icons*).
-   Optional: decide whether the generator should make the stars visible at
-   launcher size (redesign/regeneration is owner-gated).
-2. After the spike: **pick the engine** (WebView or GeckoView).
+1. **GeckoView spike approval** — adds `org.mozilla.geckoview` (latest
+   `158.0.20261007201254`) from `https://maven.mozilla.org/maven2/`, MPL-2.0,
+   bundling the Gecko engine (APK grows by tens of MB per ABI — to be
+   measured). Gecko may contact Mozilla services on its own; the spike would
+   turn off what GeckoRuntimeSettings allows and **measure** any remaining
+   self-initiated traffic before anything is recorded as acceptable.
+2. Optional: themed-icon check; optional star-visibility generator tweak.
+3. After both spikes: **pick the engine** (WebView or GeckoView).
 
-## 7. Next task — WebView engine spike
+## 7. Next task
 
-Build a bounded WebView prototype (not a browser) in a spike source set or
-module and prove first-request blocking on the phone:
+If GeckoView is approved: `:spike-gecko` module mirroring `:spike-webview`
+(same fixture cases, same LEAK criteria, built-in WebExtension or the current
+GeckoView request-filter API), plus APK size per ABI and memory.
 
-1. Add `INTERNET` + debug-only network security config allowing cleartext to
-   `localhost` and `127.0.0.1` only; verify the merged **release** manifest
-   has neither.
-2. One WebView with a hard-coded spike rule set (`127.0.0.1:8712/ads/*`,
-   `/track/*`) in `shouldInterceptRequest`, attached before the first `loadUrl`.
-   Add `androidx.webkit` 1.17.1; check `MULTI_PROFILE` at runtime.
-3. Start fixtures, `adb reverse tcp:8711 tcp:8711` and `tcp:8712 tcp:8712`,
-   load `http://localhost:8711/cold.html?run=<id>` cold; repeat for popup,
-   redirect, media, service-worker cases.
+If not yet approved (independent work): **prove WebView private-profile
+isolation** in `:spike-webview` using androidx.webkit `ProfileStore`
+(MULTI_PROFILE is supported): set a fixture cookie and localStorage in the
+default profile, load in a named private profile, show via the fixture
+server log (add a has-cookie boolean, never cookie values) that nothing
+crosses; then delete the profile and show its storage is gone.
 
-**Acceptance:** `logs/fixtures/requests.jsonl` shows **no** `/ads/` or
-`/track/` request for each run while every `/ok/` request is present; gaps
-(e.g. redirect hops, service worker, WebSocket) recorded honestly as FAIL/gap
-in ARCHITECTURE §5. Then the same for GeckoView, then the owner gate.
+**Acceptance:** server-log evidence for each claim, recorded in ARCHITECTURE §5.
 
 ## 8. Safety notes
 
 - Never uninstall or clear app data on the phone without a human gate. Always
   pass `leaveApksInstalledAfterRun=true` to connected tests.
 - Fixture mappings: remove only this project's (`adb reverse --remove tcp:8711`,
-  `tcp:8712`); never `--remove-all`. **None are active now.**
+  `tcp:8712`); never `--remove-all`. **None are active now**; fixture server stopped.
+- Memory measurements: `ps -A` on the phone lists other apps' processes — record
+  only this project's numbers; never copy other app names into docs.
 - Temp files: `/data/local/tmp/vh_shot.png` was removed after pulling.
 - Debug-only network security config for fixtures; never in release.
 - No serials, keystores, signing passwords, or browsing logs in Git. The device
