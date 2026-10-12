@@ -1,10 +1,11 @@
 # Bug Tracker â€” VOID HORIZON for Android
 
-**Next free ID:** `BUG-013`
+**Next free ID:** `BUG-014`
 
 ## Open bugs
 
 BUG-005: YouTube ads still appear (owner report; Open).
+BUG-013: control-channel startup timeout is Verified/Closed.
 BUG-008 … BUG-012 are Verified/Closed after the Shield panel phone regressions.
 BUG-006 closed after source/unit/phone regression verification.
 BUG-007 closed after phone keyboard-dismissal regression verification.
@@ -25,6 +26,27 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Fix:          Pending; do not block all video hosts, skip user consent, or replace the site player.
 - Verification: NOT RUN — requires a repeatable site scenario and owner-confirmed audible play/stop checks.
 - Commits:      None.
+
+### BUG-013 — A failed control channel leaves request decisions awaiting initialization forever
+- Severity:     medium (startup recovery)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Final source review after `4c7d5d2`; Pixel 9a / Android 17 / GeckoView 158 / Shield 0.3.3
+- Repro:        Control port cannot connect; Shield times out; explicitly choose Browse without Shield.
+- Expected:     Startup fails closed; the explicit unprotected choice can release the pending page.
+- Actual:       Retry limit returned without settling the configuration promise, so onBeforeRequest awaited it indefinitely even after the explicit choice.
+- Evidence:     Blocking decision awaits Promise.all(engine, metadata, configuration); only INIT or invalid prefs settled configuration.
+- Files:        `tools/shield/src/background.js`, `engine/BrowserEngine.kt`, `ShieldStartupFailureTest.kt`
+- Root cause:   Control initialization lacked an independent deadline (a native port may also remain queued without disconnecting).
+- Patch script: `tools/patches/BUG-013-shield-control-startup-timeout.py`
+- Fix:          Reject initialization after 15 seconds; retain app's fail-closed navigation gate. Only an explicit unprotected choice releases it. Fault injection is guarded to debug builds.
+- Verification: automated PASS — lint/build, 17 units and 16 Node checks. device PASS
+                (agent-observed) — isolated fault variant 1/1 on Shield 0.3.4; server audit
+                found 0 arrivals before the explicit choice, then all 3 ad/track targets and
+                the allowed image arrived. Normal regression results recorded in HANDOFF.
+                First combined report treated a JUnit assumption as a failure despite Gradle
+                exit 0; test now explicitly checks normal startup unless fault mode is requested.
+- Commits:      Pending.
 
 ### BUG-008 — Shield panel keeps the old session's protection handle after recovery
 - Severity:     medium

@@ -12524,6 +12524,9 @@ ${scripts.join("\n\n")}}
     initialize = resolve;
     rejectConfiguration = reject;
   });
+  setTimeout(() => {
+    if (!initialized) rejectConfiguration(new Error("Shield site controls did not initialize in time"));
+  }, 15e3);
   var connectionAttempts = 0;
   function connectControls() {
     if (++connectionAttempts > 60) return;

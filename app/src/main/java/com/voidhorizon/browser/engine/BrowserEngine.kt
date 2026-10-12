@@ -36,6 +36,7 @@ class BrowserEngine private constructor(
     val runtime: GeckoRuntime,
     private val debuggable: Boolean,
     context: Context,
+    private val connectControls: Boolean,
 ) {
     val protection = ShieldController(context)
 
@@ -103,7 +104,7 @@ class BrowserEngine private constructor(
 
     private inner class ShieldMessages : WebExtension.MessageDelegate {
         override fun onConnect(port: WebExtension.Port) {
-            protection.connect(port, ::receive)
+            if (connectControls) protection.connect(port, ::receive) else port.disconnect()
         }
 
         override fun onMessage(
@@ -130,7 +131,7 @@ class BrowserEngine private constructor(
                     Log.i(TAG, "Shield active ruleset=${json.optString("ruleset")} rules=${json.optInt("ruleCount")}")
                     notifyReady()
                 }
-                "FAILED" -> fail("Shield rules failed to load")
+                "FAILED" -> fail("Shield could not initialize its rules and site settings")
                 "BLOCK" -> if (debuggable && !json.optBoolean("incognito")) {
                     // Debug builds only: fixture URLs. Release builds never log page URLs.
                     Log.i(TAG, "BLOCK type=${json.optString("type")} url=${json.optString("url")}")
@@ -147,9 +148,10 @@ class BrowserEngine private constructor(
         private const val NATIVE_APP = "horizon"
         private const val START_TIMEOUT_MS = 20_000L
 
-        fun create(context: Context): BrowserEngine {
+        fun create(context: Context, connectControlsForTesting: Boolean = true): BrowserEngine {
             val app = context.applicationContext
             val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            require(connectControlsForTesting || debuggable) { "Control fault injection is debug-only" }
             val settings = GeckoRuntimeSettings.Builder()
                 .configFilePath(writeConfig(app, debuggable))
                 .remoteDebuggingEnabled(false)
@@ -161,7 +163,7 @@ class BrowserEngine private constructor(
                 )
                 .build()
             val runtime = GeckoRuntime.create(app, settings)
-            return BrowserEngine(runtime, debuggable, app).also { it.installShield() }
+            return BrowserEngine(runtime, debuggable, app, connectControlsForTesting).also { it.installShield() }
         }
 
         /**

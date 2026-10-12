@@ -21,6 +21,9 @@ let initialize;
 let rejectConfiguration;
 let initialized = false;
 const configuration = new Promise((resolve, reject) => { initialize = resolve; rejectConfiguration = reject; });
+setTimeout(() => {
+  if (!initialized) rejectConfiguration(new Error('Shield site controls did not initialize in time'));
+}, 15_000);
 let connectionAttempts = 0;
 
 function connectControls() {

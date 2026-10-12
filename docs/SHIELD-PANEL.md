@@ -1,7 +1,7 @@
 # Horizon Shield panel and site exceptions
 
 Phase 1 slice, verified 2026-10-12 on Pixel 9a, Android 17 / SDK 37,
-GeckoView 158.0.20261007201254. App 0.1.0-debug, built-in Shield 0.3.3.
+GeckoView 158.0.20261007201254. App 0.1.0-debug, built-in Shield 0.3.4.
 
 ## Behavior
 
@@ -53,6 +53,8 @@ control messages; `ui/ShieldPanel.kt` renders the sheet. The bundled background
 extension owns PSL matching, exceptions and request-ID counts (`site-policy.js`).
 The blocking listener is registered synchronously and awaits engine/config
 initialization. UI commands include the specific tab ID, generation and site;
+missing control initialization rejects after 15 seconds (BUG-013). The app's
+navigation gate stays closed until retry or an explicit unprotected choice.
 stale or private commands are refused. The UI displays pending status while
 its visible URL and the background snapshot disagree.
 
@@ -79,7 +81,8 @@ Primary references: [GeckoView messaging permissions and session senders](https:
 | `gradlew.bat :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --console=plain` | automated PASS: units 17/17, lint 0 errors (7 warnings, 2 hints), debug APK 211,038,410 bytes |
 | `npm test` in `tools/shield` | automated PASS: 11 filter tests + 5 policy tests (PSL, private/lookalike boundaries, stale generations, bounded counts, SPA) |
 | Rebuild all six Shield assets; compare SHA-256 | automated PASS: identical, engine.bin and list metadata unchanged |
-| `gradlew.bat :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain` | device PASS (agent-observed): 17/17 |
+| `.\gradlew.bat :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain` | device PASS (agent-observed): 18/18 normal startup/regression checks |
+| Same command with `-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.ShieldStartupFailureTest -Pandroid.testInstrumentationRunnerArguments.vhControlFault=true` | device PASS (agent-observed): isolated fault 1/1; 0 fixture arrivals before choice, all three targets plus allowed image after choice |
 | `verify_shield_panel.py --since-file logs/panel-final-start.txt` | device PASS (agent-observed): all six cases below; allowed image arrived in every case |
 | Normal On / other IP site / On restored / private / SPA | 0 ad/track arrivals for each; three target types attempted, real cancellations observed |
 | Normal Off | All 3 target types reached the server; allowed image arrived |

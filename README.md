@@ -45,7 +45,8 @@ What works on the phone (Pixel 9a, Android 17):
   the controls and document count. Not yet: scriptlets (`+js`), `$redirect`
   resources, in-app list updates or Strict mode.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
-  choose **Browse without Shield**.
+  choose **Browse without Shield**. A missing site-control connection also
+  times out; that explicit choice can release the pending page (BUG-013).
 - The VOID HORIZON launcher icon, generated from the desktop artwork.
 
 Not yet: multiple tabs, private tabs,
@@ -66,7 +67,8 @@ Shield cold-load/exception/cosmetic fixtures still pass with 0 LEAKs; the
 Debug APK: 211,030,308 bytes.
 
 **Shield panel verification (2026-10-12):** lint/build PASS, 17/17 Android
-units, 16/16 Node filter/policy tests, 17/17 phone tests. Server logs prove
+units, 16/16 Node filter/policy tests, 18/18 normal phone tests and 1/1 isolated
+control-failure test (Shield 0.3.4). Server logs prove
 On → Off → On, another site and a private session remain independently
 protected; Off persists over app restart. Cosmetics are hidden with On and
 visible after loading with Off. Current debug APK: **211,038,410 bytes**.
@@ -102,6 +104,28 @@ choices and closes its own synthetic private session; it never clears profiles.
 BUG-009's phone check also observes a navigation to IANA's reserved
 `a.example.com` namespace. Fixture prevention evidence comes from the server,
 not from the panel counter. Stop both project fixture servers after testing.
+
+The BUG-013 fault test requires its own fresh instrumentation process. With
+the same fixture servers/mappings active, run in one test window:
+
+```powershell
+Get-Date -Format o | Set-Content -Encoding utf8 "logs\fault-start.txt"
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.ShieldStartupFailureTest" "-Pandroid.testInstrumentationRunnerArguments.vhControlFault=true"
+```
+
+In a second window selecting the same phone, wait for `FAILED_WAITING_CHOICE`
+from `& $adb shell run-as com.voidhorizon.browser.debug cat cache/vh-control-fault-stage.txt`.
+Within 30 seconds, audit before signaling the test's explicit choice:
+
+```powershell
+python tools\fixtures\verify_shield_startup.py --since-file logs\fault-start.txt --stage waiting
+if ($LASTEXITCODE -ne 0) { throw "Startup gate leaked" }
+& $adb shell run-as com.voidhorizon.browser.debug touch cache/vh-control-fault-proceed
+```
+
+After the test passes, run the audit with `--stage continued`. It requires the
+allowed image and all three intentionally unprotected targets to arrive.
+Fault injection is debug-only; the normal suite checks protected startup instead.
 
 ### Rebuilding Horizon Shield (only when lists or Shield code change)
 
