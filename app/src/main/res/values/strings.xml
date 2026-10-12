@@ -2,7 +2,28 @@
 <resources>
     <string name="app_name" translatable="false">VOID HORIZON</string>
     <string name="tagline">Own your horizon.</string>
-    <string name="foundation_status">Phase 0 foundation build. No browsing engine is attached yet, so this build loads no web content and makes no network requests.</string>
-    <string name="shield_status">Horizon Shield: not active in this build.</string>
+    <string name="foundation_note">Type an address to start. Nothing loads, and nothing you type leaves the phone, until you press Go.</string>
+    <string name="address_hint">Enter a web address</string>
+    <string name="cd_address_bar">Address bar</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_forward">Forward</string>
+    <string name="cd_reload">Reload</string>
+    <string name="cd_stop">Stop loading</string>
+    <string name="shield_starting">Horizon Shield is starting…</string>
+    <string name="shield_active_none">Horizon Shield is attached, but no filter lists are installed yet, so it blocks nothing.</string>
+    <string name="shield_active_test">Horizon Shield: debug test rules only (%1$d) — blocks test-fixture requests, not real ads.</string>
+    <string name="shield_active_rules">Horizon Shield is on — %1$s</string>
+    <string name="shield_failed">Horizon Shield failed to start (%1$s). Pages won\'t load until you retry or choose to browse without protection.</string>
+    <string name="shield_retry">Retry Shield</string>
+    <string name="shield_continue">Browse without Shield</string>
+    <string name="shield_unprotected">Browsing without Horizon Shield — your choice. Retry to turn protection back on.</string>
+    <string name="waiting_for_shield">Waiting for Horizon Shield before loading the page…</string>
+    <string name="notice_onion">.onion addresses are on the Tor network. VOID HORIZON is a clear-web browser — open this in a Tor browser.</string>
+    <string name="notice_i2p">.i2p addresses are on the I2P network. VOID HORIZON is a clear-web browser — open this in an I2P browser.</string>
+    <string name="notice_external">This page tried to open another app (%1$s:). VOID HORIZON doesn\'t open other apps yet.</string>
+    <string name="notice_unsupported">VOID HORIZON only opens http and https addresses (%1$s: was not opened).</string>
+    <string name="notice_no_search">Search isn\'t set up yet, so nothing was sent. Enter a web address such as example.com.</string>
+    <string name="notice_crashed">This page stopped working. Nothing will reload or play until you tap Reload.</string>
+    <string name="notice_dismiss">Dismiss</string>
     <string name="version_label">Version %1$s</string>
 </resources>

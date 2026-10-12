@@ -2,13 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Browsing (GeckoView). No other permissions. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!--
-        Phase 0 scaffold: no permissions. INTERNET arrives with the engine spike.
         Backups: browser state (profiles, cookies, history, private data) must
         never leave the device, so cloud backup and device transfer exclude
         everything until a reviewed settings-only rule set exists.
     -->
     <application
+        android:name=".VoidHorizonApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

@@ -1,0 +1,205 @@
+package com.voidhorizon.browser.browser
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.voidhorizon.browser.engine.BrowserEngine
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSession.NavigationDelegate.LoadRequest
+import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
+import org.mozilla.geckoview.GeckoSessionSettings
+
+/** Something the tab must tell the user. Page-provided text is never shown here. */
+sealed interface TabNotice {
+    data class SeparateNetwork(val network: AddressResult.Network) : TabNotice
+    data class ExternalSchemeBlocked(val scheme: String) : TabNotice
+    data class UnsupportedScheme(val scheme: String) : TabNotice
+    data object NoSearchProvider : TabNotice
+    data object Crashed : TabNotice
+}
+
+/**
+ * One browsing tab. Owns its GeckoSession independently of any view, so the
+ * page survives recomposition, configuration changes and the Activity being
+ * recreated. The first navigation waits until Horizon Shield is attached
+ * (or the user explicitly chose to continue without it).
+ */
+class BrowserTab(private val engine: BrowserEngine) {
+
+    var session: GeckoSession by mutableStateOf(newSession())
+        private set
+
+    /** The committed location reported by the engine (truthful visible address). */
+    var url: String by mutableStateOf("")
+        private set
+    var title: String by mutableStateOf("")
+        private set
+    var progress: Int by mutableStateOf(0)
+        private set
+    var loading: Boolean by mutableStateOf(false)
+        private set
+    var canGoBack: Boolean by mutableStateOf(false)
+        private set
+    var canGoForward: Boolean by mutableStateOf(false)
+        private set
+    var notice: TabNotice? by mutableStateOf(null)
+        private set
+
+    /** True once the user asked for a page; before that the New Tab panel is shown and nothing loads. */
+    var started: Boolean by mutableStateOf(false)
+        private set
+
+    /** A URL the user submitted before Shield was attached. */
+    var pendingUrl: String? by mutableStateOf(null)
+        private set
+
+    private var lastRequestedUrl: String? = null
+
+    init {
+        session.open(engine.runtime)
+        engine.onNavigationAllowed { pendingUrl?.let { load(it) } }
+    }
+
+    /** Address-bar submission. */
+    fun submit(text: String) {
+        notice = null
+        when (val r = AddressInput.resolve(text)) {
+            is AddressResult.Navigate -> {
+                // BUG-003: show the user's own typed target while it loads. Only for typed
+                // input — page-initiated loads wait for the committed location (no spoofing).
+                url = r.url
+                load(r.url)
+            }
+            is AddressResult.SeparateNetwork -> notice = TabNotice.SeparateNetwork(r.network)
+            is AddressResult.UnsupportedScheme -> notice = TabNotice.UnsupportedScheme(r.scheme)
+            AddressResult.NoSearchProvider -> notice = TabNotice.NoSearchProvider
+            AddressResult.Empty -> Unit
+        }
+    }
+
+    fun load(target: String) {
+        started = true
+        lastRequestedUrl = target
+        if (!engine.navigationAllowed) {
+            pendingUrl = target
+            return
+        }
+        pendingUrl = null
+        session.loadUri(target)
+    }
+
+    fun goBack() = session.goBack()
+    fun goForward() = session.goForward()
+    fun reload() {
+        if (notice == TabNotice.Crashed) {
+            recoverFromCrash()
+        } else {
+            session.reload()
+        }
+    }
+
+    fun stop() = session.stop()
+    fun dismissNotice() {
+        notice = null
+    }
+
+    /** Replace a crashed/killed session. Nothing reloads (or plays) until the user asks. */
+    private fun recoverFromCrash() {
+        notice = null
+        val again = lastRequestedUrl
+        session = newSession().also { it.open(engine.runtime) }
+        if (again != null) load(url.ifEmpty { again })
+    }
+
+    private fun newSession(): GeckoSession {
+        val s = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(false).build())
+        s.navigationDelegate = Navigation()
+        s.progressDelegate = Progress()
+        s.contentDelegate = Content()
+        return s
+    }
+
+    private inner class Navigation : GeckoSession.NavigationDelegate {
+        override fun onLocationChange(
+            session: GeckoSession,
+            url: String?,
+            perms: MutableList<ContentPermission>,
+            hasUserGesture: Boolean,
+        ) {
+            if (session === this@BrowserTab.session && url != null) {
+                // BUG-002: a fresh session reports about:blank; show it as no address.
+                this@BrowserTab.url = if (url == "about:blank") "" else url
+            }
+        }
+
+        override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
+            if (session === this@BrowserTab.session) this@BrowserTab.canGoBack = canGoBack
+        }
+
+        override fun onCanGoForward(session: GeckoSession, canGoForward: Boolean) {
+            if (session === this@BrowserTab.session) this@BrowserTab.canGoForward = canGoForward
+        }
+
+        override fun onLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? =
+            when (val d = NavigationPolicy.decide(request.uri)) {
+                NavigationPolicy.Decision.Allow -> null
+                is NavigationPolicy.Decision.DenySeparateNetwork -> {
+                    notice = TabNotice.SeparateNetwork(d.network)
+                    GeckoResult.deny()
+                }
+                is NavigationPolicy.Decision.DenyExternalScheme -> {
+                    notice = TabNotice.ExternalSchemeBlocked(d.scheme)
+                    GeckoResult.deny()
+                }
+            }
+
+        override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+            // Single-tab slice: a page's new-window request opens in this tab, through the same policy.
+            when (val d = NavigationPolicy.decide(uri)) {
+                NavigationPolicy.Decision.Allow -> load(uri)
+                is NavigationPolicy.Decision.DenySeparateNetwork -> notice = TabNotice.SeparateNetwork(d.network)
+                is NavigationPolicy.Decision.DenyExternalScheme -> notice = TabNotice.ExternalSchemeBlocked(d.scheme)
+            }
+            return null
+        }
+    }
+
+    private inner class Progress : GeckoSession.ProgressDelegate {
+        override fun onPageStart(session: GeckoSession, url: String) {
+            if (session === this@BrowserTab.session) {
+                loading = true
+                progress = 0
+            }
+        }
+
+        override fun onPageStop(session: GeckoSession, success: Boolean) {
+            if (session === this@BrowserTab.session) {
+                loading = false
+                progress = 100
+            }
+        }
+
+        override fun onProgressChange(session: GeckoSession, progress: Int) {
+            if (session === this@BrowserTab.session) this@BrowserTab.progress = progress
+        }
+    }
+
+    private inner class Content : GeckoSession.ContentDelegate {
+        override fun onTitleChange(session: GeckoSession, title: String?) {
+            if (session === this@BrowserTab.session) this@BrowserTab.title = title.orEmpty()
+        }
+
+        override fun onCrash(session: GeckoSession) = markCrashed(session)
+
+        override fun onKill(session: GeckoSession) = markCrashed(session)
+
+        private fun markCrashed(session: GeckoSession) {
+            if (session === this@BrowserTab.session) {
+                loading = false
+                notice = TabNotice.Crashed
+            }
+        }
+    }
+}

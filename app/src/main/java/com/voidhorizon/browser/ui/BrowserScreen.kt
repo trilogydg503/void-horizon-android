@@ -1,0 +1,273 @@
+package com.voidhorizon.browser.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.voidhorizon.browser.R
+import com.voidhorizon.browser.browser.AddressResult
+import com.voidhorizon.browser.browser.BrowserTab
+import com.voidhorizon.browser.browser.TabNotice
+import com.voidhorizon.browser.engine.BrowserEngine
+import com.voidhorizon.browser.engine.ShieldStatus
+import org.mozilla.geckoview.GeckoView
+
+@Composable
+fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
+    BackHandler(enabled = tab.canGoBack) { tab.goBack() }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .imePadding(),
+        ) {
+            Toolbar(tab)
+            ShieldStrip(engine)
+            if (tab.loading) {
+                LinearProgressIndicator(
+                    progress = { tab.progress / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload) }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                if (tab.started) {
+                    GeckoHost(tab)
+                    if (tab.pendingUrl != null) {
+                        Text(
+                            text = stringResource(R.string.waiting_for_shield),
+                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                } else {
+                    NewTabPanel(versionName)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Toolbar(tab: BrowserTab) {
+    var editing by remember { mutableStateOf(false) }
+    var text by remember { mutableStateOf(TextFieldValue("")) }
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val addressLabel = stringResource(R.string.cd_address_bar)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        NavButton("←", stringResource(R.string.cd_back), enabled = tab.canGoBack, onClick = tab::goBack)
+        NavButton("→", stringResource(R.string.cd_forward), enabled = tab.canGoForward, onClick = tab::goForward)
+        OutlinedTextField(
+            value = if (editing) text else TextFieldValue(tab.url),
+            onValueChange = { text = it },
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.address_hint)) },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Uri,
+                imeAction = ImeAction.Go,
+                autoCorrectEnabled = false,
+            ),
+            keyboardActions = KeyboardActions(onGo = {
+                tab.submit(text.text)
+                editing = false
+                keyboard?.hide()
+                focus.clearFocus(force = true)
+            }),
+            textStyle = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .weight(1f)
+                .testTag("address_bar")
+                .semantics { contentDescription = addressLabel }
+                .onFocusChanged { state ->
+                    if (state.isFocused && !editing) {
+                        // BUG-002: select all so typing replaces the current address.
+                        text = TextFieldValue(tab.url, selection = TextRange(0, tab.url.length))
+                        editing = true
+                    } else if (!state.isFocused) {
+                        editing = false
+                    }
+                },
+        )
+        if (tab.loading) {
+            NavButton("✕", stringResource(R.string.cd_stop), enabled = true, onClick = tab::stop)
+        } else {
+            NavButton("↻", stringResource(R.string.cd_reload), enabled = tab.started, onClick = tab::reload)
+        }
+    }
+}
+
+@Composable
+private fun NavButton(glyph: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Text(glyph, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun ShieldStrip(engine: BrowserEngine) {
+    val status = engine.shield
+    val text = when {
+        status is ShieldStatus.Starting -> stringResource(R.string.shield_starting)
+        status is ShieldStatus.Active && status.ruleset == "none" -> stringResource(R.string.shield_active_none)
+        status is ShieldStatus.Active && status.ruleset == "pipeline-test" ->
+            stringResource(R.string.shield_active_test, status.ruleCount)
+        status is ShieldStatus.Active -> stringResource(R.string.shield_active_rules, status.ruleset)
+        engine.continueWithoutShield -> stringResource(R.string.shield_unprotected)
+        status is ShieldStatus.Failed -> stringResource(R.string.shield_failed, status.reason)
+        else -> ""
+    }
+    val color = if (status is ShieldStatus.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+            modifier = Modifier.testTag("shield_status"),
+        )
+        if (status is ShieldStatus.Failed) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = engine::retryShield) { Text(stringResource(R.string.shield_retry)) }
+                if (!engine.continueWithoutShield) {
+                    TextButton(onClick = engine::chooseContinueWithoutShield) {
+                        Text(stringResource(R.string.shield_continue))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () -> Unit) {
+    val message = when (notice) {
+        is TabNotice.SeparateNetwork -> when (notice.network) {
+            AddressResult.Network.TOR -> stringResource(R.string.notice_onion)
+            AddressResult.Network.I2P -> stringResource(R.string.notice_i2p)
+        }
+        is TabNotice.ExternalSchemeBlocked -> stringResource(R.string.notice_external, notice.scheme)
+        is TabNotice.UnsupportedScheme -> stringResource(R.string.notice_unsupported, notice.scheme)
+        TabNotice.NoSearchProvider -> stringResource(R.string.notice_no_search)
+        TabNotice.Crashed -> stringResource(R.string.notice_crashed)
+    }
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(8.dp)
+            .testTag("notice"),
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (notice == TabNotice.Crashed) {
+                    TextButton(onClick = onReload) { Text(stringResource(R.string.cd_reload)) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.notice_dismiss)) }
+            }
+        }
+    }
+}
+
+/** Hosts the tab's GeckoSession. The session is owned by the tab, so releasing the view never closes it. */
+@Composable
+private fun GeckoHost(tab: BrowserTab) {
+    AndroidView(
+        factory = { context -> GeckoView(context) },
+        update = { view -> if (view.session !== tab.session) view.setSession(tab.session) },
+        onRelease = { view -> view.releaseSession() },
+        modifier = Modifier.fillMaxSize(),
+    )
+}
+
+@Composable
+private fun NewTabPanel(versionName: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .semantics { heading() }
+                .testTag("app_name"),
+        )
+        Text(
+            text = stringResource(R.string.tagline),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = stringResource(R.string.foundation_note),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.version_label, versionName),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}

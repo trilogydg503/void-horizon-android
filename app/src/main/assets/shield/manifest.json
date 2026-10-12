@@ -1,0 +1,21 @@
+{
+  "manifest_version": 2,
+  "name": "Horizon Shield",
+  "version": "0.1.0",
+  "description": "VOID HORIZON built-in content blocker. Filter engine pending owner decision (docs/FILTER-ENGINE.md).",
+  "browser_specific_settings": {
+    "gecko": { "id": "horizon-shield@voidhorizon.browser" }
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "<all_urls>",
+    "nativeMessaging",
+    "geckoViewAddons"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "incognito": "spanning"
+}

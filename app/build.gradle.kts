@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "com.voidhorizon.browser"
-    compileSdk = 37
+    // GeckoView 158 AAR metadata requires compileSdk 37.2.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.voidhorizon.browser"
@@ -16,6 +21,11 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            // The pinned GeckoView artifact is arm64-v8a only (test phone: Pixel 9a).
+            abiFilters += "arm64-v8a"
+        }
     }
 
     buildTypes {
@@ -51,6 +61,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.geckoview.arm64)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

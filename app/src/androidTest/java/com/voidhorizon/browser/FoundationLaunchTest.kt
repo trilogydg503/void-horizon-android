@@ -18,9 +18,13 @@ class FoundationLaunchTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun launcherActivityShowsBrandAndHonestShieldState() {
-        compose.onNodeWithTag("app_name").assertIsDisplayed()
+    fun launcherActivityShowsAddressBarAndHonestShieldState() {
+        compose.onNodeWithTag("address_bar").assertIsDisplayed()
         compose.onNodeWithTag("shield_status").assertIsDisplayed()
+        // Tests share one Application/tab: the New Tab panel shows only until a page is requested.
+        if (!(compose.activity.application as VoidHorizonApp).tab().started) {
+            compose.onNodeWithTag("app_name").assertIsDisplayed()
+        }
     }
 
     @Test
@@ -30,13 +34,20 @@ class FoundationLaunchTest {
     }
 
     @Test
-    fun scaffoldRequestsNoPermissions() {
+    fun appRequestsOnlyTheReviewedPermissionSet() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val info = context.packageManager.getPackageInfo(
             context.packageName,
             android.content.pm.PackageManager.GET_PERMISSIONS,
         )
         val requested = info.requestedPermissions.orEmpty().filterNot { it.endsWith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION") }
-        assertTrue("unexpected permissions: $requested", requested.isEmpty())
+        // INTERNET is ours; the other three are merged from GeckoView and are normal (no prompt).
+        val reviewed = setOf(
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.WAKE_LOCK",
+            "android.permission.MODIFY_AUDIO_SETTINGS",
+        )
+        assertEquals("unexpected permissions: $requested", reviewed, requested.toSet())
     }
 }

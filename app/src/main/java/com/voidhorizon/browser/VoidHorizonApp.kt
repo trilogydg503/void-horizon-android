@@ -1,0 +1,22 @@
+package com.voidhorizon.browser
+
+import android.app.Application
+import androidx.annotation.MainThread
+import com.voidhorizon.browser.browser.BrowserTab
+import com.voidhorizon.browser.engine.BrowserEngine
+
+/**
+ * Owns the browser engine and tabs for the main process. Gecko's child
+ * processes also run this Application class, so nothing engine-related
+ * happens in onCreate — the engine is created lazily by the first Activity.
+ */
+class VoidHorizonApp : Application() {
+    private var engine: BrowserEngine? = null
+    private var tab: BrowserTab? = null
+
+    @MainThread
+    fun engine(): BrowserEngine = engine ?: BrowserEngine.create(this).also { engine = it }
+
+    @MainThread
+    fun tab(): BrowserTab = tab ?: BrowserTab(engine()).also { tab = it }
+}

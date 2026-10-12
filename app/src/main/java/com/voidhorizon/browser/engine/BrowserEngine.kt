@@ -1,0 +1,168 @@
+package com.voidhorizon.browser.engine
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import org.json.JSONObject
+import org.mozilla.geckoview.ContentBlocking
+import org.mozilla.geckoview.GeckoResult
+import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.GeckoRuntimeSettings
+import org.mozilla.geckoview.WebExtension
+import java.io.File
+
+/** What Horizon Shield is doing right now. Shown truthfully in the UI. */
+sealed interface ShieldStatus {
+    data object Starting : ShieldStatus
+
+    /** Shield's listener is attached. [ruleset] "none" means no filter lists are loaded yet. */
+    data class Active(val ruleset: String, val ruleCount: Int) : ShieldStatus
+
+    data class Failed(val reason: String) : ShieldStatus
+}
+
+/**
+ * Owns the single GeckoRuntime (one per process, as GeckoView requires) and
+ * Horizon Shield's built-in extension. Must be created on the main thread of
+ * the main process only.
+ */
+class BrowserEngine private constructor(
+    val runtime: GeckoRuntime,
+    private val debuggable: Boolean,
+) {
+    var shield: ShieldStatus by mutableStateOf(ShieldStatus.Starting)
+        private set
+
+    /** Set only by an explicit user choice after Shield failed to start. */
+    var continueWithoutShield: Boolean by mutableStateOf(false)
+        private set
+
+    private val main = Handler(Looper.getMainLooper())
+    private val readyListeners = mutableListOf<() -> Unit>()
+    private var attempt = 0
+
+    /** Navigation may start: Shield is attached, or the user explicitly chose to continue without it. */
+    val navigationAllowed: Boolean
+        get() = shield is ShieldStatus.Active || continueWithoutShield
+
+    fun onNavigationAllowed(listener: () -> Unit) {
+        readyListeners += listener
+    }
+
+    fun retryShield() {
+        if (shield is ShieldStatus.Active) return
+        shield = ShieldStatus.Starting
+        installShield()
+    }
+
+    fun chooseContinueWithoutShield() {
+        if (shield is ShieldStatus.Failed) {
+            continueWithoutShield = true
+            notifyReady()
+        }
+    }
+
+    private fun installShield() {
+        val thisAttempt = ++attempt
+        runtime.webExtensionController.ensureBuiltIn(SHIELD_URI, SHIELD_ID).accept({ ext ->
+            if (ext == null) {
+                fail("Shield extension did not install")
+                return@accept
+            }
+            ext.setMessageDelegate(ShieldMessages(), NATIVE_APP)
+            runtime.webExtensionController.setAllowedInPrivateBrowsing(ext, true)
+        }, { err ->
+            fail("Shield extension failed to install: ${err?.javaClass?.simpleName ?: "unknown"}")
+        })
+        main.postDelayed({
+            if (thisAttempt == attempt && shield is ShieldStatus.Starting) {
+                fail("Shield did not start within ${START_TIMEOUT_MS / 1000} s")
+            }
+        }, START_TIMEOUT_MS)
+    }
+
+    private fun fail(reason: String) {
+        Log.w(TAG, "Shield failed: $reason")
+        shield = ShieldStatus.Failed(reason)
+    }
+
+    private fun notifyReady() {
+        val listeners = readyListeners.toList()
+        listeners.forEach { it() }
+    }
+
+    private inner class ShieldMessages : WebExtension.MessageDelegate {
+        override fun onMessage(
+            nativeApp: String,
+            message: Any,
+            sender: WebExtension.MessageSender,
+        ): GeckoResult<Any>? {
+            val json = message as? JSONObject ?: return null
+            when (json.optString("event")) {
+                "READY" -> {
+                    shield = ShieldStatus.Active(json.optString("ruleset", "unknown"), json.optInt("ruleCount", 0))
+                    Log.i(TAG, "Shield active ruleset=${json.optString("ruleset")} rules=${json.optInt("ruleCount")}")
+                    notifyReady()
+                }
+                "FAILED" -> fail("Shield rules failed to load")
+                "BLOCK" -> if (debuggable) {
+                    // Debug builds only: fixture URLs. Release builds never log page URLs.
+                    Log.i(TAG, "BLOCK type=${json.optString("type")} url=${json.optString("url")}")
+                }
+            }
+            return null
+        }
+    }
+
+    companion object {
+        private const val TAG = "VHEngine"
+        private const val SHIELD_URI = "resource://android/assets/shield/"
+        private const val SHIELD_ID = "horizon-shield@voidhorizon.browser"
+        private const val NATIVE_APP = "horizon"
+        private const val START_TIMEOUT_MS = 20_000L
+
+        fun create(context: Context): BrowserEngine {
+            val app = context.applicationContext
+            val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            val settings = GeckoRuntimeSettings.Builder()
+                .configFilePath(writeConfig(app, debuggable))
+                .remoteDebuggingEnabled(false)
+                .consoleOutput(false)
+                .contentBlocking(
+                    ContentBlocking.Settings.Builder()
+                        .safeBrowsing(ContentBlocking.SafeBrowsing.NONE)
+                        .build(),
+                )
+                .build()
+            val runtime = GeckoRuntime.create(app, settings)
+            return BrowserEngine(runtime, debuggable).also { it.installShield() }
+        }
+
+        /**
+         * Writes the engine config to app-private storage. An explicit
+         * configFilePath is honoured in all builds (GeckoRuntime 158). Debug
+         * builds also log DNS/HTTP to files/gecko/net.log.moz_log so engine
+         * self-traffic can be verified on the phone.
+         */
+        private fun writeConfig(context: Context, debuggable: Boolean): String {
+            val dir = File(context.filesDir, "gecko").apply { mkdirs() }
+            val env = if (debuggable) {
+                dir.listFiles { f -> f.name.startsWith("net.log") }?.forEach { it.delete() }
+                mapOf(
+                    "MOZ_LOG" to "timestamp,sync,nsHostResolver:5,nsHttp:3",
+                    "MOZ_LOG_FILE" to File(dir, "net.log").absolutePath,
+                )
+            } else {
+                emptyMap()
+            }
+            val file = File(dir, "engine-config.yaml")
+            file.writeText(EngineConfig.render(EnginePrefsAsset.load(context), env))
+            return file.absolutePath
+        }
+    }
+}
