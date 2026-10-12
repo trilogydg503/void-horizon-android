@@ -255,11 +255,17 @@ start a Chromium fork.
   `browser.safebrowsing.features.{malware,phishing,harmfuladdon}.update` and
   `browser.safebrowsing.downloads.remote.enabled` to `false` (verified: 0
   Google hosts, run `gkfirst2`).
-- Any other self-initiated host or Remote Settings collection needs owner
-  approval before it ships.
+- Add-on settings sync off (`extensions.remoteSettings.disabled`); GPU
+  blocklist and both webcompat lists kept. Add-on blocklist and password
+  recipes cannot be turned off by pref → approved with note (GAP-GK-4/5).
+- Approved self-initiated hosts: `firefox.settings.services.mozilla.com`,
+  `firefox-settings-attachments.cdn.mozilla.net`,
+  `content-signature-2.cdn.mozilla.net`. Any other host or collection needs
+  owner approval before it ships.
 
 ## 🦎 Gecko bump routine — every GeckoView release
 
+Also in AGENTS.md §10A (shared with Codex) — keep both copies in sync.
 The app ships its own engine, so engine security updates are **our** job.
 GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
 ("dot") releases.
@@ -279,10 +285,18 @@ GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
 3. **Update** with a patch script `tools\patches\gecko-bump-<version>.py`
    (version catalog `geckoview = "…"`; compileSdk only if AAR metadata
    demands it). Never hand-edit.
-4. **Re-verify our prefs still exist.** Download the new `all.js`,
-   `geckoview-prefs.js` and `StaticPrefList.yaml` for that release tag and
-   confirm every pref we set is still defined — a renamed pref fails
-   silently.
+4. **Re-verify our prefs still exist** — a renamed pref fails silently:
+
+   ```powershell
+   python tools\gecko\check_gecko_prefs.py
+   ```
+
+   It checks every entry of `app\src\main\assets\gecko\engine-prefs.json`
+   (Safe Browsing, add-on settings `extensions.remoteSettings.disabled`,
+   password recipes `signon.recipes.remoteRecipes.enabled`, the intentionally
+   unset `extensions.blocklist.enabled`, and the rest) against the release
+   tag. Any `MISSING` blocks the bump until the replacement pref is found and
+   device-verified.
 5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`.
 6. **Device test** (Device Check first; install over, never wipe):
    - Shield fixture suite: every case 0 LEAKs, every `/ok/` request arrives

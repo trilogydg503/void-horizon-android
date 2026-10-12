@@ -33,6 +33,17 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   Gecko bump (pref names can change).
 - **GAP-GK-3 — GeckoView: scripted popups need a user gesture** (popup
   blocker); default browser behaviour, noted for popup tests (`gkpopup1`).
+- **GAP-GK-4 — GeckoView: add-on blocklist cannot be turned off alone.**
+  Owner wanted `blocklists/addons-bloomfilters` off, but
+  `extensions.blocklist.enabled=false` also disables the GPU blocklist the
+  owner keeps (`Blocklist.sys.mjs` `GfxBlocklistRS._ensureInitialized`).
+  Approved with note: stays on; hosts are the already-approved Mozilla Remote
+  Settings hosts (run `gkfirst3`).
+- **GAP-GK-5 — GeckoView: password-recipes sync cannot be turned off by pref.**
+  `signon.recipes.remoteRecipes.enabled=false` only stops Gecko from using the
+  recipes; Remote Settings still syncs `main/password-recipes` because Gecko
+  ships a dump for it (`remote-settings.sys.mjs` `_client`). Approved with
+  note: same Mozilla hosts (run `gkfirst3`).
 
 ---
 

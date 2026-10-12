@@ -308,6 +308,63 @@ before this foundation decision. Failed capabilities are findings, not fake PASS
   score/savings, or claim every ad on every site is blocked. Track service-specific
   anti-blocking/DRM limitations honestly. No auto-clicking cookie acceptance.
 
+## 10A. Engine: GeckoView — self-traffic policy and Gecko bump routine
+
+Owner decision 2026-10-12: **GeckoView** (evidence: `docs/ARCHITECTURE.md`
+§5–7). Copied from CLAUDE.md at the owner's request so Codex and Claude Code
+follow the same routine; keep both copies in sync.
+
+Engine self-traffic policy:
+
+- **Keep** certificate revocation (`security-state/*`) and Gecko's tracker
+  lists (tracking-protection lists, URL-decoration stripping), attributed in
+  the Shield panel **separately** from Horizon Shield's own filter lists.
+- **Safe Browsing off by default**; later a visible opt-in with disclosure.
+  `ContentBlocking.SafeBrowsing.NONE` alone is not enough — the engine prefs
+  file also disables the v5 provider and list updates.
+- Add-on settings sync off; GPU blocklist and both webcompat lists kept.
+  Add-on blocklist and password recipes cannot be turned off by pref →
+  approved with note (GAP-GK-4/5).
+- Approved self-initiated hosts: `firefox.settings.services.mozilla.com`,
+  `firefox-settings-attachments.cdn.mozilla.net`,
+  `content-signature-2.cdn.mozilla.net`. Any other host or Remote Settings
+  collection needs owner approval before it ships.
+- Engine prefs live only in `app/src/main/assets/gecko/engine-prefs.json`;
+  every entry names the Gecko file that defines it.
+
+**Gecko bump routine — every GeckoView release.** The app ships its own
+engine, so engine security updates are this project's job. GeckoView stable
+follows Firefox's 4-week cadence plus out-of-band security releases.
+
+1. **Check** at every session start and before any release build:
+   `.\tools\gecko\Get-GeckoRelease.ps1` (exit 2 = newer release). Read
+   <https://www.mozilla.org/security/advisories/>; for critical/high fixes,
+   tell the owner at once and bump before other work.
+2. **Read the delta:** GeckoView changelog (API breaks/deprecations) and the
+   new POM's dependency list. A new transitive dependency or engine feature
+   that makes its own network requests → owner gate.
+3. **Update** with a patch script `tools/patches/gecko-bump-<version>.py`
+   (version catalog `geckoview`; compileSdk only if AAR metadata demands it).
+4. **Re-verify our prefs still exist:** `python tools\gecko\check_gecko_prefs.py`
+   checks every entry of `engine-prefs.json` — including
+   `extensions.remoteSettings.disabled`, `signon.recipes.remoteRecipes.enabled`,
+   the Safe Browsing prefs and the intentionally unset
+   `extensions.blocklist.enabled` — against the release tag. Any `MISSING`
+   blocks the bump until the replacement pref is found and device-verified.
+5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`.
+6. **Device test** (device check first; install over, never wipe):
+   Shield fixture suite with 0 LEAKs and every `/ok/` request arriving
+   (including private mode and the startup race); self-traffic from a fresh
+   test profile (`tools\spike\Get-UidTraffic.ps1` + `MOZ_LOG` host list) must
+   equal the approved list; smoke test (launch, load, back/forward, media
+   play/stop — Audio is King checks owner-confirmed when media changed);
+   record APK size and memory against the previous release.
+7. **Commit** `chore: bump GeckoView to <version>` with the patch script;
+   update the ARCHITECTURE toolchain table and HANDOFF. Regressions go to Bug
+   Tracker and are rolled back with `git revert`. Never stay on a
+   known-vulnerable engine silently — a blocked bump goes in HANDOFF under
+   **Blocked on owner**.
+
 ## 11. Android trust boundaries and privacy
 
 Separate trusted UI, tab/engine lifecycle, Shield, profile storage, permissions,

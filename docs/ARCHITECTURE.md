@@ -247,7 +247,29 @@ and across the startup race. Accepted costs: large APK, ~3.6× memory, compileSd
 | Gecko tracker lists — `tracking-protection-lists`, `main/anti-tracking-url-decoration` | **Keep** | Attributed separately from Horizon Shield's own filter lists |
 | Remote Settings sync — `monitor/changes`, content signatures | Keep (needed by the above) | — |
 | Google Safe Browsing (v5 provider, malware/phishing/harmful-addon list updates, remote download checks) | **Off by default** | Visible opt-in with disclosure later |
-| `blocklists/gfx`, `blocklists/addons-bloomfilters`, `main/addons-manager-settings`, `main/password-recipes`, `main/url-parser-default-unknown-schemes-interventions`, `main/moz-essential-domain-fallbacks` | **Pending owner decision** | Mozilla metadata, no browsing data; observed in `gkfirst2` |
+| `blocklists/gfx` (GPU driver blocklist) | **Keep** (owner, item 1) | Stability |
+| `main/url-parser-default-unknown-schemes-interventions`, `main/moz-essential-domain-fallbacks` (webcompat) | **Keep** (owner, item 1) | — |
+| `main/addons-manager-settings` | **Off** — `extensions.remoteSettings.disabled = true` | Device-verified gone in `gkfirst3` |
+| `main/password-recipes` | **Wanted off — not possible by pref; approved with note** | `signon.recipes.remoteRecipes.enabled = false` stops Gecko *using* recipes, but the sync continues: Remote Settings syncs any `main` collection that ships a built-in dump (`remote-settings.sys.mjs` `_client`, lines 199–210). Same Mozilla hosts as above (GAP-GK-5) |
+| `blocklists/addons-bloomfilters` (add-on blocklist) | **Wanted off — not possible without losing the GPU blocklist; approved with note** | The only switch, `extensions.blocklist.enabled`, also disables `GfxBlocklistRS` (`Blocklist.sys.mjs` line 494). Same Mozilla hosts (GAP-GK-4) |
+
+**Approved self-initiated hosts (complete list):**
+`firefox.settings.services.mozilla.com`, `firefox-settings-attachments.cdn.mozilla.net`,
+`content-signature-2.cdn.mozilla.net`. Anything else is a regression.
+
+Pref source of truth: `app/src/main/assets/gecko/engine-prefs.json` (each pref
+names the Gecko file that defines it). `tools\gecko\check_gecko_prefs.py`
+verified all 21 entries against `FIREFOX_158_0_BUILD2` on 2026-10-12.
+`toolkit.telemetry.enabled` and `network.predictor.enabled` (used in the spike)
+were dropped: not defined in current Gecko, so they had no effect.
+
+**Verification `gkfirst3`** (fresh spike profile, fixture cold load, 120 s):
+20.8 MB in / 236 KB out; external hosts = the approved three only; collections
+synced: `monitor/changes`, `security-state/{cert-revocations,intermediates,onecrl}`,
+`main/anti-tracking-url-decoration`, `blocklists/gfx`, `blocklists/addons-bloomfilters`,
+`main/password-recipes`, both webcompat lists — **no `addons-manager-settings`**.
+Shield built-in extension with add-on data sets off: READY before first load,
+8 blocks, **0 leaks**, all allowed requests arrived.
 
 Prefs that implement "Safe Browsing off" (verified in Gecko `all.js` /
 `geckoview-prefs.js`, firefox main, 2026-10-12):
