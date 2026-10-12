@@ -9,25 +9,52 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `2d711c1` fix: BUG-013 bound Shield control initialization;
-  panel/site controls in `4c7d5d2`.
+- **Latest implementation commit:** `78565f9` fix: BUG-014 address bar select-all on tap;
+  BUG-015 load-error notice. (Claude Code session after Codex's `2d711c1`/`17bb017`.)
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
-- **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo delivered.
+- **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
+  + load-error notices delivered. Still missing for Phase 1: multiple tabs, basic
+  downloads, owner-confirmed launcher icon.
 
 ## 2. Device
 
 - **Model / Android / SDK:** Pixel 9a, Android 17, SDK 37 (`sdk_full` 37.2),
   build DP11.260918.006 (`tegu_beta`), user build.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
-  touch mode restored (`mInTouchMode=true`).
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `2d711c1`, Shield 0.3.4,
-  its test APK, and the two spike apps. Installed over; firstInstallTime
-  remains 2026-10-12 10:59:14, lastUpdateTime 14:01:43 (phone time).
-  Historical one-time clear was approved/done in the previous Shield session;
-  no clears or uninstalls this session.
+  touch mode true. The phone locked once mid-session (charging screensaver);
+  the owner unlocked it.
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `78565f9`, Shield 0.3.4
+  (unchanged), its test APK, and the two spike apps. Installed over by
+  `connectedDebugAndroidTest` with `leaveApksInstalledAfterRun=true`; no clears or
+  uninstalls this session.
 
-## 3. What changed (this milestone)
+## 3. What changed (this milestone — 2026-10-12, Claude Code)
+
+- **BUG-014 fixed:** one tap on the address bar now selects the whole URL. Compose
+  applied the tap's caret after focus and undid select-all; the first
+  selection-only change after focus is kept as select-all (`ui/BrowserScreen.kt`).
+  Found while driving the phone: a typed address was spliced mid-URL.
+- **BUG-015 fixed:** failed top-level loads showed a blank white page
+  (`onLoadError` not implemented → GeckoView halts silently). New
+  `browser/LoadFailure.kt` maps WebRequestError to offline / unknown host /
+  connection / untrusted certificate / no HTTPS version / redirect loop / other;
+  the notice card shows it with Retry (re-requests the failed http(s) address
+  through `load()` and the Shield gate) and Dismiss. **No certificate or
+  HTTPS-only bypass.**
+- **Finding — HTTPS-only "continue to HTTP":** recorded earlier as a kept owner
+  decision, but GeckoView never shows Gecko's interstitial; `ERROR_HTTPS_ONLY`
+  comes to the app like any other error. HTTP-only sites cannot be opened. See
+  Blocked on owner #2.
+- **BUG-005 investigated → Blocked on owner:** root cause established from the
+  shipped rules/engine (Bug Tracker). EasyList has 0 scriptlet rules; YouTube
+  video ads ride in the same first-party player data as the video; Ghostery
+  scriptlets need uBO-format resources; the usable resources and lists are GPL-3.0.
+  A video-page ad was not yet observed by the agent (phone locked mid-test).
+- **Docs:** Bug Tracker mojibake (`â€”` etc., 30 lines) repaired; README,
+  ARCHITECTURE updated.
+
+Previous milestone (Codex, `4c7d5d2`/`2d711c1`):
 
 - **Shield panel:** scrolling sheet with actual site mode, bounded observed
   request count, bundled list versions and separately attributed Gecko data.
@@ -81,7 +108,24 @@ Previous milestones retained:
 
 ## 4. Verification
 
-Current Shield panel milestone (2026-10-12):
+BUG-014/015 milestone (2026-10-12, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| `Get-GeckoRelease.ps1` | automated PASS — pinned = latest 158.0.20261007201254 |
+| Baseline before edits: `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS (up to date) |
+| `python tools/patches/BUG-015-load-error-notice.py`, `…/BUG-014-address-select-all-on-tap.py`, each run twice | automated PASS — applied, then "Already applied"; diff reviewed |
+| Same Gradle command after the fix | automated PASS — lint 0 errors (same 7 warnings/2 hints); units 21/21 (4 new `LoadFailureTest`); APK 211,042,214 bytes |
+| `.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true"` (fixture servers + reverse 8711–8713) | device PASS (agent-observed) — 20/20, incl. `bug014TapSelectsTheWholeAddress`, `bug015RefusedConnectionShowsRetryNoticeAndRetryRequestsAgain` |
+| `python tools\fixtures\verify_shield_panel.py --since-file logs\bug014-015-suite-start.txt` | device PASS (agent-observed) — On/other/back-on/private/SPA 0 ad/track arrivals; Off 3; controls arrived |
+| Before fix, by hand: tap URL-filled bar | FAIL observed — caret at tap point, typed text spliced (`logs\bug014-tap.png`) |
+| Before fix: `nonexistent-host.invalid`, `expired.badssl.com` | FAIL observed — blank white page (`logs\bug015-dns.png`, `bug015-cert.png`) |
+| After fix, by hand: tap bar → whole URL selected; DNS-failure and expired-cert notices | device PASS (agent-observed) — `logs\bug014-after-tap.png`, `bug015-after-dns.png`, `bug015-after-cert.png` |
+| HTTPS-only error on the phone | NOT RUN — `neverssl.com` now redirects to an HTTPS host; mapping unit-tested only |
+| BUG-005 YouTube watch-page ad observation | NOT RUN — phone locked mid-test; signed-out `m.youtube.com` home loaded with Shield on |
+| Self-traffic socket check, media/Audio is King | NOT RUN this milestone — no engine, Shield or media change |
+
+Previous Shield panel milestone (2026-10-12, Codex):
 
 | Check | Result |
 | --- | --- |
@@ -133,8 +177,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** BUG-005 (YouTube ads, owner report). Closed: BUG-001 … BUG-004,
-  BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`), BUG-013 (`2d711c1`). **Next free ID:** `BUG-014`.
+- **Open:** BUG-005 (YouTube ads, **Blocked** on owner licence/source decision).
+  Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
+  BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`). **Next free ID:** `BUG-016`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -144,24 +189,39 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
    Android Private DNS if you use it), or turn it off (all lookups through
    Android's resolver, respecting Private DNS)? To *test* the bypass I would
    need you to switch Private DNS on temporarily (phone setting).
-2. **Sensory checks still pending:** launcher/themed icon, audible background
+2. **HTTPS-only sites.** Your 2026-10-12 decision kept Gecko's "continue to HTTP",
+   but GeckoView never shows that screen; HTTP-only sites now get a "no secure
+   version" notice with no way through. Keep it that way, or should a deliberate
+   per-site "Open insecure HTTP site" button be designed later (needs an engine
+   exception mechanism)?
+3. **BUG-005 — YouTube video ads need GPL-3.0 parts.** Options: (A) bundle uBlock
+   Origin's scriptlet resources + YouTube-relevant uBlock filters (GPL-3.0;
+   copyleft for the extension that includes them, and they need frequent
+   updates — a new update source); (B) write our own small MPL scriptlet for
+   YouTube player data (owned maintenance and an arms race); (C) keep EasyList-only
+   and document the limit. Recommendation: (A) only after your licence call,
+   with list updates through the future HTTPS updater. Also wanted: which ads you
+   see (pre-roll / mid-roll / feed banner; signed in or out).
+4. **Sensory checks still pending:** launcher/themed icon, audible background
    playback and stop behavior (AGENTS.md §8/12). No new media claims.
-3. **For BUG-005 investigation later:** capture a repeatable YouTube ad case
-   (pre-roll/mid-roll/banner; signed-in versus signed-out) and confirm audible
-   normal playback/stop after any video filtering change. Not blocking search
-   or independent browser work.
 
 ## 7. Next task (default if no other priority is given)
 
-**BUG-005 — bounded YouTube/scriptlet investigation.** Capture the reported ad
-format/scenario; inspect current Ghostery-supported scriptlets/resources and
-upstream YouTube rules, licences and injection isolation. Prepare a bounded
-offline fixture for supported response/scriptlet rules before integrating.
-Acceptance: fixture proves supported ad fields/requests are removed without
-breaking normal media data, Shield suite stays clean, actual YouTube scenario
-is exercised, and owner confirms audible play/stop/continuity. No blanket
-video-host blocks, site-player replacement or “ad-free YouTube” claim without
-evidence. New self-initiated traffic/sources require the existing owner gate.
+**Multiple tabs (Phase 1).** BUG-005 is blocked on the owner's licence decision
+(Blocked on owner #3), so the next unblocked Phase 1 slice is tabs: a tab
+manager owning several `BrowserTab`s/`GeckoSession`s outside Compose, new tab,
+switch, close, and pages opening `target=_blank`/popups in a new tab through
+`NavigationPolicy`. Acceptance: Shield attached before every new tab's first
+navigation (fixture server shows 0 LEAKs for cold load in a 2nd/3rd tab and a
+popup tab); switching tabs never reloads a page or stops its media; closing a
+tab releases its session (no ghost audio — owner-confirmed); tab churn ×20
+shows no unbounded memory growth (`dumpsys meminfo`); panel/site controls follow
+the selected tab. Reproduce with `Invoke-AppCase.ps1` + `connectedDebugAndroidTest`.
+
+If the owner answers #3 with (A): BUG-005 per the Bug Tracker root cause — bundle
+reviewed resources/rules, offline fixture first, then the real YouTube case and
+owner-confirmed audible play/stop. No blanket video-host blocks or "ad-free
+YouTube" claims.
 
 Phase 1 still lacks tabs and basic downloads; full private UI/storage isolation,
 filter updater and media/background milestones remain open. BFCache/history
@@ -176,10 +236,14 @@ without a network request needs explicit count/lifecycle coverage.
   tap the screen to restore before touch-sensitive tests.
 - Fixture mappings: only `adb reverse --remove tcp:8711` / `tcp:8712` / `tcp:8713`.
   **None active now**; both project fixture helpers stopped and 0 listeners remain.
-  BUG-013's project-owned cache markers removed.
-- Phone left in the app's new-tab screen with DuckDuckGo selected, Shield
-  active, keyboard hidden and touch mode restored. Pulled screenshots/local
-  logs remain ignored; project-owned phone screenshot temp removed.
+  Port **8719** is reserved as never-listened (LoadErrorTest's refused connection).
+- Phone left in the app on a neverssl.com page (HTTPS), Shield on, touch mode
+  true. The app's normal profile now has history for m.youtube.com (one Short
+  opened by a mis-aimed agent tap), badssl/neverssl test pages — no sign-in.
+  Media volume was muted throughout; no owner audio was playing. Pulled
+  screenshots, UI dumps and logs remain local/ignored; phone temp files removed.
+- Driving tip: `input tap 300 377` (Shield strip text) is a safe spot to restore
+  touch mode; y≈2200 lands on page content (it opened a YouTube Short).
 - Manual taps paused when the owner showed the notification shade, then resumed
   after their “ready”. Automatic approval review later rejected an optional
   touch-mode-restoration tap; it was omitted. A subsequent read-only query

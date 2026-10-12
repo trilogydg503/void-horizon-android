@@ -1,19 +1,66 @@
-# Bug Tracker â€” VOID HORIZON for Android
+# Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-014`
+**Next free ID:** `BUG-016`
 
 ## Open bugs
 
-BUG-005: YouTube ads still appear (owner report; Open).
+BUG-005: YouTube ads still appear (owner report; Blocked on owner — list/scriptlet licence decision).
+BUG-014, BUG-015 are Verified/Closed (`78565f9`).
+
+### BUG-015 — Failed page loads show a blank white page with no explanation
+- Severity:     medium (no feedback on network/security failures; HTTPS-only sites appear broken)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `2d711c1`
+- Repro:        1. Enter `nonexistent-host.invalid` (DNS failure) or `expired.badssl.com` (expired certificate). 2. Press Go.
+- Expected:     A trusted-UI message says what failed (no connection, unknown host, insecure certificate, no secure version) with Retry; never a certificate bypass.
+- Actual:       Blank white content area, no notice, no retry; address bar keeps the requested URL. Expired certificate: same blank page (safe, but unexplained).
+- Evidence:     Agent screenshots `logs\bug015-dns.png`, `logs\bug015-cert.png` (local only).
+- Files:        `browser/BrowserTab.kt`, `ui/BrowserScreen.kt`, `res/values/strings.xml`
+- Root cause:   `NavigationDelegate.onLoadError` is not implemented. GeckoView's default returns null, which halts the load with no error page (API 158: `onLoadError(GeckoSession, String, WebRequestError)`). `WebRequestError.ERROR_HTTPS_ONLY` (163) arrives through the same path, so the "continue to HTTP" interstitial recorded as an owner decision is not actually shown by this app.
+- Patch script: `tools\patches\BUG-015-load-error-notice.py`
+- Fix:          `onLoadError` records the failure (new `browser/LoadFailure.kt` maps WebRequestError code/category)
+                and halts; the trusted notice card explains it with Retry and Dismiss. No certificate or HTTPS-only
+                bypass. Retry re-requests the failed http(s) address via `load()` (Shield gate, navigation policy);
+                a later successful page stop clears the notice.
+- Verification: automated PASS — `LoadFailureTest` 4/4 (mapping incl. HTTPS-only, retry scope); units 21/21; lint 0 errors.
+                device PASS (agent-observed) — `LoadErrorTest.bug015RefusedConnectionShowsRetryNoticeAndRetryRequestsAgain`
+                (refused local port → notice, Retry → same failure again); full suite 20/20. By hand:
+                `nonexistent-host.invalid` → "address couldn't be found" (`logs\bug015-after-dns.png`);
+                `expired.badssl.com` → "can't be trusted … no option to continue anyway" (`logs\bug015-after-cert.png`).
+                HTTPS-only (ERROR_HTTPS_ONLY) on the phone: NOT RUN — `neverssl.com` now redirects to an HTTPS host.
+- Commits:      `78565f9`.
+
+### BUG-014 — Tapping the address bar places the caret instead of selecting the URL
+- Severity:     medium (typing a new address splices it into the old one and navigates to a bogus host)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `2d711c1`, touch mode on
+- Repro:        1. Load any page (address bar shows its URL). 2. Tap the middle of the address bar once. 3. Type an address and press Go.
+- Expected:     The first tap selects the whole address (BUG-002 intent), so typing replaces it.
+- Actual:       Caret at the tap position, nothing selected; typed text is inserted mid-URL
+                (observed `https://m.you` + typed text + `tube.com/…`), and Go submits the spliced string.
+- Evidence:     Agent screenshot `logs\bug014-tap.png`; UI dump of the spliced field (local only).
+- Files:        `ui/BrowserScreen.kt`, `AddressBarTest.kt`
+- Root cause:   On a touch, Compose's text field first requests focus (our `onFocusChanged` selects all), then
+                applies the tap's cursor placement through `onValueChange`, overwriting the selection.
+                Instrumented tests used `performTextReplacement`, which replaces the whole field and masked it.
+- Patch script: `tools\patches\BUG-014-address-select-all-on-tap.py`
+- Fix:          The first selection-only change after focus is turned back into select-all; later taps and edits are
+                untouched. (Side effect: a D-pad/arrow move as the very first action after keyboard focus is absorbed once.)
+- Verification: device PASS (agent-observed) — `AddressBarTest.bug014TapSelectsTheWholeAddress` (touch click on a
+                URL-filled bar → selection 0..length; typed text replaces it); full suite 20/20. By hand: a tap selected
+                the whole URL (`logs\bug014-after-tap.png`) and typing without select-all loaded the new address cleanly.
+- Commits:      `78565f9`.
 BUG-013: control-channel startup timeout is Verified/Closed.
 BUG-008 … BUG-012 are Verified/Closed after the Shield panel phone regressions.
 BUG-006 closed after source/unit/phone regression verification.
 BUG-007 closed after phone keyboard-dismissal regression verification.
-BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
+BUG-001 … BUG-004 are Verified/Closed (entries kept below).
 
 ### BUG-005 — YouTube ads still appear with Horizon Shield
 - Severity:     medium
-- Status:       Open
+- Status:       Blocked (owner decision: scriptlet/list sources and their GPL licences)
 - Found:        2026-10-12 (owner report this session)
 - Device:       Owner's Pixel 9a, Android 17 (SDK 37); installed GeckoView 158.0.20261007201254, 0.1.0-debug / `57c1957`; exact page/ad format not captured
 - Repro:        Owner reports ads while browsing YouTube with Shield enabled. Capture a repeatable ad example when video-specific blocking is investigated.
@@ -21,7 +68,20 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Actual:       Ads still appear; no claim that every YouTube ad is blocked.
 - Evidence:     Owner report; agent reproduction NOT RUN.
 - Files:        `tools/shield/src/`, bundled lists and generated Shield assets
-- Root cause:   Not established. Scriptlet/redirect integration is currently absent; this is a candidate gap, not proof of the cause.
+- Root cause:   Established from the shipped rules and engine (2026-10-12, Claude Code session):
+                (1) The bundled EasyList has **0** scriptlet (`+js`) rules; its YouTube rules are cosmetic
+                (feed/shelf/companion ad slots, incl. `m.youtube.com`) plus `youtube.com/pagead/` and
+                `/youtubei/v1/player/ad_break` URLs. EasyPrivacy covers ad-stats pings only.
+                (2) YouTube video ads (pre-/mid-roll) are described inside the same first-party player
+                response that carries the video (`/youtubei/v1/player`, inline initial player data), so
+                network rules cannot remove them without breaking playback; blockers that succeed rewrite
+                that data with scriptlets (e.g. uBO `json-prune`/`set-constant`) from lists such as uBlock filters.
+                (3) Ghostery 2.20.1 supports scriptlets only with a resources bundle in uBlock Origin's
+                `resources.json` format (its own helper downloads it from Ghostery's CDN, which we never call).
+                Those scriptlets and the uBlock filters list are **GPL-3.0**; Firefox uses the "pull" path
+                (content script → background → `<script>` injection at document_start).
+                Partial agent observation: signed-out `m.youtube.com` home loaded with Shield on (no feed shown);
+                an ad on a watch page was not yet observed because the phone locked mid-test.
 - Patch script: Pending investigation.
 - Fix:          Pending; do not block all video hosts, skip user consent, or replace the site player.
 - Verification: NOT RUN — requires a repeatable site scenario and owner-confirmed audible play/stop checks.
@@ -180,7 +240,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 test now starts from a stable local fixture. Unicode labels/dots and invalid-percent edge cases unit-tested.
 - Commits:      `4b75f29`
 
-### BUG-004 â€” Outside touch mode, focus returns to the address bar after Go
+### BUG-004 — Outside touch mode, focus returns to the address bar after Go
 - Severity:     low (accessibility: hardware keyboard, D-pad, switch access)
 - Status:       Verified/Closed
 - Found:        2026-10-12
@@ -188,7 +248,7 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Repro:        1. Leave touch mode (any hardware key event, e.g. `adb shell input keyevent 66`;
                 `dumpsys window` shows `mInTouchMode=false`). 2. Type an address, press Go/Enter.
 - Expected:     Keyboard focus moves to the page.
-- Actual:       Focus is cleared, Android re-assigns it to the first focusable view â€” the address bar.
+- Actual:       Focus is cleared, Android re-assigns it to the first focusable view — the address bar.
                 `AddressBarTest.goSubmitsReleasesFocusAndShowsTypedAddress` fails (it passed in touch mode).
 - Evidence:     instrumented run 2026-10-12 (7/8, this test failing), `mInTouchMode=false`.
 - Files:        `app/src/main/java/com/voidhorizon/browser/browser/BrowserTab.kt`,
@@ -197,11 +257,11 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 first focusable view instead of leaving it unassigned.
 - Patch script: `tools\patches\BUG-004-focus-page-after-go.py`
 - Fix:          A successful Go asks the tab's GeckoView to take focus (after it is composed).
-- Verification: device PASS â€” instrumented suite 8/8 with `mInTouchMode=false` verified before and after
+- Verification: device PASS — instrumented suite 8/8 with `mInTouchMode=false` verified before and after
                 the run (the same test failed in that mode before the fix); also 8/8 in touch mode.
 - Commits:      `57c1957`
 
-### BUG-003 â€” Address bar stays focused and empty after submitting
+### BUG-003 — Address bar stays focused and empty after submitting
 - Severity:     low (UX; keyboard covers the page, address not shown while loading)
 - Status:       Verified/Closed
 - Found:        2026-10-12
@@ -217,8 +277,8 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Patch script: `tools\patches\BUG-003-address-bar-after-submit.py`
 - Fix:          A user-typed submission shows its URL immediately (page-initiated loads still wait for the
                 engine's committed location, to avoid address spoofing); focus is cleared with `force = true`.
-- Verification: device PASS â€” instrumented `AddressBarTest.goSubmitsReleasesFocusAndShowsTypedAddress`
-                on the Pixel 9a (IME Go â†’ field not focused, typed address shown). Screenshot
+- Verification: device PASS — instrumented `AddressBarTest.goSubmitsReleasesFocusAndShowsTypedAddress`
+                on the Pixel 9a (IME Go → field not focused, typed address shown). Screenshot
                 `logs\vh_shot_shell4.png` shows the typed URL during load.
                 Note: `adb shell input keyevent 66` is a hardware-key event that leaves touch mode; Android
                 then moves focus back to the first focusable view (the address bar, URL selected). Physical
@@ -226,15 +286,15 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
                 key is still welcome.
 - Commits:      `3566580` (fixed before the slice's first commit; patch script included)
 
-### BUG-002 â€” Address bar shows and pre-fills `about:blank`
-- Severity:     low (UX; no security impact â€” the app refused to open it)
+### BUG-002 — Address bar shows and pre-fills `about:blank`
+- Severity:     low (UX; no security impact — the app refused to open it)
 - Status:       Verified/Closed
 - Found:        2026-10-12
 - Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, build 0.1.0-debug (Phase 1 slice 1, uncommitted)
 - Repro:        1. Launch the app (new tab). 2. Observe the address bar. 3. Tap it and press Enter.
 - Expected:     Empty field with the "Enter a web address" hint; focusing it lets the user type a new address.
 - Actual:       Field shows `about:blank` (the fresh GeckoSession's initial location); focusing pre-fills it,
-                so Enter submits `about:blank` â†’ "only http and https addresses" notice.
+                so Enter submits `about:blank` → "only http and https addresses" notice.
 - Evidence:     `logs\vh_shot_shell1.png`, `logs\vh_shot_shell2.png` (local).
 - Files:        `app/src/main/java/com/voidhorizon/browser/browser/BrowserTab.kt`,
                 `app/src/main/java/com/voidhorizon/browser/ui/BrowserScreen.kt`
@@ -242,28 +302,28 @@ BUG-001 â€¦ BUG-004 are Verified/Closed (entries kept below).
 - Patch script: `tools\patches\BUG-002-address-bar-about-blank.py`
 - Fix:          `about:blank` is shown as an empty address; focusing the field selects all text so typing replaces it.
                 The first version of the patch script was not idempotent (second run aborted, nothing written);
-                fixed before commit â€” both runs now report "already applied".
-- Verification: device PASS â€” after the fix the new tab shows the hint, typed text replaces it and the
+                fixed before commit — both runs now report "already applied".
+- Verification: device PASS — after the fix the new tab shows the hint, typed text replaces it and the
                 fixture loads (`logs\vh_shot_shell3_typed.png`, run `app2`: 7 requests, 0 LEAKs).
 - Commits:      `3566580` (fixed before the slice's first commit; patch script included)
 
 ## Upstream / engine gaps
 
 Engine and platform limits, kept separate from app defects. Evidence and runs:
-`docs/ARCHITECTURE.md` Â§5.
+`docs/ARCHITECTURE.md` §5.
 
-- **GAP-WV-1 â€” WebView: subresource redirect hops bypass `shouldInterceptRequest`.**
-  Allowed URL â†’ 302 â†’ blocked URL is fetched (run `wvredir1`, Pixel 9a,
+- **GAP-WV-1 — WebView: subresource redirect hops bypass `shouldInterceptRequest`.**
+  Allowed URL → 302 → blocked URL is fetched (run `wvredir1`, Pixel 9a,
   WebView 156.0.8078.25). No network-level mitigation in the WebView API.
-- **GAP-WV-2 â€” WebView: WebSocket handshakes bypass `shouldInterceptRequest`**
+- **GAP-WV-2 — WebView: WebSocket handshakes bypass `shouldInterceptRequest`**
   (run `wvws1`). Only a page-level document-start shim is possible.
-- **GAP-WV-3 â€” WebView: service-worker fetches need the process-wide
+- **GAP-WV-3 — WebView: service-worker fetches need the process-wide
   `ServiceWorkerController` client** (control run `wvswoff1` leaked; `wvswon1` blocked).
-- **GAP-GK-1 â€” GeckoView: self-initiated traffic on first run** â€” 27.6 MB from
+- **GAP-GK-1 — GeckoView: self-initiated traffic on first run** — 27.6 MB from
   Mozilla Remote Settings (tracking-protection lists, certificate revocation
   data, signatures) with the services that GeckoView settings expose turned off
   (run `gkfirst1`, GeckoView 158).
-- **GAP-GK-2 â€” GeckoView: Safe Browsing v5 list update to
+- **GAP-GK-2 — GeckoView: Safe Browsing v5 list update to
   `safebrowsing.googleapis.com` despite `ContentBlocking.SafeBrowsing.NONE`**
   and the v4 `browser.safebrowsing.*` prefs off (run `gkfirst1`).
   **Worked around** in the spike by also disabling
@@ -272,25 +332,25 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   `downloads.remote.enabled` (`tools\patches\spike_gecko_safebrowsing_off.py`);
   device-verified 0 Google hosts in run `gkfirst2`. Must be re-checked on every
   Gecko bump (pref names can change).
-- **GAP-GK-3 â€” GeckoView: scripted popups need a user gesture** (popup
+- **GAP-GK-3 — GeckoView: scripted popups need a user gesture** (popup
   blocker); default browser behaviour, noted for popup tests (`gkpopup1`).
-- **GAP-GK-4 â€” GeckoView: add-on blocklist cannot be turned off alone.**
+- **GAP-GK-4 — GeckoView: add-on blocklist cannot be turned off alone.**
   Owner wanted `blocklists/addons-bloomfilters` off, but
   `extensions.blocklist.enabled=false` also disables the GPU blocklist the
   owner keeps (`Blocklist.sys.mjs` `GfxBlocklistRS._ensureInitialized`).
   Approved with note: stays on; hosts are the already-approved Mozilla Remote
   Settings hosts (run `gkfirst3`).
-- **GAP-GK-5 â€” GeckoView: password-recipes sync cannot be turned off by pref.**
+- **GAP-GK-5 — GeckoView: password-recipes sync cannot be turned off by pref.**
   `signon.recipes.remoteRecipes.enabled=false` only stops Gecko from using the
   recipes; Remote Settings still syncs `main/password-recipes` because Gecko
   ships a dump for it (`remote-settings.sys.mjs` `_client`). Approved with
   note: same Mozilla hosts (run `gkfirst3`).
-- **GAP-GK-6 â€” GeckoView: in-process DNS queries (HTTPS records).** With
+- **GAP-GK-6 — GeckoView: in-process DNS queries (HTTPS records).** With
   `network.dns.native_https_query=true` (Gecko default), a fresh profile sent
   UDP/53 from the app's own socket to the phone's configured resolver
   (fresh-profile app run, 2026-10-12; Private DNS was off). Not a third party,
-  but it may **bypass Android Private DNS** when that is on â€” untested (needs a
-  phone-settings change â†’ owner gate). Turning the pref off would route lookups
+  but it may **bypass Android Private DNS** when that is on — untested (needs a
+  phone-settings change → owner gate). Turning the pref off would route lookups
   through the system resolver but lose HTTPS-record features (e.g. ECH hints).
   Owner decision pending.
 
@@ -299,11 +359,11 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
 ## Entry format
 
 IDs are never reused; closed entries are kept. Statuses: **Open**,
-**Investigating**, **Fixed â€” awaiting verification**, **Verified/Closed**,
+**Investigating**, **Fixed — awaiting verification**, **Verified/Closed**,
 **Blocked**. Close a product bug only with device evidence.
 
 ```text
-### BUG-00N â€” <title>
+### BUG-00N — <title>
 - Severity:     critical / high / medium / low
 - Status:       Open
 - Found:        YYYY-MM-DD
@@ -322,7 +382,7 @@ IDs are never reused; closed entries are kept. Statuses: **Open**,
 
 ## Closed bugs
 
-### BUG-001 â€” Instrumented tests crash on Android 17 (Espresso 3.5.0 reflection)
+### BUG-001 — Instrumented tests crash on Android 17 (Espresso 3.5.0 reflection)
 - Severity:     low (test tooling only; no user-facing effect)
 - Status:       Verified/Closed
 - Found:        2026-10-12
@@ -342,5 +402,5 @@ IDs are never reused; closed entries are kept. Statuses: **Open**,
 - Patch script: `tools\patches\BUG-001-espresso-api37.py`
 - Fix:          Pin `androidx.test.espresso:espresso-core:3.7.0` on the androidTest classpath
                 (dependency report: `3.5.0 -> 3.7.0`).
-- Verification: device PASS â€” `connectedDebugAndroidTest` on Pixel 9a / Android 17: 3 tests, 0 failures.
+- Verification: device PASS — `connectedDebugAndroidTest` on Pixel 9a / Android 17: 3 tests, 0 failures.
 - Commits:      `22f26df` (fix landed together with the scaffold it was found in)

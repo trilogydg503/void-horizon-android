@@ -29,6 +29,13 @@ What works on the phone (Pixel 9a, Android 17):
     `.i2p` input remains local (BUG-006).
   - Links to other apps (`intent:`, `market:`, `tel:` …) are blocked, never
     auto-launched. Popups open in the same tab.
+  - One tap on the address bar selects the whole address, so typing replaces
+    it (BUG-014).
+  - **Failed loads** show a notice instead of a blank page: no connection,
+    address not found, site not responding, untrusted certificate, no secure
+    (HTTPS) version, redirect loop, or an engine error number — with **Retry**
+    and **Dismiss** (BUG-015). Certificate and HTTPS-only failures have **no**
+    "continue anyway" option; insecure HTTP-only sites cannot be opened.
 - **Horizon Shield** runs as a built-in Gecko extension and is attached
   **before the first page loads**. Engine: **Ghostery adblocker** (MPL-2.0)
   with bundled **EasyList + EasyPrivacy** (about 110,000 network and 24,000
@@ -53,10 +60,17 @@ Not yet: multiple tabs, private tabs,
 downloads, site permissions, media session / background audio, bookmarks,
 history, session restore.
 
-**YouTube ads:** the owner reports ads still appearing (BUG-005, Open).
-Network and cosmetic rules are active, but scriptlets/redirect resources are
-not integrated. Video-specific work needs a repeatable case and playback
-checks; current protection does not promise ad-free YouTube.
+**YouTube ads:** the owner reports ads still appearing (BUG-005, Blocked on
+an owner decision). EasyList hides YouTube's feed/shelf ad slots and blocks a
+few ad URLs, but video ads travel inside the same YouTube player data as the
+video. Removing them needs scriptlet rules (uBlock filters style) and the
+scriptlet resources Ghostery's engine expects — both GPL-3.0 — which are not
+bundled. Current protection does not promise ad-free YouTube.
+
+**Load-error / address-bar verification (2026-10-12):** lint 0 errors, unit
+tests 21/21, phone suite 20/20 (incl. a real-tap select-all test and a refused-
+connection Retry test); panel fixture audit PASS. DNS failure and expired
+certificate notices observed by hand on the Pixel 9a. Debug APK 211,042,214 bytes.
 
 **Search verification (2026-10-12):** lint (0 errors), unit tests 17/17,
 instrumented phone tests 12/12; DuckDuckGo results visibly loaded on the Pixel

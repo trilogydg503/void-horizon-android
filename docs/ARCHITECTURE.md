@@ -51,7 +51,7 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 | Application | `VoidHorizonApp` — owns the single `BrowserEngine` and the tab; creates nothing in `onCreate` (Gecko child processes also run it) |
 | Engine | `engine/BrowserEngine` — one `GeckoRuntime`, prefs from `assets/gecko/engine-prefs.json` rendered by `engine/EngineConfig` into `files/gecko/engine-config.yaml` (`configFilePath`), Shield install + truthful `ShieldStatus` |
 | Horizon Shield | Built-in extension `assets/shield/` 0.3.3 (MV2 `webRequestBlocking`, synchronous listener, decisions await engine + local exception config). Ghostery 2.20.1 + bundled EasyList/EasyPrivacy, debug fixture rules, cosmetics via `tabs.insertCSS`. `site-policy.js` handles PSL-scoped normal exceptions and bounded per-document counts; `shield/ShieldController` validates background controls and read-only session binding. `ui/ShieldPanel` displays actual state/list versions separately from Gecko engine data. Details: `docs/FILTER-ENGINE.md`, `docs/SHIELD-PANEL.md` |
-| Tab | `browser/BrowserTab` — one `GeckoSession` owned outside Compose; first navigation waits for Shield READY or an explicit "browse without Shield" choice; crash → notice, nothing reloads/plays until Reload |
+| Tab | `browser/BrowserTab` — one `GeckoSession` owned outside Compose; first navigation waits for Shield READY or an explicit "browse without Shield" choice; crash → notice, nothing reloads/plays until Reload; load error → `LoadFailure` notice with Retry, no bypass (BUG-015) |
 | Address bar / navigation policy | `browser/AddressInput` (HTTPS-first, local hosts http, `.onion`/`.i2p` guard before every fallback, unsafe schemes refused, malformed explicit URLs stay local), `browser/SearchProvider` (DuckDuckGo HTTPS query on Go), `browser/SearchSettings` (local DuckDuckGo/Disabled choice), `browser/NavigationPolicy` (external schemes denied, never auto-launched) |
 | Browser activity / UI (trusted) | `MainActivity` + `ui/BrowserScreen` (toolbar, Shield strip, notices, Compose-hosted `GeckoView`, predictive back walks history) |
 | Profile storage | not started (GeckoView's own profile only) |
@@ -72,9 +72,13 @@ would catch that.
 **Single-tab simplifications (slice 1):** popups/`target=_blank` open in the
 same tab; **DuckDuckGo search** (owner's later instruction on 2026-10-12,
 superseding the earlier “none for now” decision; no suggestions; configurable
-to Disabled with a local persistent setting); HTTPS-only mode is on and
-Gecko's interstitial "continue to HTTP" option is **kept** (owner decision
-2026-10-12: a deliberate, visible per-site user choice); no
+to Disabled with a local persistent setting); HTTPS-only mode is on. The
+owner decided on 2026-10-12 to **keep** Gecko's "continue to HTTP" option, but
+GeckoView does not show Gecko's interstitials: every top-level failure, incl.
+`WebRequestError.ERROR_HTTPS_ONLY`, reaches `NavigationDelegate.onLoadError`,
+and returning null halts the load. Since BUG-015 the tab shows a trusted
+notice with Retry (`browser/LoadFailure.kt`) and **no** bypass; an HTTP
+continue option would be a new, owner-reviewed feature; no
 downloads, prompts (alerts are dismissed) or site permissions (GeckoView
 default: denied).
 
