@@ -48,11 +48,49 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 | Boundary | Current state |
 | --- | --- |
 | Engine spikes (not shipped) | `:spike-webview` (`com.voidhorizon.spike.webview`), `:spike-gecko` (`com.voidhorizon.spike.gecko`) |
-| Browser activity / UI (trusted) | `MainActivity` + `FoundationScreen` placeholder; no engine attached |
-| Tab & session manager | not started |
-| Horizon Shield | not started; UI states "not active in this build" |
-| Profile storage | not started |
-| Diagnostics | not started |
+| Application | `VoidHorizonApp` — owns the single `BrowserEngine` and the tab; creates nothing in `onCreate` (Gecko child processes also run it) |
+| Engine | `engine/BrowserEngine` — one `GeckoRuntime`, prefs from `assets/gecko/engine-prefs.json` rendered by `engine/EngineConfig` into `files/gecko/engine-config.yaml` (`configFilePath`), Shield install + truthful `ShieldStatus` |
+| Horizon Shield | Built-in extension `assets/shield/` (MV2 `webRequestBlocking`, listener registered synchronously, decisions await the rule set). Release: empty rule set (UI says it blocks nothing). Debug: `src/debug/assets/shield/rules.json` pipeline-test rules. Filter engine pending owner decision (`docs/FILTER-ENGINE.md`) |
+| Tab | `browser/BrowserTab` — one `GeckoSession` owned outside Compose; first navigation waits for Shield READY or an explicit "browse without Shield" choice; crash → notice, nothing reloads/plays until Reload |
+| Address bar / navigation policy | `browser/AddressInput` (HTTPS-first, local hosts http, `.onion`/`.i2p` notice, unsafe schemes refused, no search provider → nothing sent), `browser/NavigationPolicy` (external schemes denied, never auto-launched) |
+| Browser activity / UI (trusted) | `MainActivity` + `ui/BrowserScreen` (toolbar, Shield strip, notices, Compose-hosted `GeckoView`, predictive back walks history) |
+| Profile storage | not started (GeckoView's own profile only) |
+| Diagnostics | debug builds only: PID-scoped `VHEngine` log, Gecko `MOZ_LOG` to app-private files |
+
+**Permissions (merged manifest):** `INTERNET` (ours) plus three normal,
+install-time permissions merged from GeckoView: `ACCESS_NETWORK_STATE`,
+`WAKE_LOCK` (media keeps playing with the screen off), `MODIFY_AUDIO_SETTINGS`.
+No runtime/dangerous permissions. Pinned by `FoundationLaunchTest`.
+Only `MainActivity` is exported; all GeckoView services are `exported="false"`.
+
+**Engine config delivery:** an explicit `configFilePath` is honoured in all
+builds (GeckoRuntime.java 158, lines 512–534; the debuggable check applies only
+to the default `/data/local/tmp` path). The mechanism is Gecko's `DebugConfig`,
+so a future Gecko could restrict it — the bump routine's self-traffic check
+would catch that.
+
+**Single-tab simplifications (slice 1):** popups/`target=_blank` open in the
+same tab; no search provider (owner choice pending); HTTPS-only mode is on
+(Gecko shows its own interstitial for HTTP-only sites — whether that
+interstitial's "continue" is acceptable is an open owner question); no
+downloads, prompts (alerts are dismissed) or site permissions (GeckoView
+default: denied).
+
+### 3.1 Phase 1 slice 1 device verification (Pixel 9a, Android 17, 2026-10-12)
+
+| Check | Result |
+| --- | --- |
+| `installDebug` over the Phase 0 app | device PASS — `firstInstallTime` unchanged (data kept) |
+| Launch, Shield READY before any page, truthful strip text | device PASS (screenshot `vh_shot_shell1.png`) |
+| Fixture `cold` page typed into the app's own address bar (run `app2`, `app3`) | device PASS — 7 requests reached the server, **0 LEAKs**, 8 Shield blocks |
+| Instrumented tests (8) incl. IME Go → focus released, search text sends nothing, `.onion` notice, Shield active with pipeline rules, policy prefs written, exact permission set | device PASS 8/8 (`leaveApksInstalledAfterRun=true`) |
+| Engine self-traffic, fresh launch, 60 s (`tools\spike\Watch-UidSockets.ps1`) | device PASS — 1 endpoint, `content-signature-2.cdn.mozilla.net:443` (approved), 0 unapproved; ~10.8 KB in / 2 KB out per launch |
+| App first-run (fresh profile) host list | NOT RUN for the app — its Gecko profile was created before socket sampling existed and the debug log rotates per start; a fresh-profile run needs clearing the debug app's data (owner gate). Spike evidence `gkfirst3` (same policy) stands |
+
+**Self-traffic method:** `Watch-UidSockets.ps1` (per-UID `/proc/net/*`
+sampling matched against the approved hosts' DNS answers) is the primary
+check. In-app `MOZ_LOG` proved unreliable for this (partial, NUL-padded file
+spanning processes) and is supplementary only.
 
 Decisions already in the manifest:
 

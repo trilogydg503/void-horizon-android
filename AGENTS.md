@@ -354,9 +354,10 @@ follows Firefox's 4-week cadence plus out-of-band security releases.
 5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`.
 6. **Device test** (device check first; install over, never wipe):
    Shield fixture suite with 0 LEAKs and every `/ok/` request arriving
-   (including private mode and the startup race); self-traffic from a fresh
-   test profile (`tools\spike\Get-UidTraffic.ps1` + `MOZ_LOG` host list) must
-   equal the approved list; smoke test (launch, load, back/forward, media
+   (including private mode and the startup race); self-traffic:
+   `tools\spike\Watch-UidSockets.ps1 -Package <pkg> -Launch` must report 0
+   unapproved endpoints, also from a fresh test profile (bytes via
+   `Get-UidTraffic.ps1`; `MOZ_LOG` supplementary only); smoke test (launch, load, back/forward, media
    play/stop — Audio is King checks owner-confirmed when media changed);
    record APK size and memory against the previous release.
 7. **Commit** `chore: bump GeckoView to <version>` with the patch script;

@@ -7,31 +7,48 @@ VOID HORIZON is a clear-web browser with built-in ad and tracker blocking,
 the desktop edition and from the I2P-only Void Browser (Android): no shared
 application IDs, profiles, signing keys or network settings.
 
-## Current state — Phase 0, Foundation
+## Current state — Phase 1, slice 1: browser shell
 
-What exists today:
+What works on the phone (Pixel 9a, Android 17):
 
-- A Kotlin + Jetpack Compose + Material 3 single-activity scaffold that shows a
-  VOID-styled foundation screen.
-- The VOID HORIZON launcher icon (adaptive, themed/monochrome, legacy, store),
-  generated from the same artwork as the desktop icon.
+- **GeckoView engine** (owner decision 2026-10-12; evidence in
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7), one `GeckoRuntime`
+  owned by the app.
+- **One tab** with an **address bar**, back / forward / reload / stop, a
+  progress bar, and system back walking the page history.
+  - Bare domains open over **HTTPS** (Gecko HTTPS-only mode is on); `localhost`
+    and `127.x` open over http.
+  - `.onion` / `.i2p` → "needs a separate network/browser" message; never searched.
+  - `javascript:`, `data:`, `file:`, `intent:`, `about:` … are refused.
+  - **No search provider yet:** search-like text shows a message and **nothing
+    is sent**.
+  - Links to other apps (`intent:`, `market:`, `tel:` …) are blocked, never
+    auto-launched. Popups open in the same tab.
+- **Horizon Shield** runs as a built-in Gecko extension and is attached
+  **before the first page loads**. The **filter engine is not chosen yet**
+  (owner decision, `docs/FILTER-ENGINE.md`), so:
+  - release builds: Shield is attached but **blocks nothing**, and says so;
+  - debug builds: "pipeline test" rules that only block the test fixtures.
+  If Shield fails to start, pages don't load until you **Retry** or explicitly
+  choose **Browse without Shield**.
+- The VOID HORIZON launcher icon, generated from the desktop artwork.
 
-What does **not** exist yet:
+Not yet: filter lists, multiple tabs, private tabs, search, downloads, site
+permissions, media session / background audio, bookmarks, history, session
+restore.
 
-- **No browsing engine.** This build loads no web pages and requests no
-  permissions, including `INTERNET`.
-- **Horizon Shield is not active.** The app says so on screen.
-- Tabs, address bar, private browsing, downloads, media — all later phases.
+**Engine network policy:** certificate-revocation data and Gecko's tracker
+lists are kept (Mozilla Remote Settings); Google Safe Browsing is **off by
+default** and will become a visible opt-in. The only hosts the engine may
+contact on its own are `firefox.settings.services.mozilla.com`,
+`firefox-settings-attachments.cdn.mozilla.net` and
+`content-signature-2.cdn.mozilla.net`. GeckoView is bundled, so the project
+ships engine security updates itself — `.\tools\gecko\Get-GeckoRelease.ps1`
+and the Gecko bump routine in `AGENTS.md` §10A / `CLAUDE.md`.
 
-**Engine: GeckoView** (owner decision 2026-10-12, after a measured spike of
-both engines; see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7). It is
-not wired into the app yet. GeckoView is bundled, so the project ships engine
-security updates itself — check with `.\tools\gecko\Get-GeckoRelease.ps1` and
-follow the Gecko bump routine in `CLAUDE.md`.
-
-Engine network policy: certificate-revocation data and Gecko's tracker lists
-are kept (Mozilla Remote Settings); Google Safe Browsing is **off by default**
-and will become a visible opt-in.
+**Permissions:** `INTERNET`, plus `ACCESS_NETWORK_STATE`, `WAKE_LOCK` and
+`MODIFY_AUDIO_SETTINGS` merged from GeckoView (all normal, no prompts). The
+debug APK is ~208 MB (arm64 only).
 
 ### Engine spikes (Phase 0, not part of the app)
 
@@ -135,9 +152,17 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
 
 ## Privacy and network behaviour (current build)
 
-- No permissions, no network requests, no telemetry, no accounts.
+- Nothing loads until you submit an address; typed text never leaves the
+  phone before you press Go, and search text is never sent (no provider yet).
+- No telemetry, no accounts, no Safe Browsing (off by default).
+- The engine's own traffic is limited to the three approved Mozilla Remote
+  Settings hosts (certificate revocation, tracker lists, signatures). Check it
+  on the phone with
+  `.\tools\spike\Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch`.
 - Cloud backup and device-to-device transfer exclude all app data.
-- Cleartext HTTP is disabled.
+- HTTPS-first: Gecko HTTPS-only mode (local addresses excepted). Android's
+  `usesCleartextTraffic` is off, but note it does not govern Gecko's own
+  network stack — Gecko's HTTPS-only mode does.
 
 ## Launcher icon
 

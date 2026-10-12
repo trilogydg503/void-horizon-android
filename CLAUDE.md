@@ -302,8 +302,10 @@ GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
    - Shield fixture suite: every case 0 LEAKs, every `/ok/` request arrives
      (`tools\spike\Invoke-SpikeCase.ps1` until the app has its own suite),
      including private mode and the startup race.
-   - Self-traffic: fresh test profile, `Get-UidTraffic.ps1` + `MOZ_LOG` host
-     list must equal the approved list (no Google hosts).
+   - Self-traffic: `.\tools\spike\Watch-UidSockets.ps1 -Package <pkg> -Launch`
+     must report 0 unapproved endpoints (primary check; per-UID sockets
+     matched to the approved hosts), with `Get-UidTraffic.ps1` bytes recorded;
+     repeat from a fresh test profile. `MOZ_LOG` is supplementary only.
    - Smoke: launch, page load, back/forward, media play/stop; Audio is King
      checks are owner-confirmed when media code or Gecko media changed.
    - Record APK size and memory next to the previous release.

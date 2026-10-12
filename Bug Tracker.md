@@ -1,10 +1,56 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-002`
+**Next free ID:** `BUG-004`
 
 ## Open bugs
 
-None open. BUG-001 (test tooling) is Verified/Closed.
+None open. BUG-001, BUG-002 and BUG-003 are Verified/Closed (entries kept below).
+
+### BUG-003 — Address bar stays focused and empty after submitting
+- Severity:     low (UX; keyboard covers the page, address not shown while loading)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, build 0.1.0-debug (Phase 1 slice 1, uncommitted)
+- Repro:        1. Tap the address bar. 2. Type `localhost:8711/cold.html?run=x`. 3. Press Enter (adb `input keyevent 66`).
+- Expected:     Keyboard closes; the bar shows the requested address while it loads, then the committed address.
+- Actual:       Page loads, but the bar stays focused, empty (hint shown), keyboard up.
+- Evidence:     `logs\vh_shot_shell3_loaded.png` (local).
+- Files:        `app/src/main/java/com/voidhorizon/browser/browser/BrowserTab.kt`,
+                `app/src/main/java/com/voidhorizon/browser/ui/BrowserScreen.kt`
+- Root cause:   After submit, focus was not cleared; the focus handler re-entered edit mode and copied
+                the not-yet-committed (empty) address into the field.
+- Patch script: `tools\patches\BUG-003-address-bar-after-submit.py`
+- Fix:          A user-typed submission shows its URL immediately (page-initiated loads still wait for the
+                engine's committed location, to avoid address spoofing); focus is cleared with `force = true`.
+- Verification: device PASS — instrumented `AddressBarTest.goSubmitsReleasesFocusAndShowsTypedAddress`
+                on the Pixel 9a (IME Go → field not focused, typed address shown). Screenshot
+                `logs\vh_shot_shell4.png` shows the typed URL during load.
+                Note: `adb shell input keyevent 66` is a hardware-key event that leaves touch mode; Android
+                then moves focus back to the first focusable view (the address bar, URL selected). Physical
+                keyboards behave the same; on-screen Go does not. Owner hand-check with the on-screen Go
+                key is still welcome.
+- Commits:      the Phase 1 slice 1 feature commit (hash recorded in the next docs commit).
+
+### BUG-002 — Address bar shows and pre-fills `about:blank`
+- Severity:     low (UX; no security impact — the app refused to open it)
+- Status:       Verified/Closed
+- Found:        2026-10-12
+- Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, build 0.1.0-debug (Phase 1 slice 1, uncommitted)
+- Repro:        1. Launch the app (new tab). 2. Observe the address bar. 3. Tap it and press Enter.
+- Expected:     Empty field with the "Enter a web address" hint; focusing it lets the user type a new address.
+- Actual:       Field shows `about:blank` (the fresh GeckoSession's initial location); focusing pre-fills it,
+                so Enter submits `about:blank` → "only http and https addresses" notice.
+- Evidence:     `logs\vh_shot_shell1.png`, `logs\vh_shot_shell2.png` (local).
+- Files:        `app/src/main/java/com/voidhorizon/browser/browser/BrowserTab.kt`,
+                `app/src/main/java/com/voidhorizon/browser/ui/BrowserScreen.kt`
+- Root cause:   `onLocationChange` copied every location, including the initial `about:blank`, into the visible address.
+- Patch script: `tools\patches\BUG-002-address-bar-about-blank.py`
+- Fix:          `about:blank` is shown as an empty address; focusing the field selects all text so typing replaces it.
+                The first version of the patch script was not idempotent (second run aborted, nothing written);
+                fixed before commit — both runs now report "already applied".
+- Verification: device PASS — after the fix the new tab shows the hint, typed text replaces it and the
+                fixture loads (`logs\vh_shot_shell3_typed.png`, run `app2`: 7 requests, 0 LEAKs).
+- Commits:      the Phase 1 slice 1 feature commit (hash recorded in the next docs commit).
 
 ## Upstream / engine gaps
 
