@@ -1,6 +1,9 @@
 # Horizon Shield filter engine — options for the owner
 
-Status: **decision pending (owner gate).** Nothing below is installed.
+Status: **Decided 2026-10-12 by the owner: A — Ghostery adblocker
+(`@ghostery/adblocker`, MPL-2.0)** with bundled EasyList + EasyPrivacy, no
+Ghostery CDN calls, our own updater later. adblock-rust remains the documented
+fallback.
 Facts checked 2026-10-12 against npm, crates.io and the projects' READMEs.
 This is an engineering comparison, **not legal advice**.
 

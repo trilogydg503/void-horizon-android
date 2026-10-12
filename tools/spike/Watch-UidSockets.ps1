@@ -66,6 +66,17 @@ foreach ($h in $ApprovedHosts) {
     }
 }
 
+# The phone's own configured DNS servers (addresses only; network names are never read).
+$resolvers = @{}
+foreach ($m in ((& $adb shell dumpsys connectivity) | Select-String -Pattern "DnsAddresses: \[([^\]]*)\]" -AllMatches)) {
+    foreach ($g in $m.Matches) {
+        foreach ($a in ($g.Groups[1].Value -split ",")) {
+            $ip = $a.Trim().TrimStart("/")
+            if ($ip) { $resolvers[$ip] = $true }
+        }
+    }
+}
+
 if ($Launch) {
     # monkey reports to stderr; Windows PowerShell 5.1 would turn that into a terminating error under Stop.
     $ErrorActionPreference = "Continue"
@@ -87,6 +98,7 @@ while ((Get-Date) -lt $deadline) {
             if ($addr -match "^127\." -or $addr -eq "::1") { continue }
             $port = [Convert]::ToInt32($remote[1], 16)
             $key = "$f $addr`:$port"
+            if ($port -eq 53 -and $resolvers.ContainsKey($addr)) { $key = "system-dns $key" }
             if (-not $seen.ContainsKey($key)) { $seen[$key] = $addr }
         }
     }
@@ -97,7 +109,9 @@ Write-Output "package $Package (uid $uid), sampled $Seconds s"
 $unapproved = 0
 foreach ($k in ($seen.Keys | Sort-Object)) {
     $addr = $seen[$k]
-    if ($approved.ContainsKey($addr)) {
+    if ($k.StartsWith("system-dns ")) {
+        Write-Output ("system-dns  {0,-40} the phone's configured resolver" -f $k.Substring(11))
+    } elseif ($approved.ContainsKey($addr)) {
         Write-Output ("approved    {0,-40} {1}" -f $k, $approved[$addr])
     } else {
         $unapproved++

@@ -90,6 +90,14 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   recipes; Remote Settings still syncs `main/password-recipes` because Gecko
   ships a dump for it (`remote-settings.sys.mjs` `_client`). Approved with
   note: same Mozilla hosts (run `gkfirst3`).
+- **GAP-GK-6 — GeckoView: in-process DNS queries (HTTPS records).** With
+  `network.dns.native_https_query=true` (Gecko default), a fresh profile sent
+  UDP/53 from the app's own socket to the phone's configured resolver
+  (fresh-profile app run, 2026-10-12; Private DNS was off). Not a third party,
+  but it may **bypass Android Private DNS** when that is on — untested (needs a
+  phone-settings change → owner gate). Turning the pref off would route lookups
+  through the system resolver but lose HTTPS-record features (e.g. ECH hints).
+  Owner decision pending.
 
 ---
 

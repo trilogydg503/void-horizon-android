@@ -70,9 +70,10 @@ so a future Gecko could restrict it — the bump routine's self-traffic check
 would catch that.
 
 **Single-tab simplifications (slice 1):** popups/`target=_blank` open in the
-same tab; no search provider (owner choice pending); HTTPS-only mode is on
-(Gecko shows its own interstitial for HTTP-only sites — whether that
-interstitial's "continue" is acceptable is an open owner question); no
+same tab; **no search provider** (owner decision 2026-10-12: none for now —
+search text shows a message and nothing is sent); HTTPS-only mode is on and
+Gecko's interstitial "continue to HTTP" option is **kept** (owner decision
+2026-10-12: a deliberate, visible per-site user choice); no
 downloads, prompts (alerts are dismissed) or site permissions (GeckoView
 default: denied).
 
@@ -85,7 +86,7 @@ default: denied).
 | Fixture `cold` page typed into the app's own address bar (run `app2`, `app3`) | device PASS — 7 requests reached the server, **0 LEAKs**, 8 Shield blocks |
 | Instrumented tests (8) incl. IME Go → focus released, search text sends nothing, `.onion` notice, Shield active with pipeline rules, policy prefs written, exact permission set | device PASS 8/8 (`leaveApksInstalledAfterRun=true`) |
 | Engine self-traffic, fresh launch, 60 s (`tools\spike\Watch-UidSockets.ps1`) | device PASS — 1 endpoint, `content-signature-2.cdn.mozilla.net:443` (approved), 0 unapproved; ~10.8 KB in / 2 KB out per launch |
-| App first-run (fresh profile) host list | NOT RUN for the app — its Gecko profile was created before socket sampling existed and the debug log rotates per start; a fresh-profile run needs clearing the debug app's data (owner gate). Spike evidence `gkfirst3` (same policy) stands |
+| App first-run (fresh profile) host list — owner-approved one-time `pm clear` of the debug app | device PASS — 120 s, 20.8 MB in / 265 KB out; endpoints: `firefox-settings-attachments.cdn.mozilla.net`, `content-signature-2.cdn.mozilla.net` (approved) and UDP/53 to the phone's own configured DNS server (Gecko `network.dns.native_https_query`; see GAP-GK-6) |
 
 **Self-traffic method:** `Watch-UidSockets.ps1` (per-UID `/proc/net/*`
 sampling matched against the approved hosts' DNS answers) is the primary
