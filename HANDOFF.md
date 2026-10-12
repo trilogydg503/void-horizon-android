@@ -9,7 +9,7 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; never pushed — no remote configured)
-- **Latest implementation commit:** `9ba65dc` feat: WebView engine spike with server-verified blocking results
+- **Latest implementation commit:** `4789e71` feat: GeckoView engine spike with blocking, race and self-traffic results
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\` (build/test logs, screenshot, `fixtures\requests.jsonl`, `spike\*.txt`).
 
@@ -22,9 +22,10 @@ milestone; commit it in a docs commit.
 - **Last successful install:** `com.voidhorizon.browser.debug` 0.1.0-debug from
   `22f26df`, first installed 2026-10-12 10:59 (phone time); test APK
   `com.voidhorizon.browser.debug.test` is also installed.
-- **Spike app installed:** `com.voidhorizon.spike.webview` 0.0.1-spike (from
-  `9ba65dc`). Throwaway; removing it later is harmless but is still an
-  uninstall → ask the owner first.
+- **Spike apps installed:** `com.voidhorizon.spike.webview` (from `9ba65dc`)
+  and `com.voidhorizon.spike.gecko` (~200 MB, from `4789e71`). Throwaway;
+  removing them is harmless but is still an uninstall → ask the owner first.
+- **SDK:** AGP auto-installed SDK Platform 37.2 (needed by GeckoView).
 
 ## 3. What changed
 
@@ -53,9 +54,17 @@ milestone; commit it in a docs commit.
   redirects and service workers (with the SW client). **Engine gaps:**
   subresource redirect hops and WebSockets are never offered to the app.
   MULTI_PROFILE is supported on this phone. ~206 MB PSS after a cold load.
-- GeckoView spike **not started**: it is a new dependency from a new Maven
-  repository that bundles its own engine and may make its own network
-  requests → owner gate (CLAUDE.md human gates).
+- **GeckoView engine spike** (owner-approved "Install any test you need"):
+  `:spike-gecko`, built-in WebExtension with `webRequestBlocking`. 0 leaks in
+  19 runs, **including the two WebView gaps** (subresource redirect,
+  WebSocket), service worker, popup, private mode and 6/6 startup-race runs.
+  Costs: 198.5 MB debug APK (arm64), ~739 MB PSS vs ~206 MB, compileSdk 37.2,
+  app must ship Gecko security updates, and **27.6 MB of self-initiated
+  first-run traffic** (Mozilla Remote Settings; Safe Browsing v5 despite
+  `SafeBrowsing.NONE`). Details and comparison: ARCHITECTURE §5.2 and §6.
+- To reset the spike's own Gecko profile for the first-run traffic test, the
+  spike gained a `reset_profile` extra that deletes only
+  `com.voidhorizon.spike.gecko`'s `files/mozilla` (never the product app).
 
 ## 4. Verification
 
@@ -82,7 +91,14 @@ milestone; commit it in a docs commit.
 | WebView spike: subresource redirect, WebSocket | **FAIL (engine gap)** — 1 leak each (`wvredir1`, `wvws1`) |
 | WebView spike: SW client off (control) | FAIL as expected — 1 leak (`wvswoff1`) |
 | WebView private profile isolation | NOT RUN |
-| GeckoView spike | BLOCKED — owner approval for the dependency |
+| `:spike-gecko` unit tests (`SpikeCasesTest`) | automated PASS — 3/3 |
+| All modules `lintDebug` | automated PASS — 0 errors (app 3, webview 4, gecko 3 warnings) |
+| Gecko spike: cold/iframe/redirects/WebSocket/media/SW/popup (pref)/private | device PASS — 0 leaks (runs `gk*`, see ARCHITECTURE §5.2) |
+| Gecko spike: startup race, load before Shield ready | device PASS — 0 leaks 6/6 (mechanism not verified in Gecko source) |
+| Gecko spike: scripted popup with default prefs (`gkpopup1`) | NOT RUN (popup blocker) |
+| Gecko self-traffic, fresh profile 120 s (`gkfirst1`) | measured — 27.6 MB in / 311 KB out; hosts listed in ARCHITECTURE §5.2 |
+| WebView self-traffic (SB + metrics off), 10+ runs | measured — 0 B |
+| Private-session storage isolation (either engine) | NOT RUN |
 
 ## 5. Bugs
 
@@ -90,33 +106,39 @@ milestone; commit it in a docs commit.
 - **Closed:** BUG-001 (Espresso 3.5.0 on API 37) — fixed in `22f26df`
 - **Next free ID:** `BUG-002`
 - **Upstream / engine gaps:** GAP-WV-1 (subresource redirect hops), GAP-WV-2
-  (WebSockets), GAP-WV-3 (SW client mandatory) — see Bug Tracker
+  (WebSockets), GAP-WV-3 (SW client mandatory), GAP-GK-1 (first-run Remote
+  Settings traffic), GAP-GK-2 (Safe Browsing v5 despite NONE), GAP-GK-3
+  (popup blocker) — see Bug Tracker
 
 ## 6. Blocked on owner
 
-1. **GeckoView spike approval** — adds `org.mozilla.geckoview` (latest
-   `158.0.20261007201254`) from `https://maven.mozilla.org/maven2/`, MPL-2.0,
-   bundling the Gecko engine (APK grows by tens of MB per ABI — to be
-   measured). Gecko may contact Mozilla services on its own; the spike would
-   turn off what GeckoRuntimeSettings allows and **measure** any remaining
-   self-initiated traffic before anything is recorded as acceptable.
+1. 🛑 **Pick the engine: WebView or GeckoView** (ARCHITECTURE §6).
+   Agent recommendation: **GeckoView**, because Horizon Shield's blocking is
+   the product, and WebView's two leak classes cannot be fixed in app code.
+   Conditions: commit to shipping each Gecko security release; decide the
+   self-traffic policy (keep certificate revocation and tracking-protection
+   lists? find the pref that stops Safe Browsing v5?); measure a release build
+   for size. Choose WebView if a small, low-memory, auto-updated app with
+   documented gaps matters more.
 2. Optional: themed-icon check; optional star-visibility generator tweak.
-3. After both spikes: **pick the engine** (WebView or GeckoView).
+3. Optional: uninstall the two spike apps when Phase 0 closes.
 
 ## 7. Next task
 
-If GeckoView is approved: `:spike-gecko` module mirroring `:spike-webview`
-(same fixture cases, same LEAK criteria, built-in WebExtension or the current
-GeckoView request-filter API), plus APK size per ABI and memory.
+After the engine choice: **Phase 0 close-out + Phase 1 start.**
 
-If not yet approved (independent work): **prove WebView private-profile
-isolation** in `:spike-webview` using androidx.webkit `ProfileStore`
-(MULTI_PROFILE is supported): set a fixture cookie and localStorage in the
-default profile, load in a named private profile, show via the fixture
-server log (add a has-cookie boolean, never cookie values) that nothing
-crosses; then delete the profile and show its storage is gone.
+- GeckoView chosen: settle the self-traffic policy (find and verify the
+  pref(s) for Safe Browsing v5 and Remote Settings, re-measure with
+  `Get-UidTraffic.ps1` from a fresh spike profile → target 0 B or an
+  owner-approved list), pick the filter-engine route for the built-in
+  extension (license review), then move the engine into `:app` behind a
+  tab/session boundary.
+- WebView chosen: prove multi-profile private isolation in `:spike-webview`
+  (`ProfileStore`; fixture has-cookie boolean, never values), pick a native
+  filter engine for `shouldInterceptRequest`, document GAP-WV-1/2 to users.
 
-**Acceptance:** server-log evidence for each claim, recorded in ARCHITECTURE §5.
+**Acceptance:** server-log / netstats evidence for each claim, recorded in
+ARCHITECTURE; engine decision recorded in ARCHITECTURE §7.
 
 ## 8. Safety notes
 
@@ -126,6 +148,10 @@ crosses; then delete the profile and show its storage is gone.
   `tcp:8712`); never `--remove-all`. **None are active now**; fixture server stopped.
 - Memory measurements: `ps -A` on the phone lists other apps' processes — record
   only this project's numbers; never copy other app names into docs.
+- `dumpsys netstats detail` output includes the owner's Wi-Fi network name —
+  use `tools\spike\Get-UidTraffic.ps1` (bytes only) and never paste raw output.
+- Gecko MOZ_LOG files (`logs\gecko-net\`) contain Safe Browsing API keys in
+  URLs — local only, git-ignored; redact `key=` before quoting.
 - Temp files: `/data/local/tmp/vh_shot.png` was removed after pulling.
 - Debug-only network security config for fixtures; never in release.
 - No serials, keystores, signing passwords, or browsing logs in Git. The device
