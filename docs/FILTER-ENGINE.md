@@ -75,7 +75,39 @@ they are added.
 bundled EasyList + EasyPrivacy, no Ghostery CDN calls, and our own updater.
 Keep adblock-rust as the documented fallback.
 
-## Acceptance before it can replace the spike rules
+## Implementation (2026-10-12)
+
+`tools/shield/` (Node; `npm ci && npm run build && npm test`) parses the bundled
+lists (`tools/shield/lists/`, provenance in `SOURCES.json`, refresh with
+`update-lists.ps1`) with Ghostery's `FiltersEngine.parse`, serializes the
+engine to `app/src/main/assets/shield/engine.bin` (release: EasyList +
+EasyPrivacy, 110,181 network + 24,397 cosmetic filters, 5.4 MB) and
+`app/src/debug/assets/shield/engine.bin` (plus `lists/debug-fixture-test.txt`),
+and bundles `src/background.js` / `src/content.js` with esbuild. Output is
+deterministic and committed, so Gradle needs no Node. Our own
+`onBeforeRequest` listener (registered synchronously) delegates to
+`WebExtensionBlocker.onBeforeRequest`; cosmetics go through Ghostery's
+content script → `onRuntimeMessage` → `tabs.insertCSS`. Not loaded:
+scriptlets (`+js`), `$redirect` resources, CSP filters, HTML filtering.
+`enableBlockingInBrowser` and the `fromPrebuilt…`/`fromLists` helpers are
+never called (they would add listeners or download lists).
+
+## Acceptance results (Pixel 9a, Android 17, GeckoView 158, 2026-10-12)
+
+| # | Criterion | Result |
+| --- | --- | --- |
+| 1 | Phase 0 fixture cases through the real app: cold, subresource redirect, main-frame redirect, WebSocket, service worker, media (`Invoke-AppCase.ps1`, runs `appeng3`–`appeng8`) | device PASS — 0 LEAKs, every allowed request arrived |
+| 2 | Real list syntax: ad/analytics URLs blocked, normal resources allowed, `@@` exception wins, WebSocket type (`npm test`, 11 tests) | automated PASS; on device the `@@` exception request arrived (`appeng2`) |
+| 3 | Cosmetic hiding of the fixture `.ad-banner` | device PASS — page self-reported `state=hidden` (`appeng2`) |
+| 4 | Engine self-traffic: zero new hosts (`Watch-UidSockets.ps1`, fresh launch 60 s) | device PASS — only `content-signature-2.cdn.mozilla.net` (approved) |
+| 5 | Cold start → Shield READY; memory | measured — activity 0.60–0.66 s; READY 1.35–1.42 s after process start (3 runs); ~906 MB PSS across 7 app processes with the cold page loaded (vs ~739 MB in the engine-less Gecko spike) |
+| 6 | Licence notices | `docs/THIRD-PARTY.md` (in-app screen: Phase 4) |
+
+Finding: with real lists, EasyPrivacy's generic `/pixel.gif?` rule correctly
+blocked the fixture's *allowed* control image `/ok/pixel.gif?…`; the control
+was renamed `/ok/photo.gif` (`tools/patches/fixture_allowed_image_name.py`).
+
+## Acceptance before it can replace the spike rules (original criteria)
 
 1. All Phase 0 fixture cases still 0 LEAKs, allowed requests arrive
    (cold, iframe, redirect hops, WebSocket, SW, popup, private, startup race).

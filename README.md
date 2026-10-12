@@ -25,17 +25,40 @@ What works on the phone (Pixel 9a, Android 17):
   - Links to other apps (`intent:`, `market:`, `tel:` …) are blocked, never
     auto-launched. Popups open in the same tab.
 - **Horizon Shield** runs as a built-in Gecko extension and is attached
-  **before the first page loads**. The **filter engine is not chosen yet**
-  (owner decision, `docs/FILTER-ENGINE.md`), so:
-  - release builds: Shield is attached but **blocks nothing**, and says so;
-  - debug builds: "pipeline test" rules that only block the test fixtures.
+  **before the first page loads**. Engine: **Ghostery adblocker** (MPL-2.0)
+  with bundled **EasyList + EasyPrivacy** (about 110,000 network and 24,000
+  cosmetic filters) — it blocks ad and tracker requests (including redirect
+  hops, WebSockets and service-worker requests) and hides ad elements. It
+  works offline from first launch and downloads nothing itself. Debug builds
+  add a few rules for the test fixtures. The Shield strip shows the real rule
+  set and count. Not yet: scriptlets (`+js`), `$redirect` resources, list
+  updates inside the app, per-site "Off for this site", Strict mode, counters.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**.
 - The VOID HORIZON launcher icon, generated from the desktop artwork.
 
-Not yet: filter lists, multiple tabs, private tabs, search, downloads, site
-permissions, media session / background audio, bookmarks, history, session
-restore.
+Not yet: multiple tabs, private tabs, search (owner: none for now),
+downloads, site permissions, media session / background audio, bookmarks,
+history, session restore.
+
+### Rebuilding Horizon Shield (only when lists or Shield code change)
+
+The generated Shield assets are committed, so a normal Android build needs
+no Node. To refresh lists or change `tools/shield/src/`:
+
+```powershell
+.\tools\shield\update-lists.ps1          # optional: refresh EasyList/EasyPrivacy + SOURCES.json
+Set-Location tools\shield
+npm ci
+npm run build                            # writes app\src\{main,debug}\assets\shield\
+npm test                                 # engine tests against the shipped engine.bin
+Set-Location ..\..
+```
+
+Then run the phone suite: start the fixture servers, map the ports, and run
+`.\tools\spike\Invoke-AppCase.ps1 -Case <cold|redirect|redirect-nav|ws|sw|media|engine> -Run <id>`
+plus `.\tools\spike\Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch`.
+Licences: [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md).
 
 **Engine network policy:** certificate-revocation data and Gecko's tracker
 lists are kept (Mozilla Remote Settings); Google Safe Browsing is **off by
