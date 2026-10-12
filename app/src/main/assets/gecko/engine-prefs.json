@@ -1,0 +1,136 @@
+{
+  "_comment": "VOID HORIZON engine (GeckoView) prefs. Single source of truth: read by the app at startup and by tools/gecko/check_gecko_prefs.py on every Gecko bump. Every entry must name where Gecko defines or reads it, so a renamed pref is caught instead of failing silently. Policy: docs/ARCHITECTURE.md section 7.1.",
+  "prefs": [
+    {
+      "name": "browser.safebrowsing.provider.google5.enabled",
+      "value": false,
+      "why": "Safe Browsing off by default (owner policy). SafeBrowsing.NONE alone still fetched v5 lists from Google (GAP-GK-2).",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "browser.safebrowsing.features.malware.update",
+      "value": false,
+      "why": "Safe Browsing off by default: no Google malware list updates.",
+      "defined_in": ["mobile/android/app/geckoview-prefs.js"]
+    },
+    {
+      "name": "browser.safebrowsing.features.phishing.update",
+      "value": false,
+      "why": "Safe Browsing off by default: no Google phishing list updates.",
+      "defined_in": ["mobile/android/app/geckoview-prefs.js"]
+    },
+    {
+      "name": "browser.safebrowsing.features.harmfuladdon.update",
+      "value": false,
+      "why": "Safe Browsing off by default: no harmful-add-on list updates.",
+      "defined_in": ["mobile/android/app/geckoview-prefs.js"]
+    },
+    {
+      "name": "browser.safebrowsing.downloads.remote.enabled",
+      "value": false,
+      "why": "Safe Browsing off by default: no remote download reputation checks.",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "browser.safebrowsing.malware.enabled",
+      "value": false,
+      "why": "Safe Browsing off by default.",
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
+    },
+    {
+      "name": "browser.safebrowsing.phishing.enabled",
+      "value": false,
+      "why": "Safe Browsing off by default.",
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
+    },
+    {
+      "name": "browser.safebrowsing.downloads.enabled",
+      "value": false,
+      "why": "Safe Browsing off by default.",
+      "defined_in": ["modules/libpref/init/all.js", "mobile/android/app/geckoview-prefs.js"]
+    },
+    {
+      "name": "browser.safebrowsing.blockedURIs.enabled",
+      "value": false,
+      "why": "Safe Browsing off by default.",
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
+    },
+    {
+      "name": "extensions.remoteSettings.disabled",
+      "value": true,
+      "why": "Owner policy item 1: stop the main/addons-manager-settings sync (AMRemoteSettings.init returns early). Device-verified run gkfirst3.",
+      "defined_in": ["toolkit/mozapps/extensions/AddonManager.sys.mjs"]
+    },
+    {
+      "name": "signon.recipes.remoteRecipes.enabled",
+      "value": false,
+      "why": "Owner policy item 1: Gecko does not apply remote password recipes. NOTE: the main/password-recipes sync itself continues because Gecko ships a dump for it (GAP-GK-5).",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "network.captive-portal-service.enabled",
+      "value": false,
+      "why": "No captive-portal probe traffic.",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "network.connectivity-service.enabled",
+      "value": false,
+      "why": "No connectivity probe traffic.",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "datareporting.healthreport.uploadEnabled",
+      "value": false,
+      "why": "No telemetry/health report upload.",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "extensions.update.enabled",
+      "value": false,
+      "why": "No add-on update checks (Shield is a built-in extension updated with the app).",
+      "defined_in": ["mobile/android/app/geckoview-prefs.js"]
+    },
+    {
+      "name": "extensions.getAddons.cache.enabled",
+      "value": false,
+      "why": "No add-on metadata fetches.",
+      "defined_in": ["mobile/android/app/geckoview-prefs.js"]
+    },
+    {
+      "name": "network.dns.disablePrefetch",
+      "value": true,
+      "why": "No speculative DNS lookups for links the user did not open.",
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
+    },
+    {
+      "name": "network.prefetch-next",
+      "value": false,
+      "why": "No link prefetching.",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "dom.push.connection.enabled",
+      "value": false,
+      "why": "No push-service connection (web push is not offered).",
+      "defined_in": ["modules/libpref/init/all.js"]
+    },
+    {
+      "name": "dom.security.https_only_mode",
+      "value": true,
+      "why": "HTTPS-first browsing (AGENTS.md section 11). Local addresses are not upgraded by Gecko default.",
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
+    }
+  ],
+  "intentionally_not_set": [
+    {
+      "name": "extensions.blocklist.enabled",
+      "why": "Would also disable the GPU blocklist the owner keeps (Blocklist.sys.mjs GfxBlocklistRS._ensureInitialized). blocklists/addons-bloomfilters therefore keeps syncing (GAP-GK-4).",
+      "defined_in": ["modules/libpref/init/all.js", "toolkit/mozapps/extensions/Blocklist.sys.mjs"]
+    }
+  ],
+  "dropped": [
+    { "name": "toolkit.telemetry.enabled", "why": "Not defined anywhere in current Gecko sources checked; setting it had no effect." },
+    { "name": "network.predictor.enabled", "why": "Not defined anywhere in current Gecko sources checked; setting it had no effect." }
+  ]
+}

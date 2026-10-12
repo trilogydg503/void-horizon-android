@@ -289,6 +289,10 @@ class GeckoSpikeActivity : Activity() {
             "browser.safebrowsing.features.phishing.update" to "false",
             "browser.safebrowsing.features.harmfuladdon.update" to "false",
             "browser.safebrowsing.downloads.remote.enabled" to "false",
+            // Owner policy item 1: add-on settings + password recipes syncs off.
+            // extensions.blocklist.enabled stays on: it also gates the GPU blocklist (GAP-GK-4).
+            "extensions.remoteSettings.disabled" to "true",
+            "signon.recipes.remoteRecipes.enabled" to "false",
             // Test-only: allow /popup-auto.html to open its popup without a tap.
             "dom.disable_open_during_load" to "false",
         )
