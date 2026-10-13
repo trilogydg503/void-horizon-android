@@ -106,6 +106,7 @@ fun BrowserScreen(
                 }
                 tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload) }
                 DownloadStatus(downloads)
+                SessionNotice(tabs.sessionStore)
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (tab.started) {

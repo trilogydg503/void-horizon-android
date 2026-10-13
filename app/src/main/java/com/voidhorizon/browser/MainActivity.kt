@@ -11,6 +11,11 @@ import com.voidhorizon.browser.ui.theme.VoidHorizonTheme
 import com.voidhorizon.browser.ui.theme.VoidObsidian
 
 class MainActivity : ComponentActivity() {
+    override fun onStop() {
+        (application as VoidHorizonApp).tabs().saveSession()
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The VOID UI is always dark, so system bar icons stay light.
         val bars = SystemBarStyle.dark(VoidObsidian.toArgb())

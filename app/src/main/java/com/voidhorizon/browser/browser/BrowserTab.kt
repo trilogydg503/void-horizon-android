@@ -43,6 +43,7 @@ class BrowserTab(
     fromPage: Boolean = false,
     /** Receives files the engine cannot display (downloads); null closes them unread. */
     private val onDownload: ((WebResponse) -> Unit)? = null,
+    private val onChanged: () -> Unit = {},
 ) {
 
     var session: GeckoSession by mutableStateOf(newSession())
@@ -118,6 +119,27 @@ class BrowserTab(
         session.close()
     }
 
+    private var restoreUrl: String? = null
+    private var restoringAddress: String? = null
+
+    /** Address-only restore: no navigation until selected, no playback/session-state restore. */
+    fun prepareRestore(address: String, savedTitle: String) {
+        restoreUrl = address.takeIf { it.isNotEmpty() }
+        restoringAddress = restoreUrl
+        url = address
+        title = savedTitle
+        started = address.isNotEmpty()
+        committedUrl = address
+    }
+
+    fun activateRestored() {
+        val address = restoreUrl ?: return
+        restoreUrl = null
+        load(address)
+    }
+
+    fun savedAddress(): String = restoreUrl ?: pendingUrl ?: committedUrl.ifEmpty { lastRequestedUrl.orEmpty() }
+
     /** Address-bar submission. */
     fun submit(text: String) {
         notice = null
@@ -139,8 +161,11 @@ class BrowserTab(
 
     fun load(target: String) {
         if (!open) return
+        restoreUrl = null
+        if (restoringAddress != target) restoringAddress = null
         started = true
         lastRequestedUrl = target
+        onChanged()
         if (!engine.navigationAllowed) {
             pendingUrl = target
             return
@@ -206,9 +231,13 @@ class BrowserTab(
             hasUserGesture: Boolean,
         ) {
             if (session === this@BrowserTab.session && url != null) {
-                // BUG-002: a fresh session reports about:blank; show it as no address.
+                // BUG-022: initial about:blank can arrive after the selected restore is queued.
+                // It does not replace either a selected or background tab's saved address.
+                if (restoringAddress != null && url == "about:blank") return
                 this@BrowserTab.url = if (url == "about:blank") "" else url
+                restoringAddress = null
                 committedUrl = this@BrowserTab.url
+                onChanged()
             }
         }
 
@@ -282,7 +311,11 @@ class BrowserTab(
 
     private inner class Content : GeckoSession.ContentDelegate {
         override fun onTitleChange(session: GeckoSession, title: String?) {
-            if (session === this@BrowserTab.session) this@BrowserTab.title = title.orEmpty()
+            if (session === this@BrowserTab.session &&
+                !(restoringAddress != null && title.isNullOrEmpty())) {
+                this@BrowserTab.title = title.orEmpty()
+                onChanged()
+            }
         }
 
         override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
@@ -292,6 +325,9 @@ class BrowserTab(
                 url = committedUrl
                 loading = false
                 if (committedUrl.isEmpty()) started = false
+                lastRequestedUrl = committedUrl.takeIf { it.isNotEmpty() }
+                pendingUrl = null
+                onChanged()
             }
             if (session === this@BrowserTab.session && open && handler != null) {
                 handler(response)

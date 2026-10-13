@@ -7,6 +7,9 @@ import androidx.compose.runtime.setValue
 import com.voidhorizon.browser.download.DownloadController
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.media.MediaPlayback
+import com.voidhorizon.browser.profile.SavedSession
+import com.voidhorizon.browser.profile.SavedTab
+import com.voidhorizon.browser.profile.SessionStore
 import org.mozilla.geckoview.GeckoSession
 
 /**
@@ -17,21 +20,46 @@ import org.mozilla.geckoview.GeckoSession
  * (the built-in extension filters runtime-wide; the binding only adds the
  * per-page panel state). Closing a tab releases its media, Shield binding and
  * engine session, so nothing keeps playing from a closed tab. Normal tabs only;
- * private tabs and session restore are later slices.
+ * private tabs are a later slice. Normal addresses restore lazily without media state.
  */
 class TabManager(
     private val engine: BrowserEngine,
     private val searchSettings: SearchSettings,
     private val media: MediaPlayback,
     private val downloads: DownloadController? = null,
+    val sessionStore: SessionStore? = null,
 ) {
     val tabs = mutableStateListOf<BrowserTab>()
 
     var selected: BrowserTab by mutableStateOf(create(opener = null, fromPage = false))
         private set
 
+    private var initializing = true
+
     init {
-        tabs += selected
+        val saved = sessionStore?.restored
+        if (saved == null) {
+            tabs += selected
+        } else {
+            saved.tabs.forEachIndexed { index, item ->
+                val tab = if (index == 0) selected else create(opener = null, fromPage = false)
+                tab.prepareRestore(item.url, item.title)
+                tabs += tab
+            }
+            selected = tabs[saved.selected]
+        }
+        initializing = false
+        selected.activateRestored()
+        saveSession()
+    }
+
+    /** Called on tab/location/title changes and Activity backgrounding. Never saves private sessions. */
+    fun saveSession() {
+        if (initializing || tabs.isEmpty()) return
+        val normal = tabs.filter { !it.session.settings.usePrivateMode }
+        if (normal.isEmpty()) return
+        sessionStore?.save(SavedSession(normal.map { SavedTab(it.savedAddress(), it.title) },
+            normal.indexOf(selected).coerceAtLeast(0)))
     }
 
     val canOpen: Boolean get() = tabs.size < MAX_TABS
@@ -42,11 +70,16 @@ class TabManager(
         val tab = create(opener = null, fromPage = false)
         tabs += tab
         selected = tab
+        saveSession()
         return tab
     }
 
     fun select(tab: BrowserTab) {
-        if (tab in tabs) selected = tab
+        if (tab in tabs) {
+            selected = tab
+            tab.activateRestored()
+            saveSession()
+        }
     }
 
     /** Closes [tab]; the next tab becomes selected (its opener first, if still open). */
@@ -59,13 +92,16 @@ class TabManager(
         if (tabs.isEmpty()) tabs += create(opener = null, fromPage = false)
         if (wasSelected) {
             selected = tab.opener?.takeIf { it in tabs } ?: tabs[index.coerceAtMost(tabs.lastIndex)]
+            selected.activateRestored()
         }
+        saveSession()
     }
 
     private fun create(opener: BrowserTab?, fromPage: Boolean): BrowserTab =
         BrowserTab(
             engine, searchSettings, media, openFromPage = ::openFromPage, opener = opener, fromPage = fromPage,
             onDownload = downloads?.let { controller -> controller::offer },
+            onChanged = ::saveSession,
         )
 
     /**
@@ -79,6 +115,7 @@ class TabManager(
         val tab = create(opener = opener, fromPage = true)
         tabs.add(tabs.indexOf(opener) + 1, tab)
         selected = tab
+        saveSession()
         return tab.session
     }
 

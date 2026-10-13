@@ -36,6 +36,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from session_fixtures import restore_media_page
 
 FIRST_PORT = 8711
 THIRD_PORT = 8712
@@ -401,6 +402,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 return self.send(200, "text/html; charset=utf-8", newtab_page(run).encode())
             if p == "/fullscreen.html":
                 return self.send(200, "text/html; charset=utf-8", fullscreen_page(run).encode())
+            if p == "/restore-media.html":
+                return self.send(200, "text/html; charset=utf-8", restore_media_page(run).encode())
             if p == "/media-bg.html":
                 return self.send(200, "text/html; charset=utf-8", media_bg_page(run).encode())
             if p == "/scriptlet.html":
