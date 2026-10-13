@@ -9,28 +9,45 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `78565f9` fix: BUG-014 address bar select-all on tap;
-  BUG-015 load-error notice. (Claude Code session after Codex's `2d711c1`/`17bb017`.)
+- **Latest implementation commit:** `c681f75` fix: BUG-005 YouTube ads via uBO scriptlets
+  as MAIN-world scripts. Earlier this session: `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
-  + load-error notices delivered. Still missing for Phase 1: multiple tabs, basic
-  downloads, owner-confirmed launcher icon.
+  + load-error notices + YouTube scriptlets delivered. Still missing for Phase 1:
+  multiple tabs and basic downloads. Launcher icon: owner said "Icon looks good"
+  (App info screen); themed icon not separately confirmed.
 
 ## 2. Device
 
 - **Model / Android / SDK:** Pixel 9a, Android 17, SDK 37 (`sdk_full` 37.2),
   build DP11.260918.006 (`tegu_beta`), user build.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
-  touch mode true. The phone locked once mid-session (charging screensaver);
-  the owner unlocked it.
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `78565f9`, Shield 0.3.4
-  (unchanged), its test APK, and the two spike apps. Installed over by
+  touch mode true. The phone locked twice mid-session (charging screensaver);
+  the owner unlocked it each time.
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `c681f75`, Shield **0.4.0**,
+  its test APK, and the two spike apps. Installed over by
   `connectedDebugAndroidTest` with `leaveApksInstalledAfterRun=true`; no clears or
   uninstalls this session.
 
 ## 3. What changed (this milestone — 2026-10-12, Claude Code)
 
+Owner decisions this session (2026-10-12): BUG-005 **option A** (uBO GPL-3.0
+parts approved); HTTP-only sites get a deliberate **"Open insecure site"**
+button **later**; icon looks good; reported **background play does not work**
+(BUG-016).
+
+- **BUG-005 fixed (awaiting owner confirmation):** uBO scriptlet/redirect
+  resources + a 39-rule YouTube subset of uBlock filters, pinned at the Ghostery
+  v2.20.1 release commit (`tools/shield/update-ubo.ps1`, `lists/ubo/`,
+  `youtube-subset.mjs`), compiled into engine.bin. Shield 0.4.0 registers them
+  per YouTube host as **MAIN-world `document_start`** scripts via Gecko MV2
+  `contentScripts.register`. That is required because YouTube's CSP (nonce +
+  strict-dynamic, allowlist, Trusted Types) and inline player data defeat
+  Ghostery's `blob:` path, now disabled. Off sites are excluded in normal
+  browsing; private keeps a separate registration. Details: `docs/FILTER-ENGINE.md`.
+- **BUG-016 logged (Open):** YouTube background playback stops. No media
+  session/foreground service exists yet (Phase 3 work, pulled forward by the report).
 - **BUG-014 fixed:** one tap on the address bar now selects the whole URL. Compose
   applied the tap's caret after focus and undid select-all; the first
   selection-only change after focus is kept as select-all (`ui/BrowserScreen.kt`).
@@ -46,11 +63,6 @@ milestone; commit it in a docs commit.
   decision, but GeckoView never shows Gecko's interstitial; `ERROR_HTTPS_ONLY`
   comes to the app like any other error. HTTP-only sites cannot be opened. See
   Blocked on owner #2.
-- **BUG-005 investigated → Blocked on owner:** root cause established from the
-  shipped rules/engine (Bug Tracker). EasyList has 0 scriptlet rules; YouTube
-  video ads ride in the same first-party player data as the video; Ghostery
-  scriptlets need uBO-format resources; the usable resources and lists are GPL-3.0.
-  A video-page ad was not yet observed by the agent (phone locked mid-test).
 - **Docs:** Bug Tracker mojibake (`â€”` etc., 30 lines) repaired; README,
   ARCHITECTURE updated.
 
@@ -88,9 +100,11 @@ Previous milestones retained:
 - **BUG-005 open:** owner reports YouTube ads still getting through. Agent
   reproduction/format evidence pending; missing scriptlet integration is a
   candidate gap, not an established cause. Do not claim YouTube is fixed.
+  *(Superseded: root cause established and fixed in `c681f75`, awaiting owner confirmation.)*
 - **Historical owner decisions 2026-10-12:** filter engine **A — Ghostery adblocker**
   (MPL-2.0); originally **no search provider** for now; **keep** Gecko's HTTPS-only
-  "continue to HTTP"; one-time clear of the debug app approved and done.
+  "continue to HTTP" *(superseded: GeckoView never shows it; a deliberate "Open
+  insecure site" button comes later)*; one-time clear of the debug app approved and done.
 - **Horizon Shield** now runs the Ghostery engine serialized from bundled
   EasyList + EasyPrivacy (`tools/shield/`, deterministic, committed output;
   release and debug engines). Cosmetic filtering works (content script +
@@ -107,6 +121,23 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+BUG-005 milestone (2026-10-12, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| `.\tools\shield\update-ubo.ps1` (pinned `c18718a…` = ghostery/adblocker v2.20.1) | automated PASS — 11 files, hashes in `lists/ubo/SOURCES.json` |
+| `python tools/patches/BUG-005-youtube-scriptlets.py` (run, rerun) | automated PASS — applied, then "Already applied" (also after test/fixture follow-ups) |
+| `npm run build`; `npm test` in `tools/shield`; rebuild hash compare | automated PASS — 39-rule subset; 17 engine + 6 policy checks; rebuild byte-identical |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — lint 0 errors (9 known); units 21/21; APK 211,100,150 bytes |
+| `connectedDebugAndroidTest … -Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.ScriptletTest`, first run | FAIL (test bug) — 2/2 read the previous page's title; the server log already showed correct results. Fixture title now names its run |
+| Same, rerun + `python tools\fixtures\verify_scriptlets.py --since-file logs\scriptlet-start.txt` | device PASS (agent-observed) — 2/2; On / private / back-On: ad fields removed, video kept; Off: untouched |
+| Full `connectedDebugAndroidTest` (leaveApksInstalledAfterRun) + `verify_shield_panel.py` + `verify_scriptlets.py` | device PASS (agent-observed) — 22/22; panel audit PASS; scriptlet audit 4/4 PASS |
+| Real YouTube, signed out, `m.youtube.com`, two monetized music videos, play pressed | device PASS (agent-observed) — straight to content, no Sponsored overlay, 2/2 (`logs\bug005-yt*-play-*.png`). Encouraging, not proof |
+| Leaving the video page | device PASS (agent-observed) — 0 started audio players afterwards |
+| `$env:ANDROID_SERIAL=…; .\tools\spike\Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch -Seconds 30` | device PASS (agent-observed) — 1 approved endpoint, 0 unapproved |
+| Pre-roll gone on owner's own videos; audible play/stop | owner-confirmed: PENDING |
+| Background playback | FAIL (owner report) — BUG-016 Open |
 
 BUG-014/015 milestone (2026-10-12, Claude Code):
 
@@ -177,9 +208,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** BUG-005 (YouTube ads, **Blocked** on owner licence/source decision).
+- **Open:** BUG-016 (YouTube background playback stops, high — Audio is King).
+  **Fixed — awaiting owner verification:** BUG-005 (`c681f75`).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
-  BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`). **Next free ID:** `BUG-016`.
+  BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`). **Next free ID:** `BUG-017`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -189,39 +221,43 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
    Android Private DNS if you use it), or turn it off (all lookups through
    Android's resolver, respecting Private DNS)? To *test* the bypass I would
    need you to switch Private DNS on temporarily (phone setting).
-2. **HTTPS-only sites.** Your 2026-10-12 decision kept Gecko's "continue to HTTP",
-   but GeckoView never shows that screen; HTTP-only sites now get a "no secure
-   version" notice with no way through. Keep it that way, or should a deliberate
-   per-site "Open insecure HTTP site" button be designed later (needs an engine
-   exception mechanism)?
-3. **BUG-005 — YouTube video ads need GPL-3.0 parts.** Options: (A) bundle uBlock
-   Origin's scriptlet resources + YouTube-relevant uBlock filters (GPL-3.0;
-   copyleft for the extension that includes them, and they need frequent
-   updates — a new update source); (B) write our own small MPL scriptlet for
-   YouTube player data (owned maintenance and an arms race); (C) keep EasyList-only
-   and document the limit. Recommendation: (A) only after your licence call,
-   with list updates through the future HTTPS updater. Also wanted: which ads you
-   see (pre-roll / mid-roll / feed banner; signed in or out).
-4. **Sensory checks still pending:** launcher/themed icon, audible background
-   playback and stop behavior (AGENTS.md §8/12). No new media claims.
+2. **BUG-005 confirmation:** play a few of your own YouTube videos (the kind that
+   showed "Sponsored · 0:05"). Does the pre-roll still appear? Does play/stop
+   sound and behave normally? If an ad still shows, a screenshot plus whether you
+   were signed in is enough to continue.
+3. **Sensory checks still pending:** themed (monochrome) icon on the home screen;
+   audible background playback/stop once BUG-016 is fixed (AGENTS.md §8/12).
+4. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
+   the licence screen and corresponding-source offer are recorded in
+   `docs/THIRD-PARTY.md`. Release distribution terms are your call at Phase 4.
+
+Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
+later; BUG-005 → option A; icon → looks good (App info).
 
 ## 7. Next task (default if no other priority is given)
 
-**Multiple tabs (Phase 1).** BUG-005 is blocked on the owner's licence decision
-(Blocked on owner #3), so the next unblocked Phase 1 slice is tabs: a tab
-manager owning several `BrowserTab`s/`GeckoSession`s outside Compose, new tab,
-switch, close, and pages opening `target=_blank`/popups in a new tab through
-`NavigationPolicy`. Acceptance: Shield attached before every new tab's first
-navigation (fixture server shows 0 LEAKs for cold load in a 2nd/3rd tab and a
-popup tab); switching tabs never reloads a page or stops its media; closing a
-tab releases its session (no ghost audio — owner-confirmed); tab churn ×20
-shows no unbounded memory growth (`dumpsys meminfo`); panel/site controls follow
-the selected tab. Reproduce with `Invoke-AppCase.ps1` + `connectedDebugAndroidTest`.
+**BUG-016 — background playback (Audio is King, high).** First establish the
+cause on the phone with a local fixture (an `<audio>`/`<video>` page on 8711
+that reports `timeupdate`/`pause`/`visibilitychange` to the fixture server):
+press Home / screen off and see whether (1) the process is frozen or killed,
+(2) GeckoView deactivates the session, or (3) the page pauses itself on
+`visibilitychange` (YouTube does). Then implement the GeckoView
+`MediaSession.Delegate` → Android `MediaSession` + media notification +
+`mediaPlayback` foreground service **only while media plays**, with stop/pause
+from the notification. Adding `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_MEDIA_PLAYBACK`
+and possibly `POST_NOTIFICATIONS` changes `FoundationLaunchTest`'s pinned
+permission set and triggers a runtime prompt → owner gate for the prompt.
+YouTube's visibility-based pause, if it is the cause, would need a reviewed
+page-visibility intervention for YouTube hosts. Discuss with the owner before
+shipping. Acceptance: fixture audio keeps reporting `timeupdate` with Home and
+screen off for 2 min; notification stop really stops (0 started players); no
+autoplay after `am kill` + reopen; owner-confirmed audible YouTube background
+play and stop. No blanket battery-optimization exemption.
 
-If the owner answers #3 with (A): BUG-005 per the Bug Tracker root cause — bundle
-reviewed resources/rules, offline fixture first, then the real YouTube case and
-owner-confirmed audible play/stop. No blanket video-host blocks or "ad-free
-YouTube" claims.
+After that: **multiple tabs (Phase 1)** — tab manager owning several
+`BrowserTab`s/`GeckoSession`s outside Compose; Shield attached before each new
+tab's first navigation (0 LEAKs in 2nd/3rd/popup tabs); switching never reloads
+or stops media; closing releases the session; tab churn ×20 memory bounded.
 
 Phase 1 still lacks tabs and basic downloads; full private UI/storage isolation,
 filter updater and media/background milestones remain open. BFCache/history
@@ -237,13 +273,19 @@ without a network request needs explicit count/lifecycle coverage.
 - Fixture mappings: only `adb reverse --remove tcp:8711` / `tcp:8712` / `tcp:8713`.
   **None active now**; both project fixture helpers stopped and 0 listeners remain.
   Port **8719** is reserved as never-listened (LoadErrorTest's refused connection).
-- Phone left in the app on a neverssl.com page (HTTPS), Shield on, touch mode
-  true. The app's normal profile now has history for m.youtube.com (one Short
-  opened by a mis-aimed agent tap), badssl/neverssl test pages — no sign-in.
-  Media volume was muted throughout; no owner audio was playing. Pulled
+- Phone left in the app on the local scriptlet fixture page (servers now stopped,
+  so a reload will fail with the new notice), Shield on, touch mode true. The
+  app's normal profile has history for m.youtube.com (a Short from a mis-aimed
+  agent tap; Despacito and Shape of You watch pages), badssl/neverssl test pages;
+  no sign-in. The owner unmuted media mid-session: the two YouTube checks were
+  briefly audible (~10 s each), then stopped by navigating away (0 started
+  players). Localhost fixture site was restored to On by the tests. Pulled
   screenshots, UI dumps and logs remain local/ignored; phone temp files removed.
 - Driving tip: `input tap 300 377` (Shield strip text) is a safe spot to restore
-  touch mode; y≈2200 lands on page content (it opened a YouTube Short).
+  touch mode; y≈2200 lands on page content (it opened a YouTube Short). On a
+  watch page the play button is at about (538, 1103); YouTube does not autoplay.
+- `Watch-UidSockets.ps1` requires a session-local `$env:ANDROID_SERIAL`; never
+  commit or paste the serial.
 - Manual taps paused when the owner showed the notification shade, then resumed
   after their “ready”. Automatic approval review later rejected an optional
   touch-mode-restoration tap; it was omitted. A subsequent read-only query

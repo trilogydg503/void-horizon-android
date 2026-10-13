@@ -1,11 +1,32 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-016`
+**Next free ID:** `BUG-017`
 
 ## Open bugs
 
-BUG-005: YouTube ads still appear (owner report; Blocked on owner — list/scriptlet licence decision).
+BUG-005: YouTube pre-roll ads (Fixed — awaiting owner verification; `c681f75`).
+BUG-016: YouTube playback stops in the background (owner report; Open — Audio is King).
 BUG-014, BUG-015 are Verified/Closed (`78565f9`).
+
+### BUG-016 — YouTube playback stops when the app goes to the background
+- Severity:     high (Audio is King: user-started audio must survive backgrounding and screen-off)
+- Status:       Open
+- Found:        2026-10-12 (owner report)
+- Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `78565f9`
+- Repro:        1. Play a YouTube video in VOID HORIZON. 2. Leave the app (Home) or turn the screen off.
+- Expected:     Audio keeps playing, with a media notification to pause/stop; stop really stops.
+- Actual:       Playback stops (owner: "Background play currently does not work; at least with youtube").
+- Evidence:     Owner report; agent reproduction NOT RUN.
+- Files:        Not yet — no media session, foreground service or media notification exists (README "Not yet").
+- Root cause:   Not established. Candidates to check, in order: (1) the app has no media session /
+                `mediaPlayback` foreground service, so Android may freeze or kill the backgrounded process;
+                (2) GeckoView may deactivate the session when its view stops (`setActive(false)`);
+                (3) YouTube's own player pauses when the page reports itself hidden.
+- Patch script: Pending.
+- Fix:          Pending — Phase 3 media work: GeckoView `MediaSession.Delegate` → Android MediaSession +
+                notification + `mediaPlayback` foreground service only while playing; no blanket battery exemption.
+- Verification: Pending; audible background play and stop are owner-confirmed checks.
+- Commits:      None.
 
 ### BUG-015 — Failed page loads show a blank white page with no explanation
 - Severity:     medium (no feedback on network/security failures; HTTPS-only sites appear broken)
@@ -60,10 +81,11 @@ BUG-001 … BUG-004 are Verified/Closed (entries kept below).
 
 ### BUG-005 — YouTube ads still appear with Horizon Shield
 - Severity:     medium
-- Status:       Blocked (owner decision: scriptlet/list sources and their GPL licences)
+- Status:       Fixed — awaiting verification (owner: pre-roll gone on your own videos; audible play/stop)
 - Found:        2026-10-12 (owner report this session)
 - Device:       Owner's Pixel 9a, Android 17 (SDK 37); installed GeckoView 158.0.20261007201254, 0.1.0-debug / `57c1957`; exact page/ad format not captured
-- Repro:        Owner reports ads while browsing YouTube with Shield enabled. Capture a repeatable ad example when video-specific blocking is investigated.
+- Repro:        Owner, 2026-10-12: on an `m.youtube.com` watch page, pressing play starts a pre-roll
+                ("Sponsored · 0:05", "Visit Advertiser") before the video (owner screenshot).
 - Expected:     Supported YouTube ad rules prevent ads while keeping user-started playback working.
 - Actual:       Ads still appear; no claim that every YouTube ad is blocked.
 - Evidence:     Owner report; agent reproduction NOT RUN.
@@ -80,12 +102,28 @@ BUG-001 … BUG-004 are Verified/Closed (entries kept below).
                 `resources.json` format (its own helper downloads it from Ghostery's CDN, which we never call).
                 Those scriptlets and the uBlock filters list are **GPL-3.0**; Firefox uses the "pull" path
                 (content script → background → `<script>` injection at document_start).
-                Partial agent observation: signed-out `m.youtube.com` home loaded with Shield on (no feed shown);
-                an ad on a watch page was not yet observed because the phone locked mid-test.
-- Patch script: Pending investigation.
-- Fix:          Pending; do not block all video hosts, skip user consent, or replace the site player.
-- Verification: NOT RUN — requires a repeatable site scenario and owner-confirmed audible play/stop checks.
-- Commits:      None.
+                (4) Ghostery's Firefox path cannot work on YouTube anyway: `m.youtube.com` enforces three CSPs
+                (host allowlist without `blob:`, nonce + `strict-dynamic`, Trusted Types; checked 2026-10-12),
+                and the player data is inline, so a late `blob:` script is refused or too late.
+- Patch script: `tools\patches\BUG-005-youtube-scriptlets.py`
+- Fix:          Owner chose option A (GPL-3.0 approved). uBO resources + 39-rule YouTube subset of uBlock filters,
+                pinned (Ghostery mirror, v2.20.1 commit), compiled into engine.bin at build time. Shield 0.4.0
+                registers each YouTube host's scriptlets with Gecko MV2 `contentScripts.register` in the MAIN
+                world at document_start (outside page CSP, before page scripts); normal browsing excludes Off
+                sites, private sessions keep a separate registration; Ghostery's blob: path disabled. No video-host
+                blocks, no player replacement, no new network traffic.
+- Verification: automated PASS — Node 23/23 (incl. m.youtube.com scriptlets, YouTube-only scope, video data allowed);
+                deterministic rebuild; lint 0 errors; units 21/21.
+                device PASS (agent-observed) — `ScriptletTest` 2/2 + `verify_scriptlets.py`: under YouTube's three CSPs
+                the inline ad fields were removed before the page's own script read them (video data kept); Off for
+                the site → untouched; private session → removed; back On → removed. Full phone suite 22/22; panel audit
+                PASS; `Watch-UidSockets.ps1` 30 s: 1 approved endpoint, 0 unapproved.
+                device PASS (agent-observed) — real YouTube, signed out, `m.youtube.com`: two monetized music videos
+                started straight into the content after pressing play (`0:00 / 4:42`, `0:00 / 4:23`), no Sponsored
+                overlay (`logs\bug005-yt-play-*.png`, `logs\bug005-yt2-play-*.png`). Pre-roll is not served on every
+                play, so two samples are encouraging, not proof. After navigating away, 0 active audio players.
+                owner-confirmed: PENDING — pre-roll gone on the owner's own videos; audible play/stop.
+- Commits:      `c681f75`.
 
 ### BUG-013 — A failed control channel leaves request decisions awaiting initialization forever
 - Severity:     medium (startup recovery)

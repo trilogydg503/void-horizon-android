@@ -18,6 +18,8 @@ licence screen is a Phase 4 (release readiness) item.
 | `webextension-polyfill` | 0.12.0 | MPL-2.0 | bundled |
 | `tldts-experimental`, `tldts-core` | 7.4.18 | MIT | bundled |
 | EasyList, EasyPrivacy | version in `tools/shield/lists/SOURCES.json` | GPL-3.0-or-later **or** CC BY-SA 3.0-or-later (dual) | Data inside `assets/shield/engine.bin`. Attribution: "The EasyList authors (https://easylist.to/)" |
+| uBlock Origin scriptlets and redirect resources (Ghostery's `resources.json` conversion) | `ghostery/adblocker` commit in `tools/shield/lists/ubo/SOURCES.json` (v2.20.1 release commit) | **GPL-3.0** | Inside `assets/shield/engine.bin`; registered as MAIN-world page scripts on YouTube hosts (BUG-005). Upstream source: https://github.com/gorhill/uBlock. Owner-approved 2026-10-12 |
+| uBlock filters — YouTube subset (`filters*.txt`, `quick-fixes.txt`; 39 rules) | same commit | **GPL-3.0** | Generated subset `tools/shield/lists/ubo/youtube-subset.txt` inside `engine.bin`. Upstream: https://github.com/uBlockOrigin/uAssets. Owner-approved 2026-10-12 |
 | AndroidX (core, activity, Compose, Material 3) | see `gradle/libs.versions.toml` | Apache-2.0 | |
 | Kotlin standard library | 2.4.x | Apache-2.0 | |
 
@@ -37,5 +39,13 @@ licence screen is a Phase 4 (release readiness) item.
 - **MIT / Apache-2.0**: include copyright and licence texts in the licence screen.
 - **EasyList / EasyPrivacy**: use under CC BY-SA 3.0 with the attribution
   above; the generated `engine.bin` is a derivative of the lists.
-- No GPL-only component ships today (uBlock Origin core and AdGuard were not
-  chosen — `docs/FILTER-ENGINE.md`).
+- **GPL-3.0 (since 2026-10-12, owner decision for BUG-005):** uBlock Origin's
+  scriptlet/redirect resources and the YouTube subset of uBlock filters ship
+  as data in `engine.bin` and run as page scripts. The filter engine itself is
+  still Ghostery (MPL-2.0); uBlock Origin core and AdGuard remain unused.
+  Carry into Phase 4: the licence screen must name GPL-3.0 for these parts,
+  include the GPL-3.0 text, and offer their corresponding source. The exact
+  inputs are committed under `tools/shield/lists/ubo/`, and upstream is
+  gorhill/uBlock and uBlockOrigin/uAssets. Whether GPL-3.0 data inside the
+  extension affects how the whole app is distributed is a release-time
+  (Phase 4) question for the owner. This is not legal advice.

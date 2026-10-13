@@ -35,7 +35,8 @@ What works on the phone (Pixel 9a, Android 17):
     address not found, site not responding, untrusted certificate, no secure
     (HTTPS) version, redirect loop, or an engine error number — with **Retry**
     and **Dismiss** (BUG-015). Certificate and HTTPS-only failures have **no**
-    "continue anyway" option; insecure HTTP-only sites cannot be opened.
+    "continue anyway" option; insecure HTTP-only sites cannot be opened yet — a
+    deliberate per-site "Open insecure site" button is planned (owner, 2026-10-12).
 - **Horizon Shield** runs as a built-in Gecko extension and is attached
   **before the first page loads**. Engine: **Ghostery adblocker** (MPL-2.0)
   with bundled **EasyList + EasyPrivacy** (about 110,000 network and 24,000
@@ -49,23 +50,48 @@ What works on the phone (Pixel 9a, Android 17):
   saved locally for normal browsing and excluded from private sessions.
   It never reloads the page automatically; **Reload this page** applies it to
   already loaded content when you choose. Same-origin SPA URL changes keep
-  the controls and document count. Not yet: scriptlets (`+js`), `$redirect`
-  resources, in-app list updates or Strict mode.
+  the controls and document count. **YouTube (Shield 0.4.0):** uBlock Origin's
+  YouTube rules and scriptlets (GPL-3.0, owner-approved) remove ad data from
+  YouTube's player before the page reads it. They run as page-world scripts at
+  document start, only on YouTube hosts, and follow "Off for this site" (private
+  sessions keep them). Not yet: in-app list updates, Strict mode, scriptlets for
+  other sites.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**. A missing site-control connection also
   times out; that explicit choice can release the pending page (BUG-013).
-- The VOID HORIZON launcher icon, generated from the desktop artwork.
+- The VOID HORIZON launcher icon, generated from the desktop artwork (owner:
+  "Icon looks good", 2026-10-12, from the App info screen; themed icon not
+  separately confirmed).
 
 Not yet: multiple tabs, private tabs,
 downloads, site permissions, media session / background audio, bookmarks,
 history, session restore.
 
-**YouTube ads:** the owner reports ads still appearing (BUG-005, Blocked on
-an owner decision). EasyList hides YouTube's feed/shelf ad slots and blocks a
-few ad URLs, but video ads travel inside the same YouTube player data as the
-video. Removing them needs scriptlet rules (uBlock filters style) and the
-scriptlet resources Ghostery's engine expects — both GPL-3.0 — which are not
-bundled. Current protection does not promise ad-free YouTube.
+**YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
+fixture proves the ad fields are stripped before YouTube's own script runs,
+and two monetized videos started without a pre-roll on the Pixel 9a. YouTube
+changes its ad delivery often; the bundled rules are a pinned snapshot until
+the in-app updater exists (refresh with `.\tools\shield\update-ubo.ps1`).
+This is not a promise of ad-free YouTube. **Background playback does not
+work yet** (BUG-016).
+
+To refresh the uBlock Origin inputs (developer machine, then rebuild/test):
+
+```powershell
+.\tools\shield\update-ubo.ps1
+Set-Location tools\shield
+npm run build
+npm test
+Set-Location ..\..
+```
+
+Phone check of the scriptlet path (fixture servers + ports 8711/8712 mapped as below):
+
+```powershell
+Get-Date -Format o | Set-Content -Encoding utf8 "logs\scriptlet-start.txt"
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.ScriptletTest"
+python tools\fixtures\verify_scriptlets.py --since-file logs\scriptlet-start.txt
+```
 
 **Load-error / address-bar verification (2026-10-12):** lint 0 errors, unit
 tests 21/21, phone suite 20/20 (incl. a real-tap select-all test and a refused-

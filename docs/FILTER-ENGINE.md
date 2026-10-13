@@ -87,8 +87,9 @@ and bundles `src/background.js` / `src/content.js` with esbuild. Output is
 deterministic and committed, so Gradle needs no Node. Our own
 `onBeforeRequest` listener (registered synchronously) delegates to
 `WebExtensionBlocker.onBeforeRequest`; cosmetics go through Ghostery's
-content script → `onRuntimeMessage` → `tabs.insertCSS`. Not loaded:
-scriptlets (`+js`), `$redirect` resources, CSP filters, HTML filtering.
+content script → `onRuntimeMessage` → `tabs.insertCSS`. Not loaded: CSP
+filters, HTML filtering. (Scriptlets and `$redirect` resources were added in
+Shield 0.4.0; see "Scriptlets and YouTube" below.)
 `enableBlockingInBrowser` and the `fromPrebuilt…`/`fromLists` helpers are
 never called (they would add listeners or download lists).
 
@@ -99,6 +100,40 @@ Decisions wait for both the bundled engine and validated local exceptions.
 Normal exceptions do not affect private sessions or Gecko's own protections.
 No new runtime downloads; list/engine data remain unchanged. Device/server
 evidence and limitations: [`SHIELD-PANEL.md`](SHIELD-PANEL.md).
+
+### Scriptlets and YouTube (Shield 0.4.0, BUG-005, 2026-10-12)
+
+Owner decision: option A — uBlock Origin parts under GPL-3.0 are acceptable.
+
+- **Inputs:** `tools/shield/update-ubo.ps1` fetches `resources.json` (uBO
+  scriptlets/redirects in Ghostery's format) and the uBlock filter files from
+  `github.com/ghostery/adblocker` at the **v2.20.1 release commit**, the same
+  version as the engine, size-bounded, into `tools/shield/lists/ubo/` with
+  `SOURCES.json` hashes. Build time only; the app never downloads them.
+- **Selection:** `tools/shield/youtube-subset.mjs` resolves uBO `!#if` for
+  this app (env_firefox, env_mobile; not mv3/chromium/ubol/html-filtering) and
+  keeps only rules whose positive domain or request host is YouTube, with
+  shared domain lists narrowed to YouTube. Currently 39 rules; review copy
+  `lists/ubo/youtube-subset.txt`. `replace=` and `##^` HTML-filter variants are
+  excluded (not supported here). uBO "trusted" scriptlets are included; Ghostery
+  does not gate them, so only the bundled first-party uBO lists may supply them.
+- **Execution:** Ghostery's Firefox path (content script → background →
+  `blob:` script) is disabled. YouTube's CSP (allowlist without `blob:`, nonce +
+  `strict-dynamic`, Trusted Types) would refuse it, and inline player data would
+  win the race. Instead the background asks the engine for each host in
+  `engine-info.json` `scriptletHosts` and registers the code with MV2
+  `contentScripts.register({ world: "MAIN", runAt: "document_start" })`
+  (schema verified in Gecko `FIREFOX_158_0_BUILD2`). Normal browsing uses
+  `cookieStoreId: firefox-default` with `excludeMatches` for Off sites; private
+  browsing uses `firefox-private` without exclusions. MODE changes re-register
+  before replying. A registration failure keeps the previous set and is shown
+  as "scriptlets unavailable" in the list label.
+- **Proof:** fixture `/scriptlet.html` sends YouTube's three CSPs and reads its
+  inline ad fields in the same script; `ScriptletTest` + `verify_scriptlets.py`
+  (On, Off, private, back On). Real YouTube: see Bug Tracker BUG-005.
+- **Maintenance:** YouTube changes ad delivery often. Until the in-app updater
+  exists, refresh with `update-ubo.ps1` (keep the commit at the engine's
+  release) and rerun the fixture and real-site checks.
 
 ## Acceptance results (Pixel 9a, Android 17, GeckoView 158, 2026-10-12)
 
