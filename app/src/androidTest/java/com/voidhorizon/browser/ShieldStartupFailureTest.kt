@@ -7,6 +7,7 @@ import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.SearchSettings
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
+import com.voidhorizon.browser.media.MediaPlayback
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Test
@@ -39,7 +40,7 @@ class ShieldStartupFailureTest {
         try {
             instrumentation.runOnMainSync {
                 engine = BrowserEngine.create(context, connectControlsForTesting = false)
-                tab = BrowserTab(engine, SearchSettings(context))
+                tab = BrowserTab(engine, SearchSettings(context), MediaPlayback(context))
                 created = true
                 tab.submit("http://localhost:8713/panel.html?run=startupfault")
             }

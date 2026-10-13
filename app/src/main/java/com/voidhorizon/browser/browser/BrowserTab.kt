@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.voidhorizon.browser.engine.BrowserEngine
+import com.voidhorizon.browser.media.MediaPlayback
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
@@ -29,7 +30,11 @@ sealed interface TabNotice {
  * recreated. The first navigation waits until Horizon Shield is attached
  * (or the user explicitly chose to continue without it).
  */
-class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSettings) {
+class BrowserTab(
+    private val engine: BrowserEngine,
+    val searchSettings: SearchSettings,
+    private val media: MediaPlayback,
+) {
 
     var session: GeckoSession by mutableStateOf(newSession())
         private set
@@ -131,6 +136,7 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
     private fun recoverFromCrash() {
         notice = null
         val again = lastRequestedUrl
+        media.release(session)
         engine.protection.unbind(session)
         session = newSession().also { protection = engine.protection.bind(it); it.open(engine.runtime) }
         if (again != null) load(url.ifEmpty { again })
@@ -141,6 +147,7 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
         s.navigationDelegate = Navigation()
         s.progressDelegate = Progress()
         s.contentDelegate = Content()
+        s.mediaSessionDelegate = media.delegate
         return s
     }
 
@@ -230,6 +237,7 @@ class BrowserTab(private val engine: BrowserEngine, val searchSettings: SearchSe
         override fun onKill(session: GeckoSession) = markCrashed(session)
 
         private fun markCrashed(session: GeckoSession) {
+            media.release(session) // BUG-016: a dead page keeps no media notification or service.
             if (session === this@BrowserTab.session) {
                 loading = false
                 notice = TabNotice.Crashed

@@ -43,6 +43,11 @@
     <string name="notice_crashed">This page stopped working. Nothing will reload or play until you tap Reload.</string>
     <string name="notice_dismiss">Dismiss</string>
     <string name="notice_retry">Retry</string>
+    <string name="media_channel">Media playback</string>
+    <string name="media_untitled">Playing in VOID HORIZON</string>
+    <string name="media_play">Play</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_stop">Stop</string>
     <string name="notice_load_offline">No internet connection, so this page didn\'t load. Tap Retry when you\'re back online.</string>
     <string name="notice_load_unknown_host">This site\'s address couldn\'t be found. Check the spelling, then tap Retry.</string>
     <string name="notice_load_connection">The site didn\'t respond or refused the connection. Tap Retry to try again.</string>

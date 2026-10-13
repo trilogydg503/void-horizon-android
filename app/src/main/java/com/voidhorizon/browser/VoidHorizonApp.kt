@@ -5,6 +5,7 @@ import androidx.annotation.MainThread
 import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.SearchSettings
 import com.voidhorizon.browser.engine.BrowserEngine
+import com.voidhorizon.browser.media.MediaPlayback
 
 /**
  * Owns the browser engine and tabs for the main process. Gecko's child
@@ -14,10 +15,17 @@ import com.voidhorizon.browser.engine.BrowserEngine
 class VoidHorizonApp : Application() {
     private var engine: BrowserEngine? = null
     private var tab: BrowserTab? = null
+    private var media: MediaPlayback? = null
 
     @MainThread
     fun engine(): BrowserEngine = engine ?: BrowserEngine.create(this).also { engine = it }
 
     @MainThread
-    fun tab(): BrowserTab = tab ?: BrowserTab(engine(), SearchSettings(this)).also { tab = it }
+    fun tab(): BrowserTab = tab ?: BrowserTab(engine(), SearchSettings(this), media()).also { tab = it }
+
+    @MainThread
+    fun media(): MediaPlayback = media ?: MediaPlayback(this).also { media = it }
+
+    /** For the media service: never creates the bridge, so a stray service start plays nothing. */
+    fun mediaOrNull(): MediaPlayback? = media
 }

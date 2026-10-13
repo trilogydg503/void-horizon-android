@@ -2,8 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Browsing (GeckoView). No other permissions. -->
+    <!-- Browsing (GeckoView). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+        BUG-016: a mediaPlayback foreground service runs only while page media
+        is active, so Android does not freeze the app mid-song. Both are normal
+        install-time permissions. Media-session notifications are exempt from
+        the notification runtime permission.
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!--
         Backups: browser state (profiles, cookies, history, private data) must
@@ -40,6 +48,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".media.MediaPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 
 </manifest>
