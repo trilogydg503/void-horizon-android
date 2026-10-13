@@ -46,6 +46,15 @@ class MediaControlsTest {
     }
 
     @Test
+    fun bug029AReportFromBeforeTheAppsSeekIsStale() {
+        assertTrue(MediaControls.staleAfterSeek(20.2, 30.0, 1.0, 90)) // the phone case
+        assertTrue(MediaControls.staleAfterSeek(45.0, 30.0, 1.0, 200))
+        assertFalse(MediaControls.staleAfterSeek(30.05, 30.0, 1.0, 90)) // the seek's own report
+        assertFalse(MediaControls.staleAfterSeek(31.2, 30.0, 1.0, 1_000)) // played on since
+        assertFalse(MediaControls.staleAfterSeek(20.0, 30.0, 1.0, 1_500)) // later: the page moved itself
+    }
+
+    @Test
     fun positionsAreFiniteAndAdvanceOnlyWhilePlaying() {
         assertTrue(MediaControls.known(60.0, 0.0))
         assertFalse(MediaControls.known(Double.POSITIVE_INFINITY, 3.0))

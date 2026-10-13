@@ -58,6 +58,10 @@ class MediaPlayback(private val context: Context) {
     // What each page session supports and where it is (GeckoView may report before activation).
     private val pageFeatures = java.util.WeakHashMap<GeckoSession, Long>()
     private val positions = java.util.WeakHashMap<GeckoSession, Reported>()
+
+    /** BUG-029: the app's own last seek per page, so a report sent before it cannot undo it. */
+    private class SentSeek(val target: Double, val at: Long)
+    private val seeksSent = java.util.WeakHashMap<GeckoSession, SentSeek>()
     private var reservedFor: MediaControls.Plan? = null
     private var postedKey: List<Any>? = null
 
@@ -148,6 +152,11 @@ class MediaPlayback(private val context: Context) {
         }
 
         override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
+            seeksSent[session]?.let { sent ->
+                val elapsed = SystemClock.elapsedRealtime() - sent.at
+                if (MediaControls.staleAfterSeek(state.position, sent.target, state.playbackRate, elapsed)) return
+                seeksSent.remove(session)
+            }
             if (MediaControls.known(state.duration, state.position)) {
                 positions[session] = Reported(state.position, state.duration, state.playbackRate, SystemClock.elapsedRealtime())
             } else {
@@ -181,6 +190,7 @@ class MediaPlayback(private val context: Context) {
     fun release(session: GeckoSession) {
         pageFeatures.remove(session)
         positions.remove(session)
+        seeksSent.remove(session)
         if (session === fullscreenSession) {
             fullscreenSession = null
             fullscreenIsLandscape = null
@@ -349,6 +359,7 @@ class MediaPlayback(private val context: Context) {
         if (!(featuresOf(session) has MediaSession.Feature.SEEK_TO)) return
         val target = seconds.coerceIn(0.0, now.duration)
         media.seekTo(target, false)
+        seeksSent[session] = SentSeek(target, SystemClock.elapsedRealtime())
         positions[session] = now.copy(position = target)
         update()
     }

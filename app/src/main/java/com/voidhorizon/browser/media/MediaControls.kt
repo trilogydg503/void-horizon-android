@@ -56,5 +56,19 @@ object MediaControls {
     fun skipTarget(now: Double, forward: Boolean, duration: Double): Double =
         (now + if (forward) SEEK_STEP_SECONDS else -SEEK_STEP_SECONDS).coerceIn(0.0, duration)
 
+    /** BUG-029: how long after the app's own seek an earlier position report may still arrive. */
+    const val SEEK_SETTLE_MS = 1_500L
+
+    /**
+     * BUG-029: a report the page sent before the app's seek reached it can arrive after the
+     * seek. Within [SEEK_SETTLE_MS], a report farther from [target] than 1 s plus the time
+     * played since ([elapsedMs] at [rate]) is that stale report.
+     */
+    fun staleAfterSeek(reported: Double, target: Double, rate: Double, elapsedMs: Long): Boolean {
+        if (elapsedMs !in 0 until SEEK_SETTLE_MS) return false
+        val played = (if (rate.isFinite() && rate > 0) rate else 1.0) * elapsedMs / 1000.0
+        return reported < target - 1.0 || reported > target + 1.0 + played
+    }
+
     private infix fun Long.has(feature: Long) = this and feature != 0L
 }
