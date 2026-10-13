@@ -59,9 +59,9 @@ What works on the phone (Pixel 9a, Android 17):
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**. A missing site-control connection also
   times out; that explicit choice can release the pending page (BUG-013).
-- The VOID HORIZON launcher icon, generated from the desktop artwork (owner:
-  "Icon looks good", 2026-10-12, from the App info screen; themed icon not
-  separately confirmed).
+- The VOID HORIZON launcher icon, generated from the desktop artwork
+  (owner-confirmed on the home screen and in App info, 2026-10-12; themed
+  icons are off on the owner's phone, so the monochrome layer is unconfirmed).
 
 - **Background playback (BUG-016):** page audio/video you start keeps playing
   when you leave the app or turn the screen off. A media card/notification
@@ -71,8 +71,12 @@ What works on the phone (Pixel 9a, Android 17):
   app away stops the media; nothing ever resumes on its own. On YouTube, a small
   page script keeps YouTube from pausing itself when the app is in the background.
 
+- **Fullscreen video (BUG-017):** a page's fullscreen fills the whole screen;
+  the address bar, Shield strip and system bars hide (swipe to peek); landscape
+  video turns sideways; Back leaves fullscreen first. Playback continues.
+
 Not yet: multiple tabs, private tabs, downloads, site permissions, picture-in-
-picture/fullscreen polish, bookmarks, history, session restore.
+picture, bookmarks, history, session restore.
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,

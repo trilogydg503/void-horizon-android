@@ -9,14 +9,15 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `3140bc9` fix: BUG-016 keep user-started media playing
-  in the background. Earlier this session: `c681f75` (BUG-005), `78565f9` (BUG-014/015).
+- **Latest implementation commit:** `5cea647` fix: BUG-017 page fullscreen fills the screen.
+  Earlier this session: `3140bc9` (BUG-016), `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
-  + load-error notices + YouTube scriptlets delivered. Still missing for Phase 1:
-  multiple tabs and basic downloads. Launcher icon: owner said "Icon looks good"
-  (App info screen); themed icon not separately confirmed.
+  + load-error notices + YouTube scriptlets + background media + fullscreen
+  delivered. Still missing for Phase 1: multiple tabs and basic downloads.
+  Launcher icon: **owner-confirmed** on the home screen (2026-10-12); themed
+  icons are off on that phone, so the monochrome layer is unconfirmed.
 
 ## 2. Device
 
@@ -25,7 +26,7 @@ milestone; commit it in a docs commit.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
   touch mode true. The phone locked twice mid-session (charging screensaver);
   the owner unlocked it each time.
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `3140bc9`, Shield **0.4.1**,
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `5cea647`, Shield **0.4.1**,
   its test APK, and the two spike apps. Installed over by
   `connectedDebugAndroidTest` with `leaveApksInstalledAfterRun=true`; no clears or
   uninstalls this session.
@@ -35,8 +36,17 @@ milestone; commit it in a docs commit.
 Owner decisions this session (2026-10-12): BUG-005 **option A** (uBO GPL-3.0
 parts approved); HTTP-only sites get a deliberate **"Open insecure site"**
 button **later**; icon looks good; reported **background play does not work**
-(BUG-016).
+(BUG-016). Later: BUG-016 **owner-confirmed** (background play; media card and
+lock-screen pause/stop, real silence); icon **owner-confirmed** on the home
+screen; reported **fullscreen fills only part of the screen** (BUG-017).
 
+- **BUG-017 fixed (awaiting owner check):** GeckoView's `onFullScreen` was
+  ignored. Now the tab tracks it, `BrowserScreen` hides address bar, Shield
+  strip, search row, progress, notices and system bars (swipe to peek), Back
+  leaves fullscreen first, and a wider-than-tall video (from
+  `MediaSession.Delegate.onFullscreen` metadata) turns the screen landscape.
+  Fixture `/fullscreen.html`; `FullscreenTest` measures the GeckoView's real
+  bounds because Gecko tells the page it has the full screen even when it doesn't.
 - **BUG-005 fixed (awaiting owner confirmation):** uBO scriptlet/redirect
   resources + a 39-rule YouTube subset of uBlock filters, pinned at the Ghostery
   v2.20.1 release commit (`tools/shield/update-ubo.ps1`, `lists/ubo/`,
@@ -134,6 +144,22 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+BUG-017 milestone (2026-10-12, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| Before fix: fixture `/fullscreen.html` tap | FAIL observed — chrome visible, block drawn low (`logs\bug017-before.png`); page reported `h=100` anyway |
+| `python tools/patches/BUG-017-fullscreen-fixture.py`, `BUG-017-fullscreen.py` (run, rerun) | automated PASS — applied, then "Already applied" |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — lint 0 errors (9 known) |
+| `connectedDebugAndroidTest … class=com.voidhorizon.browser.FullscreenTest` | device PASS (agent-observed) — 1/1: >98 % window coverage from y=0, chrome gone; Back exits, same URL |
+| Real YouTube fullscreen + Back | device PASS (agent-observed) — 2424×1080 landscape video-only capture; portrait + chrome after Back; playback continued; stopped (0 players) |
+| Full `connectedDebugAndroidTest` + panel + scriptlet audits | device PASS (agent-observed) — 24/24; audits PASS |
+| Fullscreen look and rotation in everyday use | owner-confirmed: PENDING |
+
+BUG-016 owner check (2026-10-12): owner-confirmed PASS — background play; media
+card and lock-screen pause/stop, "it's silence for sure". Not confirmed:
+headphone/Bluetooth disconnect pause; swipe-away stop.
 
 BUG-016 milestone (2026-10-12, Claude Code):
 
@@ -239,9 +265,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 ## 5. Bugs
 
 - **Open:** none. **Fixed — awaiting owner verification:** BUG-005 (`c681f75`),
-  BUG-016 (`3140bc9`).
+  BUG-017 (`5cea647`).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
-  BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`). **Next free ID:** `BUG-017`.
+  BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`, owner-confirmed).
+  **Next free ID:** `BUG-018`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -251,26 +278,27 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
    Android Private DNS if you use it), or turn it off (all lookups through
    Android's resolver, respecting Private DNS)? To *test* the bypass I would
    need you to switch Private DNS on temporarily (phone setting).
-2. **BUG-005 confirmation:** play a few of your own YouTube videos (the kind that
-   showed "Sponsored · 0:05"). Does the pre-roll still appear? Does play/stop
-   sound and behave normally? If an ad still shows, a screenshot plus whether you
-   were signed in is enough to continue.
-3. **BUG-016 confirmation (Audio is King, owner ears):** play YouTube, press Home
-   → still audible? Turn the screen off for a few minutes → still audible? Pause
-   and Stop from the media card / lock screen → really stop? Unplug headphones (or
-   disconnect Bluetooth) → pauses? Swipe VOID HORIZON away from Recents → stops?
-4. **Themed (monochrome) icon** on the home screen (sensory check).
-5. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
+2. **BUG-005 confirmation:** in normal use (videos you *watch*, not uploads), do
+   YouTube pre-rolls ("Sponsored · 0:05") still appear? If one does, a
+   screenshot is enough to continue.
+3. **BUG-017 confirmation:** fullscreen on a few videos: whole screen, turns
+   landscape, Back returns, playback uninterrupted?
+4. **Optional Audio is King extras (BUG-016 closed without them):** headphone or
+   Bluetooth disconnect pauses; swiping VOID HORIZON away from Recents stops.
+5. **Themed (monochrome) icon:** only if you turn on themed icons
+   (Wallpaper & style → Themed icons). Not blocking.
+6. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
    the licence screen and corresponding-source offer are recorded in
    `docs/THIRD-PARTY.md`. Release distribution terms are your call at Phase 4.
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
-later; BUG-005 → option A; icon → looks good (App info).
+later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 →
+owner-confirmed.
 
 ## 7. Next task (default if no other priority is given)
 
 First collect the owner's confirmations (Blocked on owner #2, #3); a failure
-there reopens BUG-005/BUG-016 before anything else.
+there reopens BUG-005/BUG-017 before anything else.
 
 **Multiple tabs (Phase 1).** Tab manager owning several `BrowserTab`s /
 `GeckoSession`s outside Compose (the app currently owns one tab in

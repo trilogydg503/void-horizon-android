@@ -1,16 +1,49 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-017`
+**Next free ID:** `BUG-018`
 
 ## Open bugs
 
-BUG-005: YouTube pre-roll ads (Fixed — awaiting owner verification; `c681f75`).
-BUG-016: YouTube playback stops in the background (Fixed — awaiting owner verification; `3140bc9`).
+No open bugs. Awaiting owner verification:
+BUG-017: Fullscreen video only filled part of the screen (Fixed; `5cea647`).
+BUG-005: YouTube pre-roll ads (Fixed; `c681f75`) — confirm in everyday use (videos you watch).
+BUG-016: Verified/Closed (`3140bc9`; owner-confirmed 2026-10-12).
 BUG-014, BUG-015 are Verified/Closed (`78565f9`).
+
+### BUG-017 — Fullscreen video keeps the browser chrome and fills only part of the screen
+- Severity:     medium (video watching; no data or security impact)
+- Status:       Fixed — awaiting verification (owner)
+- Found:        2026-10-12 (owner report with screenshot)
+- Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `3140bc9`
+- Repro:        1. Play a YouTube video on `m.youtube.com`. 2. Tap the player's fullscreen button.
+- Expected:     The video fills the whole screen: address bar, Shield strip, search row and system bars hidden;
+                landscape video turns to landscape; Back (or the player's button) exits without reloading or
+                interrupting playback.
+- Actual:       Address bar, Shield strip and search row stay; the page area turns black with the video in its
+                lower part ("like half of a screen"); portrait orientation.
+- Evidence:     Owner screenshot (local, not committed).
+- Files:        `browser/BrowserTab.kt`, `ui/BrowserScreen.kt`, `media/MediaPlayback.kt`
+- Root cause:   Not implemented: GeckoView reports `ContentDelegate.onFullScreen(session, true)`; the app ignores it,
+                so the page's fullscreen layout is drawn inside the unchanged, chrome-reduced GeckoView area.
+- Patch script: `tools\patches\BUG-017-fullscreen-fixture.py`, `tools\patches\BUG-017-fullscreen.py`
+- Fix:          BrowserTab tracks `onFullScreen` (reset on crash/replacement); BrowserScreen hides all browser
+                chrome and safe-area padding, hides the system bars (transient on swipe), Back exits fullscreen
+                first (`session.exitFullScreen()`). MediaPlayback reads `MediaSession.Delegate.onFullscreen`
+                element width/height: wider-than-tall video → sensor landscape; exit → unspecified. No reload.
+- Verification: Before: fixture `/fullscreen.html` reproduced it (chrome visible, block drawn low; the page itself
+                reported `h=100`, so page-side viewport numbers cannot detect this bug).
+                automated PASS — lint 0 errors (9 known), build; patch scripts idempotent.
+                device PASS (agent-observed) — `FullscreenTest` 1/1: GeckoView covers >98 % of the window from y=0,
+                address bar and Shield strip gone; Back → not fullscreen, chrome back, same URL. Full suite 24/24;
+                panel + scriptlet audits PASS. Real YouTube (`m.youtube.com`): player fullscreen → 2424×1080
+                landscape capture with only the video; Back → portrait with chrome; playback continued through both
+                transitions, then stopped (0 players).
+                owner-confirmed: PENDING — fullscreen look and rotation in everyday use.
+- Commits:      `5cea647`.
 
 ### BUG-016 — YouTube playback stops when the app goes to the background
 - Severity:     high (Audio is King: user-started audio must survive backgrounding and screen-off)
-- Status:       Fixed — awaiting verification (owner: audible background play, screen off, stop)
+- Status:       Verified/Closed (owner-confirmed background play, media-card and lock-screen pause/stop)
 - Found:        2026-10-12 (owner report)
 - Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `c681f75`
 - Repro:        1. Play a YouTube video in VOID HORIZON. 2. Leave the app (Home) or turn the screen off.
@@ -42,8 +75,9 @@ BUG-014, BUG-015 are Verified/Closed (`78565f9`).
                 back in the app nothing resumed. YouTube (signed in), Home: audio stream still started at
                 +4/+20/+40/+60 s (before: stopped by +3 s); quick-settings media card showed title, channel and
                 pause while app notifications are "Off". `am kill` while backgrounded → reopen: 0 players, no service.
-                owner-confirmed: PENDING — audible background play with Home and screen off; notification/lock-screen
-                pause and stop; headphones unplug pauses.
+                owner-confirmed PASS (2026-10-12) — "background play works, pause and stop works from the media
+                card and the lock screen and it's silence for sure". NOT RUN / not confirmed: headphone or
+                Bluetooth disconnect pauses; swipe-away from Recents stops.
 - Commits:      `3140bc9`.
 
 ### BUG-015 — Failed page loads show a blank white page with no explanation
