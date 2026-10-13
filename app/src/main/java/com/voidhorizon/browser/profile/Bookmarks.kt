@@ -5,7 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.voidhorizon.browser.browser.NavigationPolicy
+import com.voidhorizon.browser.browser.AddressInput
+import com.voidhorizon.browser.browser.AddressResult
+import com.voidhorizon.browser.browser.SearchProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -26,7 +28,8 @@ object BookmarkRules {
     fun acceptableUrl(url: String): Boolean {
         if (url.isEmpty() || url.length > MAX_URL) return false
         val scheme = url.substringBefore(':', missingDelimiterValue = "").lowercase()
-        return (scheme == "http" || scheme == "https") && NavigationPolicy.decide(url) == NavigationPolicy.Decision.Allow
+        return (scheme == "http" || scheme == "https") &&
+            AddressInput.resolve(url, SearchProvider.NONE) is AddressResult.Navigate
     }
 
     /** Page titles are untrusted: one line, bounded; the address stands in for an empty title. */
