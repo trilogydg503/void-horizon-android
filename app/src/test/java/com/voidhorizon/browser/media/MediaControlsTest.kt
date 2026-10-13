@@ -36,6 +36,16 @@ class MediaControlsTest {
     }
 
     @Test
+    fun bug026UnreportedSessionsHaveTheEngineDefaults() {
+        // 0x23f: the set GeckoView reports when a page's extra handlers go away (phone, 2026-10-13).
+        assertEquals(0x23fL, MediaControls.ENGINE_DEFAULT_FEATURES)
+        assertEquals(MediaControls.Plan(Slot.SEEK, Slot.SEEK, seekBar = true),
+            MediaControls.plan(MediaControls.ENGINE_DEFAULT_FEATURES, true))
+        assertEquals(MediaControls.Plan(Slot.SEEK, Slot.SEEK, seekBar = false),
+            MediaControls.plan(MediaControls.ENGINE_DEFAULT_FEATURES, false))
+    }
+
+    @Test
     fun positionsAreFiniteAndAdvanceOnlyWhilePlaying() {
         assertTrue(MediaControls.known(60.0, 0.0))
         assertFalse(MediaControls.known(Double.POSITIVE_INFINITY, 3.0))

@@ -218,6 +218,11 @@ class MediaPlayback(private val context: Context) {
         gecko = null
         main.removeCallbacks(pausedTimeout)
         abandonFocus()
+        platform.setPlaybackState(
+            PlaybackState.Builder().setActions(0L)
+                .setState(PlaybackState.STATE_STOPPED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f).build(),
+        )
+        platform.setMetadata(null)
         platform.isActive = false
         hideNotification()
     }
@@ -307,8 +312,9 @@ class MediaPlayback(private val context: Context) {
     private fun customAction(action: String, label: Int, icon: Int) =
         PlaybackState.CustomAction.Builder(action, context.getString(label), icon).build()
 
+    /** The session's last reported features; until a change is reported, the engine's defaults (BUG-026). */
     private fun featuresOf(session: GeckoSession?): Long =
-        session?.let { pageFeatures[it] } ?: MediaSession.Feature.NONE
+        session?.let { pageFeatures[it] ?: MediaControls.ENGINE_DEFAULT_FEATURES } ?: MediaSession.Feature.NONE
 
     private fun controls() = MediaControls.plan(featuresOf(owner), owner?.let { positions[it] } != null)
 

@@ -11,6 +11,15 @@ import org.mozilla.geckoview.MediaSession.Feature
 object MediaControls {
     const val SEEK_STEP_SECONDS = 10.0
 
+    /**
+     * What the engine supports for a session before any change is reported (BUG-026).
+     * Gecko's MediaController starts with these keys (sDefaultSupportedKeys in
+     * dom/media/mediacontrol/MediaController.cpp) and only reports changes, so a page
+     * whose handlers are all defaults never calls Delegate.onFeatures.
+     */
+    const val ENGINE_DEFAULT_FEATURES = Feature.FOCUS or Feature.PLAY or Feature.PAUSE or Feature.STOP or
+        Feature.SEEK_TO or Feature.SEEK_FORWARD or Feature.SEEK_BACKWARD
+
     enum class Slot { TRACK, SEEK, NONE }
 
     data class Plan(val previous: Slot, val next: Slot, val seekBar: Boolean)

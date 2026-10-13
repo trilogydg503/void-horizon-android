@@ -128,6 +128,11 @@ class MediaControlsTest {
         after("pause") { controller.transportControls.sendCustomAction(MediaPlaybackService.ACTION_STOP, null) }
         compose.waitUntil(timeoutMillis = 10_000) { !app.media().active && !MediaPlaybackService.running }
 
+        // BUG-025: an inactive controller must not retain PLAYING or page metadata.
+        controller.waitFor { it.state == PlaybackState.STATE_STOPPED && it.actions == 0L }
+        assertTrue(controller.playbackState!!.customActions.isEmpty())
+        assertEquals(null, controller.metadata)
+
         // A stale controller after Stop restarts nothing.
         val stopped = app.tab().title
         controller.transportControls.sendCustomAction(MediaPlaybackService.ACTION_FORWARD, null)
