@@ -171,11 +171,11 @@ Tabs + bookmarks milestone (2026-10-12, Claude Code):
 | `connectedDebugAndroidTest … class=…TabsTest` + `python tools\fixtures\verify_tabs.py --since-file logs\tabs-start.txt` | device PASS (agent-observed) — 4/4; audit 23/23 runs: 0 ad/track arrivals, allowed content arrived, one document request each (no reload on switch); window.open tab protected |
 | `.\tools\spike\Get-AppPss.ps1` around a 20-tab churn | measured — 653 → 667 MB PSS, 5 app processes both times (bounded) |
 | `connectedDebugAndroidTest … class=…BookmarksTest` | device PASS (agent-observed) — 3/3 (UI flow on the real store with its own fixture bookmark; persistence/refusal; unreadable kept + newer read-only) |
-| Full suite first runs | FAIL (test harness) — run A: 6 tests could not launch the activity (all at the start; reruns 4/4, 3/3, 3/3 PASS); run B: `MediaPlaybackTest` asserted notification removal before the system's async cancel → test now waits ≤5 s; 3/3 reruns PASS |
+| Full suite first runs | FAIL (test harness) — run A: 6 tests could not launch the activity (all at the start; owner: the phone had gone to the lock screen by accident; reruns 4/4, 3/3, 3/3 PASS); run B: `MediaPlaybackTest` asserted notification removal before the system's async cancel → test now waits ≤5 s; 3/3 reruns PASS |
 | Final full `connectedDebugAndroidTest` + panel/scriptlet/tabs audits | device PASS (agent-observed) — 31/31; all audits PASS |
 | `Watch-UidSockets.ps1 … -Seconds 30` | device PASS (agent-observed) — 1 approved endpoint, 0 unapproved |
 | Screenshots: tab button + switcher; ☆ row + manager | device PASS (agent-observed) — `logs\tabs-*.png`, `logs\bookmarks-*.png`; fixture bookmark removed afterwards (store `{"version":1,"bookmarks":[]}`) |
-| Everyday tabs/bookmarks use | owner-confirmed: PENDING |
+| Everyday tabs/bookmarks use | owner-confirmed PASS (2026-10-12) — "Both bookmarks and tabs work" |
 
 BUG-017 milestone (2026-10-12, Claude Code):
 
@@ -313,25 +313,25 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 2. **BUG-005 confirmation:** in normal use (videos you *watch*, not uploads), do
    YouTube pre-rolls ("Sponsored · 0:05") still appear? If one does, a
    screenshot is enough to continue.
-3. **Tabs and bookmarks in everyday use:** open/switch/close tabs, links that
-   open new tabs and Back returning, bookmark ☆ / manager. Anything odd → a
-   screenshot is enough for a bug entry.
-4. **Optional Audio is King extras (BUG-016 closed without them):** headphone or
+3. **Optional Audio is King extras (BUG-016 closed without them):** headphone or
    Bluetooth disconnect pauses; swiping VOID HORIZON away from Recents stops.
-5. **Themed (monochrome) icon:** only if you turn on themed icons
+4. **Themed (monochrome) icon:** only if you turn on themed icons
    (Wallpaper & style → Themed icons). Not blocking.
-6. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
+5. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
    the licence screen and corresponding-source offer are recorded in
    `docs/THIRD-PARTY.md`. Release distribution terms are your call at Phase 4.
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
 later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 and
-BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted).
+BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
+tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-Collect the owner's feedback (Blocked on owner #2, #3) first; a problem there
-comes before new work.
+Collect the owner's feedback (Blocked on owner #2) first; a problem there
+comes before new work. Before long device runs, confirm the phone is unlocked
+and ask the owner not to let it lock (a lock screen mid-run makes Compose tests
+fail with "No compose hierarchies found").
 
 **Basic downloads (last Phase 1 item).** GeckoView `ContentDelegate.onExternalResponse`
 → a download through Android's user-visible storage (MediaStore Downloads on
