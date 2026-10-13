@@ -9,8 +9,8 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `c681f75` fix: BUG-005 YouTube ads via uBO scriptlets
-  as MAIN-world scripts. Earlier this session: `78565f9` (BUG-014/015).
+- **Latest implementation commit:** `3140bc9` fix: BUG-016 keep user-started media playing
+  in the background. Earlier this session: `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
@@ -25,7 +25,7 @@ milestone; commit it in a docs commit.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
   touch mode true. The phone locked twice mid-session (charging screensaver);
   the owner unlocked it each time.
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `c681f75`, Shield **0.4.0**,
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `3140bc9`, Shield **0.4.1**,
   its test APK, and the two spike apps. Installed over by
   `connectedDebugAndroidTest` with `leaveApksInstalledAfterRun=true`; no clears or
   uninstalls this session.
@@ -46,8 +46,21 @@ button **later**; icon looks good; reported **background play does not work**
   strict-dynamic, allowlist, Trusted Types) and inline player data defeat
   Ghostery's `blob:` path, now disabled. Off sites are excluded in normal
   browsing; private keeps a separate registration. Details: `docs/FILTER-ENGINE.md`.
-- **BUG-016 logged (Open):** YouTube background playback stops. No media
-  session/foreground service exists yet (Phase 3 work, pulled forward by the report).
+- **BUG-016 fixed (awaiting owner's ears):** two causes found on the phone:
+  YouTube paused itself within 3 s (GeckoView marks the session inactive →
+  page `hidden`), and Android froze all app processes 60–90 s after Home (no
+  foreground service). New `media/MediaPlayback.kt` (GeckoView MediaSession →
+  Android MediaSession, MediaStyle notification, audio focus forwarded to
+  Gecko, becoming-noisy pause) and `media/MediaPlaybackService.kt`
+  (`mediaPlayback` FGS only while media is active; paused → released after
+  10 min; not sticky; swipe-away stops). YouTube-only MAIN-world
+  `assets/shield/youtube-background.js` keeps the page "visible" (owner
+  approved "let's get BUG-016"; separate file, easy to remove). New normal
+  permissions FOREGROUND_SERVICE(_MEDIA_PLAYBACK); no notification prompt
+  (media-session exemption, observed with app notifications "Off").
+  Fixture `/media-bg.html` + `tools/fixtures/media_report.py`.
+- The owner signed in to YouTube in the app this session; BUG-005 rechecked
+  signed in (3/3 no pre-roll).
 - **BUG-014 fixed:** one tap on the address bar now selects the whole URL. Compose
   applied the tap's caret after focus and undid select-all; the first
   selection-only change after focus is kept as select-all (`ui/BrowserScreen.kt`).
@@ -121,6 +134,23 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+BUG-016 milestone (2026-10-12, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| Before fix: YouTube play → Home, `dumpsys audio` / `dumpsys activity processes` | FAIL observed — our stream stopped by +3 s; process alive (cached) |
+| Before fix: fixture `/media-bg.html` → Home 2 min | FAIL observed — page kept playing (`vis=hidden paused=false`), all 7 processes `isFrozen=true` by +90 s |
+| `python tools/patches/BUG-016-media-fixture.py`, `BUG-016-background-media.py`, `BUG-016-fault-test-media.py` (run, rerun) | automated PASS — applied, then "Already applied" |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — lint 0 errors (9 known; `NotificationPermission` suppressed on the media notification only, documented exemption); APK 211,102,286 bytes |
+| `connectedDebugAndroidTest … class=com.voidhorizon.browser.MediaPlaybackTest` | device PASS (agent-observed) — 1/1: tap → playing + FGS + notification; Stop → released, page paused |
+| Fixture tone → Home 150 s | device PASS (agent-observed) — 0 frozen processes, FGS on, stream started throughout |
+| `adb shell cmd media_session dispatch pause / play / stop` in background | device PASS (agent-observed) — page paused / resumed / paused; FGS and notification gone after stop; no resume on return |
+| YouTube (signed in) play → Home 60 s, then media STOP | device PASS (agent-observed) — stream started at +4/+20/+40/+60 s; media card with title/channel/pause while app notifications "Off"; stop released all |
+| `adb shell am kill com.voidhorizon.browser.debug` (backgrounded) → reopen | device PASS (agent-observed) — 0 players, no FGS (no autoplay) |
+| Full `connectedDebugAndroidTest` + panel + scriptlet audits | device PASS (agent-observed) — 23/23; audits PASS |
+| `Watch-UidSockets.ps1 … -Seconds 30` | device PASS (agent-observed) — 1 approved endpoint, 0 unapproved |
+| Audible background play with Home and **screen off**; lock-screen/notification pause & stop; headphones unplug | owner-confirmed: PENDING |
 
 BUG-005 milestone (2026-10-12, Claude Code):
 
@@ -208,8 +238,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** BUG-016 (YouTube background playback stops, high — Audio is King).
-  **Fixed — awaiting owner verification:** BUG-005 (`c681f75`).
+- **Open:** none. **Fixed — awaiting owner verification:** BUG-005 (`c681f75`),
+  BUG-016 (`3140bc9`).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
   BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`). **Next free ID:** `BUG-017`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
@@ -225,9 +255,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
    showed "Sponsored · 0:05"). Does the pre-roll still appear? Does play/stop
    sound and behave normally? If an ad still shows, a screenshot plus whether you
    were signed in is enough to continue.
-3. **Sensory checks still pending:** themed (monochrome) icon on the home screen;
-   audible background playback/stop once BUG-016 is fixed (AGENTS.md §8/12).
-4. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
+3. **BUG-016 confirmation (Audio is King, owner ears):** play YouTube, press Home
+   → still audible? Turn the screen off for a few minutes → still audible? Pause
+   and Stop from the media card / lock screen → really stop? Unplug headphones (or
+   disconnect Bluetooth) → pauses? Swipe VOID HORIZON away from Recents → stops?
+4. **Themed (monochrome) icon** on the home screen (sensory check).
+5. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
    the licence screen and corresponding-source offer are recorded in
    `docs/THIRD-PARTY.md`. Release distribution terms are your call at Phase 4.
 
@@ -236,28 +269,20 @@ later; BUG-005 → option A; icon → looks good (App info).
 
 ## 7. Next task (default if no other priority is given)
 
-**BUG-016 — background playback (Audio is King, high).** First establish the
-cause on the phone with a local fixture (an `<audio>`/`<video>` page on 8711
-that reports `timeupdate`/`pause`/`visibilitychange` to the fixture server):
-press Home / screen off and see whether (1) the process is frozen or killed,
-(2) GeckoView deactivates the session, or (3) the page pauses itself on
-`visibilitychange` (YouTube does). Then implement the GeckoView
-`MediaSession.Delegate` → Android `MediaSession` + media notification +
-`mediaPlayback` foreground service **only while media plays**, with stop/pause
-from the notification. Adding `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_MEDIA_PLAYBACK`
-and possibly `POST_NOTIFICATIONS` changes `FoundationLaunchTest`'s pinned
-permission set and triggers a runtime prompt → owner gate for the prompt.
-YouTube's visibility-based pause, if it is the cause, would need a reviewed
-page-visibility intervention for YouTube hosts. Discuss with the owner before
-shipping. Acceptance: fixture audio keeps reporting `timeupdate` with Home and
-screen off for 2 min; notification stop really stops (0 started players); no
-autoplay after `am kill` + reopen; owner-confirmed audible YouTube background
-play and stop. No blanket battery-optimization exemption.
+First collect the owner's confirmations (Blocked on owner #2, #3); a failure
+there reopens BUG-005/BUG-016 before anything else.
 
-After that: **multiple tabs (Phase 1)** — tab manager owning several
-`BrowserTab`s/`GeckoSession`s outside Compose; Shield attached before each new
-tab's first navigation (0 LEAKs in 2nd/3rd/popup tabs); switching never reloads
-or stops media; closing releases the session; tab churn ×20 memory bounded.
+**Multiple tabs (Phase 1).** Tab manager owning several `BrowserTab`s /
+`GeckoSession`s outside Compose (the app currently owns one tab in
+`VoidHorizonApp`); new tab, switch, close; `target=_blank`/popups open in a new
+tab through `NavigationPolicy`. Each tab's session gets the Shield binding and
+the `MediaPlayback` delegate. Acceptance: Shield attached before every new tab's
+first navigation (fixture server: 0 LEAKs for cold load in 2nd/3rd tab and a
+popup tab); switching tabs never reloads a page or stops its media (fixture
+`/media-bg.html` keeps reporting unpaused); closing a tab with playing media
+releases the media session/notification/FGS (`MediaPlayback.release`, 0 started
+players — owner-confirmed audibly); tab churn ×20 shows bounded memory
+(`dumpsys meminfo`); panel/site controls follow the selected tab.
 
 Phase 1 still lacks tabs and basic downloads; full private UI/storage isolation,
 filter updater and media/background milestones remain open. BFCache/history
@@ -273,7 +298,14 @@ without a network request needs explicit count/lifecycle coverage.
 - Fixture mappings: only `adb reverse --remove tcp:8711` / `tcp:8712` / `tcp:8713`.
   **None active now**; both project fixture helpers stopped and 0 listeners remain.
   Port **8719** is reserved as never-listened (LoadErrorTest's refused connection).
-- Phone left in the app on the local scriptlet fixture page (servers now stopped,
+- **The app's normal profile now holds the owner's YouTube/Google sign-in**
+  (owner logged in 2026-10-12). Never clear app data, uninstall, or drive
+  account actions (like, subscribe, comment) in tests. Screenshots of signed-in
+  pages and the notification shade stay local and are not quoted; two shade
+  screenshots that captured an unrelated Gmail notification were deleted.
+- Session end: app in front after `am kill` + reopen (new tab), nothing playing,
+  fixture servers stopped, 0 reverse mappings, 0 project temp files on the phone.
+- Earlier this session: phone left in the app on the local scriptlet fixture page (servers now stopped,
   so a reload will fail with the new notice), Shield on, touch mode true. The
   app's normal profile has history for m.youtube.com (a Short from a mis-aimed
   agent tap; Despacito and Shape of You watch pages), badssl/neverssl test pages;

@@ -5,28 +5,46 @@
 ## Open bugs
 
 BUG-005: YouTube pre-roll ads (Fixed — awaiting owner verification; `c681f75`).
-BUG-016: YouTube playback stops in the background (owner report; Open — Audio is King).
+BUG-016: YouTube playback stops in the background (Fixed — awaiting owner verification; `3140bc9`).
 BUG-014, BUG-015 are Verified/Closed (`78565f9`).
 
 ### BUG-016 — YouTube playback stops when the app goes to the background
 - Severity:     high (Audio is King: user-started audio must survive backgrounding and screen-off)
-- Status:       Open
+- Status:       Fixed — awaiting verification (owner: audible background play, screen off, stop)
 - Found:        2026-10-12 (owner report)
-- Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `78565f9`
+- Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `c681f75`
 - Repro:        1. Play a YouTube video in VOID HORIZON. 2. Leave the app (Home) or turn the screen off.
 - Expected:     Audio keeps playing, with a media notification to pause/stop; stop really stops.
 - Actual:       Playback stops (owner: "Background play currently does not work; at least with youtube").
-- Evidence:     Owner report; agent reproduction NOT RUN.
-- Files:        Not yet — no media session, foreground service or media notification exists (README "Not yet").
-- Root cause:   Not established. Candidates to check, in order: (1) the app has no media session /
-                `mediaPlayback` foreground service, so Android may freeze or kill the backgrounded process;
-                (2) GeckoView may deactivate the session when its view stops (`setActive(false)`);
-                (3) YouTube's own player pauses when the page reports itself hidden.
-- Patch script: Pending.
-- Fix:          Pending — Phase 3 media work: GeckoView `MediaSession.Delegate` → Android MediaSession +
-                notification + `mediaPlayback` foreground service only while playing; no blanket battery exemption.
-- Verification: Pending; audible background play and stop are owner-confirmed checks.
-- Commits:      None.
+- Evidence:     Agent reproduction: YouTube's audio stream stopped within 3 s of Home while the process lived;
+                fixture `/media-bg.html` (never pauses itself) kept playing (page reported `vis=hidden`,
+                `paused=false`), then Android froze all 7 app processes between 60 and 90 s (`isFrozen=true`,
+                cached procState, no foreground service).
+- Files:        new `media/MediaPlayback.kt`, `media/MediaPlaybackService.kt`, `assets/shield/youtube-background.js`;
+                `browser/BrowserTab.kt`, `VoidHorizonApp.kt`, `AndroidManifest.xml`, `strings.xml`, shield `manifest.json`
+- Root cause:   Two: (1) no foreground service, so the cached-app freezer froze the backgrounded browser;
+                (2) GeckoView marks the session inactive when its surface is destroyed (GeckoView.java 158
+                `setActive(false)`), the page becomes `hidden`, and YouTube pauses itself on `visibilitychange`.
+- Patch script: `tools\patches\BUG-016-media-fixture.py`, `BUG-016-background-media.py`, `BUG-016-fault-test-media.py`
+- Fix:          (1) GeckoView `MediaSession.Delegate` → Android MediaSession + MediaStyle notification (play/pause,
+                stop) + audio focus forwarded with `notifySystemAudioFocusChange` + becoming-noisy pause +
+                `mediaPlayback` foreground service while media is active (paused: released after 10 min; not
+                sticky; task removal stops media). Media-session notifications are exempt from the notification
+                permission: no prompt. (2) YouTube-only MAIN-world script keeps the page "visible" (static
+                manifest content script, independent of Shield site Off). No battery-optimization exemption.
+- Verification: automated PASS — lint 0 errors (9 known), units, build; patch scripts idempotent.
+                device PASS (agent-observed) — `MediaPlaybackTest` 1/1 (real tap → service + notification;
+                Stop → both released, page paused); full suite 23/23; panel + scriptlet audits PASS;
+                `Watch-UidSockets.ps1` 30 s: 1 approved endpoint, 0 unapproved.
+                device PASS (agent-observed) — fixture tone, Home 150 s: 0 frozen processes, foreground service on,
+                audio stream started throughout. `cmd media_session dispatch pause/play/stop` reached the page
+                (pause → paused; play → resumed in background; stop → paused, service and notification gone);
+                back in the app nothing resumed. YouTube (signed in), Home: audio stream still started at
+                +4/+20/+40/+60 s (before: stopped by +3 s); quick-settings media card showed title, channel and
+                pause while app notifications are "Off". `am kill` while backgrounded → reopen: 0 players, no service.
+                owner-confirmed: PENDING — audible background play with Home and screen off; notification/lock-screen
+                pause and stop; headphones unplug pauses.
+- Commits:      `3140bc9`.
 
 ### BUG-015 — Failed page loads show a blank white page with no explanation
 - Severity:     medium (no feedback on network/security failures; HTTPS-only sites appear broken)
@@ -122,6 +140,8 @@ BUG-001 … BUG-004 are Verified/Closed (entries kept below).
                 started straight into the content after pressing play (`0:00 / 4:42`, `0:00 / 4:23`), no Sponsored
                 overlay (`logs\bug005-yt-play-*.png`, `logs\bug005-yt2-play-*.png`). Pre-roll is not served on every
                 play, so two samples are encouraging, not proof. After navigating away, 0 active audio players.
+                device PASS (agent-observed) — signed in (owner logged in; not visible in screenshots):
+                3/3 monetized videos started straight into content after play, no Sponsored overlay.
                 owner-confirmed: PENDING — pre-roll gone on the owner's own videos; audible play/stop.
 - Commits:      `c681f75`.
 

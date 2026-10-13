@@ -56,12 +56,20 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 | Browser activity / UI (trusted) | `MainActivity` + `ui/BrowserScreen` (toolbar, Shield strip, notices, Compose-hosted `GeckoView`, predictive back walks history) |
 | Profile storage | not started (GeckoView's own profile only) |
 | Diagnostics | debug builds only: PID-scoped `VHEngine` log, Gecko `MOZ_LOG` to app-private files |
+| Media (BUG-016) | `media/MediaPlayback` (app-owned): GeckoView `MediaSession.Delegate` → platform `MediaSession` + MediaStyle notification, Android audio focus forwarded via `notifySystemAudioFocusChange`, becoming-noisy pause. `media/MediaPlaybackService`: `mediaPlayback` foreground service only while media is active, not sticky, task removal stops. YouTube visibility shim `assets/shield/youtube-background.js` (MAIN world, manifest content script). |
 
-**Permissions (merged manifest):** `INTERNET` (ours) plus three normal,
-install-time permissions merged from GeckoView: `ACCESS_NETWORK_STATE`,
-`WAKE_LOCK` (media keeps playing with the screen off), `MODIFY_AUDIO_SETTINGS`.
-No runtime/dangerous permissions. Pinned by `FoundationLaunchTest`.
-Only `MainActivity` is exported; all GeckoView services are `exported="false"`.
+**Permissions (merged manifest):** `INTERNET`, `FOREGROUND_SERVICE`,
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK` (ours) plus three normal, install-time
+permissions merged from GeckoView: `ACCESS_NETWORK_STATE`, `WAKE_LOCK`,
+`MODIFY_AUDIO_SETTINGS`. No runtime/dangerous permissions; the media
+notification is exempt from `POST_NOTIFICATIONS`. Pinned by `FoundationLaunchTest`.
+Only `MainActivity` is exported; `MediaPlaybackService` and all GeckoView
+services are `exported="false"`.
+
+**Background media evidence (2026-10-12):** without a foreground service the
+cached-app freezer froze all app processes 60–90 s after Home; GeckoView sets
+the session inactive when its surface is destroyed, so pages see `hidden`
+(YouTube then pauses itself). See Bug Tracker BUG-016.
 
 **Engine config delivery:** an explicit `configFilePath` is honoured in all
 builds (GeckoRuntime.java 158, lines 512–534; the debuggable check applies only

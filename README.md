@@ -63,17 +63,28 @@ What works on the phone (Pixel 9a, Android 17):
   "Icon looks good", 2026-10-12, from the App info screen; themed icon not
   separately confirmed).
 
-Not yet: multiple tabs, private tabs,
-downloads, site permissions, media session / background audio, bookmarks,
-history, session restore.
+- **Background playback (BUG-016):** page audio/video you start keeps playing
+  when you leave the app or turn the screen off. A media card/notification
+  offers pause/play and **Stop** (Stop really stops). Headphones unplugged →
+  pause; calls and other apps take audio focus as usual. A foreground service
+  runs only while media is active (released 10 min after pausing); swiping the
+  app away stops the media; nothing ever resumes on its own. On YouTube, a small
+  page script keeps YouTube from pausing itself when the app is in the background.
+
+Not yet: multiple tabs, private tabs, downloads, site permissions, picture-in-
+picture/fullscreen polish, bookmarks, history, session restore.
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,
-and two monetized videos started without a pre-roll on the Pixel 9a. YouTube
+and monetized videos started without a pre-roll on the Pixel 9a (2/2 signed
+out, 3/3 signed in). YouTube
 changes its ad delivery often; the bundled rules are a pinned snapshot until
 the in-app updater exists (refresh with `.\tools\shield\update-ubo.ps1`).
-This is not a promise of ad-free YouTube. **Background playback does not
-work yet** (BUG-016).
+This is not a promise of ad-free YouTube.
+
+Background-playback fixture check (fixture servers running, 8711/8712 mapped):
+open `localhost:8711/media-bg.html?run=bg1`, tap **Play tone**, press Home,
+then `python tools\fixtures\media_report.py --run bg1 --expect-playing-after 5`.
 
 To refresh the uBlock Origin inputs (developer machine, then rebuild/test):
 
@@ -195,8 +206,11 @@ contact on its own are `firefox.settings.services.mozilla.com`,
 ships engine security updates itself — `.\tools\gecko\Get-GeckoRelease.ps1`
 and the Gecko bump routine in `AGENTS.md` §10A / `CLAUDE.md`.
 
-**Permissions:** `INTERNET`, plus `ACCESS_NETWORK_STATE`, `WAKE_LOCK` and
-`MODIFY_AUDIO_SETTINGS` merged from GeckoView (all normal, no prompts). The
+**Permissions:** `INTERNET`, `FOREGROUND_SERVICE` and
+`FOREGROUND_SERVICE_MEDIA_PLAYBACK` (background media, BUG-016), plus
+`ACCESS_NETWORK_STATE`, `WAKE_LOCK` and `MODIFY_AUDIO_SETTINGS` merged from
+GeckoView (all normal, no prompts; the media notification is exempt from the
+notification permission). The
 debug APK is ~208 MB (arm64 only).
 
 ### Engine spikes (Phase 0, not part of the app)
