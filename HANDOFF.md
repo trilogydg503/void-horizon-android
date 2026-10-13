@@ -9,13 +9,15 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `5cea647` fix: BUG-017 page fullscreen fills the screen.
-  Earlier this session: `3140bc9` (BUG-016), `c681f75` (BUG-005), `78565f9` (BUG-014/015).
+- **Latest implementation commit:** `eaec5ed` feat: bookmarks and bookmark manager
+  (tabs in `e67f591`). Earlier this session: `5cea647` (BUG-017), `3140bc9` (BUG-016),
+  `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
-  + load-error notices + YouTube scriptlets + background media + fullscreen
-  delivered. Still missing for Phase 1: multiple tabs and basic downloads.
+  + load-error notices + YouTube scriptlets + background media + fullscreen +
+  **tabs** delivered; **bookmarks** (Phase 2 item, owner-requested now) delivered.
+  Still missing for Phase 1: basic downloads.
   Launcher icon: **owner-confirmed** on the home screen (2026-10-12); themed
   icons are off on that phone, so the monochrome layer is unconfirmed.
 
@@ -26,7 +28,7 @@ milestone; commit it in a docs commit.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
   touch mode true. The phone locked twice mid-session (charging screensaver);
   the owner unlocked it each time.
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `5cea647`, Shield **0.4.1**,
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `eaec5ed`, Shield **0.4.1**,
   its test APK, and the two spike apps. Installed over by
   `connectedDebugAndroidTest` with `leaveApksInstalledAfterRun=true`; no clears or
   uninstalls this session.
@@ -38,7 +40,22 @@ parts approved); HTTP-only sites get a deliberate **"Open insecure site"**
 button **later**; icon looks good; reported **background play does not work**
 (BUG-016). Later: BUG-016 **owner-confirmed** (background play; media card and
 lock-screen pause/stop, real silence); icon **owner-confirmed** on the home
-screen; reported **fullscreen fills only part of the screen** (BUG-017).
+screen; reported **fullscreen fills only part of the screen** (BUG-017). Then:
+BUG-017 **owner-confirmed** (landscape lock until fullscreen ends accepted, "same
+way as Brave"); asked for **tabs and a bookmark manager**.
+
+- **Tabs (`e67f591`):** `browser/TabManager` owned by the app (≥1 tab, cap 32);
+  `ui/TabsPanel` switcher from the count button right of the address bar;
+  `target=_blank`/`window.open` → new tab (session left unopened for Gecko,
+  bound to Shield first), Back with no history returns to the opener; closing a
+  tab releases media, Shield binding, session and its ready-listener; one
+  GeckoView shows the selected session. No tab restore after app close yet.
+- **Bookmarks (`eaec5ed`):** `profile/BookmarkStore` (`files/profile/bookmarks.json`,
+  version 1, atomic writes, unreadable file kept aside, newer version read-only,
+  only policy-allowed http(s) URLs, bounded sizes); ☆/★ and **Bookmarks** beside
+  the search setting; `ui/BookmarksPanel` (open, new tab, rename, delete, filter).
+- An accidental empty Bash heredoc was typed once in this session (owner rule 1);
+  it hung and was stopped without effect. Not repeated.
 
 - **BUG-017 fixed (awaiting owner check):** GeckoView's `onFullScreen` was
   ignored. Now the tab tracks it, `BrowserScreen` hides address bar, Shield
@@ -144,6 +161,21 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+Tabs + bookmarks milestone (2026-10-12, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| `python tools/patches/tabs.py`, `bookmarks.py` (run, rerun) | automated PASS — applied, then "Already applied" |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — lint 0 errors (9 known); units 23/23 (new `BookmarkRulesTest`) |
+| `connectedDebugAndroidTest … class=…TabsTest` + `python tools\fixtures\verify_tabs.py --since-file logs\tabs-start.txt` | device PASS (agent-observed) — 4/4; audit 23/23 runs: 0 ad/track arrivals, allowed content arrived, one document request each (no reload on switch); window.open tab protected |
+| `.\tools\spike\Get-AppPss.ps1` around a 20-tab churn | measured — 653 → 667 MB PSS, 5 app processes both times (bounded) |
+| `connectedDebugAndroidTest … class=…BookmarksTest` | device PASS (agent-observed) — 3/3 (UI flow on the real store with its own fixture bookmark; persistence/refusal; unreadable kept + newer read-only) |
+| Full suite first runs | FAIL (test harness) — run A: 6 tests could not launch the activity (all at the start; reruns 4/4, 3/3, 3/3 PASS); run B: `MediaPlaybackTest` asserted notification removal before the system's async cancel → test now waits ≤5 s; 3/3 reruns PASS |
+| Final full `connectedDebugAndroidTest` + panel/scriptlet/tabs audits | device PASS (agent-observed) — 31/31; all audits PASS |
+| `Watch-UidSockets.ps1 … -Seconds 30` | device PASS (agent-observed) — 1 approved endpoint, 0 unapproved |
+| Screenshots: tab button + switcher; ☆ row + manager | device PASS (agent-observed) — `logs\tabs-*.png`, `logs\bookmarks-*.png`; fixture bookmark removed afterwards (store `{"version":1,"bookmarks":[]}`) |
+| Everyday tabs/bookmarks use | owner-confirmed: PENDING |
 
 BUG-017 milestone (2026-10-12, Claude Code):
 
@@ -264,10 +296,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** none. **Fixed — awaiting owner verification:** BUG-005 (`c681f75`),
-  BUG-017 (`5cea647`).
+- **Open:** none. **Fixed — awaiting owner verification:** BUG-005 (`c681f75`).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
-  BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`, owner-confirmed).
+  BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`) and BUG-017
+  (`5cea647`), both owner-confirmed.
   **Next free ID:** `BUG-018`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
@@ -281,8 +313,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 2. **BUG-005 confirmation:** in normal use (videos you *watch*, not uploads), do
    YouTube pre-rolls ("Sponsored · 0:05") still appear? If one does, a
    screenshot is enough to continue.
-3. **BUG-017 confirmation:** fullscreen on a few videos: whole screen, turns
-   landscape, Back returns, playback uninterrupted?
+3. **Tabs and bookmarks in everyday use:** open/switch/close tabs, links that
+   open new tabs and Back returning, bookmark ☆ / manager. Anything odd → a
+   screenshot is enough for a bug entry.
 4. **Optional Audio is King extras (BUG-016 closed without them):** headphone or
    Bluetooth disconnect pauses; swiping VOID HORIZON away from Recents stops.
 5. **Themed (monochrome) icon:** only if you turn on themed icons
@@ -292,28 +325,29 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
    `docs/THIRD-PARTY.md`. Release distribution terms are your call at Phase 4.
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
-later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 →
-owner-confirmed.
+later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 and
+BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted).
 
 ## 7. Next task (default if no other priority is given)
 
-First collect the owner's confirmations (Blocked on owner #2, #3); a failure
-there reopens BUG-005/BUG-017 before anything else.
+Collect the owner's feedback (Blocked on owner #2, #3) first; a problem there
+comes before new work.
 
-**Multiple tabs (Phase 1).** Tab manager owning several `BrowserTab`s /
-`GeckoSession`s outside Compose (the app currently owns one tab in
-`VoidHorizonApp`); new tab, switch, close; `target=_blank`/popups open in a new
-tab through `NavigationPolicy`. Each tab's session gets the Shield binding and
-the `MediaPlayback` delegate. Acceptance: Shield attached before every new tab's
-first navigation (fixture server: 0 LEAKs for cold load in 2nd/3rd tab and a
-popup tab); switching tabs never reloads a page or stops its media (fixture
-`/media-bg.html` keeps reporting unpaused); closing a tab with playing media
-releases the media session/notification/FGS (`MediaPlayback.release`, 0 started
-players — owner-confirmed audibly); tab churn ×20 shows bounded memory
-(`dumpsys meminfo`); panel/site controls follow the selected tab.
+**Basic downloads (last Phase 1 item).** GeckoView `ContentDelegate.onExternalResponse`
+→ a download through Android's user-visible storage (MediaStore Downloads on
+API 29+; minimal permissions, none on 29+), with name/MIME/URL validation, a
+progress/finished notice in trusted UI, cancel, and **never auto-opening** APKs
+or executables. Authenticated downloads must keep Gecko's own request (no
+re-fetch that drops or leaks cookies). Acceptance: fixture server serves a
+small file + a `Content-Disposition` attachment + an `.apk`; the phone saves
+them to Downloads with sanitized names, the APK is not opened, cancel removes a
+partial file, and Shield still blocks a download URL on a blocked path (server
+log). Owner check: the file appears in the Files app.
 
-Phase 1 still lacks tabs and basic downloads; full private UI/storage isolation,
-filter updater and media/background milestones remain open. BFCache/history
+After that (Phase 2): session restore (normal tabs reopen after the app closes,
+nothing autoplays, private tabs never restored), history, private tabs with real
+isolation, filter updater. Full private UI/storage isolation, filter updater
+and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes

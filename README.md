@@ -14,7 +14,18 @@ What works on the phone (Pixel 9a, Android 17):
 - **GeckoView engine** (owner decision 2026-10-12; evidence in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7), one `GeckoRuntime`
   owned by the app.
-- **One tab** with an **address bar**, back / forward / reload / stop, a
+- **Tabs:** the number button at the right of the address bar opens the tab
+  switcher (select, close ✕, **New tab**; up to 32 tabs). Links with
+  `target=_blank` and `window.open` open in a new tab, which Back closes again
+  to return to the page that opened it. Switching tabs never reloads a page or
+  stops its media; closing a tab stops anything it was playing. Tabs are not
+  yet restored after the app is closed.
+- **Bookmarks:** ☆ beside the search setting saves the current page (★ removes
+  it); **Bookmarks** opens the manager: open, open in a new tab ⧉, rename ✎,
+  delete ✕, and a filter once there are more than five. Stored only on the
+  phone (`files/profile/bookmarks.json`, excluded from backup); only ordinary
+  web addresses are accepted. A damaged file is kept aside, never deleted.
+- Each tab has an **address bar**, back / forward / reload / stop, a
   progress bar, and system back walking the page history.
   - Bare domains open over **HTTPS** (Gecko HTTPS-only mode is on); `localhost`
     and `127.x` open over http.
@@ -75,8 +86,9 @@ What works on the phone (Pixel 9a, Android 17):
   the address bar, Shield strip and system bars hide (swipe to peek); landscape
   video turns sideways; Back leaves fullscreen first. Playback continues.
 
-Not yet: multiple tabs, private tabs, downloads, site permissions, picture-in-
-picture, bookmarks, history, session restore.
+Not yet: private tabs, downloads, site permissions, picture-in-picture,
+history, session restore (tabs reopening after the app closes), bookmark
+import/export and folders.
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,

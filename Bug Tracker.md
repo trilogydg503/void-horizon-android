@@ -5,14 +5,14 @@
 ## Open bugs
 
 No open bugs. Awaiting owner verification:
-BUG-017: Fullscreen video only filled part of the screen (Fixed; `5cea647`).
+BUG-017: Verified/Closed (`5cea647`; owner-confirmed 2026-10-12).
 BUG-005: YouTube pre-roll ads (Fixed; `c681f75`) — confirm in everyday use (videos you watch).
 BUG-016: Verified/Closed (`3140bc9`; owner-confirmed 2026-10-12).
 BUG-014, BUG-015 are Verified/Closed (`78565f9`).
 
 ### BUG-017 — Fullscreen video keeps the browser chrome and fills only part of the screen
 - Severity:     medium (video watching; no data or security impact)
-- Status:       Fixed — awaiting verification (owner)
+- Status:       Verified/Closed (owner-confirmed 2026-10-12)
 - Found:        2026-10-12 (owner report with screenshot)
 - Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `3140bc9`
 - Repro:        1. Play a YouTube video on `m.youtube.com`. 2. Tap the player's fullscreen button.
@@ -38,7 +38,8 @@ BUG-014, BUG-015 are Verified/Closed (`78565f9`).
                 panel + scriptlet audits PASS. Real YouTube (`m.youtube.com`): player fullscreen → 2424×1080
                 landscape capture with only the video; Back → portrait with chrome; playback continued through both
                 transitions, then stopped (0 players).
-                owner-confirmed: PENDING — fullscreen look and rotation in everyday use.
+                owner-confirmed PASS (2026-10-12) — "fullscreen works"; it turns landscape and stays landscape
+                until fullscreen is left (no portrait toggle), accepted as intended ("exact same way as Brave").
 - Commits:      `5cea647`.
 
 ### BUG-016 — YouTube playback stops when the app goes to the background
