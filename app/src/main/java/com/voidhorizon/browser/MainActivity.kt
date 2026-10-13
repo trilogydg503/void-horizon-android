@@ -19,10 +19,10 @@ class MainActivity : ComponentActivity() {
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         val app = application as VoidHorizonApp
         val engine = app.engine()
-        val tab = app.tab()
+        val tabs = app.tabs()
         setContent {
             VoidHorizonTheme {
-                BrowserScreen(engine = engine, tab = tab, versionName = versionName)
+                BrowserScreen(engine = engine, tabs = tabs, versionName = versionName)
             }
         }
     }

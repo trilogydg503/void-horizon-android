@@ -34,6 +34,12 @@ class BrowserTab(
     private val engine: BrowserEngine,
     val searchSettings: SearchSettings,
     private val media: MediaPlayback,
+    /** Opens a page-requested window as a new tab; null keeps the single-tab behavior (same tab). */
+    private val openFromPage: ((BrowserTab) -> GeckoSession?)? = null,
+    /** The tab whose page opened this one; Back from its first page returns there. */
+    val opener: BrowserTab? = null,
+    /** Created for a page's new window: Gecko opens the session and loads the page itself. */
+    fromPage: Boolean = false,
 ) {
 
     var session: GeckoSession by mutableStateOf(newSession())
@@ -56,7 +62,7 @@ class BrowserTab(
         private set
 
     /** True once the user asked for a page; before that the New Tab panel is shown and nothing loads. */
-    var started: Boolean by mutableStateOf(false)
+    var started: Boolean by mutableStateOf(fromPage)
         private set
 
     /** Incremented when keyboard focus should move to the page (BUG-004). */
@@ -83,9 +89,27 @@ class BrowserTab(
     /** The top-level address whose load failed (BUG-015); Retry requests it again through [load]. */
     private var failedUrl: String? = null
 
+    private val onShieldReady: () -> Unit = { pendingUrl?.let { load(it) } }
+
+    /** False once [close] ran; a closed tab never loads or plays again. */
+    var open: Boolean = true
+        private set
+
     init {
-        session.open(engine.runtime)
-        engine.onNavigationAllowed { pendingUrl?.let { load(it) } }
+        // A page-requested window's session is opened by Gecko itself (GeckoView onNewSession contract).
+        if (!fromPage) session.open(engine.runtime)
+        engine.onNavigationAllowed(onShieldReady)
+    }
+
+    /** Releases media, Shield binding and the engine session (TabManager.close); nothing plays afterwards. */
+    fun close() {
+        if (!open) return
+        open = false
+        fullScreen = false
+        engine.removeNavigationListener(onShieldReady)
+        media.release(session)
+        engine.protection.unbind(session)
+        session.close()
     }
 
     /** Address-bar submission. */
@@ -108,6 +132,7 @@ class BrowserTab(
     }
 
     fun load(target: String) {
+        if (!open) return
         started = true
         lastRequestedUrl = target
         if (!engine.navigationAllowed) {
@@ -202,9 +227,14 @@ class BrowserTab(
             }
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
-            // Single-tab slice: a page's new-window request opens in this tab, through the same policy.
+            // A page's new-window request goes through the same policy, then opens as a new tab
+            // (in this tab at the tab limit or without a tab manager).
             when (val d = NavigationPolicy.decide(uri)) {
-                NavigationPolicy.Decision.Allow -> load(uri)
+                NavigationPolicy.Decision.Allow -> {
+                    val child = openFromPage?.invoke(this@BrowserTab)
+                    if (child != null) return GeckoResult.fromValue(child)
+                    load(uri)
+                }
                 is NavigationPolicy.Decision.DenySeparateNetwork -> notice = TabNotice.SeparateNetwork(d.network)
                 is NavigationPolicy.Decision.DenyExternalScheme -> notice = TabNotice.ExternalSchemeBlocked(d.scheme)
             }

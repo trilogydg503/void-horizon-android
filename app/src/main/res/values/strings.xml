@@ -44,6 +44,12 @@
     <string name="notice_dismiss">Dismiss</string>
     <string name="notice_retry">Retry</string>
     <string name="media_channel">Media playback</string>
+    <string name="cd_tabs">Open tabs: %1$d</string>
+    <string name="tabs_title">Tabs (%1$d)</string>
+    <string name="tabs_new">New tab</string>
+    <string name="tabs_blank">New tab</string>
+    <string name="tabs_close">Close tab: %1$s</string>
+    <string name="tabs_limit">Tab limit reached (%1$d). Close a tab to open another.</string>
     <string name="media_untitled">Playing in VOID HORIZON</string>
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>

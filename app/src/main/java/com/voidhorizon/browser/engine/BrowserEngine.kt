@@ -59,6 +59,10 @@ class BrowserEngine private constructor(
         readyListeners += listener
     }
 
+    fun removeNavigationListener(listener: () -> Unit) {
+        readyListeners -= listener
+    }
+
     fun retryShield() {
         if (shield is ShieldStatus.Active) return
         shield = ShieldStatus.Starting

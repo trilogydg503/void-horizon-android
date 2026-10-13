@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.annotation.MainThread
 import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.SearchSettings
+import com.voidhorizon.browser.browser.TabManager
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.media.MediaPlayback
 
@@ -14,14 +15,18 @@ import com.voidhorizon.browser.media.MediaPlayback
  */
 class VoidHorizonApp : Application() {
     private var engine: BrowserEngine? = null
-    private var tab: BrowserTab? = null
+    private var tabs: TabManager? = null
     private var media: MediaPlayback? = null
 
     @MainThread
     fun engine(): BrowserEngine = engine ?: BrowserEngine.create(this).also { engine = it }
 
     @MainThread
-    fun tab(): BrowserTab = tab ?: BrowserTab(engine(), SearchSettings(this), media()).also { tab = it }
+    fun tabs(): TabManager = tabs ?: TabManager(engine(), SearchSettings(this), media()).also { tabs = it }
+
+    /** The selected tab. */
+    @MainThread
+    fun tab(): BrowserTab = tabs().selected
 
     @MainThread
     fun media(): MediaPlayback = media ?: MediaPlayback(this).also { media = it }

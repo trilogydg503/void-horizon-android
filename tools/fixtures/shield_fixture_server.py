@@ -84,6 +84,22 @@ def tone_wav(seconds=6, rate=8000, freq=440, amplitude=600):
 TONE = tone_wav()
 
 
+def newtab_page(run):
+    """Tabs: the top block opens the cold Shield page with window.open; the link below uses target=_blank."""
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<title>newtab {run}</title>"
+        "<style>body{margin:0;background:#05080b;color:#e6edf1;font:16px sans-serif}"
+        "#open{display:block;width:100%;height:220px;font-size:26px;background:#0b3d2e;color:#fff;border:0}"
+        "a{display:block;padding:40px 16px;color:#21d4ed;font-size:22px}</style>"
+        "</head><body>"
+        f"<button id='open' onclick=\"window.open('{FIRST}/cold.html?run={run}w','_blank')\">window.open</button>"
+        f"<a target='_blank' href='{FIRST}/cold.html?run={run}l'>target=_blank link</a>"
+        "</body></html>"
+    )
+
+
 def fullscreen_page(run):
     """BUG-017: tap to enter fullscreen; title reports coverage of the screen."""
     return (
@@ -350,6 +366,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         third = self.server.server_port == THIRD_PORT
 
         if not third:
+            if p == "/newtab.html":
+                return self.send(200, "text/html; charset=utf-8", newtab_page(run).encode())
             if p == "/fullscreen.html":
                 return self.send(200, "text/html; charset=utf-8", fullscreen_page(run).encode())
             if p == "/media-bg.html":

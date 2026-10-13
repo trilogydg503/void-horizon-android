@@ -4,6 +4,7 @@ import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LinearProgressIndicator
@@ -52,14 +54,18 @@ import com.voidhorizon.browser.R
 import com.voidhorizon.browser.browser.AddressResult
 import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.LoadFailure
+import com.voidhorizon.browser.browser.TabManager
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
 import org.mozilla.geckoview.GeckoView
 
 @Composable
-fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
+fun BrowserScreen(engine: BrowserEngine, tabs: TabManager, versionName: String) {
+    val tab = tabs.selected
     BackHandler(enabled = tab.canGoBack) { tab.goBack() }
+    // A tab a page opened returns to its opener once it has no history left.
+    BackHandler(enabled = !tab.canGoBack && tab.opener != null) { tabs.close(tab) }
     // BUG-017: declared later, so it takes Back first while the page is fullscreen.
     BackHandler(enabled = tab.fullScreen) { tab.exitFullScreen() }
     FullScreenWindow(tab.fullScreen, tab.fullScreenLandscape)
@@ -76,7 +82,7 @@ fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
             },
         ) {
             if (!tab.fullScreen) {
-                Toolbar(tab)
+                Toolbar(tab, tabs)
                 ShieldStrip(engine, tab)
                 SearchOptions(tab.searchSettings)
                 if (tab.loading) {
@@ -106,7 +112,9 @@ fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
 }
 
 @Composable
-private fun Toolbar(tab: BrowserTab) {
+private fun Toolbar(tab: BrowserTab, tabs: TabManager) {
+    var tabsPanel by remember { mutableStateOf(false) }
+    if (tabsPanel) TabsPanel(tabs) { tabsPanel = false }
     var editing by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf(TextFieldValue("")) }
     // BUG-014: the focusing tap's caret placement must not undo select-all.
@@ -168,6 +176,31 @@ private fun Toolbar(tab: BrowserTab) {
         } else {
             NavButton("↻", stringResource(R.string.cd_reload), enabled = tab.started, onClick = tab::reload)
         }
+        TabsButton(tabs.tabs.size) {
+            keyboard?.hide()
+            focus.clearFocus(force = true)
+            tabsPanel = true
+        }
+    }
+}
+
+@Composable
+private fun TabsButton(count: Int, onClick: () -> Unit) {
+    val label = stringResource(R.string.cd_tabs, count)
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { contentDescription = label }
+            .testTag("tabs_open"),
+    ) {
+        Text(
+            if (count > 99) "∞" else count.toString(),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(6.dp))
+                .padding(horizontal = 6.dp, vertical = 1.dp),
+        )
     }
 }
 
