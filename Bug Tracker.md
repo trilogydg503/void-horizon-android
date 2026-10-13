@@ -4,8 +4,9 @@
 
 ## Open bugs
 
-- **BUG-023** (low, Open) — media card / lock screen shows Android's generic play
-  triangle instead of a VOID HORIZON icon.
+- **BUG-023** (low, Fixed — awaiting verification) — media card / lock screen
+  showed Android's generic play triangle; now the VOID HORIZON horizon glyph.
+  Owner look on the lock screen pending.
 
 BUG-019 through BUG-022 are Verified/Closed after the 48/48 phone suite and
 fixture audits. BUG-005 still awaits owner confirmation in everyday YouTube use.
@@ -16,7 +17,7 @@ previous/next controls, owner request 2026-10-13).
 
 ### BUG-023 — Media card and lock screen show a generic play triangle instead of the app icon
 - Severity:     low (identity/polish; no data or security impact)
-- Status:       Open
+- Status:       Fixed — awaiting verification (owner look on the lock screen)
 - Found:        2026-10-13 (owner lock-screen screenshot, while asking for previous/next controls)
 - Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `b160a5e`
 - Repro:        1. Play page media (e.g. a YouTube video). 2. Lock the phone or open quick settings.
@@ -28,11 +29,22 @@ previous/next controls, owner request 2026-10-13).
 - Files:        `media/MediaPlayback.kt` (`notification()`), new notification drawable
 - Root cause:   Established from source: `Notification.Builder.setSmallIcon(android.R.drawable.ic_media_play)` —
                 a BUG-016 placeholder. Android's media controls draw the small icon as the app icon.
-- Patch script: (pending) — must not regenerate launcher icons; a notification glyph derived from the existing
-                monochrome layer needs the owner's OK (icon generator rule).
-- Fix:          (pending) Planned together with the lock-screen previous/next controls slice.
-- Verification: (pending) Screenshot of quick-settings/lock-screen card; owner-confirmed look.
-- Commits:      —
+- Patch script: `tools/patches/BUG-023-notification-icon.py`; new generator `tools/make_notification_icon.py`
+- Fix:          Owner approved (2026-10-13) a glyph derived from the existing monochrome launcher layer; launcher
+                icons untouched. The generator (standard library only) keeps the 72 dp visible region, crops to
+                the artwork, thickens strokes 5 px (xxxhdpi source), fits Material's 20 dp live area in a 24 dp
+                canvas and writes white+alpha `drawable-<density>/ic_stat_void_horizon.png`. `MediaPlayback`
+                uses it as the small icon. `MediaPlaybackTest` now asserts the notification's icon resource.
+- Verification: automated PASS — generator rerun "unchanged" (deterministic); patch script applied, rerun
+                "Already applied"; lint 0 errors (7 known warnings); units; debug/test builds.
+                device PASS (agent-observed) — full `connectedDebugAndroidTest` 48/48 (glyph at stroke 3 px)
+                and `MediaPlaybackTest` 1/1 on the final 5 px glyph; fixture audits (panel, scriptlets, tabs,
+                downloads, session restore) PASS. Quick-settings card with the fixture tone shows the horizon
+                arc in the app-icon slot (`logs\bug023-card.png`, `logs\bug023-card2.png`, local); restored
+                media page did not autoplay; `cmd media_session dispatch stop` → session inactive.
+                The glyph is a wide, flat arc, so it is slim at 24 dp.
+                owner-confirmed: PENDING — does the lock-screen mark look right?
+- Commits:      (recorded in the next docs commit)
 
 ### BUG-022 — Initial about:blank clears the selected restored address
 - Severity:     low (transient incorrect address during startup)

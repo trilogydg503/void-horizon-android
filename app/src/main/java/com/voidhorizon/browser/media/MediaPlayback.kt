@@ -278,7 +278,7 @@ class MediaPlayback(private val context: Context) {
         }
         val stop = action(android.R.drawable.ic_menu_close_clear_cancel, R.string.media_stop, MediaPlaybackService.ACTION_STOP)
         return Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_stat_void_horizon)
             .setContentTitle(title.ifEmpty { context.getString(R.string.media_untitled) })
             .setContentText(artist.ifEmpty { context.getString(R.string.app_name) })
             .setContentIntent(open)

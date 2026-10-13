@@ -102,7 +102,8 @@ Not yet: private tabs, a downloads manager, site permissions, picture-in-picture
 history, bookmark
 import/export and folders. **Lock-screen / media-card previous and next buttons**
 (owner request 2026-10-13): today the card shows only play/pause; queued in
-HANDOFF §7. The card's app icon is still a generic play triangle (BUG-023).
+HANDOFF §7. The card's app icon is the VOID HORIZON horizon glyph (BUG-023,
+`tools\make_notification_icon.py`).
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,
@@ -369,6 +370,12 @@ scripts in `tools\patches\icons_*.py` record how the themed (monochrome) layer
 was reworked; they are already applied. Do not hand-edit the icons; changing or
 regenerating them needs owner approval. Home-screen and themed-icon appearance
 is verified by the owner on the phone.
+
+The notification / media-card icon (`drawable-<density>\ic_stat_void_horizon.png`,
+BUG-023) is derived from the finished monochrome layer by
+`python tools\make_notification_icon.py` (standard library only; `--preview`
+prints an ASCII preview and writes nothing). Rerun it only after the launcher
+icons change.
 
 ## Working on this repository
 

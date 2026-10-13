@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.voidhorizon.browser.engine.ShieldStatus
 import com.voidhorizon.browser.media.MediaPlaybackService
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,9 +53,11 @@ class MediaPlaybackTest {
         instrumentation.sendPointerSync(MotionEvent.obtain(down, down + 50, MotionEvent.ACTION_UP, x, y, 0))
     }
 
-    private fun mediaNotificationShown() =
+    private fun mediaNotification() =
         context.getSystemService(NotificationManager::class.java).activeNotifications
-            .any { it.id == MediaPlaybackService.NOTIFICATION_ID }
+            .firstOrNull { it.id == MediaPlaybackService.NOTIFICATION_ID }
+
+    private fun mediaNotificationShown() = mediaNotification() != null
 
     @Test
     fun bug016PlayingMediaHoldsForegroundServiceAndStopReleasesIt() {
@@ -65,6 +68,10 @@ class MediaPlaybackTest {
             tapPlay()
             compose.waitUntil(timeoutMillis = 20_000) { app.media().playing && MediaPlaybackService.running }
             compose.waitUntil(timeoutMillis = 5_000) { mediaNotificationShown() }
+            // BUG-023: the media card's app-icon slot shows the VOID HORIZON glyph.
+            val icon = mediaNotification()!!.notification.smallIcon
+            assertEquals(context.packageName, icon.resPackage)
+            assertEquals(R.drawable.ic_stat_void_horizon, icon.resId)
         } finally {
             compose.runOnIdle { app.media().stop() }
         }
