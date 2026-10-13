@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -57,6 +58,8 @@ fun HistoryPanel(store: HistoryStore, tabs: TabManager?, dismiss: () -> Unit) {
         }, onCancel = { confirmClear = false })
     }
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        // The sheet has its own window and focus owner: the search field's focus lives here.
+        val focus = LocalFocusManager.current
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -65,7 +68,11 @@ fun HistoryPanel(store: HistoryStore, tabs: TabManager?, dismiss: () -> Unit) {
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 TextButton(
-                    onClick = { confirmClear = true },
+                    onClick = {
+                        // BUG-027: the keyboard must not slide back up after the dialog closes.
+                        focus.clearFocus()
+                        confirmClear = true
+                    },
                     enabled = store.entries.isNotEmpty() && !store.readOnly,
                     modifier = Modifier.testTag("history_clear"),
                 ) { Text(stringResource(R.string.history_clear)) }

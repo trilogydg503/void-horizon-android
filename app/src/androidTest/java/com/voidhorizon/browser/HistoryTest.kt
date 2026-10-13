@@ -1,11 +1,16 @@
 package com.voidhorizon.browser
 
 import android.os.SystemClock
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.ShieldStatus
@@ -43,6 +48,9 @@ class HistoryTest {
     }
 
     private fun history(): HistoryStore = compose.runOnIdle { app.history() }
+    private fun keyboardVisible(): Boolean = compose.runOnIdle {
+        ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+    }
     private fun entry(path: String) = compose.runOnIdle { app.history().find("http://localhost:8711$path") }
 
     private fun open(path: String, title: String) {
@@ -127,9 +135,21 @@ class HistoryTest {
         compose.onNodeWithTag("history_clear_cancel").performClick()
         compose.waitForIdle()
         assertEquals(count, history().entries.size)
+        // BUG-027: after Clear the keyboard stays down, so nothing moves under the next tap.
+        compose.waitUntil(timeoutMillis = 5_000) { !keyboardVisible() }
+        SystemClock.sleep(600) // longer than the keyboard's slide-in
+        assertFalse("keyboard came back after Clear", keyboardVisible())
 
-        // Open "a" (now row 1) in the current tab.
+        // Open "a" (now row 1) in the current tab. BUG-027: the row must be "a", and the tap
+        // must reach the tab (submit shows the address at once); otherwise capture evidence.
+        compose.onNodeWithTag("history_row_1").assert(hasText("history ${run}a", substring = true))
         compose.onNodeWithTag("history_row_1").performClick()
+        try {
+            compose.waitUntil(timeoutMillis = 5_000) { app.tab().url.contains("run=${run}a") }
+        } catch (e: ComposeTimeoutException) {
+            FailureCapture.capture("history-row-tap", compose, compose.activity)
+            throw AssertionError("BUG-027: the history row tap did not open the entry", e)
+        }
         compose.waitUntil(timeoutMillis = 20_000) { app.tab().title == "history ${run}a" && !app.tab().loading }
         assertEquals(tabsBefore, compose.runOnIdle { app.tabs().tabs.size })
 
