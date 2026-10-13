@@ -12,6 +12,7 @@ import org.junit.runner.notification.RunListener
  * is a real visit. At the end of a run this removes only entries that the run itself
  * could have created: visited since the run started AND on a test-only address
  * (fixture hosts, the reserved example host, the search test's fixed query).
+ * It also has OwnerSessionGuard put the owner's saved tabs back (BUG-028).
  * Registered for every run in app/build.gradle.kts. A run killed midway leaves its
  * fixture entries; the owner can delete them in the History panel.
  */
@@ -20,10 +21,12 @@ class FixtureHistoryCleanup : RunListener() {
 
     override fun testRunStarted(description: Description?) {
         started = System.currentTimeMillis()
+        OwnerSessionGuard.snapshot()
     }
 
     override fun testRunFinished(result: Result?) {
         removeTestVisits(started)
+        OwnerSessionGuard.restore()
     }
 
     companion object {

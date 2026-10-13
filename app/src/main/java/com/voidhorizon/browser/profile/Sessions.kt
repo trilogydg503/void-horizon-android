@@ -128,6 +128,12 @@ class SessionStore(private val dir: File) {
     /** Test/diagnostic barrier only; never wait for disk on the UI thread. */
     fun awaitWrites() { worker.submit {}.get(5, TimeUnit.SECONDS) }
 
+    /** Test harness only (BUG-028): no further saves in this process; queued writes still finish. */
+    @Synchronized
+    fun stopSaving() {
+        readOnly = true
+    }
+
     companion object {
         const val FILE = "session.json"
         const val VERSION = 1

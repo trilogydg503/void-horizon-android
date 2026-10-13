@@ -21,7 +21,9 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Tests run in the owner's real profile: remove the history entries a run's fixture visits create.
+        // Tests run in the owner's real profile: remove the history entries a run's fixture visits create
+        // and put the owner's saved tabs back (BUG-028). One listener only: a comma-separated value
+        // keeps just its first entry in this setup.
         testInstrumentationRunnerArguments["listener"] = "com.voidhorizon.browser.FixtureHistoryCleanup"
 
         ndk {
