@@ -91,7 +91,7 @@ fun BookmarksPanel(store: BookmarkStore, tabs: TabManager, dismiss: () -> Unit) 
                             dismiss()
                         },
                         onOpenNew = {
-                            tabs.newTab()?.submit(bookmark.url)
+                            tabs.newTab(privateMode = tabs.selected.isPrivate)?.submit(bookmark.url)
                             dismiss()
                         },
                         onRename = { renaming = bookmark },

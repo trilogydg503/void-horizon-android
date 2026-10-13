@@ -47,6 +47,10 @@ fun TabsPanel(tabs: TabManager, dismiss: () -> Unit) {
                     modifier = Modifier.testTag("tabs_new"),
                 ) { Text(stringResource(R.string.tabs_new)) }
             }
+            TextButton(
+                onClick = { if (tabs.newTab(privateMode = true) != null) dismiss() },
+                enabled = tabs.canOpen, modifier = Modifier.testTag("tabs_new_private"),
+            ) { Text(stringResource(R.string.tabs_new_private)) }
             if (!tabs.canOpen) {
                 Text(
                     stringResource(R.string.tabs_limit, TabManager.MAX_TABS),
@@ -80,6 +84,7 @@ private fun TabRow(index: Int, tab: BrowserTab, selected: Boolean, onSelect: () 
             .testTag("tab_row_$index"),
     ) {
         Column(modifier = Modifier.weight(1f)) {
+            if (tab.isPrivate) Text(stringResource(R.string.private_label), color = MaterialTheme.colorScheme.primary)
             Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
             if (tab.url.isNotEmpty()) {
                 Text(

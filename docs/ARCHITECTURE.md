@@ -1,6 +1,6 @@
 # ARCHITECTURE — VOID HORIZON for Android
 
-Status: **Phase 1 — browser shell, Shield and search.** Engine: **GeckoView** (owner decision
+Status: **Phase 1 deliverables plus Phase 2 bookmarks/history/restore/private tabs; further gates remain.** Engine: **GeckoView** (owner decision
 2026-10-12, §7). This document records the verified toolchain, structural
 decisions, and the engine spike evidence behind that decision.
 
@@ -32,8 +32,12 @@ owner-gated icon set — `mipmap-anydpi-v26` is redundant at minSdk 26
 Test device: **Pixel 9a, Android 17 (SDK 37, sdk_full 37.2, build
 DP11.260918.006), System WebView `com.google.android.webview` 156.0.8078.25.**
 
-Candidate engine dependency (spike only, not yet added): `androidx.webkit` 1.17.1
-(stable 2026-09-23; minSdk 24). GeckoView version to be verified at spike time.
+Spike-only engine dependency: `androidx.webkit` 1.17.1 (stable 2026-09-23;
+minSdk 24). Shipped engine is GeckoView; the release checker reports pinned =
+latest 158.0.20261007201254 on 2026-10-13. Mozilla's advisory index and the
+[AGP compatibility table](https://developer.android.com/build/releases/agp-9-4-0-release-notes)
+and [Compose compiler setup](https://developer.android.com/develop/ui/compose/setup-compose-dependencies-and-compiler)
+were rechecked; no toolchain bump this session.
 
 ## 2. Application identity
 
@@ -58,7 +62,8 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 | Browser activity / UI (trusted) | `MainActivity` + `ui/BrowserScreen` (toolbar, Shield strip, notices, Compose-hosted `GeckoView`, predictive back walks history) |
 | Downloads | `download/DownloadController` (app-owned): `ContentDelegate.onExternalResponse` → confirmation (one pending offer; extra offers closed unread) → worker thread copies Gecko's `WebResponse.body` to MediaStore Downloads (`IS_PENDING` until complete; API 29+, no permission) or the app's external Download folder (< 29); cancel/failure deletes the entry. `download/DownloadNames` (pure) sanitizes names and flags apps/executables. `ui/DownloadsUi` prompt + status. Never opens files; no notification permission used |
 | Profile storage | `profile/BookmarkStore`: `files/profile/bookmarks.json`, `{"version":1,…}`, atomic temp-file + `ATOMIC_MOVE` writes; unreadable file renamed aside and kept; newer version read-only; only policy-allowed http(s) URLs; bounded sizes. `ui/BookmarksPanel` manager. `profile/SessionStore`: versioned `files/profile/session.json`, 32-tab/1 MiB bounds, coalesced worker writes with fsync + atomic replacement, damaged files kept/newer files protected, visible recovery errors. Normal address/title/order/selection restore; only selected page loads through Shield, background pages wait until selected; no history/forms/scroll/media state serialization. Private Gecko sessions excluded. GeckoView keeps its own profile (cookies, site data). See `docs/SESSION-RESTORE.md`. `profile/HistoryStore`: `files/profile/history.json` v1, fed only by GeckoView `HistoryDelegate.onVisited` top-level, non-redirect-source, non-error visits of normal sessions; one entry per address, 5,000 entries/4 MiB, coalesced fsync'd atomic writes, hostile records dropped, damaged file kept aside (purged by Clear), newer schema untouched; no `getVisited`. `ui/HistoryPanel`. See `docs/HISTORY.md` |
-| Diagnostics | debug builds only: PID-scoped `VHEngine` log, Gecko `MOZ_LOG` to app-private files |
+| Private browsing | Native `usePrivateMode(true)` sessions; popups and recovery retain mode; shared temporary private context ends on last close. No private History/session persistence; private media metadata generic; `FLAG_SECURE` while any private tab is alive. Details and evidence: `docs/PRIVATE-TABS.md` |
+| Diagnostics | Normal blocked requests may appear in debug-only `VHEngine` log; private URLs excluded. Gecko network file logging disabled in all builds for private browsing; prior project `net.log*` files removed on startup. Per-UID socket sampling remains available |
 | Media (BUG-016) | `media/MediaPlayback` (app-owned): GeckoView `MediaSession.Delegate` → platform `MediaSession` + MediaStyle notification, Android audio focus forwarded via `notifySystemAudioFocusChange`, becoming-noisy pause. `media/MediaPlaybackService`: `mediaPlayback` foreground service only while media is active, not sticky, task removal stops. YouTube visibility shim `assets/shield/youtube-background.js` (MAIN world, manifest content script). |
 
 **Permissions (merged manifest):** `INTERNET`, `FOREGROUND_SERVICE`,

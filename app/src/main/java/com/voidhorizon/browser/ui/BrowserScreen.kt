@@ -80,6 +80,7 @@ fun BrowserScreen(
     // BUG-017: declared later, so it takes Back first while the page is fullscreen.
     BackHandler(enabled = tab.fullScreen) { tab.exitFullScreen() }
     FullScreenWindow(tab.fullScreen, tab.fullScreenLandscape)
+    PrivateWindow(tabs.tabs.any { it.isPrivate })
     DownloadPrompt(downloads)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -94,6 +95,7 @@ fun BrowserScreen(
             },
         ) {
             if (!tab.fullScreen) {
+                if (tab.isPrivate) PrivateTabNotice()
                 Toolbar(tab, tabs)
                 ShieldStrip(engine, tab)
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +215,7 @@ private fun BookmarkButtons(tab: BrowserTab, tabs: TabManager, store: BookmarkSt
         onClick = {
             if (saved != null) store.remove(saved.id) else store.add(tab.url, if (tab.loading) null else tab.title)
         },
-        enabled = tab.started && BookmarkRules.acceptableUrl(tab.url),
+        enabled = !tab.isPrivate && tab.started && BookmarkRules.acceptableUrl(tab.url),
         modifier = Modifier
             .size(48.dp)
             .semantics { contentDescription = label }

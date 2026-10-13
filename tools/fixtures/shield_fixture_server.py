@@ -37,6 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from session_fixtures import restore_media_page
+from private_fixtures import private_response
 from history_fixtures import history_response
 from media_controls_fixtures import media_controls_response
 
@@ -340,6 +341,13 @@ class FixtureHandler(BaseHTTPRequestHandler):
             "sec_fetch_site": self.headers.get("Sec-Fetch-Site", ""),
             "service_worker": self.headers.get("Service-Worker", ""),
         }
+        if urlsplit(self.path).path == "/private/storage.html":
+            # Capture only this fixture's synthetic key, never arbitrary Cookie headers.
+            query = parse_qs(urlsplit(self.path).query)
+            key = "vh-private-" + "".join(c for c in query.get("key", [""])[0] if c.isalnum())[:40]
+            values = dict(part.strip().split("=", 1) for part in self.headers.get("Cookie", "").split(";") if "=" in part)
+            value = values.get(key, "empty")
+            entry["private_cookie"] = value if value in {"empty", "normal", "secret", "shared"} else "unexpected"
         line = json.dumps(entry, sort_keys=True)
         with LOG_LOCK:
             with self.log_path.open("a", encoding="utf-8") as fh:
@@ -388,6 +396,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
         third = self.server.server_port == THIRD_PORT
 
         if not third:
+            private = private_response(p, query, run, THIRD)
+            if private is not None:
+                return self.send(*private)
             if p == "/download/report.txt":
                 body = (f"VOID HORIZON download fixture run={run}\n" * 8000).encode()
                 return self.send(200, "text/plain; charset=utf-8", body,

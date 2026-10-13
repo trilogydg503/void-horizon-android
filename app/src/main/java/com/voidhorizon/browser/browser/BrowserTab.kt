@@ -42,6 +42,8 @@ class BrowserTab(
     val opener: BrowserTab? = null,
     /** Created for a page's new window: Gecko opens the session and loads the page itself. */
     fromPage: Boolean = false,
+    /** Immutable session mode, including popups and crash recovery. */
+    val isPrivate: Boolean = false,
     /** Receives files the engine cannot display (downloads); null closes them unread. */
     private val onDownload: ((WebResponse) -> Unit)? = null,
     private val onChanged: () -> Unit = {},
@@ -216,12 +218,13 @@ class BrowserTab(
         fullScreen = false
         media.release(session)
         engine.protection.unbind(session)
+        session.close() // BUG-030: no retained engine/private context after replacement.
         session = newSession().also { protection = engine.protection.bind(it); it.open(engine.runtime) }
         if (again != null) load(url.ifEmpty { again })
     }
 
     private fun newSession(): GeckoSession {
-        val s = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(false).build())
+        val s = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(isPrivate).build())
         s.navigationDelegate = Navigation()
         s.progressDelegate = Progress()
         s.contentDelegate = Content()
@@ -264,6 +267,7 @@ class BrowserTab(
         }
 
         override fun onLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? =
+            if (!open || session !== this@BrowserTab.session) GeckoResult.deny() else
             when (val d = NavigationPolicy.decide(request.uri)) {
                 NavigationPolicy.Decision.Allow -> null
                 is NavigationPolicy.Decision.DenySeparateNetwork -> {
@@ -277,6 +281,7 @@ class BrowserTab(
             }
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+            if (!open || session !== this@BrowserTab.session) return null
             // A page's new-window request goes through the same policy, then opens as a new tab
             // (in this tab at the tab limit or without a tab manager).
             when (val d = NavigationPolicy.decide(uri)) {

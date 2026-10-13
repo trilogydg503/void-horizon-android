@@ -92,6 +92,10 @@
     <string name="history_problem_write">The last history change could not be saved.</string>
     <string name="tabs_title">Tabs (%1$d)</string>
     <string name="tabs_new">New tab</string>
+    <string name="tabs_new_private">New private tab</string>
+    <string name="private_label">Private tab</string>
+    <string name="private_disclosure">No saved tabs or history. Private tabs share temporary cookies and site data, cleared when the last private tab closes. Downloads you save stay on the phone. Sites and your network can still see your activity.</string>
+    <string name="private_media">Playing in a private tab</string>
     <string name="tabs_blank">New tab</string>
     <string name="tabs_close">Close tab: %1$s</string>
     <string name="tabs_limit">Tab limit reached (%1$d). Close a tab to open another.</string>

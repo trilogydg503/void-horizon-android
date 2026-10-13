@@ -1,8 +1,11 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-030`
+**Next free ID:** `BUG-031`
 
 ## Open bugs
+
+- **BUG-030** Verified/Closed — recovery now closes the replaced GeckoSession;
+  simulated callback regression and private cleanup verified on the phone.
 
 - **BUG-029** (low, Fixed — awaiting verification) — a quick second lock-screen skip
   could start from a stale position (one ⏪ moved 20 s). Owner double-tap check pending.
@@ -15,9 +18,30 @@ fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
 BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
 are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-030.
+Next free ID: BUG-031.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-030 — Session recovery does not close the replaced GeckoSession
+- Severity: medium (resource lifecycle; a retained private context can outlive its visible tab)
+- Status: Verified/Closed (device, agent-observed; simulated callback, 2026-10-13)
+- Found: 2026-10-13 (Codex, private-tab lifecycle regression)
+- Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug,
+  `68f91fb` plus the private-tab working tree.
+- Reproduction: Load a private fixture; invoke its ContentDelegate.onCrash callback; tap the
+  actual recovery path via reload(). Inspect old.isOpen on the UI thread.
+- Expected/actual: Replacement keeps private mode and releases the old session; old.isOpen remains true.
+- Evidence: PrivateTabsTest.privateRecoveryPreservesModeAndReleasesTheReplacedSession FAIL:
+  "Recovery must close the replaced session"; local logs/private-recovery-before/results.xml.
+  This uses a simulated callback on a real device, not an actual renderer crash.
+- Root cause: BrowserTab.recoverFromCrash unbinds Shield and replaces its session reference without close().
+- Affected files: browser/BrowserTab.kt; PrivateTabsTest.kt.
+- Patch script: `tools/patches/BUG-030-close-replaced-session.py`.
+- Fix: close the old session after releasing media and Shield, before creating its replacement.
+- Verification: regression FAIL before → PASS in the full 72/72 phone suite; old.isOpen false,
+  replacement remains private, closing it leaves a fresh private context with no fixture cookie/storage.
+  All seven server audits PASS. Actual renderer death remains NOT RUN.
+- Commit: recorded in the next docs milestone.
 
 ### BUG-029 — A quick second skip can start from a stale position report
 - Severity:     low (wrong skip distance on rapid presses; no playback starts, no data impact)

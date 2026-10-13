@@ -125,7 +125,7 @@ fun HistoryPanel(store: HistoryStore, tabs: TabManager?, dismiss: () -> Unit) {
                                     dismiss()
                                 },
                                 onOpenNew = {
-                                    tabs?.newTab()?.submit(entry.url)
+                                    tabs?.let { it.newTab(privateMode = it.selected.isPrivate) }?.submit(entry.url)
                                     dismiss()
                                 },
                                 onDelete = { store.remove(entry.id) },

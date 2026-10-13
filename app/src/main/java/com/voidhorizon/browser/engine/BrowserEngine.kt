@@ -157,7 +157,7 @@ class BrowserEngine private constructor(
             val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
             require(connectControlsForTesting || debuggable) { "Control fault injection is debug-only" }
             val settings = GeckoRuntimeSettings.Builder()
-                .configFilePath(writeConfig(app, debuggable))
+                .configFilePath(writeConfig(app))
                 .remoteDebuggingEnabled(false)
                 .consoleOutput(false)
                 .contentBlocking(
@@ -172,23 +172,16 @@ class BrowserEngine private constructor(
 
         /**
          * Writes the engine config to app-private storage. An explicit
-         * configFilePath is honoured in all builds (GeckoRuntime 158). Debug
-         * builds also log DNS/HTTP to files/gecko/net.log.moz_log so engine
-         * self-traffic can be verified on the phone.
+         * configFilePath is honoured in all builds (GeckoRuntime 158). Detailed
+         * network logging is disabled, including debug builds: private URLs must
+         * never reach disk. UID socket sampling remains available for self-traffic.
          */
-        private fun writeConfig(context: Context, debuggable: Boolean): String {
+        private fun writeConfig(context: Context): String {
             val dir = File(context.filesDir, "gecko").apply { mkdirs() }
-            val env = if (debuggable) {
-                dir.listFiles { f -> f.name.startsWith("net.log") }?.forEach { it.delete() }
-                mapOf(
-                    "MOZ_LOG" to "timestamp,sync,nsHostResolver:5,nsHttp:3",
-                    "MOZ_LOG_FILE" to File(dir, "net.log").absolutePath,
-                )
-            } else {
-                emptyMap()
-            }
+            // Remove only the project's previous debug network logs.
+            dir.listFiles { f -> f.name.startsWith("net.log") }?.forEach { it.delete() }
             val file = File(dir, "engine-config.yaml")
-            file.writeText(EngineConfig.render(EnginePrefsAsset.load(context), env))
+            file.writeText(EngineConfig.render(EnginePrefsAsset.load(context), emptyMap()))
             return file.absolutePath
         }
     }

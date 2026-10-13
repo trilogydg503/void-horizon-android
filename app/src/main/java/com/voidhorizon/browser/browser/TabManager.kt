@@ -20,8 +20,8 @@ import org.mozilla.geckoview.GeckoSession
  * Every tab's session is bound to Horizon Shield before its first navigation
  * (the built-in extension filters runtime-wide; the binding only adds the
  * per-page panel state). Closing a tab releases its media, Shield binding and
- * engine session, so nothing keeps playing from a closed tab. Normal tabs only;
- * private tabs are a later slice. Normal addresses restore lazily without media state.
+ * engine session, so nothing keeps playing from a closed tab. Private tabs share
+ * Gecko's temporary private context; only normal addresses restore, without media state.
  */
 class TabManager(
     private val engine: BrowserEngine,
@@ -59,17 +59,18 @@ class TabManager(
     fun saveSession() {
         if (initializing || tabs.isEmpty()) return
         val normal = tabs.filter { !it.session.settings.usePrivateMode }
-        if (normal.isEmpty()) return
-        sessionStore?.save(SavedSession(normal.map { SavedTab(it.savedAddress(), it.title) },
-            normal.indexOf(selected).coerceAtLeast(0)))
+        // If the last normal tab was closed, replace its saved address with a blank normal tab.
+        // Private addresses, titles and selection never reach disk.
+        val saved = normal.map { SavedTab(it.savedAddress(), it.title) }.ifEmpty { listOf(SavedTab("", "")) }
+        sessionStore?.save(SavedSession(saved, normal.indexOf(selected).coerceAtLeast(0)))
     }
 
     val canOpen: Boolean get() = tabs.size < MAX_TABS
 
     /** A new blank tab (New Tab panel; nothing loads until the user submits an address). */
-    fun newTab(): BrowserTab? {
+    fun newTab(privateMode: Boolean = false): BrowserTab? {
         if (!canOpen) return null
-        val tab = create(opener = null, fromPage = false)
+        val tab = create(opener = null, fromPage = false, privateMode = privateMode)
         tabs += tab
         selected = tab
         saveSession()
@@ -99,9 +100,9 @@ class TabManager(
         saveSession()
     }
 
-    private fun create(opener: BrowserTab?, fromPage: Boolean): BrowserTab =
+    private fun create(opener: BrowserTab?, fromPage: Boolean, privateMode: Boolean = false): BrowserTab =
         BrowserTab(
-            engine, searchSettings, media, openFromPage = ::openFromPage, opener = opener, fromPage = fromPage,
+            engine, searchSettings, media, openFromPage = ::openFromPage, opener = opener, fromPage = fromPage, isPrivate = privateMode,
             onDownload = downloads?.let { controller -> controller::offer },
             onChanged = ::saveSession,
             history = history,
@@ -115,7 +116,7 @@ class TabManager(
      */
     private fun openFromPage(opener: BrowserTab): GeckoSession? {
         if (!canOpen) return null
-        val tab = create(opener = opener, fromPage = true)
+        val tab = create(opener = opener, fromPage = true, privateMode = opener.isPrivate)
         tabs.add(tabs.indexOf(opener) + 1, tab)
         selected = tab
         saveSession()

@@ -48,6 +48,7 @@ class MediaPlayback(private val context: Context) {
     private val audio = context.getSystemService(AudioManager::class.java)
     private val notifications = context.getSystemService(NotificationManager::class.java)
 
+    private val closedSessions = java.util.WeakHashMap<GeckoSession, Boolean>()
     private var owner: GeckoSession? = null
     private var gecko: MediaSession? = null
     private var title = ""
@@ -112,6 +113,7 @@ class MediaPlayback(private val context: Context) {
 
     val delegate = object : MediaSession.Delegate {
         override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
+            if (session in closedSessions) return
             control(session, mediaSession)
             update()
         }
@@ -122,12 +124,13 @@ class MediaPlayback(private val context: Context) {
 
         override fun onMetadata(session: GeckoSession, mediaSession: MediaSession, meta: MediaSession.Metadata) {
             if (session !== owner) return
-            title = plain(meta.title)
-            artist = plain(meta.artist)
+            title = if (session.settings.usePrivateMode) context.getString(R.string.private_media) else plain(meta.title)
+            artist = if (session.settings.usePrivateMode) "" else plain(meta.artist)
             update()
         }
 
         override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
+            if (session in closedSessions) return
             control(session, mediaSession)
             if (!playing) positionNow()?.let { positions[session] = it } // advance from now, not from the report
             playing = true
@@ -147,11 +150,13 @@ class MediaPlayback(private val context: Context) {
         }
 
         override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) {
+            if (session in closedSessions) return
             pageFeatures[session] = features
             if (session === owner) update()
         }
 
         override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
+            if (session in closedSessions) return
             seeksSent[session]?.let { sent ->
                 val elapsed = SystemClock.elapsedRealtime() - sent.at
                 if (MediaControls.staleAfterSeek(state.position, sent.target, state.playbackRate, elapsed)) return
@@ -171,6 +176,7 @@ class MediaPlayback(private val context: Context) {
             enabled: Boolean,
             meta: MediaSession.ElementMetadata?,
         ) {
+            if (session in closedSessions) return
             fullscreenSession = if (enabled) session else null
             fullscreenIsLandscape = if (enabled && meta != null && meta.width > 0 && meta.height > 0) {
                 meta.width > meta.height
@@ -188,6 +194,7 @@ class MediaPlayback(private val context: Context) {
 
     /** A tab's session crashed, was killed or is being replaced: drop it without restarting anything. */
     fun release(session: GeckoSession) {
+        closedSessions[session] = true
         pageFeatures.remove(session)
         positions.remove(session)
         seeksSent.remove(session)
@@ -216,7 +223,7 @@ class MediaPlayback(private val context: Context) {
     private fun control(session: GeckoSession, mediaSession: MediaSession) {
         if (session !== owner) {
             owner = session
-            title = ""
+            title = if (session.settings.usePrivateMode) context.getString(R.string.private_media) else ""
             artist = ""
         }
         gecko = mediaSession
