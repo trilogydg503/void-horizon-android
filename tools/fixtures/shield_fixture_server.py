@@ -84,6 +84,29 @@ def tone_wav(seconds=6, rate=8000, freq=440, amplitude=600):
 TONE = tone_wav()
 
 
+def fullscreen_page(run):
+    """BUG-017: tap to enter fullscreen; title reports coverage of the screen."""
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<title>fs {run}: idle</title>"
+        "<style>body{margin:0;background:#05080b;color:#e6edf1;font:16px sans-serif}"
+        "#stage{height:240px;display:flex;align-items:center;justify-content:center;"
+        "background:#0b3d2e;font-size:28px}#stage:fullscreen{width:100vw;height:100vh}</style>"
+        "</head><body><div id='stage'>Tap for fullscreen</div><script>"
+        f"var RUN='{run}',s=document.getElementById('stage');"
+        "function report(){var fs=document.fullscreenElement?'on':'off';"
+        "var h=Math.round(100*window.innerHeight/screen.height),w=Math.round(100*window.innerWidth/screen.width);"
+        "document.title='fs '+RUN+': '+fs+' h='+h+' w='+w;"
+        f"new Image().src='{THIRD}/ok/fs-report?run='+RUN+'&case=fullscreen&state='+encodeURIComponent(document.title);}}"
+        "s.onclick=function(){if(!document.fullscreenElement){s.requestFullscreen().catch(function(e){"
+        "document.title='fs '+RUN+': fail '+e.name;});}};"
+        "document.addEventListener('fullscreenchange',function(){setTimeout(report,800);});"
+        "window.addEventListener('resize',function(){setTimeout(report,300);});"
+        "report();</script></body></html>"
+    )
+
+
 def media_bg_page(run):
     """BUG-016: user-started looping audio that reports its own state; it never pauses itself."""
     return (
@@ -327,6 +350,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
         third = self.server.server_port == THIRD_PORT
 
         if not third:
+            if p == "/fullscreen.html":
+                return self.send(200, "text/html; charset=utf-8", fullscreen_page(run).encode())
             if p == "/media-bg.html":
                 return self.send(200, "text/html; charset=utf-8", media_bg_page(run).encode())
             if p == "/scriptlet.html":

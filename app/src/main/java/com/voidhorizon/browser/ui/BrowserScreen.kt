@@ -1,6 +1,8 @@
 package com.voidhorizon.browser.ui
 
+import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +45,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.voidhorizon.browser.R
 import com.voidhorizon.browser.browser.AddressResult
 import com.voidhorizon.browser.browser.BrowserTab
@@ -55,24 +60,33 @@ import org.mozilla.geckoview.GeckoView
 @Composable
 fun BrowserScreen(engine: BrowserEngine, tab: BrowserTab, versionName: String) {
     BackHandler(enabled = tab.canGoBack) { tab.goBack() }
+    // BUG-017: declared later, so it takes Back first while the page is fullscreen.
+    BackHandler(enabled = tab.fullScreen) { tab.exitFullScreen() }
+    FullScreenWindow(tab.fullScreen, tab.fullScreenLandscape)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .imePadding(),
+            modifier = if (tab.fullScreen) {
+                Modifier.fillMaxSize()
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .imePadding()
+            },
         ) {
-            Toolbar(tab)
-            ShieldStrip(engine, tab)
-            SearchOptions(tab.searchSettings)
-            if (tab.loading) {
-                LinearProgressIndicator(
-                    progress = { tab.progress / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            if (!tab.fullScreen) {
+                Toolbar(tab)
+                ShieldStrip(engine, tab)
+                SearchOptions(tab.searchSettings)
+                if (tab.loading) {
+                    LinearProgressIndicator(
+                        progress = { tab.progress / 100f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload) }
             }
-            tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload) }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (tab.started) {
                     GeckoHost(tab)
@@ -259,6 +273,30 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.notice_dismiss)) }
             }
+        }
+    }
+}
+
+/**
+ * BUG-017: in page fullscreen the system bars hide (a swipe shows them briefly) and a
+ * landscape video turns the screen sideways; leaving fullscreen restores both.
+ */
+@Composable
+private fun FullScreenWindow(fullScreen: Boolean, landscape: Boolean?) {
+    val activity = LocalActivity.current ?: return
+    LaunchedEffect(fullScreen, landscape) {
+        val bars = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        if (fullScreen) {
+            bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars.hide(WindowInsetsCompat.Type.systemBars())
+            activity.requestedOrientation = if (landscape == true) {
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+        } else {
+            bars.show(WindowInsetsCompat.Type.systemBars())
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 }

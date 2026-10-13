@@ -17,6 +17,9 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.voidhorizon.browser.MainActivity
 import com.voidhorizon.browser.R
@@ -83,6 +86,14 @@ class MediaPlayback(private val context: Context) {
 
     private val pausedTimeout = Runnable { if (!playing) hideNotification() }
 
+    // BUG-017: the fullscreen media element's shape, so the UI can turn landscape video sideways.
+    private var fullscreenSession: GeckoSession? by mutableStateOf(null)
+    private var fullscreenIsLandscape: Boolean? by mutableStateOf(null)
+
+    /** True when [session] shows a wider-than-tall media element in fullscreen; null = no preference. */
+    fun fullscreenLandscape(session: GeckoSession): Boolean? =
+        if (session === fullscreenSession) fullscreenIsLandscape else null
+
     val delegate = object : MediaSession.Delegate {
         override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
             control(session, mediaSession)
@@ -116,6 +127,20 @@ class MediaPlayback(private val context: Context) {
         override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
             if (session === owner) release()
         }
+
+        override fun onFullscreen(
+            session: GeckoSession,
+            mediaSession: MediaSession,
+            enabled: Boolean,
+            meta: MediaSession.ElementMetadata?,
+        ) {
+            fullscreenSession = if (enabled) session else null
+            fullscreenIsLandscape = if (enabled && meta != null && meta.width > 0 && meta.height > 0) {
+                meta.width > meta.height
+            } else {
+                null
+            }
+        }
     }
 
     /** The user pressed Stop (notification, media controls) or removed the app task. */
@@ -126,6 +151,10 @@ class MediaPlayback(private val context: Context) {
 
     /** A tab's session crashed, was killed or is being replaced: drop it without restarting anything. */
     fun release(session: GeckoSession) {
+        if (session === fullscreenSession) {
+            fullscreenSession = null
+            fullscreenIsLandscape = null
+        }
         if (session === owner) release()
     }
 

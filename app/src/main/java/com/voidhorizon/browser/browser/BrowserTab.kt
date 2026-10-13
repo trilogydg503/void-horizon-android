@@ -63,6 +63,14 @@ class BrowserTab(
     var contentFocusRequest: Int by mutableStateOf(0)
         private set
 
+    /** The page asked for fullscreen (BUG-017); the browser chrome hides while true. */
+    var fullScreen: Boolean by mutableStateOf(false)
+        private set
+
+    /** Orientation hint for a fullscreen video in this tab: true landscape, otherwise no preference. */
+    val fullScreenLandscape: Boolean?
+        get() = media.fullscreenLandscape(session)
+
     /** A URL the user submitted before Shield was attached. */
     var pendingUrl: String? by mutableStateOf(null)
         private set
@@ -128,6 +136,13 @@ class BrowserTab(
     }
 
     fun stop() = session.stop()
+
+    /** Back in fullscreen leaves fullscreen first; the page and its media keep running. */
+    fun exitFullScreen() {
+        if (!fullScreen) return
+        fullScreen = false
+        session.exitFullScreen()
+    }
     fun dismissNotice() {
         notice = null
     }
@@ -136,6 +151,7 @@ class BrowserTab(
     private fun recoverFromCrash() {
         notice = null
         val again = lastRequestedUrl
+        fullScreen = false
         media.release(session)
         engine.protection.unbind(session)
         session = newSession().also { protection = engine.protection.bind(it); it.open(engine.runtime) }
@@ -232,6 +248,10 @@ class BrowserTab(
             if (session === this@BrowserTab.session) this@BrowserTab.title = title.orEmpty()
         }
 
+        override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
+            if (session === this@BrowserTab.session) this@BrowserTab.fullScreen = fullScreen
+        }
+
         override fun onCrash(session: GeckoSession) = markCrashed(session)
 
         override fun onKill(session: GeckoSession) = markCrashed(session)
@@ -240,6 +260,7 @@ class BrowserTab(
             media.release(session) // BUG-016: a dead page keeps no media notification or service.
             if (session === this@BrowserTab.session) {
                 loading = false
+                fullScreen = false
                 notice = TabNotice.Crashed
             }
         }
