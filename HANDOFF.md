@@ -7,9 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **Date:** 2026-10-13, afternoon (Claude Code, continuing an uncommitted Codex slice)
+- **Date:** 2026-10-13, late afternoon (Claude Code)
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `62545b0`. This session: `f178bca` (BUG-024
+- **Latest implementation commit:** `b902076`. Late afternoon: `7586c94` (BUG-027 Clear
+  keeps keyboard down), `2c93696` (BUG-028 test runs restore owner's tabs), `b902076`
+  (BUG-029 stale position after seek). Afternoon: `f178bca` (BUG-024
   history from committed location), `7a483a3` (BUG-025 + BUG-026 media),
   `d5f6088` (YouTube 10 s skips + seek bar, Shield 0.4.3), `62545b0` (input guard).
   Morning: `f1f4720` (BUG-023 notification glyph), `d6b7b9a` (history),
@@ -20,8 +22,8 @@ milestone; commit it in a docs commit.
   `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
-- **This session added:** YouTube lock-screen skips/seek bar, BUG-024/025/026 fixes,
-  BUG-027 logged. Morning: history (Phase 2), lock-screen previous/next/skip/Stop
+- **This session added:** YouTube lock-screen skips/seek bar (owner-confirmed),
+  BUG-024/025/026/027/028/029 fixes. Morning: history (Phase 2), lock-screen previous/next/skip/Stop
   controls, notification glyph.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
   + load-error notices + YouTube scriptlets + background media + fullscreen +
@@ -59,6 +61,27 @@ milestone; commit it in a docs commit.
   uninstalls this session.
 
 ## 3. What changed
+
+Late afternoon — 2026-10-13, Claude Code (owner: "go ahead with BUG-027"; confirmed
+YouTube 10 s skips + Stop on the lock screen, History lists YouTube; #9 "clean"):
+
+- **BUG-027 (`7586c94`):** captured on the phone with new `FailureCapture` (screenshot,
+  semantics, keyboard state): Cancel on the Clear dialog returned focus to the search
+  field, the keyboard slid back up mid-tap and the tap became a drag. Clear now clears
+  focus with the **sheet's own** `LocalFocusManager` (first attempt used the activity's
+  and failed 3/3 — the sheet is its own window).
+- **BUG-028 (`2c93696`):** tests navigate/close the owner's real tabs; the last fixture
+  page reloaded on next launch and entered History (owner's 1:11 PM "newtab tabpop").
+  `OwnerSessionGuard` (called by the one listener, `FixtureHistoryCleanup`) snapshots
+  `session.json` at run start and restores it at run end after
+  `SessionStore.stopSaving()`. Two failed attempts first: (1) late tab saves overwrote
+  the restore — **this replaced the owner's open YouTube tab with a fixture page**
+  (owner told; page is in History); (2) a comma-separated second `listener` never ran.
+- **Finding:** in this AGP/UTP setup a comma-separated runner argument keeps only its
+  first entry (`class=A,B` ran only A; `listener=A,B` registered only A).
+- **BUG-029 (`b902076`):** a position report sent before the app's own seek could
+  arrive after it; the next skip started from the old position (one ⏪ moved 20 s).
+  Reports far from the target within 1.5 s of an app seek are ignored.
 
 Afternoon — 2026-10-13, Claude Code (owner: "Get caught up, lets continue"):
 
@@ -280,6 +303,23 @@ Previous milestones retained:
 
 ## 4. Verification
 
+Late afternoon (2026-10-13, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| Owner: YouTube lock screen ⏪/⏩ 10 s, Stop clears the card | owner-confirmed PASS |
+| Owner: YouTube watch pages in History (screenshot 13:17) | owner-confirmed PASS |
+| Patch scripts BUG-027 ×3, BUG-028 ×2, BUG-029 (run, rerun) | automated PASS — applied, then "Already applied" |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — lint 0 errors / 7 warnings / 2 hints; units 44/44 |
+| Full suites with capture, before fixes (`logs\bug027-run1..3`) | FAIL — 63/64, 64/64, 63/64 (BUG-029; BUG-027 reproduced + captured) |
+| Full suites after first fixes (`logs\fix-run1..3`) | FAIL — 63/64 ×3: keyboard still up (focus manager outside the sheet) |
+| `HistoryTest` ×3 after sheet-focus fix | device PASS (agent-observed) — 3/3 |
+| `TabsTest` with guard: session sha256 before/after; guard log | device PASS (agent-observed) — identical; "written back (140 bytes)" |
+| Full suites ×3 (`logs\final-run1..3`) + six `verify_*.py` audits | device PASS (agent-observed) — 64/64 ×3; session sha256 identical after each; all audits PASS |
+| Fixture History entries created by the final runs | device PASS (agent-observed) — 0 |
+| BUG-029 race on the phone | supporting only — 0 failures in 3 runs (seen 1 in 4 before) |
+| Gradle problems report | finding — every test uses the deprecated v1 `createAndroidComposeRule` (pre-existing) |
+
 Afternoon session (2026-10-13, Claude Code). JBR 25.0.3; `adb` from the SDK path.
 
 | Check | Result |
@@ -491,15 +531,14 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** BUG-027 (low, Investigating — History panel row tap once started no load
-  in a full run). **Fixed — awaiting owner verification:** BUG-024 (`f178bca`),
-  BUG-026 (`7a483a3`), BUG-023 (`f1f4720`, glyph look), BUG-005 (`c681f75`).
-  **Closed this session:** BUG-025 (`7a483a3`, device-verified).
+- **Open:** none Investigating. **Fixed — awaiting verification:** BUG-029 (`b902076`,
+  owner double-tap check), BUG-023 (`f1f4720`, glyph look), BUG-005 (`c681f75`).
+  **Closed today:** BUG-024, BUG-026 (owner-confirmed); BUG-025, BUG-027, BUG-028 (device).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
   BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`) and BUG-017
   (`5cea647`), both owner-confirmed; BUG-018 (`12bd958`, device-verified).
   Current milestone: BUG-019/022 (`54ca204`), BUG-021 (`4cf0d9e`) and BUG-020
-  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-028`.
+  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-030`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -527,20 +566,25 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
    restart. Agent-observed process-kill checks pass; no owner response this turn.
 7. ~~Media-controls choices~~ — answered 2026-10-13: 10 s skip fallback; glyph from
    the monochrome layer. Both implemented.
-8. ~~YouTube lock-screen ⏮/⏭~~ — option A chosen (recorded by Codex; implemented
-   as a separate file `youtube-media-controls.js`, not inside youtube-background.js),
-   delivered `d5f6088`. No "next video" control was added. **Owner check:** play a
-   YouTube video, lock the phone (screen off): are ⏪/⏩ (10 s) and a seek bar there,
-   and do they move the video? Does ■ stop it?
-9. **Phone check after this session:** another app's login screen
+8. ~~YouTube lock-screen ⏮/⏭~~ — option A, delivered `d5f6088`; **owner-confirmed
+   2026-10-13**: 10 s forward/back work; Stop stops and the card stays gone until
+   play is pressed in the app (intended). No "next video" control was added.
+8a. **BUG-029 check (optional):** on the YouTube lock screen tap ⏪ twice quickly:
+   the video should go back about 20 s in total, not more.
+8b. **Your open tab:** the agent's failed BUG-028 attempt replaced your one open tab
+   (a YouTube page) with a test page (`localhost …/history/spa-next.html`); with the
+   fixture server stopped it shows a load error. Reopen your page from History (1:15 PM)
+   or open a new tab and close that one. Five agent test entries from this morning
+   (11:41–11:55, localhost) are still in History; ✕ them, or ask the agent to.
+9. ~~Phone check (other app)~~ — **resolved 2026-10-13: owner checked, "3 is good. clean".**
+   Original ask: another app's login screen
    (`com.alarm.alarmmobile.android`) was in front when the agent's last scripted
    input ran — the text `https://www.iana.org/help/example-domains` + Enter (and
    one tap) may have gone into it. Please look at that app and clear anything
    stray. The agent stopped all input and did not touch it again.
-10. **Owner checks:** lock-screen card with YouTube (#8) and a site that has track
-   controls (screen off; ⏮/⏭/skip/■); does the horizon glyph look right; History
-   in everyday use: does a YouTube video you watch now appear in History (BUG-024)?
-   #9 (the other app's login screen) is still unanswered.
+10. **Owner checks still open:** lock-screen card on a site with its own track
+   controls (⏮/⏭); does the horizon glyph look right (BUG-023). YouTube skips and
+   History with YouTube are owner-confirmed; #9 resolved.
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
 later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 and
@@ -561,7 +605,18 @@ with open/new-tab actions. Reuse reviewed address validation and backup exclusio
 test hostile records, process restart, duplicates and delete-only-selected-entry
 behavior on the phone with fixture data, preserving the owner's existing profile.
 
-**Next: owner checks (#8, #10, #9), then BUG-027.** A problem the owner reports on
+**Next: Phase 2 — private tabs with real isolation** (unless the owner reports a problem
+from #8a/#8b/#10 first). Scope: a visibly marked private tab using a GeckoView private
+session (`usePrivateMode`), never saved to `session.json` or History (already
+excluded in code), its own Shield binding before first navigation, and proof on the
+phone that cookies/storage set in a private tab are not visible to a normal tab and
+are gone after the last private tab closes (fixture page that sets and reads a cookie
++ localStorage, server-observed). Media from a private tab must not survive its close
+or appear after process death. Acceptance: new instrumented `PrivateTabsTest`, full
+suite + audits green, socket check 0 unapproved; README/ARCHITECTURE updated.
+Low-priority follow-up: migrate tests to the v2 `createAndroidComposeRule`.
+
+Earlier "Next: owner checks, then BUG-027": done (`7586c94`). Original text: A problem the owner reports on
 the YouTube lock screen or in History comes first. Otherwise BUG-027: add a
 failure capture to `HistoryTest.panelSearchesOpensAndDeletesOnlyTheChosenEntry`
 (screenshot + semantics dump of the panel when the wait times out, and assert row 1
@@ -614,6 +669,15 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-13 late afternoon:** connected runs now restore the owner's saved tabs only
+  when the run **completes**; a killed run leaves the tests' tabs, and the copy in
+  `cache/vh-owner-session.json` is restored by the next completed run. Keep the single
+  `listener` (comma lists drop entries). The agent cleared the phone's main logcat
+  buffer once (`adb logcat -c -b main`), against AGENTS.md §7; no data lost, use
+  time-bounded `logcat -d -T` instead. End state: VOID HORIZON not in front, nothing
+  playing, 0 reverse mappings, fixture servers stopped, no failure captures left on the
+  phone. Debug build of `b902076` installed (installed over by the connected runs).
 
 - **2026-10-13 afternoon:** the app's restored selected tab is a real YouTube watch
   page (owner profile); tests open their own tabs and leave it alone. Debug build of

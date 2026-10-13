@@ -1,30 +1,82 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-028`
+**Next free ID:** `BUG-030`
 
 ## Open bugs
 
-- **BUG-027** (low, Investigating) — in a full connected run, tapping a History
-  panel row once started no load; 3/3 isolated reruns and the next full run passed.
-- **BUG-026** (medium, Fixed — awaiting verification) — lock-screen skip/seek missing for pages
-  whose media handlers are all engine defaults (YouTube, plain media in a fresh tab).
-- **BUG-024** (medium, Fixed — awaiting verification) — history missed a YouTube
-  watch-page visit; now recorded from the committed location instead of Gecko's
-  `onVisited` (why Gecko skipped it is still unknown).
+- **BUG-029** (low, Fixed — awaiting verification) — a quick second lock-screen skip
+  could start from a stale position (one ⏪ moved 20 s). Owner double-tap check pending.
 - **BUG-023** (low, Fixed — awaiting verification) — media card / lock screen
   showed Android's generic play triangle; now the VOID HORIZON horizon glyph.
   Owner look on the lock screen pending.
 
 BUG-019 through BUG-022 are Verified/Closed after the 48/48 phone suite and
-fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13). BUG-005 still
+fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
+BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
+are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-028.
+Next free ID: BUG-030.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
 
+### BUG-029 — A quick second skip can start from a stale position report
+- Severity:     low (wrong skip distance on rapid presses; no playback starts, no data impact)
+- Status:       Fixed — awaiting verification (race is intermittent; owner quick double-tap check pending)
+- Found:        2026-10-13 (Claude Code, full connected run `logs/bug027-run1`)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / `62545b0` + tree
+- Repro:        `YouTubeMediaControlsTest.youtubeFallbackSeeks…`: seekTo 20 s, ⏩, then ⏪ ~90 ms after the page's
+                `seeked`. Intermittent (1 of 4 full runs today).
+- Expected:     ⏪ moves 30 → 20 s.
+- Actual:       `10 s back: 30 -> 10`. Fixture server: one `seeked` per command (t=20, t=30, t=10), so the app
+                itself asked for 10.
+- Root cause:   `MediaPlayback.seekTo` records the target position at once, but a position report the page sent
+                before that seek (t=20) was still on its way through Gecko and arrived afterwards, overwriting it;
+                the next skip extrapolated from 20.
+- Files:        `media/MediaControls.kt`, `media/MediaPlayback.kt`, unit `MediaControlsTest.kt`
+- Patch script: `tools/patches/BUG-029-ignore-stale-position-after-seek.py`
+- Fix:          For 1.5 s after the app sends a seek, a report far from the target (more than 1 s plus the
+                time played since) is treated as sent before the seek and ignored.
+- Verification: Unit `bug029AReportFromBeforeTheAppsSeekIsStale` PASS (44/44). Phone: `YouTubeMediaControlsTest`
+                and `MediaControlsTest` passed in 3 of 3 full runs (`logs/final-run1..3`); the race showed in 1 of 4
+                runs before, so this is supporting, not conclusive.
+- Commits:      `b902076`
+
+### BUG-028 — Connected test runs leave fixture pages in the owner's saved tabs
+- Severity:     medium (test tooling, but it changes the owner's real profile: tabs replaced/closed,
+                fixture visit in History)
+- Status:       Verified/Closed (device, 2026-10-13)
+- Found:        2026-10-13 (owner's History screenshot: "newtab tabpop · 1:11 PM · localhost:8711")
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / `62545b0`
+- Repro:        Full `connectedDebugAndroidTest` (suite ended 13:10:57), then `Watch-UidSockets.ps1 -Launch`
+                (force-stop + launch at ~13:11) while the fixture server still runs.
+- Expected:     After a run, the owner's tabs and History are as before (FixtureHistoryCleanup's promise).
+- Actual:       Tests navigate the owner's selected tab to fixture pages and `TabsTest` keeps only the first tab.
+                The last fixture page (`newtab.html?run=tabpop`) stayed in `session.json`, was restored and
+                reloaded at 13:11:14, and was recorded in History after the run's cleanup had finished.
+- Evidence:     `history.json` entry 13:11:14.114 (host/path only inspected); `Watch-UidSockets.ps1` lines 83–84.
+- Root cause:   Instrumented tests share the owner's TabManager; nothing restored the saved session after a run.
+- Files:        `app/src/androidTest/.../OwnerSessionGuard.kt` (new), `FixtureHistoryCleanup.kt`,
+                `profile/Sessions.kt` (`stopSaving`), `app/build.gradle.kts` (comment)
+- Patch script: `tools/patches/BUG-028-owner-session-guard.py`, `BUG-028-session-store-stop-saving.py`
+- Fix:          Run listener copies `files/profile/session.json` at run start (raw bytes, without creating the
+                TabManager); at run end it calls `SessionStore.stopSaving()`, drains queued writes and writes the
+                copy back atomically; a copy left by a killed run is reused.
+- First attempt FAILED (2026-10-13, 3 full runs): without stopSaving, a late tab callback saved the test tab
+                over the restored file. **The owner's open tab (a YouTube page) was replaced by a fixture page**;
+                the page is still in History. Fixed by stopSaving.
+- Second attempt FAILED: registered as a second, comma-separated `listener`, the guard never ran (no log
+                line; session changed). This setup keeps only the first entry of a comma-separated runner
+                argument. Now FixtureHistoryCleanup (the one listener) calls the guard.
+- Verification: TabsTest alone: session changed by the tests, guard logged "written back (140 bytes)",
+                session.json sha256 identical before/after. Three full runs (`logs/final-run1..3`), 64/64 each:
+                sha256 identical after every run; guard logged its restore; 0 fixture History entries since the
+                runs began. The relaunch scenario could not be distinguished: the saved tab being protected is
+                itself a fixture page left by the failed attempts (owner told).
+- Commits:      `2c93696`
+
 ### BUG-027 — History panel row tap intermittently starts no load (full connected suite)
-- Severity:     low (seen only under the full instrumented suite; product vs. test cause unknown)
-- Status:       Investigating
+- Severity:     low (needs a tap during the keyboard's slide-in; also a usability flaw)
+- Status:       Verified/Closed (device, 2026-10-13)
 - Found:        2026-10-13 (Claude Code, full `connectedDebugAndroidTest`, 63/64)
 - Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / `56730c9` + working tree
 - Repro:        Full suite; `HistoryTest.panelSearchesOpensAndDeletesOnlyTheChosenEntry` line 133.
@@ -34,17 +86,26 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Evidence:     Server log (`logs/fixtures/requests.jsonl`, run `h692775`); the per-test logcat was overwritten by
                 the reruns (later full runs now keep copies under `logs/full-run2/`).
 - Related:      2026-10-12 the same test failed once with "No compose hierarchies found" (cause not established).
-- Root cause:   Not established. Candidates: the Clear-confirmation dialog's dismissal still owning input when
-                the row is tapped; a panel recomposition after the delete moving row 1.
-- Next step:    Capture a screenshot plus UI dump on timeout inside the test; check whether row 1 is "a" at tap time.
-- Patch script: —
-- Fix:          —
-- Verification: Isolated `HistoryTest` 3/3 PASS; next full suite 64/64 PASS.
-- Commits:      —
+- Reproduced:   With failure capture (`BUG-027-history-row-tap-capture.py`, `FailureCapture.kt`), full run 3 of 3:
+                row 1 was entry "a" (asserted); after the tap the panel was still open with the keyboard up
+                (`logs/bug027-run3/test-failures/history-row-tap.png`); system log: keyboard inset 965 px at
+                13:29:54.248, the moment of the tap.
+- Root cause:   Cancelling the Clear dialog returned focus to the history search field, so the keyboard slid
+                back up and moved the sheet under the finger; the tap became a drag and opened nothing. Also a
+                usability flaw: the user tapped Clear, not the search field.
+- Patch script: `tools/patches/BUG-027-history-row-tap-capture.py` (test evidence),
+                `tools/patches/BUG-027-clear-hides-keyboard.py` (fix + test)
+- Fix:          Tapping Clear history clears the search field's focus; the keyboard stays down after the dialog.
+                `HistoryTest` asserts the keyboard is still hidden 600 ms after Cancel.
+- Verification: Before: isolated `HistoryTest` 3/3 PASS; full suites failed 2 of 5 runs. First fix (focus manager
+                taken outside the sheet) FAILED: the new keyboard assertion failed in 3 of 3 full runs. After the
+                sheet-focus fix: `HistoryTest` 3/3 alone, then full suites 64/64 ×3 (`logs/final-run1..3`).
+- Commits:      `7586c94`
 
 ### BUG-026 — Media card offers no skip/seek when the page's handlers are all engine defaults
 - Severity:     medium (lock-screen controls missing on YouTube and many plain-media pages)
-- Status:       Fixed — awaiting verification
+- Status:       Verified/Closed (owner-confirmed 2026-10-13: YouTube lock screen skips 10 s forward and
+                back; Stop stops and removes the card until play is pressed in the app)
 - Found:        2026-10-13 (Claude Code, while verifying the uncommitted YouTube seek fallback)
 - Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / `56730c9` + working tree
 - Repro:        `YouTubeMediaControlsTest`: the fixture page declares play/pause, the shipped fallback adds
@@ -88,7 +149,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 
 ### BUG-024 — History misses some top-level visits (YouTube watch page)
 - Severity:     medium (history incomplete; no privacy or data-loss impact)
-- Status:       Investigating
+- Status:       Verified/Closed (owner-confirmed 2026-10-13: YouTube watch pages at 12:59 and 1:15 PM listed)
 - Found:        2026-10-13 (agent, while checking media controls on YouTube)
 - Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `f1a2d17` tree
 - Repro:        App process launched 11:50 (selected restored tab: a localhost fixture page, recorded). In the same

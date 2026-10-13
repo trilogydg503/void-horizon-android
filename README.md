@@ -120,9 +120,10 @@ What works on the phone (Pixel 9a, Android 17):
   normal tabs, newest first and grouped by day, one entry per address. Search
   it, tap an entry to open it, ⧉ opens it in a new tab, ✕ deletes just that
   entry, and **Clear history** (asks first) removes everything, including any
-  damaged copy kept aside. Only pages the engine reports as real top-level
-  visits are recorded: redirect hops, iframes, failed loads and downloads are
-  not. Same-page address changes (e.g. YouTube moving between videos) are.
+  damaged copy kept aside (tapping it also puts the keyboard away, BUG-027).
+  Only pages that actually open in the tab are recorded (BUG-024): redirect
+  hops, iframes, failed loads and downloads are not. Same-page address changes
+  (e.g. YouTube moving between videos) are.
   Stays on the phone (`files/profile/history.json`, excluded from backup), at
   most 5,000 entries / 4 MiB, oldest dropped first. Pages cannot read it (no
   `:visited` lookups). Reopening the app reloads the selected tab, which
@@ -357,6 +358,16 @@ From the repository root:
 `connectedDebugAndroidTest`.** Without it, the Android Gradle Plugin
 **uninstalls the app after the test run**, which deletes the browser profile
 on the phone.
+
+Connected tests run in the phone's real profile. The run listener
+`FixtureHistoryCleanup` (registered in `app/build.gradle.kts`) cleans up after a
+**completed** run: it removes the run's fixture visits from History and has
+`OwnerSessionGuard` (BUG-028) put the saved tabs back exactly as they were before
+the run. Keep it a single listener: in this setup a comma-separated runner
+argument keeps only its first entry (also true for `class=` lists). A run that is killed
+midway leaves the tests' tabs; the next completed run restores the copy it kept
+in the app's cache. Intermittent UI failures save evidence through
+`FailureCapture` (`adb pull /sdcard/Android/data/com.voidhorizon.browser.debug/files/test-failures`).
 
 With exactly one phone connected, `installDebug` installs over the existing
 app and **keeps its data**. With more than one device, set the target first:
