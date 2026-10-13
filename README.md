@@ -88,10 +88,18 @@ What works on the phone (Pixel 9a, Android 17):
   track when the page offers them (Media Session API). Otherwise they skip back /
   forward 10 seconds when the page can seek. A seek bar appears when the page
   reports its position, and ■ Stop is on the card. Plain `<audio>`/`<video>` gets
-  skip and seek bar. **YouTube's mobile site currently offers only play/pause**,
-  so on YouTube the card shows ⏯ and ■ only (see HANDOFF "Blocked on owner").
+  skip and seek bar. Pages that declare no extra handlers get the engine's default
+  seek controls (BUG-026). **YouTube finite videos:** a local page script adds
+  10 s backward/forward seek handlers and position reports (the seek bar) for
+  YouTube's own video.
+  It changes the current video's position and preserves any page-provided
+  previous/next track handlers. It never starts playback or fetches anything;
+  live/unloaded videos get no synthetic seeking. This media support stays active
+  with Shield Off. See [`docs/MEDIA-CONTROLS.md`](docs/MEDIA-CONTROLS.md) for
+  verification status and limits.
   Controls only ever reach the tab that is playing, and after Stop nothing
-  restarts. `.\tools\fixtures\Show-MediaSession.ps1` prints the app's own media
+  restarts; the inactive session clears its playback state and metadata (BUG-025).
+  `.\tools\fixtures\Show-MediaSession.ps1` prints the app's own media
   session (actions, custom actions, position).
 
 - **Fullscreen video (BUG-017):** a page's fullscreen fills the whole screen;

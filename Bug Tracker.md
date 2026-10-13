@@ -1,21 +1,90 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-025`
+**Next free ID:** `BUG-028`
 
 ## Open bugs
 
-- **BUG-024** (medium, Investigating) — history missed a YouTube watch-page
-  visit (and probably an example.com visit) in one app session; later sessions
-  recorded every HTTPS visit tried. Cause not established.
+- **BUG-027** (low, Investigating) — in a full connected run, tapping a History
+  panel row once started no load; 3/3 isolated reruns and the next full run passed.
+- **BUG-026** (medium, Fixed — awaiting verification) — lock-screen skip/seek missing for pages
+  whose media handlers are all engine defaults (YouTube, plain media in a fresh tab).
+- **BUG-024** (medium, Fixed — awaiting verification) — history missed a YouTube
+  watch-page visit; now recorded from the committed location instead of Gecko's
+  `onVisited` (why Gecko skipped it is still unknown).
 - **BUG-023** (low, Fixed — awaiting verification) — media card / lock screen
   showed Android's generic play triangle; now the VOID HORIZON horizon glyph.
   Owner look on the lock screen pending.
 
 BUG-019 through BUG-022 are Verified/Closed after the 48/48 phone suite and
-fixture audits. BUG-005 still awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-025.
+fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13). BUG-005 still
+awaits owner confirmation in everyday YouTube use.
+Next free ID: BUG-028.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-027 — History panel row tap intermittently starts no load (full connected suite)
+- Severity:     low (seen only under the full instrumented suite; product vs. test cause unknown)
+- Status:       Investigating
+- Found:        2026-10-13 (Claude Code, full `connectedDebugAndroidTest`, 63/64)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / `56730c9` + working tree
+- Repro:        Full suite; `HistoryTest.panelSearchesOpensAndDeletesOnlyTheChosenEntry` line 133.
+- Expected:     Tapping row "a" loads that page in the current tab.
+- Actual:       20 s timeout. Pages a/b/c had loaded and committed; after the row tap the fixture server got no
+                request and GeckoView logged no PageStart/LocationChange, so no load was started at all.
+- Evidence:     Server log (`logs/fixtures/requests.jsonl`, run `h692775`); the per-test logcat was overwritten by
+                the reruns (later full runs now keep copies under `logs/full-run2/`).
+- Related:      2026-10-12 the same test failed once with "No compose hierarchies found" (cause not established).
+- Root cause:   Not established. Candidates: the Clear-confirmation dialog's dismissal still owning input when
+                the row is tapped; a panel recomposition after the delete moving row 1.
+- Next step:    Capture a screenshot plus UI dump on timeout inside the test; check whether row 1 is "a" at tap time.
+- Patch script: —
+- Fix:          —
+- Verification: Isolated `HistoryTest` 3/3 PASS; next full suite 64/64 PASS.
+- Commits:      —
+
+### BUG-026 — Media card offers no skip/seek when the page's handlers are all engine defaults
+- Severity:     medium (lock-screen controls missing on YouTube and many plain-media pages)
+- Status:       Fixed — awaiting verification
+- Found:        2026-10-13 (Claude Code, while verifying the uncommitted YouTube seek fallback)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / `56730c9` + working tree
+- Repro:        `YouTubeMediaControlsTest`: the fixture page declares play/pause, the shipped fallback adds
+                seekbackward/seekforward/seekto (server log `ev=handler-*` proves it ran) → play.
+- Expected:     Card offers 10 s skips and a seek bar.
+- Actual:       Android session stays `actions=519` (play/pause/stop) with only the Stop custom action.
+                Same shape as the 2026-10-13 real-YouTube observation, which was attributed to YouTube.
+- Evidence:     Temporary URL-free probe (reverted, never committed): no `onFeatures` at all for the YouTube
+                fixture; `features=0x3bf` for the track fixture; `0x23f` when a page's extra handlers went away.
+- Root cause:   Gecko's MediaController starts each tab with its default keys (incl. seekto/seekforward/
+                seekbackward, `sDefaultSupportedKeys` in `dom/media/mediacontrol/MediaController.cpp`) and fires
+                `supportedkeyschange` only on change; GeckoView forwards only changes to `onFeatures`.
+                `MediaPlayback.featuresOf` treated "never reported" as `Feature.NONE`. The earlier plain-page
+                device PASS worked only because that tab had reported features for a previous page.
+- Files:        `media/MediaControls.kt` (`ENGINE_DEFAULT_FEATURES`), `media/MediaPlayback.kt` (`featuresOf`),
+                unit `MediaControlsTest.kt`
+- Patch script: `tools/patches/BUG-026-engine-default-media-features.py`
+- Fix:          An unreported session has the engine's defaults (0x23f).
+- Verification: Unit 43/43. Phone: `YouTubeMediaControlsTest` FAIL 2/2 before → PASS 2/2 after, plus full suite
+                64/64 and `verify_youtube_controls.py` PASS. Owner lock-screen check on real YouTube pending.
+- Commits:      `7a483a3` (with BUG-025)
+
+### BUG-025 — Stopped media session retains PLAYING state and page metadata
+- Severity:     low (incorrect inactive controller state; no ghost audio observed)
+- Status:       Verified/Closed (device, agent-observed)
+- Found:        2026-10-13 (Codex source review; prior phone finding in docs/MEDIA-CONTROLS.md)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, `f1a2d17`
+- Repro:        Play the media-controls fixture, send Stop, then inspect the same Android MediaController.
+- Expected:     Inactive session reports STOPPED, no available controls or previous page metadata.
+- Actual:       release() deactivates the session without clearing its PlaybackState or metadata;
+                the prior device session recorded an inactive PLAYING state after Stop.
+- Evidence:     docs/MEDIA-CONTROLS.md last paragraph; media/MediaPlayback.kt release().
+- Files:        media/MediaPlayback.kt; MediaControlsTest.kt
+- Root cause:   Platform MediaSession lives for the app process and retains the last published state.
+- Patch script: tools/patches/BUG-025-stopped-media-state.py
+- Fix:          release() publishes STOPPED with no actions and clears metadata before deactivating.
+- Verification: Phone 2026-10-13 (Claude Code): `MediaControlsTest` (real MediaController: STOPPED, actions 0,
+                no custom actions, metadata null) and `YouTubeMediaControlsTest` tab-close case PASS in the 64/64
+                full suite; system log `state=STOPPED(1) … actions=0, custom actions=[]` after Stop.
+- Commits:      `7a483a3`
 
 ### BUG-024 — History misses some top-level visits (YouTube watch page)
 - Severity:     medium (history incomplete; no privacy or data-loss impact)
@@ -37,10 +106,17 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
                 fresh launch and from an existing YouTube page; compare with `onLocationChange`. If Gecko does not
                 report it, decide whether committed `onLocationChange` of a normal tab should also record (with the
                 same exclusions) and test both paths.
-- Patch script: —
-- Fix:          —
-- Verification: —
-- Commits:      —
+- Patch script: `tools/patches/BUG-024-history-from-committed-location.py` (Codex, 2026-10-13)
+- Fix:          History is recorded from the tab's committed top-level location (`onLocationChange`) instead of
+                Gecko's `HistoryDelegate.onVisited`; no history delegate remains (no `:visited` probing). Same
+                exclusions: failed loads halt in `onLoadError`, downloads/redirect hops/subframes never commit,
+                private tabs skipped; a page committing twice in a row counts once. Same-document URL changes
+                (e.g. YouTube in-app navigation) are recorded. Why Gecko skipped `onVisited` is still unknown.
+- Verification: Phone 2026-10-13 (Claude Code): `HistoryCrossSiteTest` (new; 3 rounds of localhost ↔ 127.0.0.1)
+                and `HistoryTest` (hops, frames, refused connection, download, same-document) PASS in the 64/64 full
+                suite; `HistoryTest` 3/3 alone. Not shown: that the new test fails on the old code. A real YouTube
+                watch page in History: owner check pending.
+- Commits:      `f178bca`
 
 ### BUG-023 — Media card and lock screen show a generic play triangle instead of the app icon
 - Severity:     low (identity/polish; no data or security impact)

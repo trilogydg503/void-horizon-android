@@ -7,10 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **Date:** 2026-10-13 (Claude Code)
+- **Date:** 2026-10-13, afternoon (Claude Code, continuing an uncommitted Codex slice)
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `f1a2d17` (lock-screen media controls).
-  This session: `f1f4720` (BUG-023 notification glyph), `d6b7b9a` (history),
+- **Latest implementation commit:** `62545b0`. This session: `f178bca` (BUG-024
+  history from committed location), `7a483a3` (BUG-025 + BUG-026 media),
+  `d5f6088` (YouTube 10 s skips + seek bar, Shield 0.4.3), `62545b0` (input guard).
+  Morning: `f1f4720` (BUG-023 notification glyph), `d6b7b9a` (history),
   `f1a2d17` (media controls). Previous: `f1df08a` (BUG-020 test readiness),
   `54ca204` (normal session restore + BUG-019/022),
   `4cf0d9e` (BUG-021 bookmark validation). Previous milestone: `12bd958` (downloads).
@@ -18,8 +20,9 @@ milestone; commit it in a docs commit.
   `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
-- **This session added:** history (Phase 2), lock-screen previous/next/skip/Stop
-  controls, notification glyph. BUG-024 (history gap) open.
+- **This session added:** YouTube lock-screen skips/seek bar, BUG-024/025/026 fixes,
+  BUG-027 logged. Morning: history (Phase 2), lock-screen previous/next/skip/Stop
+  controls, notification glyph.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
   + load-error notices + YouTube scriptlets + background media + fullscreen +
   **tabs** + **basic downloads** delivered; **bookmarks** (Phase 2 item,
@@ -32,7 +35,13 @@ milestone; commit it in a docs commit.
 
 - **Model / Android / SDK:** Pixel 9a, Android 17, SDK 37 (`sdk_full` 37.2),
   build DP11.260918.006 (`tegu_beta`), user build.
-- **2026-10-13 session start:** one authorized USB device, USB powered, battery
+- **2026-10-13 afternoon session (Claude Code):** start: one authorized USB device,
+  USB powered, 80 %, launcher in front (not the other app). The cable was pulled once
+  by accident mid-session (owner told us); `adb reverse` mappings were restored.
+  End: USB, authorized, awake, VOID HORIZON in front, nothing playing, no media
+  service, 0 reverse mappings, fixture servers stopped. **Installed:** debug build of
+  `62545b0` with Shield 0.4.3 (installDebug over; no clears).
+- **2026-10-13 morning session start:** one authorized USB device, USB powered, battery
   75 %; app not running; no VOID HORIZON entries in the crash log buffer.
 - **2026-10-13 session end:** USB, authorized, awake, unlocked, USB powered, 80 %.
   **Another app (`com.alarm.alarmmobile.android`, login screen) is in front** —
@@ -51,7 +60,34 @@ milestone; commit it in a docs commit.
 
 ## 3. What changed
 
-Implementation — 2026-10-13, Claude Code (owner: "go with your recommendations;
+Afternoon — 2026-10-13, Claude Code (owner: "Get caught up, lets continue"):
+
+- **Found at start:** an uncommitted, undocumented Codex slice (12:12–12:31): owner
+  option A for Blocked #8 (YouTube page script), BUG-024 fix, BUG-025 logged and fixed,
+  focus-guarded `Send-AppInput.ps1`. Unit/Node tests passed; never run on the phone.
+- **YouTube 10 s skips + seek bar (`d5f6088`, Shield 0.4.3):**
+  `assets/shield/youtube-media-controls.js`, MAIN world, top frame, YouTube hosts
+  only, declares seek handlers and finite position for YouTube's own video. Two
+  defects found on the phone before commit: (1) the debug-only fixture match carried
+  a port (`localhost:8711`); Gecko match patterns cannot hold ports, so the script was
+  never injected. Fixed (`youtube-controls-debug-match.py`, Node test rejects ports;
+  version bump so the phone re-reads the manifest). (2) BUG-026 below. The fixture
+  page now reports each handler the fallback declares (`ev=handler-*`).
+- **BUG-026 (`7a483a3`):** Gecko starts each tab's media controller with default
+  keys incl. seeking and GeckoView reports only *changes*; the app treated
+  "unreported" as no controls. So the morning's "YouTube declares only play/pause"
+  finding was really this app bug, and a plain page in a fresh tab also had no
+  skips (the morning's plain-page PASS reused a tab that had reported earlier).
+  Unreported sessions now have the engine defaults (`0x23f`). Found with a temporary
+  URL-free log probe (reverted, never committed).
+- **BUG-025 (`7a483a3`, Codex fix):** Stop publishes STOPPED/no actions/no metadata.
+  Verified/Closed on the phone.
+- **BUG-024 (`f178bca`, Codex fix):** history from the committed top-level location
+  instead of `onVisited`; no history delegate. Why Gecko skipped `onVisited` is
+  still unknown. Same-document URL changes are recorded.
+- **BUG-027 logged:** one full-suite run, the History panel row tap started no load.
+
+Implementation — 2026-10-13 morning, Claude Code (owner: "go with your recommendations;
 bug first, then history, then media controls"):
 
 - **BUG-023 (`f1f4720`):** media card / lock screen app icon is now a VOID
@@ -244,7 +280,26 @@ Previous milestones retained:
 
 ## 4. Verification
 
-Implementation session (2026-10-13, Claude Code). Toolchain: `$env:JAVA_HOME =
+Afternoon session (2026-10-13, Claude Code). JBR 25.0.3; `adb` from the SDK path.
+
+| Check | Result |
+| --- | --- |
+| Git / identity; device check (Pixel 9a, Android 17 / SDK 37, USB powered, 80 %) | automated PASS / device PASS |
+| `.\tools\gecko\Get-GeckoRelease.ps1` | automated PASS — pinned = latest 158.0.20261007201254 |
+| Codex patch scripts rerun (BUG-024, BUG-025, youtube-media-controls, -lifecycle, fixture-route) | automated PASS — all "Already applied" |
+| New patch scripts `youtube-controls-debug-match.py`, `shield-0.4.3-version.py`, `youtube-controls-fixture-probe.py`, `BUG-026-engine-default-media-features.py` (run, rerun) | automated PASS — applied, then "Already applied" |
+| `npm test --prefix tools\shield` | automated PASS — 17 engine checks + 14 node tests (incl. no-port rule) |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — lint 0 errors / 7 known warnings / 2 hints; units 43/43 |
+| `YouTubeMediaControlsTest` on Codex's tree, then after the port fix | FAIL 2/2 both times — seek actions never appeared (port: script not injected; then BUG-026) |
+| Same after BUG-026 + `python tools\fixtures\verify_youtube_controls.py --since-file logs\ytc-start.txt` | device PASS (agent-observed) — 2/2; server audit: 10 s forward/back, seek bar, paused seek stays paused |
+| Full `connectedDebugAndroidTest` (leaveApksInstalledAfterRun), run 1 | FAIL 63/64 — `HistoryTest.panelSearches…` row tap started no load (BUG-027) |
+| `HistoryTest` alone ×3 | device PASS (agent-observed) — 3/3 |
+| Full suite run 2 + all six `verify_*.py` audits (downloads, scriptlets, session_restore, shield_panel, tabs, youtube_controls) | device PASS (agent-observed) — 64/64; all audits PASS; logs kept in `logs\full-run2\` |
+| `Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch -Seconds 30` | device PASS (agent-observed) — 1 approved endpoint, 0 unapproved |
+| A comma-separated `class=` list | finding — ran only its first class here; run classes one per command |
+| YouTube lock screen (real site, screen off): ⏪/⏩ 10 s, seek bar, ■; YouTube watch page in History | owner-confirmed: PENDING |
+
+Morning implementation session (2026-10-13, Claude Code). Toolchain: `$env:JAVA_HOME =
 "C:\Program Files\Android\Android Studio\jbr"` (java is not on PATH in this shell).
 
 | Check | Result |
@@ -436,13 +491,15 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** BUG-024 (medium, Investigating — history missed a YouTube watch-page visit).
-  **Fixed — awaiting owner verification:** BUG-023 (`f1f4720`, glyph look), BUG-005 (`c681f75`).
+- **Open:** BUG-027 (low, Investigating — History panel row tap once started no load
+  in a full run). **Fixed — awaiting owner verification:** BUG-024 (`f178bca`),
+  BUG-026 (`7a483a3`), BUG-023 (`f1f4720`, glyph look), BUG-005 (`c681f75`).
+  **Closed this session:** BUG-025 (`7a483a3`, device-verified).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
   BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`) and BUG-017
   (`5cea647`), both owner-confirmed; BUG-018 (`12bd958`, device-verified).
   Current milestone: BUG-019/022 (`54ca204`), BUG-021 (`4cf0d9e`) and BUG-020
-  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-025`.
+  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-028`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -470,22 +527,20 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
    restart. Agent-observed process-kill checks pass; no owner response this turn.
 7. ~~Media-controls choices~~ — answered 2026-10-13: 10 s skip fallback; glyph from
    the monochrome layer. Both implemented.
-8. **YouTube lock-screen ⏮/⏭ (new decision):** YouTube's mobile site gives the
-   engine only play/pause, so the card shows ⏯ + ■ on YouTube. Option A
-   (recommended): extend the existing YouTube-only page script
-   (`assets/shield/youtube-background.js`, approved for BUG-016) to declare
-   Media Session seek handlers and position for YouTube's own `<video>` → 10 s
-   skip + seek bar on YouTube; optionally ⏭ = YouTube's own "next" control.
-   Page-level only, no new network traffic, easy to remove. Option B: leave
-   YouTube as is.
+8. ~~YouTube lock-screen ⏮/⏭~~ — option A chosen (recorded by Codex; implemented
+   as a separate file `youtube-media-controls.js`, not inside youtube-background.js),
+   delivered `d5f6088`. No "next video" control was added. **Owner check:** play a
+   YouTube video, lock the phone (screen off): are ⏪/⏩ (10 s) and a seek bar there,
+   and do they move the video? Does ■ stop it?
 9. **Phone check after this session:** another app's login screen
    (`com.alarm.alarmmobile.android`) was in front when the agent's last scripted
    input ran — the text `https://www.iana.org/help/example-domains` + Enter (and
    one tap) may have gone into it. Please look at that app and clear anything
    stray. The agent stopped all input and did not touch it again.
-10. **Owner checks:** lock-screen card with YouTube and a site that has track
+10. **Owner checks:** lock-screen card with YouTube (#8) and a site that has track
    controls (screen off; ⏮/⏭/skip/■); does the horizon glyph look right; History
-   in everyday use.
+   in everyday use: does a YouTube video you watch now appear in History (BUG-024)?
+   #9 (the other app's login screen) is still unanswered.
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
 later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 and
@@ -506,14 +561,17 @@ with open/new-tab actions. Reuse reviewed address validation and backup exclusio
 test hostile records, process restart, duplicates and delete-only-selected-entry
 behavior on the phone with fixture data, preserving the owner's existing profile.
 
-**Next: BUG-024 (history gap), then the owner's answer to #8.** First, after the
-owner's "go" on #9: Device Check, `.\gradlew.bat installDebug` (removes the
-diagnostic build). Then reproduce BUG-024 per the Bug Tracker "Next step"
-(temporary URL-free `onVisited` log; YouTube watch page from a fresh launch and
-from an existing YouTube page; compare with `onLocationChange`). Acceptance: a
-YouTube watch page and a YouTube in-app navigation both appear in History, with
-regression coverage (fixture variant that reproduces the missing path, if one
-exists) and the full suite + audits passing.
+**Next: owner checks (#8, #10, #9), then BUG-027.** A problem the owner reports on
+the YouTube lock screen or in History comes first. Otherwise BUG-027: add a
+failure capture to `HistoryTest.panelSearchesOpensAndDeletesOnlyTheChosenEntry`
+(screenshot + semantics dump of the panel when the wait times out, and assert row 1
+is entry "a" before tapping), then run the full suite 3× and keep each run's
+`androidTest-results` copy under `logs\`. Acceptance: cause identified (product or
+test), fixed through a patch script, 3 consecutive full suites green + audits.
+After that, the Phase 2 queue below (private tabs with real isolation, filter
+updater). Before any long run, confirm the phone is unlocked and the cable seated.
+
+Earlier "Next: BUG-024, then #8": both delivered this afternoon (`f178bca`, `d5f6088`).
 
 Delivered (kept for reference) — **lock-screen previous/next media controls**
 (`f1a2d17`, see `docs/MEDIA-CONTROLS.md`). Original queue note:
@@ -556,6 +614,17 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-13 afternoon:** the app's restored selected tab is a real YouTube watch
+  page (owner profile); tests open their own tabs and leave it alone. Debug build of
+  `62545b0` installed over (Shield 0.4.3); no clears/uninstalls. Fixture visits from
+  the runs are removed by `FixtureHistoryCleanup`. Mappings 8711–8713 removed with
+  `--remove`, both fixture servers stopped, no phone temp files. Volume-key presses
+  during the first test run show someone was handling the phone; the agent sent no
+  `adb shell input` events this session (only instrumented tests inside the app and
+  one package-scoped launch by `Watch-UidSockets.ps1 -Launch`). Local-only evidence: `logs\full-run2\`, `logs\*.txt`.
+- Gecko match patterns cannot contain a port: debug fixture registrations must use
+  `http://localhost/<path>*` (the Node test enforces this).
 
 - **2026-10-13 incident (Claude Code):** during a scripted address-bar check,
   another app (`com.alarm.alarmmobile.android`, login screen, secure window so
