@@ -99,6 +99,10 @@
     <string name="media_play">Play</string>
     <string name="media_pause">Pause</string>
     <string name="media_stop">Stop</string>
+    <string name="media_previous">Previous</string>
+    <string name="media_next">Next</string>
+    <string name="media_skip_back">Skip back</string>
+    <string name="media_skip_forward">Skip forward</string>
     <string name="notice_load_offline">No internet connection, so this page didn\'t load. Tap Retry when you\'re back online.</string>
     <string name="notice_load_unknown_host">This site\'s address couldn\'t be found. Check the spelling, then tap Retry.</string>
     <string name="notice_load_connection">The site didn\'t respond or refused the connection. Tap Retry to try again.</string>

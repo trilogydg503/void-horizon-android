@@ -38,6 +38,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from session_fixtures import restore_media_page
 from history_fixtures import history_response
+from media_controls_fixtures import media_controls_response
 
 FIRST_PORT = 8711
 THIRD_PORT = 8712
@@ -399,6 +400,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
                                  {"Content-Disposition": 'attachment; filename="../../etc/passwd.txt"'})
             if p == "/download/slow.bin":
                 return self.send_slow(6 * 1024 * 1024, 'attachment; filename="slow.bin"')
+            controls = media_controls_response(p, query, run, THIRD)
+            if controls is not None:
+                return self.send(*controls)
             if p.startswith("/history/"):
                 status, ctype, body, extra = history_response(p, run, FIRST)
                 return self.send(status, ctype, body, extra)

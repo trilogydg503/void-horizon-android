@@ -14,8 +14,10 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +55,12 @@ class MediaPlayback(private val context: Context) {
     private var hasFocus = false
     private var noisyRegistered = false
 
+    // What each page session supports and where it is (GeckoView may report before activation).
+    private val pageFeatures = java.util.WeakHashMap<GeckoSession, Long>()
+    private val positions = java.util.WeakHashMap<GeckoSession, Reported>()
+    private var reservedFor: MediaControls.Plan? = null
+    private var postedKey: List<Any>? = null
+
     /** True while the controlled page media is playing. */
     var playing = false
         private set
@@ -65,6 +73,10 @@ class MediaPlayback(private val context: Context) {
             override fun onPlay() { gecko?.play() }
             override fun onPause() { gecko?.pause() }
             override fun onStop() { stop() }
+            override fun onSkipToPrevious() { onNotificationAction(MediaPlaybackService.ACTION_PREVIOUS) }
+            override fun onSkipToNext() { onNotificationAction(MediaPlaybackService.ACTION_NEXT) }
+            override fun onSeekTo(pos: Long) { seekTo(pos / 1000.0) }
+            override fun onCustomAction(action: String, extras: Bundle?) { onNotificationAction(action) }
         }, main)
     }
 
@@ -113,6 +125,7 @@ class MediaPlayback(private val context: Context) {
 
         override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
             control(session, mediaSession)
+            if (!playing) positionNow()?.let { positions[session] = it } // advance from now, not from the report
             playing = true
             requestFocus()
             update()
@@ -120,12 +133,27 @@ class MediaPlayback(private val context: Context) {
 
         override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
             if (session !== owner) return
+            positionNow()?.let { positions[session] = it } // keep where it paused
             playing = false
             update()
         }
 
         override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
             if (session === owner) release()
+        }
+
+        override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) {
+            pageFeatures[session] = features
+            if (session === owner) update()
+        }
+
+        override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) {
+            if (MediaControls.known(state.duration, state.position)) {
+                positions[session] = Reported(state.position, state.duration, state.playbackRate, SystemClock.elapsedRealtime())
+            } else {
+                positions.remove(session)
+            }
+            if (session === owner) update()
         }
 
         override fun onFullscreen(
@@ -151,6 +179,8 @@ class MediaPlayback(private val context: Context) {
 
     /** A tab's session crashed, was killed or is being replaced: drop it without restarting anything. */
     fun release(session: GeckoSession) {
+        pageFeatures.remove(session)
+        positions.remove(session)
         if (session === fullscreenSession) {
             fullscreenSession = null
             fullscreenIsLandscape = null
@@ -163,6 +193,13 @@ class MediaPlayback(private val context: Context) {
             MediaPlaybackService.ACTION_PLAY -> gecko?.play()
             MediaPlaybackService.ACTION_PAUSE -> gecko?.pause()
             MediaPlaybackService.ACTION_STOP -> stop()
+            // Previous/next go to the controlled page only, and only when it offers them.
+            MediaPlaybackService.ACTION_PREVIOUS ->
+                if (featuresOf(owner) has MediaSession.Feature.PREVIOUS_TRACK) gecko?.previousTrack()
+            MediaPlaybackService.ACTION_NEXT ->
+                if (featuresOf(owner) has MediaSession.Feature.NEXT_TRACK) gecko?.nextTrack()
+            MediaPlaybackService.ACTION_REWIND -> skip(forward = false)
+            MediaPlaybackService.ACTION_FORWARD -> skip(forward = true)
         }
     }
 
@@ -216,33 +253,102 @@ class MediaPlayback(private val context: Context) {
     private fun update() {
         if (gecko == null) return
         platform.isActive = true
-        platform.setMetadata(
-            MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, title.ifEmpty { context.getString(R.string.media_untitled) })
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .build(),
-        )
-        platform.setPlaybackState(
-            PlaybackState.Builder()
-                .setActions(
-                    PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
-                        PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP,
-                )
-                .setState(
-                    if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                    PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                    if (playing) 1f else 0f,
-                )
-                .build(),
-        )
+        val plan = controls()
+        val meta = MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, title.ifEmpty { context.getString(R.string.media_untitled) })
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+        val now = positionNow()
+        if (plan.seekBar && now != null) meta.putLong(MediaMetadata.METADATA_KEY_DURATION, (now.duration * 1000).toLong())
+        platform.setMetadata(meta.build())
+        platform.setPlaybackState(playbackState(plan, now))
+        if (plan != reservedFor) {
+            // Android 13+ cards fill an empty ⏮/⏭ slot with the first custom action; keep Stop out of them.
+            platform.setExtras(Bundle().apply {
+                putBoolean(RESERVE_PREVIOUS, plan.previous == MediaControls.Slot.NONE)
+                putBoolean(RESERVE_NEXT, plan.next == MediaControls.Slot.NONE)
+            })
+            reservedFor = plan
+        }
         setNoisyReceiver(playing)
         main.removeCallbacks(pausedTimeout)
         if (!playing) main.postDelayed(pausedTimeout, PAUSED_LIMIT_MS)
         // Paused media past the limit stays without a service until the user plays again.
-        if (playing || MediaPlaybackService.running) MediaPlaybackService.show(context, notification())
+        // Position reports change no notification content, so they don't repost it.
+        val key = listOf(playing, title, artist, plan)
+        if ((playing || MediaPlaybackService.running) && (key != postedKey || !MediaPlaybackService.running)) {
+            postedKey = key
+            MediaPlaybackService.show(context, notification())
+        }
+    }
+
+    private fun playbackState(plan: MediaControls.Plan, now: Reported?): PlaybackState {
+        var actions = PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+            PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_STOP
+        if (plan.previous == MediaControls.Slot.TRACK) actions = actions or PlaybackState.ACTION_SKIP_TO_PREVIOUS
+        if (plan.next == MediaControls.Slot.TRACK) actions = actions or PlaybackState.ACTION_SKIP_TO_NEXT
+        if (plan.seekBar) actions = actions or PlaybackState.ACTION_SEEK_TO
+        val builder = PlaybackState.Builder().setActions(actions)
+        if (plan.previous == MediaControls.Slot.SEEK) {
+            builder.addCustomAction(customAction(MediaPlaybackService.ACTION_REWIND, R.string.media_skip_back, R.drawable.ic_media_skip_back))
+        }
+        if (plan.next == MediaControls.Slot.SEEK) {
+            builder.addCustomAction(customAction(MediaPlaybackService.ACTION_FORWARD, R.string.media_skip_forward, R.drawable.ic_media_skip_forward))
+        }
+        builder.addCustomAction(customAction(MediaPlaybackService.ACTION_STOP, R.string.media_stop, R.drawable.ic_media_stop))
+        val state = if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED
+        if (plan.seekBar && now != null) {
+            builder.setState(state, (now.position * 1000).toLong(), if (playing) now.rate.toFloat() else 0f, now.at)
+        } else {
+            builder.setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, if (playing) 1f else 0f)
+        }
+        return builder.build()
+    }
+
+    private fun customAction(action: String, label: Int, icon: Int) =
+        PlaybackState.CustomAction.Builder(action, context.getString(label), icon).build()
+
+    private fun featuresOf(session: GeckoSession?): Long =
+        session?.let { pageFeatures[it] } ?: MediaSession.Feature.NONE
+
+    private fun controls() = MediaControls.plan(featuresOf(owner), owner?.let { positions[it] } != null)
+
+    /** The controlled page's position now, advanced from its last report while playing; null when unknown. */
+    private fun positionNow(): Reported? {
+        val reported = owner?.let { positions[it] } ?: return null
+        val at = SystemClock.elapsedRealtime()
+        return reported.copy(
+            position = MediaControls.extrapolate(reported.position, reported.rate, at - reported.at, playing, reported.duration),
+            at = at,
+        )
+    }
+
+    /** ±10 s within the page's reported position, else the page's own seek step. Controlled session only. */
+    private fun skip(forward: Boolean) {
+        val session = owner ?: return
+        val media = gecko ?: return
+        val features = featuresOf(session)
+        val now = positionNow()
+        when {
+            features has MediaSession.Feature.SEEK_TO && now != null ->
+                seekTo(MediaControls.skipTarget(now.position, forward, now.duration))
+            forward && features has MediaSession.Feature.SEEK_FORWARD -> media.seekForward()
+            !forward && features has MediaSession.Feature.SEEK_BACKWARD -> media.seekBackward()
+        }
+    }
+
+    private fun seekTo(seconds: Double) {
+        val session = owner ?: return
+        val media = gecko ?: return
+        val now = positionNow() ?: return
+        if (!(featuresOf(session) has MediaSession.Feature.SEEK_TO)) return
+        val target = seconds.coerceIn(0.0, now.duration)
+        media.seekTo(target, false)
+        positions[session] = now.copy(position = target)
+        update()
     }
 
     private fun hideNotification() {
+        postedKey = null
         setNoisyReceiver(false)
         MediaPlaybackService.hide(context)
     }
@@ -277,6 +383,15 @@ class MediaPlayback(private val context: Context) {
             action(android.R.drawable.ic_media_play, R.string.media_play, MediaPlaybackService.ACTION_PLAY)
         }
         val stop = action(android.R.drawable.ic_menu_close_clear_cancel, R.string.media_stop, MediaPlaybackService.ACTION_STOP)
+        // Android 12 and lower draw these actions; 13+ cards are built from the session's PlaybackState.
+        val plan = controls()
+        val actions = mutableListOf<Notification.Action>()
+        val compact = mutableListOf<Int>()
+        slotAction(plan.previous, forward = false)?.let { compact += actions.size; actions += it }
+        compact += actions.size
+        actions += toggle
+        slotAction(plan.next, forward = true)?.let { compact += actions.size; actions += it }
+        actions += stop
         return Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_void_horizon)
             .setContentTitle(title.ifEmpty { context.getString(R.string.media_untitled) })
@@ -285,10 +400,26 @@ class MediaPlayback(private val context: Context) {
             .setDeleteIntent(MediaPlaybackService.intent(context, MediaPlaybackService.ACTION_STOP))
             .setOngoing(playing)
             .setShowWhen(false)
-            .addAction(toggle)
-            .addAction(stop)
-            .setStyle(Notification.MediaStyle().setMediaSession(platform.sessionToken).setShowActionsInCompactView(0, 1))
+            .apply { actions.forEach { addAction(it) } }
+            .setStyle(
+                Notification.MediaStyle().setMediaSession(platform.sessionToken)
+                    .setShowActionsInCompactView(*compact.toIntArray()),
+            )
             .build()
+    }
+
+    private fun slotAction(slot: MediaControls.Slot, forward: Boolean): Notification.Action? = when (slot) {
+        MediaControls.Slot.TRACK -> if (forward) {
+            action(android.R.drawable.ic_media_next, R.string.media_next, MediaPlaybackService.ACTION_NEXT)
+        } else {
+            action(android.R.drawable.ic_media_previous, R.string.media_previous, MediaPlaybackService.ACTION_PREVIOUS)
+        }
+        MediaControls.Slot.SEEK -> if (forward) {
+            action(R.drawable.ic_media_skip_forward, R.string.media_skip_forward, MediaPlaybackService.ACTION_FORWARD)
+        } else {
+            action(R.drawable.ic_media_skip_back, R.string.media_skip_back, MediaPlaybackService.ACTION_REWIND)
+        }
+        MediaControls.Slot.NONE -> null
     }
 
     private fun action(icon: Int, label: Int, action: String) =
@@ -298,8 +429,19 @@ class MediaPlayback(private val context: Context) {
             MediaPlaybackService.intent(context, action),
         ).build()
 
+    /** A page's reported position (seconds) at [at] (elapsedRealtime ms). */
+    private data class Reported(val position: Double, val duration: Double, val rate: Double, val at: Long)
+
+    private infix fun Long.has(feature: Long) = this and feature != 0L
+
+    /** The platform session token, for tests that drive the controls like the system UI does. */
+    internal val sessionToken get() = platform.sessionToken
+
     companion object {
         private const val TAG = "VHMedia"
+        // androidx.media MediaConstants SESSION_EXTRAS_KEY_SLOT_RESERVATION_SKIP_TO_PREV / _NEXT.
+        private const val RESERVE_PREVIOUS = "android.media.playback.ALWAYS_RESERVE_SPACE_FOR.ACTION_SKIP_TO_PREVIOUS"
+        private const val RESERVE_NEXT = "android.media.playback.ALWAYS_RESERVE_SPACE_FOR.ACTION_SKIP_TO_NEXT"
         const val CHANNEL = "media"
         const val PAUSED_LIMIT_MS = 10 * 60 * 1000L
 

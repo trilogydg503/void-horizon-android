@@ -40,7 +40,7 @@ class MediaPlaybackService : Service() {
                     startForeground(NOTIFICATION_ID, notification)
                 }
             }
-            ACTION_PLAY, ACTION_PAUSE, ACTION_STOP -> {
+            ACTION_PLAY, ACTION_PAUSE, ACTION_STOP, ACTION_PREVIOUS, ACTION_NEXT, ACTION_REWIND, ACTION_FORWARD -> {
                 val media = (application as VoidHorizonApp).mediaOrNull()
                 if (media == null) stopSelf() else media.onNotificationAction(action)
             }
@@ -67,6 +67,10 @@ class MediaPlaybackService : Service() {
         const val ACTION_PLAY = "com.voidhorizon.browser.media.PLAY"
         const val ACTION_PAUSE = "com.voidhorizon.browser.media.PAUSE"
         const val ACTION_STOP = "com.voidhorizon.browser.media.STOP"
+        const val ACTION_PREVIOUS = "com.voidhorizon.browser.media.PREVIOUS"
+        const val ACTION_NEXT = "com.voidhorizon.browser.media.NEXT"
+        const val ACTION_REWIND = "com.voidhorizon.browser.media.REWIND"
+        const val ACTION_FORWARD = "com.voidhorizon.browser.media.FORWARD"
 
         @Volatile
         var running = false

@@ -1,0 +1,57 @@
+package com.voidhorizon.browser.media
+
+import com.voidhorizon.browser.media.MediaControls.Slot
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.mozilla.geckoview.MediaSession.Feature
+
+class MediaControlsTest {
+
+    private val basic = Feature.PLAY or Feature.PAUSE or Feature.STOP
+
+    @Test
+    fun pageTracksComeFirst() {
+        val plan = MediaControls.plan(basic or Feature.PREVIOUS_TRACK or Feature.NEXT_TRACK or Feature.SEEK_TO, true)
+        assertEquals(MediaControls.Plan(Slot.TRACK, Slot.TRACK, seekBar = true), plan)
+    }
+
+    @Test
+    fun withoutTracksTheSlotsSkipWhenThePageCanSeek() {
+        assertEquals(MediaControls.Plan(Slot.SEEK, Slot.SEEK, seekBar = true), MediaControls.plan(basic or Feature.SEEK_TO, true))
+        // Only one direction of track control: the other slot still skips.
+        assertEquals(MediaControls.Plan(Slot.SEEK, Slot.TRACK, seekBar = true),
+            MediaControls.plan(basic or Feature.NEXT_TRACK or Feature.SEEK_TO, true))
+        // The page's own seek step without a known position.
+        assertEquals(MediaControls.Plan(Slot.SEEK, Slot.SEEK, seekBar = false),
+            MediaControls.plan(basic or Feature.SEEK_BACKWARD or Feature.SEEK_FORWARD, false))
+    }
+
+    @Test
+    fun nothingToSkipLeavesTheSlotsEmpty() {
+        assertEquals(MediaControls.Plan(Slot.NONE, Slot.NONE, seekBar = false), MediaControls.plan(basic, false))
+        // Seeking to a position needs a known position (live streams have none).
+        assertEquals(MediaControls.Plan(Slot.NONE, Slot.NONE, seekBar = false), MediaControls.plan(basic or Feature.SEEK_TO, false))
+    }
+
+    @Test
+    fun positionsAreFiniteAndAdvanceOnlyWhilePlaying() {
+        assertTrue(MediaControls.known(60.0, 0.0))
+        assertFalse(MediaControls.known(Double.POSITIVE_INFINITY, 3.0))
+        assertFalse(MediaControls.known(0.0, 0.0))
+        assertFalse(MediaControls.known(60.0, Double.NaN))
+        assertEquals(12.0, MediaControls.extrapolate(10.0, 1.0, 2_000, playing = true, duration = 60.0), 1e-9)
+        assertEquals(14.0, MediaControls.extrapolate(10.0, 2.0, 2_000, playing = true, duration = 60.0), 1e-9)
+        assertEquals(10.0, MediaControls.extrapolate(10.0, 1.0, 2_000, playing = false, duration = 60.0), 1e-9)
+        assertEquals(60.0, MediaControls.extrapolate(59.0, 1.0, 9_000, playing = true, duration = 60.0), 1e-9)
+    }
+
+    @Test
+    fun skipsStayInsideTheMedia() {
+        assertEquals(30.0, MediaControls.skipTarget(20.0, forward = true, duration = 60.0), 1e-9)
+        assertEquals(10.0, MediaControls.skipTarget(20.0, forward = false, duration = 60.0), 1e-9)
+        assertEquals(0.0, MediaControls.skipTarget(4.0, forward = false, duration = 60.0), 1e-9)
+        assertEquals(60.0, MediaControls.skipTarget(55.0, forward = true, duration = 60.0), 1e-9)
+    }
+}

@@ -1,0 +1,51 @@
+package com.voidhorizon.browser.media
+
+import org.mozilla.geckoview.MediaSession.Feature
+
+/**
+ * Which media controls the lock screen / media card offers for the controlled page
+ * (pure; JVM unit-tested). Owner decision 2026-10-13: ⏮/⏭ are the page's own
+ * previous/next track when it has them; otherwise they skip back/forward
+ * [SEEK_STEP_SECONDS] when the page can seek; otherwise the slot stays empty.
+ */
+object MediaControls {
+    const val SEEK_STEP_SECONDS = 10.0
+
+    enum class Slot { TRACK, SEEK, NONE }
+
+    data class Plan(val previous: Slot, val next: Slot, val seekBar: Boolean)
+
+    /** [positionKnown]: the page reported a finite duration and position (see [known]). */
+    fun plan(features: Long, positionKnown: Boolean): Plan {
+        val seekTo = features has Feature.SEEK_TO && positionKnown
+        return Plan(
+            previous = when {
+                features has Feature.PREVIOUS_TRACK -> Slot.TRACK
+                seekTo || features has Feature.SEEK_BACKWARD -> Slot.SEEK
+                else -> Slot.NONE
+            },
+            next = when {
+                features has Feature.NEXT_TRACK -> Slot.TRACK
+                seekTo || features has Feature.SEEK_FORWARD -> Slot.SEEK
+                else -> Slot.NONE
+            },
+            seekBar = seekTo,
+        )
+    }
+
+    /** Live streams report an infinite duration; nothing to seek within. */
+    fun known(duration: Double, position: Double): Boolean =
+        duration.isFinite() && duration > 0 && position.isFinite() && position >= 0
+
+    /** Position [elapsedMs] after the page reported [position], advancing only while playing. */
+    fun extrapolate(position: Double, rate: Double, elapsedMs: Long, playing: Boolean, duration: Double): Double {
+        val moved = if (playing && rate.isFinite()) rate * elapsedMs.coerceAtLeast(0) / 1000.0 else 0.0
+        return (position + moved).coerceIn(0.0, duration)
+    }
+
+    /** Target of a ±[SEEK_STEP_SECONDS] skip, kept inside the media. */
+    fun skipTarget(now: Double, forward: Boolean, duration: Double): Double =
+        (now + if (forward) SEEK_STEP_SECONDS else -SEEK_STEP_SECONDS).coerceIn(0.0, duration)
+
+    private infix fun Long.has(feature: Long) = this and feature != 0L
+}

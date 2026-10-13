@@ -84,6 +84,16 @@ What works on the phone (Pixel 9a, Android 17):
   app away stops the media; nothing ever resumes on its own. On YouTube, a small
   page script keeps YouTube from pausing itself when the app is in the background.
 
+- **Lock-screen / media-card controls:** ⏮ and ⏭ are the page's own previous/next
+  track when the page offers them (Media Session API). Otherwise they skip back /
+  forward 10 seconds when the page can seek. A seek bar appears when the page
+  reports its position, and ■ Stop is on the card. Plain `<audio>`/`<video>` gets
+  skip and seek bar. **YouTube's mobile site currently offers only play/pause**,
+  so on YouTube the card shows ⏯ and ■ only (see HANDOFF "Blocked on owner").
+  Controls only ever reach the tab that is playing, and after Stop nothing
+  restarts. `.\tools\fixtures\Show-MediaSession.ps1` prints the app's own media
+  session (actions, custom actions, position).
+
 - **Fullscreen video (BUG-017):** a page's fullscreen fills the whole screen;
   the address bar, Shield strip and system bars hide (swipe to peek); landscape
   video turns sideways; Back leaves fullscreen first. Playback continues.
@@ -111,10 +121,8 @@ What works on the phone (Pixel 9a, Android 17):
   counts as a visit. Details: `docs/HISTORY.md`.
 
 Not yet: private tabs, a downloads manager, site permissions, picture-in-picture,
-bookmark import/export and folders. **Lock-screen / media-card previous and next buttons**
-(owner request 2026-10-13): today the card shows only play/pause; queued in
-HANDOFF §7. The card's app icon is the VOID HORIZON horizon glyph (BUG-023,
-`tools\make_notification_icon.py`).
+bookmark import/export and folders. The media card's app icon is the VOID
+HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,
