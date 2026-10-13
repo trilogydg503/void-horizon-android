@@ -400,6 +400,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
                                  {"Content-Disposition": 'attachment; filename="../../etc/passwd.txt"'})
             if p == "/download/slow.bin":
                 return self.send_slow(6 * 1024 * 1024, 'attachment; filename="slow.bin"')
+            from youtube_controls_fixtures import response as youtube_controls_response
+            youtube_controls = youtube_controls_response(p, run, THIRD)
+            if youtube_controls is not None:
+                return self.send(*youtube_controls)
             controls = media_controls_response(p, query, run, THIRD)
             if controls is not None:
                 return self.send(*controls)
