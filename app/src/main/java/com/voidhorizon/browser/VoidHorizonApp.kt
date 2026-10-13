@@ -7,6 +7,8 @@ import com.voidhorizon.browser.browser.SearchSettings
 import com.voidhorizon.browser.browser.TabManager
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.media.MediaPlayback
+import com.voidhorizon.browser.profile.BookmarkStore
+import java.io.File
 
 /**
  * Owns the browser engine and tabs for the main process. Gecko's child
@@ -17,6 +19,7 @@ class VoidHorizonApp : Application() {
     private var engine: BrowserEngine? = null
     private var tabs: TabManager? = null
     private var media: MediaPlayback? = null
+    private var bookmarks: BookmarkStore? = null
 
     @MainThread
     fun engine(): BrowserEngine = engine ?: BrowserEngine.create(this).also { engine = it }
@@ -30,6 +33,9 @@ class VoidHorizonApp : Application() {
 
     @MainThread
     fun media(): MediaPlayback = media ?: MediaPlayback(this).also { media = it }
+
+    @MainThread
+    fun bookmarks(): BookmarkStore = bookmarks ?: BookmarkStore(File(filesDir, "profile")).also { bookmarks = it }
 
     /** For the media service: never creates the bridge, so a stray service start plays nothing. */
     fun mediaOrNull(): MediaPlayback? = media

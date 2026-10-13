@@ -58,10 +58,12 @@ import com.voidhorizon.browser.browser.TabManager
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
+import com.voidhorizon.browser.profile.BookmarkRules
+import com.voidhorizon.browser.profile.BookmarkStore
 import org.mozilla.geckoview.GeckoView
 
 @Composable
-fun BrowserScreen(engine: BrowserEngine, tabs: TabManager, versionName: String) {
+fun BrowserScreen(engine: BrowserEngine, tabs: TabManager, bookmarks: BookmarkStore, versionName: String) {
     val tab = tabs.selected
     BackHandler(enabled = tab.canGoBack) { tab.goBack() }
     // A tab a page opened returns to its opener once it has no history left.
@@ -84,7 +86,10 @@ fun BrowserScreen(engine: BrowserEngine, tabs: TabManager, versionName: String) 
             if (!tab.fullScreen) {
                 Toolbar(tab, tabs)
                 ShieldStrip(engine, tab)
-                SearchOptions(tab.searchSettings)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.weight(1f)) { SearchOptions(tab.searchSettings) }
+                    BookmarkButtons(tab, tabs, bookmarks)
+                }
                 if (tab.loading) {
                     LinearProgressIndicator(
                         progress = { tab.progress / 100f },
@@ -181,6 +186,28 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager) {
             focus.clearFocus(force = true)
             tabsPanel = true
         }
+    }
+}
+
+/** ☆/★ saves or removes the current page; Bookmarks opens the manager. */
+@Composable
+private fun BookmarkButtons(tab: BrowserTab, tabs: TabManager, store: BookmarkStore) {
+    var panel by remember { mutableStateOf(false) }
+    if (panel) BookmarksPanel(store, tabs) { panel = false }
+    val saved = store.find(tab.url)
+    val label = stringResource(if (saved != null) R.string.bookmark_remove else R.string.bookmark_add)
+    TextButton(
+        onClick = {
+            if (saved != null) store.remove(saved.id) else store.add(tab.url, if (tab.loading) null else tab.title)
+        },
+        enabled = tab.started && BookmarkRules.acceptableUrl(tab.url),
+        modifier = Modifier
+            .size(48.dp)
+            .semantics { contentDescription = label }
+            .testTag("bookmark_toggle"),
+    ) { Text(if (saved != null) "★" else "☆", style = MaterialTheme.typography.titleLarge) }
+    TextButton(onClick = { panel = true }, modifier = Modifier.testTag("bookmarks_open")) {
+        Text(stringResource(R.string.bookmarks_open))
     }
 }
 

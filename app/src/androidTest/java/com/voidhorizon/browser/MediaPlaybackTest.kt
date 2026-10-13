@@ -70,7 +70,8 @@ class MediaPlaybackTest {
         }
         compose.waitUntil(timeoutMillis = 10_000) { !MediaPlaybackService.running && !app.media().active }
         assertFalse(app.media().playing)
-        assertFalse(mediaNotificationShown())
+        // The system removes notifications asynchronously; it must be gone shortly after Stop.
+        compose.waitUntil(timeoutMillis = 5_000) { !mediaNotificationShown() }
         assertTrue(app.tab().notice == null)
     }
 }
