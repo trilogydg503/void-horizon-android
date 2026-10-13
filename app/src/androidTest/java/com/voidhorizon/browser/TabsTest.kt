@@ -56,6 +56,19 @@ class TabsTest {
     private fun tapTop() {
         val location = IntArray(2)
         val view = compose.runOnIdle { geckoView(compose.activity.window.decorView)!!.also { it.getLocationOnScreen(location) } }
+        // Title/load callbacks do not establish that the compositor has painted the button.
+        // Both gesture fixtures use the same solid emerald button near the page's top.
+        compose.waitUntil(timeoutMillis = 10_000) {
+            val capture = compose.runOnIdle { view.capturePixels() }
+            val bitmap = capture.poll(2_000)
+            if (bitmap == null) false else {
+                val yPixel = (60f * view.resources.displayMetrics.density).toInt().coerceAtMost(bitmap.height - 1)
+                val ready = bitmap.getPixel(bitmap.width / 8, yPixel) == android.graphics.Color.rgb(11, 61, 46)
+                bitmap.recycle()
+                ready
+            }
+        }
+        compose.runOnIdle { view.getLocationOnScreen(location) }
         val x = location[0] + view.width / 2f
         val y = location[1] + 60f * view.resources.displayMetrics.density
         val instrumentation = InstrumentationRegistry.getInstrumentation()
