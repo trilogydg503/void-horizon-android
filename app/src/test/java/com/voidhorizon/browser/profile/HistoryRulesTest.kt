@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.mozilla.geckoview.GeckoSession.HistoryDelegate
 
 class HistoryRulesTest {
 
@@ -12,19 +11,7 @@ class HistoryRulesTest {
         HistoryEntry("id$n", url, "", time, 1)
 
     @Test
-    fun onlyCommittedTopLevelVisitsAreRecordable() {
-        val top = HistoryDelegate.VISIT_TOP_LEVEL
-        assertTrue(HistoryRules.recordable(top))
-        assertTrue(HistoryRules.recordable(top or HistoryDelegate.VISIT_REDIRECT_TEMPORARY))
-        assertTrue(HistoryRules.recordable(top or HistoryDelegate.VISIT_REDIRECT_PERMANENT))
-        assertFalse(HistoryRules.recordable(0)) // subframe
-        assertFalse(HistoryRules.recordable(top or HistoryDelegate.VISIT_REDIRECT_SOURCE))
-        assertFalse(HistoryRules.recordable(top or HistoryDelegate.VISIT_REDIRECT_SOURCE_PERMANENT))
-        assertFalse(HistoryRules.recordable(top or HistoryDelegate.VISIT_UNRECOVERABLE_ERROR))
-    }
-
-    @Test
-    fun onlyOrdinaryWebAddresses() {
+    fun onlyOrdinaryWebAddressesAreRecorded() {
         assertTrue(HistoryRules.acceptableUrl("https://example.com/a?b=c#d"))
         listOf("", "about:blank", "javascript:alert(1)", "file:///sdcard/x", "https://abc.onion/",
             "https://abc%2ei2p/", "https://bad host/", "https://example.com/" + "a".repeat(5_000),

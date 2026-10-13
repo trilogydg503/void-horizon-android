@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
-import org.mozilla.geckoview.GeckoSession.HistoryDelegate
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -27,16 +26,7 @@ object HistoryRules {
     /** Bidi embedding/override/isolate controls could make a title spoof its neighbours; other controls too. */
     private val unsafeTitleChars = Regex("[\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]")
 
-    /**
-     * Records only what the engine reports as a committed top-level visit:
-     * no subframes, no redirect hops that only led elsewhere, no error pages.
-     */
-    fun recordable(flags: Int): Boolean =
-        flags and HistoryDelegate.VISIT_TOP_LEVEL != 0 &&
-            flags and (HistoryDelegate.VISIT_REDIRECT_SOURCE or HistoryDelegate.VISIT_REDIRECT_SOURCE_PERMANENT or
-                HistoryDelegate.VISIT_UNRECOVERABLE_ERROR) == 0
-
-    /** The same ordinary-web-address rule as bookmarks (no .onion/.i2p, no app schemes, bounded). */
+    /** History uses the bookmark address rule (no .onion/.i2p, no app schemes, bounded). */
     fun acceptableUrl(url: String): Boolean = BookmarkRules.acceptableUrl(url)
 
     /** Page titles are untrusted: one line, no control/bidi-override characters, bounded. Empty stays empty. */
@@ -88,9 +78,9 @@ object HistoryRules {
  * History of normal browsing in app-private storage (`files/profile/history.json`,
  * excluded from backup and device transfer with the rest of the profile).
  *
- * Only committed top-level visits that the engine reports for normal sessions are
- * recorded (see [HistoryRules.recordable]); failed loads, downloads and subframes
- * never are. Versioned JSON; one worker coalesces writes, fsyncs and atomically
+ * Only committed top-level addresses of normal tabs are recorded (BrowserTab's
+ * onLocationChange, BUG-024); failed loads, downloads, redirect hops and subframes
+ * never commit one. Versioned JSON; one worker coalesces writes, fsyncs and atomically
  * replaces the file. An unreadable file is kept aside (never silently deleted)
  * and history starts empty; a file from a newer app version is left untouched
  * and history stays off for this app version. [clear] really removes everything,

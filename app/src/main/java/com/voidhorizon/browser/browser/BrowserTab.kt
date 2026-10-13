@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.media.MediaPlayback
-import com.voidhorizon.browser.profile.HistoryRules
 import com.voidhorizon.browser.profile.HistoryStore
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
@@ -96,6 +95,9 @@ class BrowserTab(
 
     /** The last location the engine committed (BUG-018): a download restores it. */
     private var committedUrl: String = ""
+
+    /** The last address this tab recorded in history: a page committing twice counts once (BUG-024). */
+    private var lastHistoryUrl: String? = null
 
     /** The top-level address whose load failed (BUG-015); Retry requests it again through [load]. */
     private var failedUrl: String? = null
@@ -224,7 +226,6 @@ class BrowserTab(
         s.progressDelegate = Progress()
         s.contentDelegate = Content()
         s.mediaSessionDelegate = media.delegate
-        s.historyDelegate = Visits()
         return s
     }
 
@@ -242,6 +243,14 @@ class BrowserTab(
                 this@BrowserTab.url = if (url == "about:blank") "" else url
                 restoringAddress = null
                 committedUrl = this@BrowserTab.url
+                // BUG-024: the committed top-level address is the visit (Gecko's onVisited was missing for
+                // some navigations). Failed loads, downloads, redirect hops and subframes never commit here.
+                // No HistoryDelegate/getVisited, so pages cannot probe history through :visited.
+                if (!session.settings.usePrivateMode && committedUrl.isNotEmpty() && committedUrl != lastHistoryUrl &&
+                    history?.recordVisit(committedUrl) == true
+                ) {
+                    lastHistoryUrl = committedUrl
+                }
                 onChanged()
             }
         }
@@ -293,25 +302,7 @@ class BrowserTab(
         }
     }
 
-    /**
-     * History: Gecko reports each top-level visit with flags. Redirect hops that led elsewhere,
-     * error pages and subframes are not recorded; downloads never commit a visit.
-     * getVisited is not implemented, so pages cannot probe history through :visited.
-     */
-    private inner class Visits : GeckoSession.HistoryDelegate {
-        override fun onVisited(
-            session: GeckoSession,
-            url: String,
-            lastVisitedURL: String?,
-            flags: Int,
-        ): GeckoResult<Boolean>? {
-            val store = history ?: return null
-            val record = session === this@BrowserTab.session && open &&
-                !session.settings.usePrivateMode && HistoryRules.recordable(flags)
-            return GeckoResult.fromValue(record && store.recordVisit(url))
-        }
-    }
-
+    /** Load start/stop and progress: the toolbar's progress bar and loading state. */
     private inner class Progress : GeckoSession.ProgressDelegate {
         override fun onPageStart(session: GeckoSession, url: String) {
             if (session === this@BrowserTab.session) {
