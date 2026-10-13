@@ -18,8 +18,10 @@ What works on the phone (Pixel 9a, Android 17):
   switcher (select, close ✕, **New tab**; up to 32 tabs). Links with
   `target=_blank` and `window.open` open in a new tab, which Back closes again
   to return to the page that opened it. Switching tabs never reloads a page or
-  stops its media; closing a tab stops anything it was playing. Tabs are not
-  yet restored after the app is closed.
+  stops its media; closing a tab stops anything it was playing. **Normal tabs
+  restore after restart:** addresses, titles, order and selection return. The
+  selected page reloads after Shield is ready; other pages wait until selected.
+  Page history, forms, scroll position and playback state are not restored.
 - **Bookmarks:** ☆ beside the search setting saves the current page (★ removes
   it); **Bookmarks** opens the manager: open, open in a new tab ⧉, rename ✎,
   delete ✕, and a filter once there are more than five. Stored only on the
@@ -39,7 +41,7 @@ What works on the phone (Pixel 9a, Android 17):
     search queries. Malformed, encoded, trailing-dot and Unicode `.onion` /
     `.i2p` input remains local (BUG-006).
   - Links to other apps (`intent:`, `market:`, `tel:` …) are blocked, never
-    auto-launched. Popups open in the same tab.
+    auto-launched. Popups open in a protected new tab (same-tab fallback at the tab limit).
   - One tap on the address bar selects the whole address, so typing replaces
     it (BUG-014).
   - **Failed loads** show a notice instead of a blank page: no connection,
@@ -97,7 +99,7 @@ What works on the phone (Pixel 9a, Android 17):
   backgrounded app), one download prompt at a time, no download list yet.
 
 Not yet: private tabs, a downloads manager, site permissions, picture-in-picture,
-history, session restore (tabs reopening after the app closes), bookmark
+history, bookmark
 import/export and folders.
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
@@ -341,7 +343,9 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
 
 ## Privacy and network behaviour (current build)
 
-- Nothing loads until you submit an address/search; typed text never leaves
+- A blank new tab loads nothing until you submit an address/search. After restart,
+  the selected saved normal tab reloads through Shield; background saved tabs
+  wait until selected. Typed text never leaves
   the phone before Go. Search queries go to `https://duckduckgo.com/?q=...`
   only on submission. There are no suggestion, prefetch or search-settings
   network calls. DuckDuckGo's result page can make its own site requests.
@@ -373,6 +377,25 @@ is verified by the owner on the phone.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — toolchain, structure, engine spike.
 
 Changes to existing source go through Python patch scripts in `tools\patches\`.
+
+## Normal session restore
+
+Saved in `files/profile/session.json`, excluded from cloud backup and device
+transfer. Writes run on one worker, coalesce to the latest snapshot and replace
+the file atomically. A damaged/unsafe file is kept aside; a newer-version file
+is protected from overwrite. Saving/recovery problems appear in the browser.
+Private engine sessions are excluded; private-tab UI remains a later slice.
+Only ordinary web addresses are saved; downloads from a blank tab stay blank
+after restart (BUG-019). Sudden power loss can retain the last completed save.
+
+Phone verification and the process-kill harness:
+[`docs/SESSION-RESTORE.md`](docs/SESSION-RESTORE.md).
+
+Verification (2026-10-12): lint 0 errors, 32/32 unit tests, full phone suite
+48/48 and all five fixture audits PASS. Backgrounded three-tab process kill
+restores order/selection, loads pages lazily, preserves Shield and starts no
+media player/service. BUG-019 through BUG-022 recorded and closed; bookmark
+storage also now refuses malformed/encoded separate-network addresses.
 
 ## Troubleshooting
 

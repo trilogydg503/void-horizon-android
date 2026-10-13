@@ -9,15 +9,17 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `12bd958` feat: basic downloads; fix: BUG-018.
-  Earlier this session: `eaec5ed` (bookmarks), `e67f591` (tabs), `5cea647` (BUG-017), `3140bc9` (BUG-016),
+- **Latest implementation commit:** `f1df08a` (BUG-020 test readiness).
+  Current milestone: `54ca204` (normal session restore + BUG-019/022),
+  `4cf0d9e` (BUG-021 bookmark validation). Previous milestone: `12bd958` (downloads).
+  Earlier: `eaec5ed` (bookmarks), `e67f591` (tabs), `5cea647` (BUG-017), `3140bc9` (BUG-016),
   `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
   + load-error notices + YouTube scriptlets + background media + fullscreen +
   **tabs** + **basic downloads** delivered; **bookmarks** (Phase 2 item,
-  owner-requested) delivered. All Phase 1 deliverables now exist on the phone;
+  owner-requested) and **normal session restore** delivered. All Phase 1 deliverables now exist on the phone;
   downloads await the owner's Files-app check.
   Launcher icon: **owner-confirmed** on the home screen (2026-10-12); themed
   icons are off on that phone, so the monochrome layer is unconfirmed.
@@ -27,14 +29,39 @@ milestone; commit it in a docs commit.
 - **Model / Android / SDK:** Pixel 9a, Android 17, SDK 37 (`sdk_full` 37.2),
   build DP11.260918.006 (`tegu_beta`), user build.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
-  touch mode true. The phone locked twice mid-session (charging screensaver);
-  the owner unlocked it each time.
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `12bd958`, Shield **0.4.1**,
+  touch mode true. No lock-screen blocker in this Codex milestone. Historical
+  Claude milestone: the phone locked twice; the owner unlocked it each time.
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from the current
+  `54ca204`/`4cf0d9e`/`f1df08a` working tree, Shield **0.4.1**,
   its test APK, and the two spike apps. Installed over by
   `connectedDebugAndroidTest` with `leaveApksInstalledAfterRun=true`; no clears or
   uninstalls this session.
 
-## 3. What changed (this milestone — 2026-10-12, Claude Code)
+## 3. What changed
+
+Current milestone — 2026-10-12, Codex:
+
+- **Normal session restore (`54ca204`):** app-private schema v1
+  `files/profile/session.json` next to bookmarks. Addresses/titles/order/selection
+  survive restart. Selected page waits for Shield then reloads; background pages
+  load only when selected. No Gecko session serialization, history/forms/scroll
+  restoration or media resume. Private engine sessions are excluded; private UI
+  and full isolation remain later work.
+- **Storage:** bounded read and URL validation, coalesced worker writes, fsync
+  and atomic replacement. Damaged/unsafe files kept aside, newer schema protected,
+  recovery/save errors visible. No new network dependency, permissions or engine
+  prefs; artwork unchanged. Sudden kill may keep the last completed snapshot.
+- **Bugs tracked and fixed:** BUG-019 blank-tab download must not become a saved
+  page; BUG-022 selected restore's initial about:blank must not erase its address;
+  BUG-021 malformed/encoded bookmark records refused (`4cf0d9e`); BUG-020 fixture
+  gestures await actual painted controls (`f1df08a`, test tooling).
+- **Tools/docs:** `SessionRestoreTest`, `SessionStoreTest`, `SessionRulesTest`,
+  bookmark validation regressions, `Test-SessionRestore.ps1`, server audit and
+  autoplay fixture. `docs/SESSION-RESTORE.md`, README, architecture, bug tracker
+  updated. Each source change has a preflighted/idempotent Python patch script.
+- No new owner decision received this turn. Existing gates below remain pending.
+
+Previous milestone — 2026-10-12, Claude Code (historical notes retained):
 
 Owner decisions this session (2026-10-12): BUG-005 **option A** (uBO GPL-3.0
 parts approved); HTTP-only sites get a deliberate **"Open insecure site"**
@@ -171,6 +198,22 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+Session restore milestone (2026-10-12, Codex):
+
+| Check | Result |
+| --- | --- |
+| JBR `java -version`; `gradlew.bat --version`; resolved SDK `adb version`; `Get-GeckoRelease.ps1` | automated PASS — JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1; pinned/latest Gecko 158.0.20261007201254. Mozilla advisory index and AGP/Kotlin Compose compatibility docs reviewed; no version change |
+| Baseline before source edits: `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --console=plain` | automated PASS — existing baseline up to date |
+| Same Gradle command after changes | automated PASS — 32/32 units; lint 0 errors / 7 warnings / 2 hints; debug/test APKs built; app APK 211,116,336 bytes |
+| Six Python patch scripts under `tools/patches/` (session-restore, session-restore-fixture, BUG-019, BUG-021, BUG-022, tabs-test-paint-readiness), run and rerun | automated PASS — verified applied/no-op states, diffs reviewed. Initial primary-patch ambiguous anchor refused before any writes, corrected; two new-test compile typos corrected before testing |
+| `:app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain` | device PASS (agent-observed) — final 48/48, 0 failures/skips; 46 ordinary checks + two guarded process-death methods exercised separately by the harness |
+| `python tools/fixtures/verify_shield_panel.py`, `verify_scriptlets.py`, `verify_tabs.py`, `verify_downloads.py`, `verify_session_restore.py`, each `--since-file logs/restore-full-start.txt` | device PASS (agent-observed) — all five audits PASS; blocked targets never arrived, allowed controls arrived; popup/new/restored tabs protected; background restore waits for selection; audible/muted autoplay fixture reports paused |
+| `.\tools\fixtures\Test-SessionRestore.ps1` (selected USB target), after final source fixes | device PASS (agent-observed) — prepare/verify 1/1 each; background `am kill` removes main PID; 3 tabs/order/middle selection preserved; selected document once, first background document only after selection, third never; 0 media player/service. Original saved tabs recovered; cache backup removed |
+| `Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch -Seconds 30` | device PASS (agent-observed) — 1 approved Mozilla endpoint, 0 unapproved; no fresh-profile wipe |
+| Earlier failures retained | FAIL — first full run 45/46 (popup gesture missed; isolated rerun PASS, paint readiness strengthened as BUG-020); second 46/47 (initial selected about:blank, BUG-022). BUG-021 validator unit regression failed before fix. Final full suite/audits PASS after corrections |
+| Final screenshots / cleanup | device PASS (agent-observed) — `logs/restore-final-page.png`, `restore-final-tabs.png`, `restore-final-new-tab.png` inspected; own fixture tab closed, one blank tab saved, no media service; ports 8711–8713 mappings removed |
+| Owner everyday restore / further audible checks | NOT RUN — no owner confirmation received; existing media owner confirmation remains historical, unchanged |
 
 Downloads milestone (2026-10-12, Claude Code):
 
@@ -323,7 +366,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
   BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`) and BUG-017
   (`5cea647`), both owner-confirmed; BUG-018 (`12bd958`, device-verified).
-  **Next free ID:** `BUG-019`.
+  Current milestone: BUG-019/022 (`54ca204`), BUG-021 (`4cf0d9e`) and BUG-020
+  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-023`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -346,6 +390,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 5. **Phase 4 note (not blocking):** GPL-3.0 uBO data now ships in the extension;
    the licence screen and corresponding-source offer are recorded in
    `docs/THIRD-PARTY.md`. Release distribution terms are your call at Phase 4.
+6. **Optional everyday restore feedback:** open a few normal tabs, leave/close
+   the app and reopen it; confirm order/selection feels right and media does not
+   restart. Agent-observed process-kill checks pass; no owner response this turn.
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
 later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 and
@@ -359,21 +406,34 @@ comes before new work. Before long device runs, confirm the phone is unlocked
 and ask the owner not to let it lock (a lock screen mid-run makes Compose tests
 fail with "No compose hierarchies found").
 
-**Session restore (Phase 2).** Normal tabs (address, title, order, selected tab)
-reopen after the app is closed or killed; pages reload only when shown, nothing
-autoplays; private tabs (later) are never restored. Versioned app-private file
-next to bookmarks (`files/profile/session.json`, atomic writes, damaged file
-kept aside), saved on tab changes and when the app goes to the background.
-Acceptance on the phone: 3 tabs open → `adb shell am kill` while backgrounded →
-reopen: same tabs and selection, the selected page loads, background tabs load
-only when selected (fixture server shows no request until then), 0 audio players.
+**History (Phase 2).** Add bounded local history of committed normal-page visits,
+not attempted/failed navigations or downloads. Clear/history controls must be
+explicit; private sessions never write history. Show a searchable history list
+with open/new-tab actions. Reuse reviewed address validation and backup exclusions;
+test hostile records, process restart, duplicates and delete-only-selected-entry
+behavior on the phone with fixture data, preserving the owner's existing profile.
 
-Then: history, private tabs with real isolation, filter updater, a downloads
+Previous default task, now delivered: normal address/title/order/selection
+restore with lazy page loads; three-tab background process-kill acceptance PASS.
+See `docs/SESSION-RESTORE.md`. Page history/forms/scroll are not restored.
+
+Then: private tabs with real isolation, filter updater, a downloads
 list and background-safe long downloads. Full private UI/storage isolation, filter updater
 and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- Current Codex session: no owner edits existed at startup; no profile clear,
+  uninstall, settings change, other-app interaction, icon regeneration, release
+  build or publish. Cookies/sign-in/bookmarks preserved. Connected tests always
+  used `leaveApksInstalledAfterRun=true`; raw XML/logs remain ignored.
+- Current final UI: one New Tab, nothing playing. Saved schema contains one
+  blank normal tab. Only the agent's `newtab tabpop` fixture tab was closed through
+  the switcher. `cache/vh-restore-original.json` was removed after successful
+  harness recovery. Project screenshots' phone temp file was removed; reverse
+  mappings 8711/8712/8713 removed. Both verified project fixture helpers stopped;
+  zero listeners on those ports. No harness backup or screenshot temp remains.
 
 - Never uninstall or clear app data without a human gate (the one-time debug
   clear was approved and is done). Connected tests always with

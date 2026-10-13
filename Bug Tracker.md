@@ -1,10 +1,88 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-019`
+**Next free ID:** `BUG-023`
 
 ## Open bugs
 
-No open bugs. BUG-018: Verified/Closed (`12bd958`; device PASS, agent-observed).
+No open product bugs. BUG-019 through BUG-022 are Verified/Closed after the
+48/48 phone suite and fixture audits. BUG-005 still awaits owner confirmation
+in everyday YouTube use. Next free ID: BUG-023.
+
+### BUG-022 — Initial about:blank clears the selected restored address
+- Severity:     low (transient incorrect address during startup)
+- Status:       Verified/Closed
+- Found:        2026-10-12 (second full suite: 46/47)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / uncommitted restore slice
+- Repro:        Restart with a saved selected tab; initial Gecko session about:blank arrives after the restored page was queued.
+- Expected:     Saved address remains visible until the real committed location arrives (or a load error is explained).
+- Actual:       The queued selected restore clears restoreUrl; the initial about:blank no longer satisfies the background-only guard and clears the visible address.
+- Evidence:     AddressBarTest.disabledSearchShowsNoticeAndSendsNothing expected the saved fixture URL, observed an empty URL. Initial navigation was still completing; no search request leak established.
+- Files:        `browser/BrowserTab.kt`, `SessionRestoreTest.kt`
+- Root cause:   The deferred-load field was also used as initialization protection; selecting a restored tab removed it too early.
+- Patch script: `tools/patches/BUG-022-restored-initial-location.py`
+- Fix:          Keep a separate restored-address marker through initial about:blank; clear it on a real location or a different explicit load. Ignore its empty initial title.
+- Verification: automated PASS — lint/build, 32/32 units. device PASS (agent-observed) —
+                `SessionRestoreTest.bug022InitialBlankKeepsSelectedAndBackgroundRestoredAddresses`
+                exercises both callback orders and empty initial title, then receives the real protected
+                cold page and title. Final full suite 48/48, including the previously failing disabled-search test.
+- Commits:      `54ca204`.
+
+### BUG-021 — Bookmark storage accepts malformed and encoded separate-network web addresses
+- Severity:     low (invalid saved entries; opening still uses the stricter address-input guard)
+- Status:       Verified/Closed
+- Found:        2026-10-12 (persistence boundary source review)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / restore slice
+- Repro:        Add or read a bookmark record containing `https://bad host/`, `https://abc%2eonion/` or a trailing-dot `.i2p` host.
+- Expected:     Invalid/unsupported addresses are refused by storage, consistent with opening a bookmark.
+- Actual:       `BookmarkRules.acceptableUrl` delegates to NavigationPolicy, which allows HTTP(S) when Java URI has no host and misses encoded/trailing-dot markers.
+- Evidence:     Exact source paths: BookmarkRules → NavigationPolicy; opening uses BrowserTab.submit → AddressInput, which already rejects these inputs. No browsing/search disclosure established.
+- Files:        `profile/Bookmarks.kt`, new validator/store regressions
+- Root cause:   A page-navigation scheme policy was used as a persisted URL validator.
+- Patch script: `tools/patches/BUG-021-bookmark-url-validation.py`
+- Fix:          Use the existing strict AddressInput resolver with search disabled; require a web Navigate result.
+- Verification: Before fix: `:app:testDebugUnitTest --tests com.voidhorizon.browser.profile.BookmarkValidationTest`
+                FAIL (1/2, malformed address accepted). After: automated PASS — 32/32 units, lint/build.
+                device PASS (agent-observed) — BookmarkValidationTest refuses malformed/encoded records,
+                preserves the original file and valid record, refuses invalid additions; existing bookmark UI/persistence
+                tests also PASS in the final full 48/48 suite.
+- Commits:      `4cf0d9e`.
+
+### BUG-020 — Popup regression test taps before checking the fixture button is painted (test tooling)
+- Severity:     low (verification reliability; product popup failure not reproduced in isolation)
+- Status:       Verified/Closed (test tooling)
+- Found:        2026-10-12 (full restore regression suite: 45/46)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / uncommitted restore slice
+- Repro:        Full connected suite: `TabsTest.pageOpenedWindowsBecomeTabsAndBackReturnsToTheOpener` timed out waiting for a second tab; isolated rerun passed 1/1.
+- Expected:     A fixture button is visibly rendered before the synthetic gesture, then the protected popup opens.
+- Actual:       No popup request arrived after the single test tap; the test waits for title/load callbacks but not compositor paint.
+- Evidence:     Full suite XML (local/ignored), `logs/restore-first-full-start.txt` server audit missing only tabpopw; isolated rerun requests arrived.
+- Files:        `TabsTest.kt`
+- Root cause:   Missing paint readiness is established in the helper. Exact reason for the original lost tap remains unconfirmed; a render/input timing race is an inference.
+- Patch script: `tools/patches/tabs-test-paint-readiness.py`
+- Fix:          Check actual GeckoView capture pixels at the fixture button before injecting its gesture. No product behavior change.
+- Verification: automated PASS — lint/build. device PASS (agent-observed) — strengthened popup/media
+                gestures passed in the final 48/48 suite; popup server audit: one protected document,
+                allowed controls present, 0 ad/track arrivals. Original lost-tap timing remains an inference.
+- Commits:      `f1df08a`.
+
+### BUG-019 — Session restore can reopen a fresh-tab download offer
+- Severity:     medium (unexpected repeat request/prompt after restart)
+- Status:       Verified/Closed
+- Found:        2026-10-12 (source review of the uncommitted session-restore slice)
+- Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / restore slice
+- Repro:        Download or cancel a file from a fresh tab, background/kill the app, reopen it.
+- Expected:     The blank tab remains blank; no repeated download request or offer.
+- Actual:       New save logic fell back to the last requested URL even after Gecko reported a download.
+- Evidence:     `savedAddress()` fallback plus `onExternalResponse()` did not clear `lastRequestedUrl`.
+- Files:        `browser/BrowserTab.kt`, session restore tests
+- Root cause:   BUG-018 restored the visible address, but retained the non-navigation request internally.
+- Patch script: `tools/patches/BUG-019-download-session-restore.py`
+- Fix:          Restore the last requested URL to the committed page (or null), clear the pending URL, save the corrected session.
+- Verification: automated PASS — lint/build, 32/32 units. device PASS (agent-observed) —
+                `SessionRestoreTest.bug019FreshDownloadIsNotASavedPage`: declined offer leaves New Tab,
+                saved URL empty; the real session file read by a new store also has the blank tab.
+                Final full suite 48/48; server audit: exactly one download request. Fixed before first commit.
+- Commits:      `54ca204`.
 
 ### BUG-018 — After a download the address bar shows the download URL; a fresh tab is left blank
 - Severity:     low (misleading address; no data or security impact)

@@ -16,8 +16,9 @@ decisions, and the engine spike evidence behind that decision.
 | androidx.core | 1.19.1 | `core-ktx` is now an empty compat artifact, so `core` is used |
 | androidx.test runner / ext-junit | 1.7.0 / 1.3.0 | |
 | espresso-core (androidTest) | 3.7.0 | Pinned: Compose ui-test pulls 3.5.0, which crashes on API 37 (BUG-001) |
+| GeckoView | 158.0.20261007201254 | Stable arm64 artifact; release checker still current 2026-10-12 |
 | JUnit | 4.13.2 | |
-| compileSdk / targetSdk | 37 (Android 17) | |
+| compileSdk / targetSdk | 37.2 / 37 (Android 17) | GeckoView AAR requires the minor API level |
 | minSdk | 26 (Android 8.0) | Owner-confirmed 2026-10-12 |
 | JDK for builds | Android Studio JBR, OpenJDK 25.0.3 | `C:\Program Files\Android\Android Studio\jbr` |
 | Android Studio | Quail 4, 2026.1.4 | Supports AGP 7.1–9.4 |
@@ -56,7 +57,7 @@ Single module `:app`, single activity, Jetpack Compose + Material 3.
 | Address bar / navigation policy | `browser/AddressInput` (HTTPS-first, local hosts http, `.onion`/`.i2p` guard before every fallback, unsafe schemes refused, malformed explicit URLs stay local), `browser/SearchProvider` (DuckDuckGo HTTPS query on Go), `browser/SearchSettings` (local DuckDuckGo/Disabled choice), `browser/NavigationPolicy` (external schemes denied, never auto-launched) |
 | Browser activity / UI (trusted) | `MainActivity` + `ui/BrowserScreen` (toolbar, Shield strip, notices, Compose-hosted `GeckoView`, predictive back walks history) |
 | Downloads | `download/DownloadController` (app-owned): `ContentDelegate.onExternalResponse` → confirmation (one pending offer; extra offers closed unread) → worker thread copies Gecko's `WebResponse.body` to MediaStore Downloads (`IS_PENDING` until complete; API 29+, no permission) or the app's external Download folder (< 29); cancel/failure deletes the entry. `download/DownloadNames` (pure) sanitizes names and flags apps/executables. `ui/DownloadsUi` prompt + status. Never opens files; no notification permission used |
-| Profile storage | `profile/BookmarkStore`: `files/profile/bookmarks.json`, `{"version":1,…}`, atomic temp-file + `ATOMIC_MOVE` writes; unreadable file renamed aside and kept; newer version read-only; only policy-allowed http(s) URLs; bounded sizes. `ui/BookmarksPanel` manager. No history or session restore yet; GeckoView keeps its own profile (cookies, site data) |
+| Profile storage | `profile/BookmarkStore`: `files/profile/bookmarks.json`, `{"version":1,…}`, atomic temp-file + `ATOMIC_MOVE` writes; unreadable file renamed aside and kept; newer version read-only; only policy-allowed http(s) URLs; bounded sizes. `ui/BookmarksPanel` manager. `profile/SessionStore`: versioned `files/profile/session.json`, 32-tab/1 MiB bounds, coalesced worker writes with fsync + atomic replacement, damaged files kept/newer files protected, visible recovery errors. Normal address/title/order/selection restore; only selected page loads through Shield, background pages wait until selected; no history/forms/scroll/media state serialization. Private Gecko sessions excluded. GeckoView keeps its own profile (cookies, site data). See `docs/SESSION-RESTORE.md` |
 | Diagnostics | debug builds only: PID-scoped `VHEngine` log, Gecko `MOZ_LOG` to app-private files |
 | Media (BUG-016) | `media/MediaPlayback` (app-owned): GeckoView `MediaSession.Delegate` → platform `MediaSession` + MediaStyle notification, Android audio focus forwarded via `notifySystemAudioFocusChange`, becoming-noisy pause. `media/MediaPlaybackService`: `mediaPlayback` foreground service only while media is active, not sticky, task removal stops. YouTube visibility shim `assets/shield/youtube-background.js` (MAIN world, manifest content script). |
 
