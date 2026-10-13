@@ -1,19 +1,46 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-024`
+**Next free ID:** `BUG-025`
 
 ## Open bugs
 
+- **BUG-024** (medium, Investigating) — history missed a YouTube watch-page
+  visit (and probably an example.com visit) in one app session; later sessions
+  recorded every HTTPS visit tried. Cause not established.
 - **BUG-023** (low, Fixed — awaiting verification) — media card / lock screen
   showed Android's generic play triangle; now the VOID HORIZON horizon glyph.
   Owner look on the lock screen pending.
 
 BUG-019 through BUG-022 are Verified/Closed after the 48/48 phone suite and
 fixture audits. BUG-005 still awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-024.
+Next free ID: BUG-025.
 
-Feature requests are not bugs; they are queued in HANDOFF §7 (e.g. lock-screen
-previous/next controls, owner request 2026-10-13).
+Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-024 — History misses some top-level visits (YouTube watch page)
+- Severity:     medium (history incomplete; no privacy or data-loss impact)
+- Status:       Investigating
+- Found:        2026-10-13 (agent, while checking media controls on YouTube)
+- Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `f1a2d17` tree
+- Repro:        App process launched 11:50 (selected restored tab: a localhost fixture page, recorded). In the same
+                tab, typed `m.youtube.com/watch?v=…` → page loaded and played; later typed `https://example.com/`.
+- Expected:     Both visits appear in History.
+- Actual:       Neither appeared (panel and `history.json`: only the 4 localhost entries). After reinstalling a
+                diagnostic build (new process), `onVisited` fired with `flags=0x1` and was recorded for example.com
+                (restored + typed), example.org, example.net and a localhost page across site/process switches.
+- Evidence:     `logs/history-yt-check.png` (panel without YouTube), probe logcat lines (local, URL-free).
+- Files:        `browser/BrowserTab.kt` (Visits), `profile/History.kt`
+- Root cause:   Not established. Checked and ruled out: HTTPS vs HTTP, cross-site process switches in general.
+                Not yet checked: whether GeckoView calls `onVisited` for the YouTube watch navigation at all
+                (service worker / SPA bootstrap / redirect flags), and what differed in the 11:50 process.
+- Next step:    Diagnostic build (temporary `onVisited` flags/scheme log, no URLs) → open a YouTube watch page from a
+                fresh launch and from an existing YouTube page; compare with `onLocationChange`. If Gecko does not
+                report it, decide whether committed `onLocationChange` of a normal tab should also record (with the
+                same exclusions) and test both paths.
+- Patch script: —
+- Fix:          —
+- Verification: —
+- Commits:      —
 
 ### BUG-023 — Media card and lock screen show a generic play triangle instead of the app icon
 - Severity:     low (identity/polish; no data or security impact)
@@ -44,7 +71,7 @@ previous/next controls, owner request 2026-10-13).
                 media page did not autoplay; `cmd media_session dispatch stop` → session inactive.
                 The glyph is a wide, flat arc, so it is slim at 24 dp.
                 owner-confirmed: PENDING — does the lock-screen mark look right?
-- Commits:      (recorded in the next docs commit)
+- Commits:      `f1f4720`.
 
 ### BUG-022 — Initial about:blank clears the selected restored address
 - Severity:     low (transient incorrect address during startup)

@@ -7,15 +7,19 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **Date:** 2026-10-13 (catch-up session, docs only; previous milestone 2026-10-12)
+- **Date:** 2026-10-13 (Claude Code)
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `f1df08a` (BUG-020 test readiness).
-  Current milestone: `54ca204` (normal session restore + BUG-019/022),
+- **Latest implementation commit:** `f1a2d17` (lock-screen media controls).
+  This session: `f1f4720` (BUG-023 notification glyph), `d6b7b9a` (history),
+  `f1a2d17` (media controls). Previous: `f1df08a` (BUG-020 test readiness),
+  `54ca204` (normal session restore + BUG-019/022),
   `4cf0d9e` (BUG-021 bookmark validation). Previous milestone: `12bd958` (downloads).
   Earlier: `eaec5ed` (bookmarks), `e67f591` (tabs), `5cea647` (BUG-017), `3140bc9` (BUG-016),
   `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
+- **This session added:** history (Phase 2), lock-screen previous/next/skip/Stop
+  controls, notification glyph. BUG-024 (history gap) open.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
   + load-error notices + YouTube scriptlets + background media + fullscreen +
   **tabs** + **basic downloads** delivered; **bookmarks** (Phase 2 item,
@@ -30,6 +34,12 @@ milestone; commit it in a docs commit.
   build DP11.260918.006 (`tegu_beta`), user build.
 - **2026-10-13 session start:** one authorized USB device, USB powered, battery
   75 %; app not running; no VOID HORIZON entries in the crash log buffer.
+- **2026-10-13 session end:** USB, authorized, awake, unlocked, USB powered, 80 %.
+  **Another app (`com.alarm.alarmmobile.android`, login screen) is in front** —
+  see Safety notes. Installed: a **diagnostic** debug build of the `f1a2d17` tree
+  plus one temporary `VHHistoryProbe` log line in `onVisited` (no URLs; the source
+  change was reverted, not committed). Reinstall with `.\gradlew.bat installDebug`
+  before owner testing. Last full suite ran on the clean `f1a2d17` code.
 - **Connection at session end (2026-10-12):** USB, authorized; USB powered; battery 80 %;
   touch mode true. No lock-screen blocker in this Codex milestone. Historical
   Claude milestone: the phone locked twice; the owner unlocked it each time.
@@ -40,6 +50,27 @@ milestone; commit it in a docs commit.
   uninstalls this session.
 
 ## 3. What changed
+
+Implementation — 2026-10-13, Claude Code (owner: "go with your recommendations;
+bug first, then history, then media controls"):
+
+- **BUG-023 (`f1f4720`):** media card / lock screen app icon is now a VOID
+  HORIZON horizon glyph, derived from the existing monochrome launcher layer by
+  new `tools/make_notification_icon.py` (stdlib only; launcher icons untouched;
+  owner-approved). Slim at 24 dp because the artwork is a flat arc.
+- **History (`d6b7b9a`):** `profile/History.kt` + `ui/HistoryPanel.kt`, fed by
+  GeckoView `HistoryDelegate.onVisited` (top-level, no redirect hops / errors /
+  subframes / private). One entry per address, 5,000 / 4 MiB, hostile records
+  dropped, damaged file kept aside, Clear (confirmed) purges everything. History
+  button beside Bookmarks ("Search: DuckDuckGo" now wraps to two lines).
+  `FixtureHistoryCleanup` test-run listener removes fixture visits from the
+  owner's real profile after every connected run. Details `docs/HISTORY.md`.
+- **Media controls (`f1a2d17`):** ⏮/⏭ = page's tracks; else 10 s skip (owner
+  choice) when the page can seek; seek bar; ■ Stop on the card; empty slots
+  reserved. `media/MediaControls.kt` (pure), `Show-MediaSession.ps1`. Details
+  `docs/MEDIA-CONTROLS.md`. **YouTube mobile declares only play/pause**, so the
+  YouTube card has ⏯ + ■ only → Blocked on owner #8.
+- **BUG-024 logged (Investigating):** a YouTube watch-page visit was not recorded.
 
 Catch-up session — 2026-10-13, Claude Code (docs only, no code or device changes):
 
@@ -212,6 +243,24 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+Implementation session (2026-10-13, Claude Code). Toolchain: `$env:JAVA_HOME =
+"C:\Program Files\Android\Android Studio\jbr"` (java is not on PATH in this shell).
+
+| Check | Result |
+| --- | --- |
+| Patch scripts `BUG-023-notification-icon.py`, `history.py`, `history-clear-plural.py`, `media-controls.py` (run, rerun) | automated PASS — applied, then "Already applied"; `make_notification_icon.py` rerun "unchanged" |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` (final tree) | automated PASS — lint 0 errors / 7 known warnings; units 43/43 |
+| Full `connectedDebugAndroidTest` (leaveApksInstalledAfterRun) after BUG-023 / history / media controls | device PASS (agent-observed) — 48/48, 59/59, 61/61 |
+| Panel, scriptlet, tabs, downloads, session-restore server audits after each full run | device PASS (agent-observed) — all PASS |
+| `HistoryTest` first run after installing the history APK | FAIL then PASS — panel test "No compose hierarchies found" once (phone awake/unlocked); passed alone, 3 more class runs and in both later full suites; cause not established |
+| `MediaControlsTest` first version | FAIL (test race: seeked→playing title overwrite); fixture now counts events; 3/3 runs PASS |
+| Owner's real history after test runs | device PASS (agent-observed) — 0 fixture entries left (counts only inspected) |
+| History by hand: visit → Home → `am kill` → reopen | device PASS (agent-observed) — entry listed; ✕ deleted only that entry; empty state, Clear disabled |
+| Media card by hand (fixture): handlers page ⏮·seek·⏭·■, dispatch next/previous reached page; plain page ⏪·seek·⏩·■, ⏩ 21→31 s, ⏪ 33→23 s, ■ paused + service gone | device PASS (agent-observed) — `logs/mc-*.png` |
+| YouTube (`m.youtube.com`, signed in) media session | device PASS (agent-observed, finding) — `actions=519` (play/pause/stop), no tracks/seek/position; dispatch stop → player paused, session inactive, service gone |
+| `Watch-UidSockets.ps1 -Seconds 30` (after history) | device PASS (agent-observed) — 1 approved endpoint, 0 unapproved |
+| BUG-023 glyph look; lock-screen controls in everyday use (screen off); history in everyday use | owner-confirmed: PENDING |
 
 Catch-up session (2026-10-13, Claude Code):
 
@@ -387,13 +436,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** BUG-023 (low — generic play triangle as the media card's app icon).
-  **Fixed — awaiting owner verification:** BUG-005 (`c681f75`).
+- **Open:** BUG-024 (medium, Investigating — history missed a YouTube watch-page visit).
+  **Fixed — awaiting owner verification:** BUG-023 (`f1f4720`, glyph look), BUG-005 (`c681f75`).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
   BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`) and BUG-017
   (`5cea647`), both owner-confirmed; BUG-018 (`12bd958`, device-verified).
   Current milestone: BUG-019/022 (`54ca204`), BUG-021 (`4cf0d9e`) and BUG-020
-  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-024`.
+  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-025`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -419,11 +468,24 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 6. **Optional everyday restore feedback:** open a few normal tabs, leave/close
    the app and reopen it; confirm order/selection feels right and media does not
    restart. Agent-observed process-kill checks pass; no owner response this turn.
-7. **Media-controls slice (§7 queue) — two choices before or during the work:**
-   (a) on a page that offers no previous/next track (a single video), should the
-   ⏮/⏭ slots **seek back/forward ~10 s** (recommended; only if the page supports
-   seeking) or stay hidden? (b) BUG-023: OK to add a small notification glyph
-   derived from the **existing** monochrome launcher layer (no launcher-icon change)?
+7. ~~Media-controls choices~~ — answered 2026-10-13: 10 s skip fallback; glyph from
+   the monochrome layer. Both implemented.
+8. **YouTube lock-screen ⏮/⏭ (new decision):** YouTube's mobile site gives the
+   engine only play/pause, so the card shows ⏯ + ■ on YouTube. Option A
+   (recommended): extend the existing YouTube-only page script
+   (`assets/shield/youtube-background.js`, approved for BUG-016) to declare
+   Media Session seek handlers and position for YouTube's own `<video>` → 10 s
+   skip + seek bar on YouTube; optionally ⏭ = YouTube's own "next" control.
+   Page-level only, no new network traffic, easy to remove. Option B: leave
+   YouTube as is.
+9. **Phone check after this session:** another app's login screen
+   (`com.alarm.alarmmobile.android`) was in front when the agent's last scripted
+   input ran — the text `https://www.iana.org/help/example-domains` + Enter (and
+   one tap) may have gone into it. Please look at that app and clear anything
+   stray. The agent stopped all input and did not touch it again.
+10. **Owner checks:** lock-screen card with YouTube and a site that has track
+   controls (screen off; ⏮/⏭/skip/■); does the horizon glyph look right; History
+   in everyday use.
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
 later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 and
@@ -437,15 +499,24 @@ comes before new work. Before long device runs, confirm the phone is unlocked
 and ask the owner not to let it lock (a lock screen mid-run makes Compose tests
 fail with "No compose hierarchies found").
 
-**History (Phase 2).** Add bounded local history of committed normal-page visits,
+**History (Phase 2) — delivered `d6b7b9a`.** Original task: Add bounded local history of committed normal-page visits,
 not attempted/failed navigations or downloads. Clear/history controls must be
 explicit; private sessions never write history. Show a searchable history list
 with open/new-tab actions. Reuse reviewed address validation and backup exclusions;
 test hostile records, process restart, duplicates and delete-only-selected-entry
 behavior on the phone with fixture data, preserving the owner's existing profile.
 
-**Queued owner request (2026-10-13): lock-screen previous/next media controls.**
-Order relative to History is the owner's call; it can go first.
+**Next: BUG-024 (history gap), then the owner's answer to #8.** First, after the
+owner's "go" on #9: Device Check, `.\gradlew.bat installDebug` (removes the
+diagnostic build). Then reproduce BUG-024 per the Bug Tracker "Next step"
+(temporary URL-free `onVisited` log; YouTube watch page from a fresh launch and
+from an existing YouTube page; compare with `onLocationChange`). Acceptance: a
+YouTube watch page and a YouTube in-app navigation both appear in History, with
+regression coverage (fixture variant that reproduces the missing path, if one
+exists) and the full suite + audits passing.
+
+Delivered (kept for reference) — **lock-screen previous/next media controls**
+(`f1a2d17`, see `docs/MEDIA-CONTROLS.md`). Original queue note:
 
 - What exists: `media/MediaPlayback.kt` bridges GeckoView's MediaSession to an
   Android MediaSession, advertising only PLAY/PAUSE/PLAY_PAUSE/STOP, state with
@@ -485,6 +556,21 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-13 incident (Claude Code):** during a scripted address-bar check,
+  another app (`com.alarm.alarmmobile.android`, login screen, secure window so
+  screenshots are black) came to the front. The agent's last input
+  (`input text https://www.iana.org/help/example-domains`, Enter, one tap at
+  300,377) may have gone into it. No password or personal data was typed. The
+  agent stopped all phone input on discovery. Owner asked to check (Blocked #9).
+  Lesson: before each scripted `input` batch, confirm VOID HORIZON is the
+  focused window (`dumpsys window | Select-String mCurrentFocus`).
+- 2026-10-13 agent-visible traces in the owner's profile: ~10 s of a YouTube
+  music video played and stopped (watch page loaded in the selected tab); a
+  diagnostic build is installed; the History list currently holds agent fixture
+  visits (localhost, example.com/.org/.net) — delete them in History or with
+  Clear history if you prefer. Reverse mappings 8711–8713 removed, fixture
+  servers stopped, no phone temp files.
 
 - Current Codex session: no owner edits existed at startup; no profile clear,
   uninstall, settings change, other-app interaction, icon regeneration, release

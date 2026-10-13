@@ -92,3 +92,8 @@ Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, debug 0.1.0.
 - device PASS (agent-observed): `Watch-UidSockets.ps1 -Seconds 30`: 1 approved
   Mozilla endpoint, 0 unapproved.
 - owner-confirmed: PENDING — everyday use.
+
+**Known gap — BUG-024 (Investigating):** in one app session a YouTube watch-page
+visit (and probably an example.com visit) was not recorded; in later sessions
+every HTTPS visit tried was recorded, across site/process switches. Cause not
+established; see Bug Tracker.
