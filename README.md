@@ -100,7 +100,9 @@ What works on the phone (Pixel 9a, Android 17):
 
 Not yet: private tabs, a downloads manager, site permissions, picture-in-picture,
 history, bookmark
-import/export and folders.
+import/export and folders. **Lock-screen / media-card previous and next buttons**
+(owner request 2026-10-13): today the card shows only play/pause; queued in
+HANDOFF §7. The card's app icon is still a generic play triangle (BUG-023).
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,

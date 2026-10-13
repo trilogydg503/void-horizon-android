@@ -7,7 +7,7 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **Date:** 2026-10-12
+- **Date:** 2026-10-13 (catch-up session, docs only; previous milestone 2026-10-12)
 - **Branch:** `main` (local only; no remote, never pushed)
 - **Latest implementation commit:** `f1df08a` (BUG-020 test readiness).
   Current milestone: `54ca204` (normal session restore + BUG-019/022),
@@ -28,7 +28,9 @@ milestone; commit it in a docs commit.
 
 - **Model / Android / SDK:** Pixel 9a, Android 17, SDK 37 (`sdk_full` 37.2),
   build DP11.260918.006 (`tegu_beta`), user build.
-- **Connection at session end:** USB, authorized; USB powered; battery 80 %;
+- **2026-10-13 session start:** one authorized USB device, USB powered, battery
+  75 %; app not running; no VOID HORIZON entries in the crash log buffer.
+- **Connection at session end (2026-10-12):** USB, authorized; USB powered; battery 80 %;
   touch mode true. No lock-screen blocker in this Codex milestone. Historical
   Claude milestone: the phone locked twice; the owner unlocked it each time.
 - **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from the current
@@ -39,7 +41,19 @@ milestone; commit it in a docs commit.
 
 ## 3. What changed
 
-Current milestone — 2026-10-12, Codex:
+Catch-up session — 2026-10-13, Claude Code (docs only, no code or device changes):
+
+- **Owner request:** lock-screen / media-card **previous and next buttons**,
+  "just like" the owner's separate I2P browser (Void Browser), whose card shows
+  ⏮ ⏯ ⏭ plus page artwork. Queued in §7 with an API survey; not started.
+- **BUG-023 logged** from the owner's lock-screen screenshot: the card's app-icon
+  slot shows Android's generic play triangle (`setSmallIcon(ic_media_play)`).
+- Observed in that screenshot: the card shows **only pause**. On Android 13+ the
+  card is built from the MediaSession's PlaybackState actions, so the notification's
+  Stop action is not drawn there (swipe-dismiss still stops). Not logged as a bug;
+  folded into the §7 slice.
+
+Previous milestone — 2026-10-12, Codex:
 
 - **Normal session restore (`54ca204`):** app-private schema v1
   `files/profile/session.json` next to bookmarks. Addresses/titles/order/selection
@@ -198,6 +212,17 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+Catch-up session (2026-10-13, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| `git status` / branch / log / local identity | automated PASS — clean `main` at `b160a5e`; identity jass3n1337 |
+| Device check (`adb devices -l`, getprop, `dumpsys battery`) | device PASS — Pixel 9a, Android 17 / SDK 37, USB powered, 75 % |
+| `.\tools\gecko\Get-GeckoRelease.ps1` | automated PASS — pinned = latest 158.0.20261007201254 |
+| `adb logcat -b crash -d` filtered to the package; `pidof` | device PASS — no app crash entries; app not running |
+| `javap` on the GeckoView 158 AAR (`MediaSession`, `Delegate`, `Feature`, `PositionState`, `Metadata`) | automated PASS — API survey for §7 |
+| Lint / unit / build / connected tests | NOT RUN — no source change this session |
 
 Session restore milestone (2026-10-12, Codex):
 
@@ -362,12 +387,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Open:** none. **Fixed — awaiting owner verification:** BUG-005 (`c681f75`).
+- **Open:** BUG-023 (low — generic play triangle as the media card's app icon).
+  **Fixed — awaiting owner verification:** BUG-005 (`c681f75`).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
   BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`) and BUG-017
   (`5cea647`), both owner-confirmed; BUG-018 (`12bd958`, device-verified).
   Current milestone: BUG-019/022 (`54ca204`), BUG-021 (`4cf0d9e`) and BUG-020
-  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-023`.
+  (`f1df08a`, test tooling) Verified/Closed. **Next free ID:** `BUG-024`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -393,6 +419,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 6. **Optional everyday restore feedback:** open a few normal tabs, leave/close
    the app and reopen it; confirm order/selection feels right and media does not
    restart. Agent-observed process-kill checks pass; no owner response this turn.
+7. **Media-controls slice (§7 queue) — two choices before or during the work:**
+   (a) on a page that offers no previous/next track (a single video), should the
+   ⏮/⏭ slots **seek back/forward ~10 s** (recommended; only if the page supports
+   seeking) or stay hidden? (b) BUG-023: OK to add a small notification glyph
+   derived from the **existing** monochrome launcher layer (no launcher-icon change)?
 
 Resolved this session: HTTPS-only → a deliberate "Open insecure site" button
 later; BUG-005 → option A; icon → owner-confirmed on the home screen; BUG-016 and
@@ -412,6 +443,37 @@ explicit; private sessions never write history. Show a searchable history list
 with open/new-tab actions. Reuse reviewed address validation and backup exclusions;
 test hostile records, process restart, duplicates and delete-only-selected-entry
 behavior on the phone with fixture data, preserving the owner's existing profile.
+
+**Queued owner request (2026-10-13): lock-screen previous/next media controls.**
+Order relative to History is the owner's call; it can go first.
+
+- What exists: `media/MediaPlayback.kt` bridges GeckoView's MediaSession to an
+  Android MediaSession, advertising only PLAY/PAUSE/PLAY_PAUSE/STOP, state with
+  unknown position, title/artist only. It ignores `onFeatures`, `onPositionState`
+  and `Metadata.artwork`.
+- GeckoView 158 offers (javap-verified): `Delegate.onFeatures(…, long)` with
+  `Feature.NEXT_TRACK / PREVIOUS_TRACK / SEEK_FORWARD / SEEK_BACKWARD / SEEK_TO /
+  SKIP_AD`; commands `nextTrack()`, `previousTrack()`, `seekForward()`,
+  `seekBackward()`, `seekTo(double, boolean)`; `onPositionState` (duration,
+  position, playbackRate).
+- Build: keep the page's feature set per controlled session (reset on owner
+  change/release); advertise `ACTION_SKIP_TO_NEXT/PREVIOUS` only when declared,
+  and route `onSkipToNext/Previous` (platform callback + notification actions) to
+  the **current owner** session only. Optional (Blocked on owner #7a): ±10 s seek
+  fallback when no track list exists. Position state → real seek bar with
+  `ACTION_SEEK_TO` when `SEEK_TO` is declared. Consider a Stop custom action, as
+  Android 13+ cards don't draw the notification's Stop. Fix BUG-023 in the same
+  slice (owner OK, #7b). Artwork (`Image.getBitmap`) is a separate, later
+  item: check first whether Gecko fetches it and whether Shield applies.
+- Audio is King: skip/seek never starts media in another tab, never resumes
+  after Stop, process death or restore; stale callbacks after tab close do nothing.
+- Void Browser (I2P) is a **visual reference only** — separate project; don't copy its code.
+- Acceptance: fixture page with `navigator.mediaSession.setActionHandler`
+  (`nexttrack`/`previoustrack`/`seekto`) logging each action to the fixture
+  server; `adb shell cmd media_session dispatch next` / `previous` reaches the
+  page (server log); a page without handlers shows no ⏮/⏭ (or seeks, per #7a);
+  real YouTube playlist/up-next check; quick-settings screenshot; full connected
+  suite; **owner-confirmed** on the lock screen with the screen off.
 
 Previous default task, now delivered: normal address/title/order/selection
 restore with lazy page loads; three-tab background process-kill acceptance PASS.

@@ -1,12 +1,38 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-023`
+**Next free ID:** `BUG-024`
 
 ## Open bugs
 
-No open product bugs. BUG-019 through BUG-022 are Verified/Closed after the
-48/48 phone suite and fixture audits. BUG-005 still awaits owner confirmation
-in everyday YouTube use. Next free ID: BUG-023.
+- **BUG-023** (low, Open) — media card / lock screen shows Android's generic play
+  triangle instead of a VOID HORIZON icon.
+
+BUG-019 through BUG-022 are Verified/Closed after the 48/48 phone suite and
+fixture audits. BUG-005 still awaits owner confirmation in everyday YouTube use.
+Next free ID: BUG-024.
+
+Feature requests are not bugs; they are queued in HANDOFF §7 (e.g. lock-screen
+previous/next controls, owner request 2026-10-13).
+
+### BUG-023 — Media card and lock screen show a generic play triangle instead of the app icon
+- Severity:     low (identity/polish; no data or security impact)
+- Status:       Open
+- Found:        2026-10-13 (owner lock-screen screenshot, while asking for previous/next controls)
+- Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `b160a5e`
+- Repro:        1. Play page media (e.g. a YouTube video). 2. Lock the phone or open quick settings.
+- Expected:     The media card's app-icon slot (and the status bar) shows a VOID HORIZON monochrome glyph, like
+                other apps (the owner's separate Void Browser shows its "V").
+- Actual:       A cyan play triangle is shown in the app-icon slot, even while media is playing, so the card
+                neither identifies VOID HORIZON nor matches the play state.
+- Evidence:     Owner screenshot 2026-10-13 09:32 (local, not committed; contains a page title).
+- Files:        `media/MediaPlayback.kt` (`notification()`), new notification drawable
+- Root cause:   Established from source: `Notification.Builder.setSmallIcon(android.R.drawable.ic_media_play)` —
+                a BUG-016 placeholder. Android's media controls draw the small icon as the app icon.
+- Patch script: (pending) — must not regenerate launcher icons; a notification glyph derived from the existing
+                monochrome layer needs the owner's OK (icon generator rule).
+- Fix:          (pending) Planned together with the lock-screen previous/next controls slice.
+- Verification: (pending) Screenshot of quick-settings/lock-screen card; owner-confirmed look.
+- Commits:      —
 
 ### BUG-022 — Initial about:blank clears the selected restored address
 - Severity:     low (transient incorrect address during startup)
