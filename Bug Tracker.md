@@ -41,7 +41,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: regression FAIL before → PASS in the full 72/72 phone suite; old.isOpen false,
   replacement remains private, closing it leaves a fresh private context with no fixture cookie/storage.
   All seven server audits PASS. Actual renderer death remains NOT RUN.
-- Commit: recorded in the next docs milestone.
+- Commit: `a100041`.
 
 ### BUG-029 — A quick second skip can start from a stale position report
 - Severity:     low (wrong skip distance on rapid presses; no playback starts, no data impact)

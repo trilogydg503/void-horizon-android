@@ -7,9 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **Date:** 2026-10-13, late afternoon (Claude Code)
+- **Date:** 2026-10-13, evening (Codex)
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `b902076`. Late afternoon: `7586c94` (BUG-027 Clear
+- **Latest implementation commit:** `a100041` — isolated private tabs and BUG-030 session cleanup.
+  **Previous milestone:** `b902076`. Late afternoon: `7586c94` (BUG-027 Clear
   keeps keyboard down), `2c93696` (BUG-028 test runs restore owner's tabs), `b902076`
   (BUG-029 stale position after seek). Afternoon: `f178bca` (BUG-024
   history from committed location), `7a483a3` (BUG-025 + BUG-026 media),
@@ -33,7 +34,22 @@ milestone; commit it in a docs commit.
   Launcher icon: **owner-confirmed** on the home screen (2026-10-12); themed
   icons are off on that phone, so the monochrome layer is unconfirmed.
 
+- **Current milestone:** private tabs delivered on the phone (`a100041`), with real
+  cookie/localStorage isolation, private popups, no History/session persistence,
+  protected screenshots/task previews and private media cleanup. BUG-030 closed.
+  Current working tree after implementation commit: clean; HANDOFF and bug commit
+  reference are updated in the ensuing docs commit. Earlier session bullets above
+  are historical; audible private-media confirmation remains pending.
+
 ## 2. Device
+
+- **Current Codex session:** one authorized USB Pixel 9a, Android 17 / SDK 37,
+  USB powered at 80%. `a100041` debug APK installed over; final test APK includes the
+  process-death verifier. No uninstall or data clear. Final app is in front on the
+  normal tab switcher, showing New private tab; nothing playing/no media service.
+  Existing saved normal tab is the earlier BUG-028 fixture page, preserved rather
+  than silently replaced. Mappings 8711–8713 removed; project fixture helpers stopped
+  at cleanup. APK 211,127,995 bytes.
 
 - **Model / Android / SDK:** Pixel 9a, Android 17, SDK 37 (`sdk_full` 37.2),
   build DP11.260918.006 (`tegu_beta`), user build.
@@ -61,6 +77,25 @@ milestone; commit it in a docs commit.
   uninstalls this session.
 
 ## 3. What changed
+
+Current Codex slice — 2026-10-13 (`a100041`):
+
+- Native `usePrivateMode(true)` tabs; immutable mode inherited by popups and recovery.
+  Tab switcher and browser show Private tab. Normal cookie/storage preserved; private
+  tabs share temporary data until the last private tab closes. No private addresses,
+  titles or selection in session.json/History; last normal close saves a blank session.
+- `PrivateTabNotice.kt`: disclosure and app-window FLAG_SECURE while any private tab
+  is alive. Bookmark page-toggle disabled in private; manager/history new-tab actions
+  follow the current mode. User-saved downloads remain on disk, as disclosed.
+- Gecko DNS/HTTP file logging disabled in every build; previous project net.log*
+  files removed on startup. Engine prefs/dependencies/Shield assets/artwork unchanged.
+- Private Android media metadata is generic. Closed-session media callbacks are ignored;
+  late window/navigation callbacks cannot create another tab. Private media tab close
+  releases its service/controller; no stream extraction or second player.
+- BUG-030: recovery left the replaced GeckoSession open. Phone regression using a
+  simulated crash callback failed before, passed after close-before-replace.
+- Four preflighted/idempotent Python scripts, PrivateTabsTest, synthetic storage/cookie
+  fixtures, server auditor and Test-PrivateTabs.ps1. Details: docs/PRIVATE-TABS.md.
 
 Late afternoon — 2026-10-13, Claude Code (owner: "go ahead with BUG-027"; confirmed
 YouTube 10 s skips + Stop on the lock screen, History lists YouTube; #9 "clean"):
@@ -303,6 +338,25 @@ Previous milestones retained:
 
 ## 4. Verification
 
+Current Codex slice — JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1,
+GeckoView 158.0.20261007201254, Pixel 9a / Android 17 SDK 37:
+
+| Check | Result |
+| --- | --- |
+| Git/identity/source/assets; device check and getprop/battery | automated PASS / device PASS — clean main at startup 68f91fb; repository-local identity correct; USB 80% |
+| `Get-GeckoRelease.ps1`; Mozilla advisories; AGP/Compose primary docs | automated PASS — pinned = latest; no engine/toolchain bump |
+| Baseline and final `.\gradlew.bat :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --console=plain` | automated PASS — lint 0 errors / 7 existing warnings / 2 hints, 44/44 units, debug/test builds |
+| Four new Python patches, run/rerun; `git diff --check` | automated PASS — exact preflight, verified no-op reruns; an initial lifetime-patch anchor mismatch refused all writes and was corrected |
+| `npm test` in tools/shield | automated PASS — 17 engine + 14 Node tests (31 total) |
+| `:app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain` | device PASS (agent-observed) — 72/72; results kept locally in logs/private-full/results.xml |
+| Seven `python tools\fixtures\verify_*.py --since-file logs\private-full-start.txt` (private_tabs, shield_panel, scriptlets, tabs, downloads, session_restore, youtube_controls) | device PASS (agent-observed) — all PASS; private cookies/server headers agree with storage reports, normal cookie retained, popup private, immediate last-close cleanup, zero blocked arrivals/all allowed controls |
+| BUG-030 before-fix regression | FAIL — simulated onCrash + actual recovery retains old.isOpen. First test assertion ran off UI thread; corrected before product failure established. Final full regression PASS |
+| `.\tools\fixtures\Test-PrivateTabs.ps1` | device PASS (agent-observed) — focused controls create a live private tab in the real non-instrumented app, cookie/storage set; background am kill removes main PID; restart verifier 1/1, no private tabs/media, old private cookie/storage empty; server audit PASS |
+| Final test-only verifier compilation/lint | automated PASS — removed unused preparation stub after full run; final APK has 71 test methods. App source unchanged; final process-death verifier separately PASS |
+| `Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch -Seconds 30`; `Get-AppPss.ps1` | device PASS (agent-observed) — 1 approved Mozilla endpoint, 0 unapproved; PSS single sample 819,685 KB / six processes (800 MB), not a private-tab benchmark |
+| Pulled/inspected normal page + switcher screenshots, cleanup | device PASS (agent-observed) — logs/private-final-*.png local only; New private tab visible, phone temp screenshot/UI files removed; mappings 8711–8713 removed |
+| Private playback audibility/screen-off continuity; real renderer death; private rotation/split-screen | NOT RUN / owner confirmation pending — agent-observed media/service cleanup passes; no sensory result upgrade |
+
 Late afternoon (2026-10-13, Claude Code):
 
 | Check | Result |
@@ -531,6 +585,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Current:** BUG-030 Verified/Closed (`a100041`, recovery lifecycle; simulated
+  crash callback on phone). No new open product bug. **Next free ID: BUG-031**.
+  BUG-005/023/029 owner checks and GAP-GK-6 remain as below (historical counter superseded).
+
 - **Open:** none Investigating. **Fixed — awaiting verification:** BUG-029 (`b902076`,
   owner double-tap check), BUG-023 (`f1f4720`, glyph look), BUG-005 (`c681f75`).
   **Closed today:** BUG-024, BUG-026 (owner-confirmed); BUG-025, BUG-027, BUG-028 (device).
@@ -542,6 +600,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Current private-media sensory gate (AGENTS.md §8/§12):** play a site in a private
+  tab; switch tabs/background/screen off; confirm audible continuity and real silence
+  after closing that private tab. Async question sent; no response received this session.
+  Build is installed and ready; this gate does not erase the automated/device evidence.
 
 1. **GAP-GK-6 — Gecko's own DNS lookups.** Keep `network.dns.native_https_query`
    on (HTTPS-record features such as Encrypted Client Hello hints; may bypass
@@ -592,6 +655,14 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**Current next slice:** prepare the safe filter updater: review exact HTTPS list
+endpoints and mobile self-traffic disclosure for the AGENTS.md §8 owner gate, then
+bounded background parse/validation/atomic activation with last-known-good rollback.
+Acceptance: first-run offline baseline, failed/oversized/corrupt updates keep working
+rules, no media interruption, fixture prevention evidence on phone. Do not ship new
+self-initiated mobile traffic before its specific source/behavior is approved.
+Private tabs below are now delivered; historical task descriptions are retained.
 
 Collect the owner's feedback (Blocked on owner #2) first; a problem there
 comes before new work. Before long device runs, confirm the phone is unlocked
@@ -669,6 +740,17 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Current Codex session:** `a100041` installed over the existing debug-signing
+  identity; owner cookies/sign-in/bookmarks retained. No profile clear, uninstall,
+  settings change, other-app input, release build, artwork change or publish.
+  Saved normal tabs restored by the existing listener after completed runs; the
+  previously left fixture tab was preserved. Process-death harness only created
+  its own private fixture, which is now gone. A focused tab-switcher tap was the
+  final manual input; app is in front on the normal switcher, no private tabs/media.
+  Project phone temp UI/screenshot files and mappings 8711–8713 removed; fixture
+  helpers stopped. Local evidence remains ignored. Release/R8, real renderer death,
+  private rotation/split screen and sensory checks are still unverified.
 
 - **2026-10-13 late afternoon:** connected runs now restore the owner's saved tabs only
   when the run **completes**; a killed run leaves the tests' tabs, and the copy in
