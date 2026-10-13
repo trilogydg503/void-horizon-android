@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.media.MediaPlayback
+import com.voidhorizon.browser.profile.HistoryRules
+import com.voidhorizon.browser.profile.HistoryStore
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
@@ -44,6 +46,8 @@ class BrowserTab(
     /** Receives files the engine cannot display (downloads); null closes them unread. */
     private val onDownload: ((WebResponse) -> Unit)? = null,
     private val onChanged: () -> Unit = {},
+    /** Records this tab's committed top-level visits; null records nothing. Private sessions never record. */
+    private val history: HistoryStore? = null,
 ) {
 
     var session: GeckoSession by mutableStateOf(newSession())
@@ -220,6 +224,7 @@ class BrowserTab(
         s.progressDelegate = Progress()
         s.contentDelegate = Content()
         s.mediaSessionDelegate = media.delegate
+        s.historyDelegate = Visits()
         return s
     }
 
@@ -288,6 +293,25 @@ class BrowserTab(
         }
     }
 
+    /**
+     * History: Gecko reports each top-level visit with flags. Redirect hops that led elsewhere,
+     * error pages and subframes are not recorded; downloads never commit a visit.
+     * getVisited is not implemented, so pages cannot probe history through :visited.
+     */
+    private inner class Visits : GeckoSession.HistoryDelegate {
+        override fun onVisited(
+            session: GeckoSession,
+            url: String,
+            lastVisitedURL: String?,
+            flags: Int,
+        ): GeckoResult<Boolean>? {
+            val store = history ?: return null
+            val record = session === this@BrowserTab.session && open &&
+                !session.settings.usePrivateMode && HistoryRules.recordable(flags)
+            return GeckoResult.fromValue(record && store.recordVisit(url))
+        }
+    }
+
     private inner class Progress : GeckoSession.ProgressDelegate {
         override fun onPageStart(session: GeckoSession, url: String) {
             if (session === this@BrowserTab.session) {
@@ -315,6 +339,8 @@ class BrowserTab(
                 !(restoringAddress != null && title.isNullOrEmpty())) {
                 this@BrowserTab.title = title.orEmpty()
                 onChanged()
+                // Only names an entry the engine already reported as a visit; blank titles never erase one.
+                if (!session.settings.usePrivateMode) history?.updateTitle(committedUrl, title)
             }
         }
 

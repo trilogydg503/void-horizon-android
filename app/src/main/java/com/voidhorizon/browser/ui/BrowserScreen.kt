@@ -61,6 +61,7 @@ import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
 import com.voidhorizon.browser.profile.BookmarkRules
 import com.voidhorizon.browser.profile.BookmarkStore
+import com.voidhorizon.browser.profile.HistoryStore
 import org.mozilla.geckoview.GeckoView
 
 @Composable
@@ -68,6 +69,7 @@ fun BrowserScreen(
     engine: BrowserEngine,
     tabs: TabManager,
     bookmarks: BookmarkStore,
+    history: HistoryStore,
     downloads: DownloadController,
     versionName: String,
 ) {
@@ -97,6 +99,7 @@ fun BrowserScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.weight(1f)) { SearchOptions(tab.searchSettings) }
                     BookmarkButtons(tab, tabs, bookmarks)
+                    HistoryButton(tabs, history)
                 }
                 if (tab.loading) {
                     LinearProgressIndicator(
@@ -218,6 +221,16 @@ private fun BookmarkButtons(tab: BrowserTab, tabs: TabManager, store: BookmarkSt
     ) { Text(if (saved != null) "★" else "☆", style = MaterialTheme.typography.titleLarge) }
     TextButton(onClick = { panel = true }, modifier = Modifier.testTag("bookmarks_open")) {
         Text(stringResource(R.string.bookmarks_open))
+    }
+}
+
+/** Opens the history panel. */
+@Composable
+private fun HistoryButton(tabs: TabManager, store: HistoryStore) {
+    var panel by remember { mutableStateOf(false) }
+    if (panel) HistoryPanel(store, tabs) { panel = false }
+    TextButton(onClick = { panel = true }, modifier = Modifier.testTag("history_open")) {
+        Text(stringResource(R.string.history_open))
     }
 }
 

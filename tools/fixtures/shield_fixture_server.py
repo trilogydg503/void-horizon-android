@@ -37,6 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from session_fixtures import restore_media_page
+from history_fixtures import history_response
 
 FIRST_PORT = 8711
 THIRD_PORT = 8712
@@ -398,6 +399,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
                                  {"Content-Disposition": 'attachment; filename="../../etc/passwd.txt"'})
             if p == "/download/slow.bin":
                 return self.send_slow(6 * 1024 * 1024, 'attachment; filename="slow.bin"')
+            if p.startswith("/history/"):
+                status, ctype, body, extra = history_response(p, run, FIRST)
+                return self.send(status, ctype, body, extra)
             if p == "/newtab.html":
                 return self.send(200, "text/html; charset=utf-8", newtab_page(run).encode())
             if p == "/fullscreen.html":

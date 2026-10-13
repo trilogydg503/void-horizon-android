@@ -21,6 +21,8 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Tests run in the owner's real profile: remove the history entries a run's fixture visits create.
+        testInstrumentationRunnerArguments["listener"] = "com.voidhorizon.browser.FixtureHistoryCleanup"
 
         ndk {
             // The pinned GeckoView artifact is arm64-v8a only (test phone: Pixel 9a).

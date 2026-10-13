@@ -98,9 +98,20 @@ What works on the phone (Pixel 9a, Android 17):
   Limits: keep the app open for long downloads (Android may pause a
   backgrounded app), one download prompt at a time, no download list yet.
 
+- **History:** **History** (next to Bookmarks) lists the pages you opened in
+  normal tabs, newest first and grouped by day, one entry per address. Search
+  it, tap an entry to open it, ⧉ opens it in a new tab, ✕ deletes just that
+  entry, and **Clear history** (asks first) removes everything, including any
+  damaged copy kept aside. Only pages the engine reports as real top-level
+  visits are recorded: redirect hops, iframes, failed loads and downloads are
+  not. Same-page address changes (e.g. YouTube moving between videos) are.
+  Stays on the phone (`files/profile/history.json`, excluded from backup), at
+  most 5,000 entries / 4 MiB, oldest dropped first. Pages cannot read it (no
+  `:visited` lookups). Reopening the app reloads the selected tab, which
+  counts as a visit. Details: `docs/HISTORY.md`.
+
 Not yet: private tabs, a downloads manager, site permissions, picture-in-picture,
-history, bookmark
-import/export and folders. **Lock-screen / media-card previous and next buttons**
+bookmark import/export and folders. **Lock-screen / media-card previous and next buttons**
 (owner request 2026-10-13): today the card shows only play/pause; queued in
 HANDOFF §7. The card's app icon is the VOID HORIZON horizon glyph (BUG-023,
 `tools\make_notification_icon.py`).

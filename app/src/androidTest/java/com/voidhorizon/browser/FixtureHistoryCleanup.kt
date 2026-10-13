@@ -1,0 +1,53 @@
+package com.voidhorizon.browser
+
+import android.net.Uri
+import androidx.test.platform.app.InstrumentationRegistry
+import com.voidhorizon.browser.profile.HistoryStore
+import org.junit.runner.Description
+import org.junit.runner.Result
+import org.junit.runner.notification.RunListener
+
+/**
+ * Instrumented tests run in the owner's real profile, and every fixture page they open
+ * is a real visit. At the end of a run this removes only entries that the run itself
+ * could have created: visited since the run started AND on a test-only address
+ * (fixture hosts, the reserved example host, the search test's fixed query).
+ * Registered for every run in app/build.gradle.kts. A run killed midway leaves its
+ * fixture entries; the owner can delete them in the History panel.
+ */
+class FixtureHistoryCleanup : RunListener() {
+    private var started = 0L
+
+    override fun testRunStarted(description: Description?) {
+        started = System.currentTimeMillis()
+    }
+
+    override fun testRunFinished(result: Result?) {
+        removeTestVisits(started)
+    }
+
+    companion object {
+        private val fixtureHosts = setOf("localhost", "127.0.0.1", "a.example.com")
+        private const val SEARCH_TEST_QUERY = "void horizon browser"
+
+        fun isTestVisit(url: String): Boolean {
+            val uri = Uri.parse(url)
+            val host = uri.host?.lowercase() ?: return false
+            if (host in fixtureHosts) return true
+            val search = host == "duckduckgo.com" || host.endsWith(".duckduckgo.com")
+            return search && runCatching { uri.getQueryParameter("q") }.getOrNull() == SEARCH_TEST_QUERY
+        }
+
+        fun removeTestVisits(since: Long) {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val app = instrumentation.targetContext.applicationContext as VoidHorizonApp
+            var store: HistoryStore? = null
+            instrumentation.runOnMainSync {
+                store = app.history().also { history ->
+                    history.entries.filter { it.lastVisited >= since && isTestVisit(it.url) }.forEach { history.remove(it.id) }
+                }
+            }
+            store?.awaitWrites()
+        }
+    }
+}

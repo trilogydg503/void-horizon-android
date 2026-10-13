@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.voidhorizon.browser.download.DownloadController
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.media.MediaPlayback
+import com.voidhorizon.browser.profile.HistoryStore
 import com.voidhorizon.browser.profile.SavedSession
 import com.voidhorizon.browser.profile.SavedTab
 import com.voidhorizon.browser.profile.SessionStore
@@ -28,6 +29,7 @@ class TabManager(
     private val media: MediaPlayback,
     private val downloads: DownloadController? = null,
     val sessionStore: SessionStore? = null,
+    private val history: HistoryStore? = null,
 ) {
     val tabs = mutableStateListOf<BrowserTab>()
 
@@ -102,6 +104,7 @@ class TabManager(
             engine, searchSettings, media, openFromPage = ::openFromPage, opener = opener, fromPage = fromPage,
             onDownload = downloads?.let { controller -> controller::offer },
             onChanged = ::saveSession,
+            history = history,
         )
 
     /**

@@ -72,6 +72,24 @@
     <string name="bookmarks_problem_unreadable">The bookmarks file could not be read. It was kept unchanged in the app\'s storage, and new bookmarks start fresh.</string>
     <string name="bookmarks_problem_newer">These bookmarks were saved by a newer version of VOID HORIZON, so they are shown read-only.</string>
     <string name="bookmarks_problem_write">The last bookmark change could not be saved.</string>
+    <string name="history_open">History</string>
+    <string name="history_title">History (%1$d)</string>
+    <string name="history_empty">No history yet. Pages you open in normal tabs appear here. History stays on this phone.</string>
+    <string name="history_filter">Search history</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_open_new">Open in new tab: %1$s</string>
+    <string name="history_delete">Delete from history: %1$s</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_title">Clear all history?</string>
+    <plurals name="history_clear_text">
+        <item quantity="one">Removes %1$d entry from this phone. Bookmarks, open tabs, cookies and site data are kept.</item>
+        <item quantity="other">Removes all %1$d entries from this phone. Bookmarks, open tabs, cookies and site data are kept.</item>
+    </plurals>
+    <string name="history_problem_unreadable">The history file could not be read. It was kept unchanged in the app\'s storage (Clear history removes it), and new history starts fresh.</string>
+    <string name="history_problem_recovery">The history file could not be read or set aside, so history is off until it can be.</string>
+    <string name="history_problem_newer">History was saved by a newer version of VOID HORIZON. It is left untouched and nothing is recorded.</string>
+    <string name="history_problem_write">The last history change could not be saved.</string>
     <string name="tabs_title">Tabs (%1$d)</string>
     <string name="tabs_new">New tab</string>
     <string name="tabs_blank">New tab</string>
