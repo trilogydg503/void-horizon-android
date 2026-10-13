@@ -30,6 +30,7 @@ Then open on the phone:  http://localhost:8711/?run=r1
 """
 import argparse
 import json
+import secrets
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -189,6 +190,42 @@ def case_pages(run):
     return cases
 
 
+def scriptlet_page(run, nonce):
+    """BUG-005: YouTube-shaped inline player data, read in the same inline script.
+
+    The page reports whether the ad fields survived. Only a scriptlet that ran
+    before this script (document_start, page world) can make them 'absent'.
+    """
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        "<title>scriptlet: pending</title>"
+        f"<script nonce='{nonce}'>"
+        "var ytInitialPlayerResponse = {\"videoDetails\":{\"videoId\":\"fixture\"},"
+        "\"adPlacements\":[{\"ad\":1}],\"playerAds\":[{\"ad\":1}]};"
+        "(function(){"
+        "var r=window.ytInitialPlayerResponse||{};"
+        "var setState=r.adPlacements?'present':'absent';"
+        "var video=r.videoDetails?'kept':'lost';"
+        "var p=JSON.parse('{\"playerResponse\":{\"adPlacements\":[1],\"videoDetails\":{\"videoId\":\"fixture\"}}}');"
+        "var prune=p.playerResponse.adPlacements?'present':'absent';"
+        "var pvideo=p.playerResponse.videoDetails?'kept':'lost';"
+        "var state='set='+setState+' prune='+prune+' video='+video+'/'+pvideo;"
+        f"document.title='scriptlet {run}: '+state;"
+        f"new Image().src='{THIRD}/ok/scriptlet-report?run={run}&case=scriptlet&state='+encodeURIComponent(state);"
+        "})();</script></head><body><p>Scriptlet fixture: see the page title.</p></body></html>"
+    )
+
+
+def scriptlet_csp(nonce):
+    """YouTube's three enforced policies (2026-10-12), adapted to the fixture host."""
+    return {"Content-Security-Policy": ", ".join([
+        f"script-src 'unsafe-eval' 'self' 'unsafe-inline' {FIRST}",
+        f"base-uri 'self';object-src 'none';script-src 'nonce-{nonce}' 'unsafe-inline' 'strict-dynamic' https: http: 'unsafe-eval'",
+        "require-trusted-types-for 'script'",
+    ])}
+
+
 SW_JS = (
     "self.addEventListener('install', e => self.skipWaiting());\n"
     "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));\n"
@@ -246,6 +283,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
         third = self.server.server_port == THIRD_PORT
 
         if not third:
+            if p == "/scriptlet.html":
+                nonce = secrets.token_urlsafe(16)
+                return self.send(200, "text/html; charset=utf-8", scriptlet_page(run, nonce).encode(),
+                                 scriptlet_csp(nonce))
             pages = case_pages(run)
             if p in pages:
                 title, body = pages[p]

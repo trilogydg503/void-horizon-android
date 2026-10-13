@@ -12432,6 +12432,14 @@ ${scripts.join("\n\n")}}
       return null;
     }
   }
+  function offMatchPatterns(sites) {
+    const patterns = [];
+    for (const site of [...sites].sort()) {
+      patterns.push(`*://${site}/*`);
+      if (site !== "localhost" && !/^[0-9.]+$/.test(site) && !site.includes(":")) patterns.push(`*://*.${site}/*`);
+    }
+    return patterns;
+  }
   var SitePolicy = class {
     constructor() {
       this.off = /* @__PURE__ */ new Set();
@@ -12549,7 +12557,9 @@ ${scripts.join("\n\n")}}
           if (ok) {
             for (const page of policy.pages.values()) publish(page);
           }
-          report({ event: "MODE_RESULT", request: command.request, ok, offSites: [...policy.off].sort() });
+          const done = () => report({ event: "MODE_RESULT", request: command.request, ok, offSites: [...policy.off].sort() });
+          if (ok) ready.then(({ blocker, info }) => refreshScriptlets(blocker, info.scriptletHosts || [])).then(done, done);
+          else done();
         }
       });
       port.onDisconnect.addListener(() => {
@@ -12620,15 +12630,68 @@ ${scripts.join("\n\n")}}
     }
     if (msg?.action !== "getCosmeticsFilters") return void 0;
     if (policy.disabled(page)) return { active: false, styles: "", scripts: [], extended: [] };
-    return blocker.onRuntimeMessage(browser, msg, sender);
+    const response = await blocker.onRuntimeMessage(browser, msg, sender);
+    return response && { ...response, scripts: [] };
   });
+  var scriptletHandles = [];
+  var scriptletQueue = Promise.resolve({ hosts: 0 });
+  function scriptletCode(blocker, host) {
+    const { scripts } = blocker.getCosmeticsFilters({
+      url: `https://${host}/`,
+      hostname: host,
+      domain: parse(host).domain || host,
+      getBaseRules: false,
+      getInjectionRules: true,
+      getExtendedRules: false,
+      getRulesFromDOM: false,
+      getRulesFromHostname: true
+    });
+    if (!scripts || scripts.length === 0) return null;
+    return scripts.map((s) => `try{(function(){${s}
+})();}catch(e){}`).join("\n");
+  }
+  function refreshScriptlets(blocker, hosts) {
+    scriptletQueue = scriptletQueue.then(async () => {
+      const plans = hosts.map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);
+      const excludeMatches = offMatchPatterns(policy.off);
+      const next = [];
+      try {
+        for (const { host, code } of plans) {
+          const base2 = {
+            matches: [`*://${host}/*`],
+            js: [{ code }],
+            runAt: "document_start",
+            allFrames: true,
+            matchAboutBlank: true,
+            world: "MAIN"
+          };
+          next.push(await browser.contentScripts.register({ ...base2, cookieStoreId: "firefox-private" }));
+          next.push(await browser.contentScripts.register(excludeMatches.length ? { ...base2, cookieStoreId: "firefox-default", excludeMatches } : { ...base2, cookieStoreId: "firefox-default" }));
+        }
+      } catch (e) {
+        for (const handle of next) await handle.unregister().catch(() => {
+        });
+        return { hosts: 0, error: String(e) };
+      }
+      const old = scriptletHandles;
+      scriptletHandles = next;
+      for (const handle of old) await handle.unregister().catch(() => {
+      });
+      return { hosts: plans.length };
+    });
+    return scriptletQueue;
+  }
   ready.then(
-    ({ info }) => report({
-      event: "READY",
-      ruleset: info.ruleset,
-      ruleCount: info.networkFilters + info.cosmeticFilters,
-      lists: info.lists
-    }),
+    async ({ blocker, info }) => {
+      const scriptlets = await refreshScriptlets(blocker, info.scriptletHosts || []);
+      report({
+        event: "READY",
+        ruleset: info.ruleset,
+        ruleCount: info.networkFilters + info.cosmeticFilters,
+        lists: info.lists.map((l) => l.scriptlets && scriptlets.error ? { ...l, version: `${l.version} \xB7 scriptlets unavailable` } : l),
+        scriptletHosts: scriptlets.hosts
+      });
+    },
     (err) => report({ event: "FAILED", reason: String(err) })
   );
 })();

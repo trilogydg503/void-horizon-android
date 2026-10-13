@@ -15,6 +15,16 @@ export function siteKey(input) {
   } catch { return null; }
 }
 
+/** Match patterns for normal-browsing Off sites, used to exclude scriptlet registrations. */
+export function offMatchPatterns(sites) {
+  const patterns = [];
+  for (const site of [...sites].sort()) {
+    patterns.push(`*://${site}/*`);
+    if (site !== 'localhost' && !/^[0-9.]+$/.test(site) && !site.includes(':')) patterns.push(`*://*.${site}/*`);
+  }
+  return patterns;
+}
+
 export class SitePolicy {
   constructor() { this.off = new Set(); this.pages = new Map(); this.generation = 0; }
 

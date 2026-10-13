@@ -18,7 +18,7 @@
     <string name="shield_site">Site: %1$s</string>
     <string name="shield_page_count">Requests prevented this document: %1$s</string>
     <string name="shield_count_note">Counts reset on a new document request or reload. Retries with the same request ID count once; cosmetic hiding and Gecko blocks are excluded. At 4,096 the count is capped.</string>
-    <string name="shield_mode_balanced">Balanced · EasyList + EasyPrivacy</string>
+    <string name="shield_mode_balanced">Balanced · EasyList + EasyPrivacy + uBlock YouTube rules</string>
     <string name="shield_mode_off">Off for this site</string>
     <string name="shield_turn_off">Turn off for this site</string>
     <string name="shield_turn_on">Turn on for this site</string>

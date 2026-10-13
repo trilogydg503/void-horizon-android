@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SitePolicy, siteKey } from './src/site-policy.js';
+import { SitePolicy, offMatchPatterns, siteKey } from './src/site-policy.js';
+
+test('BUG-005: Off sites become scriptlet exclusion patterns (subdomains for domains, exact for IP/localhost)', () => {
+  assert.deepEqual(offMatchPatterns(new Set(['youtube.com', 'localhost', '127.0.0.1'])),
+    ['*://127.0.0.1/*', '*://localhost/*', '*://youtube.com/*', '*://*.youtube.com/*']);
+  assert.deepEqual(offMatchPatterns(new Set()), []);
+});
 
 test('PSL scopes co.uk, private hosting suffixes, IDNA, IP and localhost exactly', () => {
   assert.equal(siteKey('https://shop.example.co.uk:8443/a'), 'example.co.uk');

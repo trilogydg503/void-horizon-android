@@ -8,10 +8,13 @@
 // Startup safety: the blocking listener is registered synchronously when the
 // script loads, so Gecko holds early requests until it exists; each decision
 // awaits the deserialized engine, so no request is decided without rules.
-// Scriptlets (+js) and $redirect resources are NOT loaded in this version.
+// Scriptlets (+js) and $redirect resources come from bundled uBlock Origin
+// resources (BUG-005). Scriptlets run as MAIN-world document_start content
+// scripts registered from the bundled engine, never from downloaded code.
 
 import { WebExtensionBlocker } from "@ghostery/adblocker-webextension";
-import { SitePolicy } from "./site-policy.js";
+import { parse } from "tldts-experimental";
+import { SitePolicy, offMatchPatterns } from "./site-policy.js";
 
 const NATIVE_APP = "horizon";
 
@@ -42,7 +45,10 @@ function connectControls() {
         if (ok) {
           for (const page of policy.pages.values()) publish(page);
         }
-        report({ event: 'MODE_RESULT', request: command.request, ok, offSites: [...policy.off].sort() });
+        const done = () => report({ event: 'MODE_RESULT', request: command.request, ok, offSites: [...policy.off].sort() });
+        // Scriptlet registrations follow the new Off sites before the result, so a Reload sees them.
+        if (ok) ready.then(({ blocker, info }) => refreshScriptlets(blocker, info.scriptletHosts || [])).then(done, done);
+        else done();
       }
     });
     port.onDisconnect.addListener(() => {
@@ -120,16 +126,67 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
   }
   if (msg?.action !== "getCosmeticsFilters") return undefined;
   if (policy.disabled(page)) return { active: false, styles: '', scripts: [], extended: [] };
-  return blocker.onRuntimeMessage(browser, msg, sender);
+  // Scriptlets come from the MAIN-world registrations below. Ghostery's blob: injection
+  // would run late, be refused by strict page CSP, or run the same scriptlet twice.
+  const response = await blocker.onRuntimeMessage(browser, msg, sender);
+  return response && { ...response, scripts: [] };
 });
 
+// MAIN-world scriptlets (BUG-005). They must run before the page's own scripts and
+// outside its CSP (YouTube: nonce + strict-dynamic + Trusted Types), so each host's
+// scriptlets are registered as a document_start content script in the page world.
+// Normal browsing excludes the user's Off sites; private sessions keep protection.
+let scriptletHandles = [];
+let scriptletQueue = Promise.resolve({ hosts: 0 });
+
+function scriptletCode(blocker, host) {
+  const { scripts } = blocker.getCosmeticsFilters({
+    url: `https://${host}/`, hostname: host, domain: parse(host).domain || host,
+    getBaseRules: false, getInjectionRules: true, getExtendedRules: false,
+    getRulesFromDOM: false, getRulesFromHostname: true,
+  });
+  if (!scripts || scripts.length === 0) return null;
+  return scripts.map((s) => `try{(function(){${s}\n})();}catch(e){}`).join("\n");
+}
+
+function refreshScriptlets(blocker, hosts) {
+  scriptletQueue = scriptletQueue.then(async () => {
+    const plans = hosts.map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);
+    const excludeMatches = offMatchPatterns(policy.off);
+    const next = [];
+    try {
+      for (const { host, code } of plans) {
+        const base = { matches: [`*://${host}/*`], js: [{ code }], runAt: "document_start",
+          allFrames: true, matchAboutBlank: true, world: "MAIN" };
+        next.push(await browser.contentScripts.register({ ...base, cookieStoreId: "firefox-private" }));
+        next.push(await browser.contentScripts.register(excludeMatches.length
+          ? { ...base, cookieStoreId: "firefox-default", excludeMatches }
+          : { ...base, cookieStoreId: "firefox-default" }));
+      }
+    } catch (e) {
+      for (const handle of next) await handle.unregister().catch(() => {});
+      return { hosts: 0, error: String(e) }; // Previous registrations stay active.
+    }
+    const old = scriptletHandles;
+    scriptletHandles = next;
+    for (const handle of old) await handle.unregister().catch(() => {});
+    return { hosts: plans.length };
+  });
+  return scriptletQueue;
+}
+
 ready.then(
-  ({ info }) =>
+  async ({ blocker, info }) => {
+    // READY waits for the scriptlet registrations, so the first gated navigation has them.
+    const scriptlets = await refreshScriptlets(blocker, info.scriptletHosts || []);
     report({
       event: "READY",
       ruleset: info.ruleset,
       ruleCount: info.networkFilters + info.cosmeticFilters,
-      lists: info.lists,
-    }),
+      lists: info.lists.map((l) =>
+        l.scriptlets && scriptlets.error ? { ...l, version: `${l.version} · scriptlets unavailable` } : l),
+      scriptletHosts: scriptlets.hosts,
+    });
+  },
   (err) => report({ event: "FAILED", reason: String(err) })
 );

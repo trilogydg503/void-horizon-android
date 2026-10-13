@@ -6,3 +6,6 @@
 |ws://127.0.0.1:8712/ads/
 @@|http://127.0.0.1:8712/ads/exception-allowed
 localhost##.ad-banner
+! BUG-005: scriptlet fixture (tools/fixtures/shield_fixture_server.py /scriptlet.html)
+localhost##+js(set, ytInitialPlayerResponse.adPlacements, undefined)
+localhost##+js(json-prune, playerResponse.adPlacements)

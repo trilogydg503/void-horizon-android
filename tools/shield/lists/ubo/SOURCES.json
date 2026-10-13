@@ -1,0 +1,67 @@
+{
+    "_comment":  "uBlock Origin inputs for Horizon Shield, from Ghostery\u0027s mirror at a pinned commit. Refresh with tools/shield/update-ubo.ps1. Only the YouTube subset of the filter files is compiled into the app.",
+    "source":  "https://github.com/ghostery/adblocker/tree/c18718adc33e82a086d996d0b0f75deb3d01745a/packages/adblocker/assets/ublock-origin",
+    "commit":  "c18718adc33e82a086d996d0b0f75deb3d01745a",
+    "release":  "v2.20.1",
+    "fetched":  "2026-10-12",
+    "upstream":  "https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters)",
+    "license":  "GPL-3.0 (uBlock Origin, uAssets); owner-approved 2026-10-12",
+    "attribution":  "Raymond Hill and the uBlock Origin / uAssets contributors",
+    "files":  [
+                  {
+                      "file":  "resources.json",
+                      "title":  "uBlock Origin scriptlets and redirect resources (Ghostery format)",
+                      "sha256":  "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690"
+                  },
+                  {
+                      "file":  "filters.txt",
+                      "title":  "uBlock filters",
+                      "sha256":  "f64eb22a4421a0813adcb04afd8739cdc0ad9de9842dc0178feb05d917becf14"
+                  },
+                  {
+                      "file":  "filters-2020.txt",
+                      "title":  "uBlock filters (2020)",
+                      "sha256":  "589dba6de1d45f9be4f96f8dc5a5520d93bb7209dbd88c172622328627da1473"
+                  },
+                  {
+                      "file":  "filters-2021.txt",
+                      "title":  "uBlock filters (2021)",
+                      "sha256":  "95178374dc83e09cf3b8b75aeaf100c225beb6717cd079dd33014b1bc42ff9cd"
+                  },
+                  {
+                      "file":  "filters-2022.txt",
+                      "title":  "uBlock filters (2022)",
+                      "sha256":  "2d04863c46844e34c8e77c3193718d65c237560ebfbb97d6ea55a20e81d6a855"
+                  },
+                  {
+                      "file":  "filters-2023.txt",
+                      "title":  "uBlock filters (2023)",
+                      "sha256":  "e57280ddc43de90fd798712c71ac10f1c10270b7815da17d26c9d8997737090a"
+                  },
+                  {
+                      "file":  "filters-2024.txt",
+                      "title":  "uBlock filters (2024)",
+                      "sha256":  "61c6370caf313fe15c1fba4a371ffd2b31c2255309052bbb1ccb4f41696434a4"
+                  },
+                  {
+                      "file":  "filters-2025.txt",
+                      "title":  "uBlock filters (2025)",
+                      "sha256":  "3f46fa2ce32ab2b49e0aa3aafcf44aeb2f4cd1243b9bb64210d819776f893604"
+                  },
+                  {
+                      "file":  "filters-2026.txt",
+                      "title":  "uBlock filters (2026)",
+                      "sha256":  "df88d16a5480c54ee5cb54a406ee1cb8a66e5a6cb526e7e44250e3c037aeb671"
+                  },
+                  {
+                      "file":  "quick-fixes.txt",
+                      "title":  "uBlockâ‚€ filters â€“ Quick fixes",
+                      "sha256":  "61d766e66cf971d417e105f0b0ad869f80ef28ed407028f9555332bdd3fc0822"
+                  },
+                  {
+                      "file":  "unbreak.txt",
+                      "title":  "uBlock filters â€“ Unbreak",
+                      "sha256":  "d06b9a46309f8d2555b69f9c2e789e61299ecec0f947c5cf13ce5e5febb5a22e"
+                  }
+              ]
+}

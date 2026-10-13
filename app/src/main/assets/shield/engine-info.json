@@ -1,5 +1,5 @@
 {
-  "ruleset": "EasyList + EasyPrivacy",
+  "ruleset": "EasyList + EasyPrivacy + uBlock YouTube",
   "lists": [
     {
       "title": "EasyList",
@@ -10,12 +10,30 @@
       "title": "EasyPrivacy",
       "version": "202610121919",
       "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa"
+    },
+    {
+      "title": "uBlock filters (YouTube subset)",
+      "version": "v2.20.1 · c18718adc33e",
+      "sha256": "6ac6bbce7f039036d7539011943d6c25fe17c8f98373d5630ae5b8ac363cd62e",
+      "scriptlets": true
     }
   ],
-  "networkFilters": 110181,
-  "cosmeticFilters": 24397,
+  "networkFilters": 110185,
+  "cosmeticFilters": 24430,
   "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
-  "scriptlets": false,
-  "redirectResources": false,
-  "engineSha256": "a95111d154951866f67ac9474fac40b5594b07a9c5219a5013bd73edb2cd54d8"
+  "scriptlets": true,
+  "redirectResources": true,
+  "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
+  "scriptletHosts": [
+    "youtube.com",
+    "www.youtube.com",
+    "m.youtube.com",
+    "music.youtube.com",
+    "tv.youtube.com",
+    "youtubekids.com",
+    "www.youtubekids.com",
+    "youtube-nocookie.com",
+    "www.youtube-nocookie.com"
+  ],
+  "engineSha256": "8d011404641dc30b1637976374bd975f31d3ddafd6c7651dd9725f0c61bd1d4a"
 }
