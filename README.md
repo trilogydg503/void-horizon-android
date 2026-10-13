@@ -86,7 +86,17 @@ What works on the phone (Pixel 9a, Android 17):
   the address bar, Shield strip and system bars hide (swipe to peek); landscape
   video turns sideways; Back leaves fullscreen first. Playback continues.
 
-Not yet: private tabs, downloads, site permissions, picture-in-picture,
+- **Downloads:** when a page offers a file, a dialog shows its cleaned name,
+  size and site; nothing is saved until you tap **Download**. Files go to the
+  phone's **Download** folder (Files app); a card shows progress with **Cancel**,
+  and a cancelled or failed download leaves no partial file. App and program
+  files (`.apk`, `.exe` …) carry a warning, and VOID HORIZON never opens any
+  downloaded file itself. The download reuses the page's own request (cookies,
+  sign-in and Horizon Shield apply; a blocked download is never requested).
+  Limits: keep the app open for long downloads (Android may pause a
+  backgrounded app), one download prompt at a time, no download list yet.
+
+Not yet: private tabs, a downloads manager, site permissions, picture-in-picture,
 history, session restore (tabs reopening after the app closes), bookmark
 import/export and folders.
 

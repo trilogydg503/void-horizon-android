@@ -9,15 +9,16 @@ milestone; commit it in a docs commit.
 
 - **Date:** 2026-10-12
 - **Branch:** `main` (local only; no remote, never pushed)
-- **Latest implementation commit:** `eaec5ed` feat: bookmarks and bookmark manager
-  (tabs in `e67f591`). Earlier this session: `5cea647` (BUG-017), `3140bc9` (BUG-016),
+- **Latest implementation commit:** `12bd958` feat: basic downloads; fix: BUG-018.
+  Earlier this session: `eaec5ed` (bookmarks), `e67f591` (tabs), `5cea647` (BUG-017), `3140bc9` (BUG-016),
   `c681f75` (BUG-005), `78565f9` (BUG-014/015).
 - **Working tree:** clean after the ensuing docs commit. Git-ignored local files:
   `local.properties`, `logs\`, `tools\shield\node_modules\`.
 - **Phase:** 1 in progress — browser shell + Shield panel/site controls + DuckDuckGo
   + load-error notices + YouTube scriptlets + background media + fullscreen +
-  **tabs** delivered; **bookmarks** (Phase 2 item, owner-requested now) delivered.
-  Still missing for Phase 1: basic downloads.
+  **tabs** + **basic downloads** delivered; **bookmarks** (Phase 2 item,
+  owner-requested) delivered. All Phase 1 deliverables now exist on the phone;
+  downloads await the owner's Files-app check.
   Launcher icon: **owner-confirmed** on the home screen (2026-10-12); themed
   icons are off on that phone, so the monochrome layer is unconfirmed.
 
@@ -28,7 +29,7 @@ milestone; commit it in a docs commit.
 - **Connection at session end:** USB, authorized; USB powered; battery 80 %;
   touch mode true. The phone locked twice mid-session (charging screensaver);
   the owner unlocked it each time.
-- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `eaec5ed`, Shield **0.4.1**,
+- **Installed:** `com.voidhorizon.browser.debug` 0.1.0-debug from `12bd958`, Shield **0.4.1**,
   its test APK, and the two spike apps. Installed over by
   `connectedDebugAndroidTest` with `leaveApksInstalledAfterRun=true`; no clears or
   uninstalls this session.
@@ -56,6 +57,15 @@ way as Brave"); asked for **tabs and a bookmark manager**.
   the search setting; `ui/BookmarksPanel` (open, new tab, rename, delete, filter).
 - An accidental empty Bash heredoc was typed once in this session (owner rule 1);
   it hung and was stopped without effect. Not repeated.
+- **Downloads (`12bd958`):** `download/DownloadController` takes Gecko's own
+  response from `onExternalResponse` (no re-fetch), asks first (one offer at a
+  time), saves to the public Download folder via MediaStore (`IS_PENDING` until
+  complete; no permission on Android 10+), deletes partial files on cancel or
+  failure, never opens files; `download/DownloadNames` sanitizes names and flags
+  apps/executables; `ui/DownloadsUi` prompt + status card. Limits: long
+  downloads may pause if the app is backgrounded; no downloads list yet.
+- **BUG-018 (found and fixed in this slice):** a download restores the tab's last
+  committed address; a fresh tab returns to the New Tab panel.
 
 - **BUG-017 fixed (awaiting owner check):** GeckoView's `onFullScreen` was
   ignored. Now the tab tracks it, `BrowserScreen` hides address bar, Shield
@@ -161,6 +171,19 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+Downloads milestone (2026-10-12, Claude Code):
+
+| Check | Result |
+| --- | --- |
+| `python tools/patches/downloads.py`, `BUG-018-download-keeps-address.py` (run, rerun) | automated PASS — applied, then "Already applied" |
+| `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — lint 0 errors (9 known; NewApi/BidiSpoofing/autoboxing found on the new code and fixed); units 28/28 (new `DownloadNamesTest`); APK 211,116,336 bytes |
+| `connectedDebugAndroidTest … class=…DownloadsTest` + `python tools\fixtures\verify_downloads.py --since-file logs\downloads-start.txt` | device PASS (agent-observed) — 7/7 (confirm → exact bytes saved; `.apk` flagged, saved, app stays resumed; prompt Cancel saves nothing; cancel midway leaves no partial file; hostile name cleaned; BUG-018; blocked path); audit: every download requested exactly once, blocked one never arrived |
+| Full `connectedDebugAndroidTest` + panel/scriptlet/tabs/downloads audits | device PASS (agent-observed) — 38/38; all four audits PASS; 0 test files left in Download |
+| `Watch-UidSockets.ps1 … -Seconds 30` | device PASS (agent-observed) — 1 approved endpoint, 0 unapproved |
+| Prompt and status screenshots | device PASS (agent-observed) — `logs\download-prompt-apk.png` (name, size, site, app-file warning), `logs\download-done.png` ("Saved to Download: report.txt", fresh tab back to New Tab) |
+| Physical Cancel tap on the prompt, 3 repeats | device PASS (agent-observed) — nothing saved. One earlier `tool.apk` save at 18:42:00 matched no agent tap (owner asked); the file was deleted |
+| `report.txt` visible in the Files app (left in Download for the owner) | owner-confirmed: PENDING |
 
 Tabs + bookmarks milestone (2026-10-12, Claude Code):
 
@@ -299,8 +322,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Open:** none. **Fixed — awaiting owner verification:** BUG-005 (`c681f75`).
   Closed: BUG-001 … BUG-004, BUG-006/007 (`4b75f29`), BUG-008 … BUG-012 (`4c7d5d2`),
   BUG-013 (`2d711c1`), BUG-014/015 (`78565f9`), BUG-016 (`3140bc9`) and BUG-017
-  (`5cea647`), both owner-confirmed.
-  **Next free ID:** `BUG-018`.
+  (`5cea647`), both owner-confirmed; BUG-018 (`12bd958`, device-verified).
+  **Next free ID:** `BUG-019`.
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
@@ -313,6 +336,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 2. **BUG-005 confirmation:** in normal use (videos you *watch*, not uploads), do
    YouTube pre-rolls ("Sponsored · 0:05") still appear? If one does, a
    screenshot is enough to continue.
+2a. **Downloads:** open the Files app → Downloads: is `report.txt` there and
+   readable? Did you tap **Download** on the `tool.apk` prompt around 18:42 (an
+   unexplained save, since deleted)? Then delete `report.txt`.
 3. **Optional Audio is King extras (BUG-016 closed without them):** headphone or
    Bluetooth disconnect pauses; swiping VOID HORIZON away from Recents stops.
 4. **Themed (monochrome) icon:** only if you turn on themed icons
@@ -333,20 +359,17 @@ comes before new work. Before long device runs, confirm the phone is unlocked
 and ask the owner not to let it lock (a lock screen mid-run makes Compose tests
 fail with "No compose hierarchies found").
 
-**Basic downloads (last Phase 1 item).** GeckoView `ContentDelegate.onExternalResponse`
-→ a download through Android's user-visible storage (MediaStore Downloads on
-API 29+; minimal permissions, none on 29+), with name/MIME/URL validation, a
-progress/finished notice in trusted UI, cancel, and **never auto-opening** APKs
-or executables. Authenticated downloads must keep Gecko's own request (no
-re-fetch that drops or leaks cookies). Acceptance: fixture server serves a
-small file + a `Content-Disposition` attachment + an `.apk`; the phone saves
-them to Downloads with sanitized names, the APK is not opened, cancel removes a
-partial file, and Shield still blocks a download URL on a blocked path (server
-log). Owner check: the file appears in the Files app.
+**Session restore (Phase 2).** Normal tabs (address, title, order, selected tab)
+reopen after the app is closed or killed; pages reload only when shown, nothing
+autoplays; private tabs (later) are never restored. Versioned app-private file
+next to bookmarks (`files/profile/session.json`, atomic writes, damaged file
+kept aside), saved on tab changes and when the app goes to the background.
+Acceptance on the phone: 3 tabs open → `adb shell am kill` while backgrounded →
+reopen: same tabs and selection, the selected page loads, background tabs load
+only when selected (fixture server shows no request until then), 0 audio players.
 
-After that (Phase 2): session restore (normal tabs reopen after the app closes,
-nothing autoplays, private tabs never restored), history, private tabs with real
-isolation, filter updater. Full private UI/storage isolation, filter updater
+Then: history, private tabs with real isolation, filter updater, a downloads
+list and background-safe long downloads. Full private UI/storage isolation, filter updater
 and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
@@ -365,8 +388,12 @@ without a network request needs explicit count/lifecycle coverage.
   account actions (like, subscribe, comment) in tests. Screenshots of signed-in
   pages and the notification shade stay local and are not quoted; two shade
   screenshots that captured an unrelated Gmail notification were deleted.
-- Session end: app in front after `am kill` + reopen (new tab), nothing playing,
-  fixture servers stopped, 0 reverse mappings, 0 project temp files on the phone.
+- Session end: app in front on a New Tab, nothing playing, fixture servers
+  stopped, 0 reverse mappings, 0 project temp files on the phone. **One file left
+  on purpose:** `Download/report.txt` (320,000 bytes of fixture text, created by
+  the debug app) for the owner's Files-app check; delete it afterwards (Files
+  app, or ask the agent: it is this app's own MediaStore entry). Downloads tests
+  delete only entries this app created; never list or touch other Download files.
 - Earlier this session: phone left in the app on the local scriptlet fixture page (servers now stopped,
   so a reload will fail with the new notice), Shield on, touch mode true. The
   app's normal profile has history for m.youtube.com (a Short from a mis-aimed

@@ -1,10 +1,35 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-018`
+**Next free ID:** `BUG-019`
 
 ## Open bugs
 
-No open bugs. Awaiting owner verification:
+No open bugs. BUG-018: Verified/Closed (`12bd958`; device PASS, agent-observed).
+
+### BUG-018 — After a download the address bar shows the download URL; a fresh tab is left blank
+- Severity:     low (misleading address; no data or security impact)
+- Status:       Verified/Closed
+- Found:        2026-10-12 (agent, while screenshotting the downloads slice)
+- Device:       Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug (uncommitted downloads slice)
+- Repro:        1. New tab. 2. Enter `localhost:8711/download/tool.apk`. 3. Cancel (or accept) the download prompt.
+- Expected:     A download does not navigate: the tab keeps the page it was showing and its address; a fresh tab
+                returns to the New Tab panel.
+- Actual:       Address bar keeps the typed download URL; a fresh tab shows a blank white page.
+- Evidence:     `logs\download-prompt-apk.png` sequence (local).
+- Files:        `browser/BrowserTab.kt`
+- Root cause:   BUG-003 shows a typed address immediately; a download never commits a location, so nothing
+                restores the address, and `started` stays true in a tab that never displayed a page.
+- Patch script: `tools\patches\BUG-018-download-keeps-address.py`
+- Fix:          The tab remembers the last committed location; when a response becomes a download it restores
+                that address, stops the loading state, and a tab that never showed a page returns to New Tab.
+- Verification: automated PASS — lint 0 errors (9 known), units 28/28. device PASS (agent-observed) —
+                `DownloadsTest.bug018DownloadKeepsTheShownPageAndAFreshTabReturnsToNewTab` (page address kept;
+                fresh tab back to New Tab), full suite 38/38; screenshot `logs\download-done.png` shows the New
+                Tab panel with the "Saved to Download" card after a fresh-tab download.
+                Fixed before the downloads code's first commit.
+- Commits:      `12bd958`.
+
+Awaiting owner verification:
 BUG-017: Verified/Closed (`5cea647`; owner-confirmed 2026-10-12).
 BUG-005: YouTube pre-roll ads (Fixed; `c681f75`) — confirm in everyday use (videos you watch).
 BUG-016: Verified/Closed (`3140bc9`; owner-confirmed 2026-10-12).
