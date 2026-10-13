@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.voidhorizon.browser.download.DownloadController
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.media.MediaPlayback
 import org.mozilla.geckoview.GeckoSession
@@ -22,6 +23,7 @@ class TabManager(
     private val engine: BrowserEngine,
     private val searchSettings: SearchSettings,
     private val media: MediaPlayback,
+    private val downloads: DownloadController? = null,
 ) {
     val tabs = mutableStateListOf<BrowserTab>()
 
@@ -61,7 +63,10 @@ class TabManager(
     }
 
     private fun create(opener: BrowserTab?, fromPage: Boolean): BrowserTab =
-        BrowserTab(engine, searchSettings, media, openFromPage = ::openFromPage, opener = opener, fromPage = fromPage)
+        BrowserTab(
+            engine, searchSettings, media, openFromPage = ::openFromPage, opener = opener, fromPage = fromPage,
+            onDownload = downloads?.let { controller -> controller::offer },
+        )
 
     /**
      * A page asked for a new window (target=_blank, window.open) and the navigation

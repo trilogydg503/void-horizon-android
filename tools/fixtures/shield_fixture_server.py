@@ -355,6 +355,25 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(body)
 
+    def send_slow(self, size, disposition):
+        """Streams zeros slowly (~16 s) so a download can be cancelled midway."""
+        self.record(200)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Disposition", disposition)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        chunk = bytes(64 * 1024)
+        sent = 0
+        try:
+            while sent < size and self.command != "HEAD":
+                self.wfile.write(chunk[: min(len(chunk), size - sent)])
+                sent += len(chunk)
+                time.sleep(0.15)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the browser cancelled
+
     def do_HEAD(self):
         self.do_GET()
 
@@ -366,6 +385,18 @@ class FixtureHandler(BaseHTTPRequestHandler):
         third = self.server.server_port == THIRD_PORT
 
         if not third:
+            if p == "/download/report.txt":
+                body = (f"VOID HORIZON download fixture run={run}\n" * 8000).encode()
+                return self.send(200, "text/plain; charset=utf-8", body,
+                                 {"Content-Disposition": 'attachment; filename="report.txt"'})
+            if p == "/download/tool.apk":
+                return self.send(200, "application/vnd.android.package-archive", b"PK\x03\x04 fixture, not an app\n",
+                                 {"Content-Disposition": 'attachment; filename="tool.apk"'})
+            if p == "/download/evil":
+                return self.send(200, "application/octet-stream", b"hostile name fixture\n",
+                                 {"Content-Disposition": 'attachment; filename="../../etc/passwd.txt"'})
+            if p == "/download/slow.bin":
+                return self.send_slow(6 * 1024 * 1024, 'attachment; filename="slow.bin"')
             if p == "/newtab.html":
                 return self.send(200, "text/html; charset=utf-8", newtab_page(run).encode())
             if p == "/fullscreen.html":

@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
         val tabs = app.tabs()
         setContent {
             VoidHorizonTheme {
-                BrowserScreen(engine = engine, tabs = tabs, bookmarks = app.bookmarks(), versionName = versionName)
+                BrowserScreen(engine = engine, tabs = tabs, bookmarks = app.bookmarks(), downloads = app.downloads(), versionName = versionName)
             }
         }
     }

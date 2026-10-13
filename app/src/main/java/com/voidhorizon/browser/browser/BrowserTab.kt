@@ -12,6 +12,7 @@ import org.mozilla.geckoview.GeckoSession.NavigationDelegate.LoadRequest
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.WebRequestError
+import org.mozilla.geckoview.WebResponse
 
 /** Something the tab must tell the user. Page-provided text is never shown here. */
 sealed interface TabNotice {
@@ -40,6 +41,8 @@ class BrowserTab(
     val opener: BrowserTab? = null,
     /** Created for a page's new window: Gecko opens the session and loads the page itself. */
     fromPage: Boolean = false,
+    /** Receives files the engine cannot display (downloads); null closes them unread. */
+    private val onDownload: ((WebResponse) -> Unit)? = null,
 ) {
 
     var session: GeckoSession by mutableStateOf(newSession())
@@ -85,6 +88,9 @@ class BrowserTab(
         private set
 
     private var lastRequestedUrl: String? = null
+
+    /** The last location the engine committed (BUG-018): a download restores it. */
+    private var committedUrl: String = ""
 
     /** The top-level address whose load failed (BUG-015); Retry requests it again through [load]. */
     private var failedUrl: String? = null
@@ -202,6 +208,7 @@ class BrowserTab(
             if (session === this@BrowserTab.session && url != null) {
                 // BUG-002: a fresh session reports about:blank; show it as no address.
                 this@BrowserTab.url = if (url == "about:blank") "" else url
+                committedUrl = this@BrowserTab.url
             }
         }
 
@@ -276,6 +283,24 @@ class BrowserTab(
     private inner class Content : GeckoSession.ContentDelegate {
         override fun onTitleChange(session: GeckoSession, title: String?) {
             if (session === this@BrowserTab.session) this@BrowserTab.title = title.orEmpty()
+        }
+
+        override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+            val handler = onDownload
+            if (session === this@BrowserTab.session) {
+                // BUG-018: a download is not a navigation; keep the shown page and its address.
+                url = committedUrl
+                loading = false
+                if (committedUrl.isEmpty()) started = false
+            }
+            if (session === this@BrowserTab.session && open && handler != null) {
+                handler(response)
+            } else {
+                try {
+                    response.body?.close()
+                } catch (_: java.io.IOException) {
+                }
+            }
         }
 
         override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {

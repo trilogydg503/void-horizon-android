@@ -55,6 +55,7 @@ import com.voidhorizon.browser.browser.AddressResult
 import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.LoadFailure
 import com.voidhorizon.browser.browser.TabManager
+import com.voidhorizon.browser.download.DownloadController
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
@@ -63,7 +64,13 @@ import com.voidhorizon.browser.profile.BookmarkStore
 import org.mozilla.geckoview.GeckoView
 
 @Composable
-fun BrowserScreen(engine: BrowserEngine, tabs: TabManager, bookmarks: BookmarkStore, versionName: String) {
+fun BrowserScreen(
+    engine: BrowserEngine,
+    tabs: TabManager,
+    bookmarks: BookmarkStore,
+    downloads: DownloadController,
+    versionName: String,
+) {
     val tab = tabs.selected
     BackHandler(enabled = tab.canGoBack) { tab.goBack() }
     // A tab a page opened returns to its opener once it has no history left.
@@ -71,6 +78,7 @@ fun BrowserScreen(engine: BrowserEngine, tabs: TabManager, bookmarks: BookmarkSt
     // BUG-017: declared later, so it takes Back first while the page is fullscreen.
     BackHandler(enabled = tab.fullScreen) { tab.exitFullScreen() }
     FullScreenWindow(tab.fullScreen, tab.fullScreenLandscape)
+    DownloadPrompt(downloads)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -97,6 +105,7 @@ fun BrowserScreen(engine: BrowserEngine, tabs: TabManager, bookmarks: BookmarkSt
                     )
                 }
                 tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload) }
+                DownloadStatus(downloads)
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (tab.started) {
