@@ -68,7 +68,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: synthetic Android launcher regression FAIL before → PASS after on the
   phone; CapturePermissionsTest 7/7 in the 84-test run (the unrelated BUG-035 test failed).
   Real Android-dialog/grant path remains BLOCKED on owner; this result is not upgraded.
-- Commit: recorded in the ensuing docs commit.
+- Commit: `57ecb10`.
 
 ### BUG-033 — Permission fixture reports can be lost at teardown
 - Severity: low (verification tooling)
@@ -89,7 +89,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   for both location and notification reports. Corrected HTTP response inspected.
 - Verification: final-run capture auditor PASS with normal/private capture denials,
   location-denied-1 and notification-denied at the server, no granted report.
-- Commit: recorded in the ensuing docs commit.
+- Commit: `57ecb10`.
 
 ### BUG-032 — Pending capture consent survives a queued navigation
 - Severity: medium (permission lifecycle race, found before the slice's first commit)
@@ -113,7 +113,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: same-UI-thread pending-reload regression FAIL before (callback []) →
   PASS after ([false], no pending request, late answer ignored); focused 6/6 and
   final-run CapturePermissionsTest 7/7 on the phone.
-- Commit: recorded in the ensuing docs commit.
+- Commit: `57ecb10`.
 
 ### BUG-031 — Self-traffic socket check misses short-lived connections
 - Severity: medium (verification tooling; a release gate check could report "0 unapproved" while

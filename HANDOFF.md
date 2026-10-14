@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-14 afternoon — Codex continuation:** clean `main` at `13c1ee7` on
+  entry; local identity verified. Camera/microphone permission slice verified and
+  committed as **`57ecb10`**. Working tree clean after the ensuing docs commit
+  (HANDOFF plus fixing commit references). Changes are app permission/lifecycle/UI code, new permission tests,
+  loopback fixture/auditor, Python patches and documentation. No owner edits at entry.
+  Permission controls are a bounded Phase 2 slice: location and site notifications
+  stay blocked, Android grant/revocation checks need the owner. Historical notes follow.
+
 - **Date:** 2026-10-14, midday (Claude Code). Owner: "Get caught up. Track any new bugs. Lets continue."
 - **Branch:** `main` (local only; no remote, never pushed)
 - **Latest implementation commits:** `76cb79a` (in-app EasyList/EasyPrivacy updates, Shield 0.5.0),
@@ -53,6 +61,16 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **Codex afternoon:** one authorized USB Pixel 9a, Android 17 / SDK 37, battery
+  80%. USB data `connected=true/configured=true`; initially battery USB power was
+  false, then USB powered true during the phone suite. Existing debug app installed
+  over using connected tests with leaveApksInstalledAfterRun=true. No data clear.
+  Final current debug APK installed; native Permissions panel captured and inspected
+  at the phone's current font scale (logs/permissions-panel.png). Original saved
+  normal tab restored on launch; no actual capture authorized. Final: app in front
+  on that normal page, panel closed, no app media session, USB powered 80%.
+  All project mappings/fixture listeners removed; no screenshot/UI temp files remain.
+
 - **2026-10-14 (Claude Code):** one authorized USB Pixel 9a, Android 17 / SDK 37; USB powered,
   59 % → 78 %. Debug build of `76cb79a` installed over (connected tests, leaveApksInstalledAfterRun);
   no uninstall or data clear. **End state:** phone awake, unlocked, **notification shade open**
@@ -94,6 +112,24 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-14 afternoon — Codex:
+
+- Camera/microphone blocked by default; Permissions → Ask for this page enables
+  exact secure-origin consent in the live selected foreground tab. Android app
+  capability preparation is clearly separate from site consent because Gecko's
+  Android callback has no requesting URI. Android authorization and later actual
+  media-origin validation must both succeed. Camera/mic hardware only; other
+  privileged requests denied, autoplay/DRM policy preserved.
+- Consent is in memory per document, including private mode, and resets on
+  navigation/recovery/restart. Switch/background/close cancel pending prompts;
+  explicit Block-and-reload ends that page's streams. No endpoint/dependency,
+  engine version/pref, Shield asset, profile format or artwork change.
+- Bugs allocated: BUG-032 queued-navigation consent race, BUG-033 report-fetch
+  acknowledgement race in the new fixture, BUG-034 Android-stage callback lifetime;
+  all three fixed and device regressions pass. BUG-035 tracks one unexplained
+  shared search-fixture ready timeout in a full run (isolated 4/4 passed).
+  See Bug Tracker and docs/SITE-PERMISSIONS.md; verification in progress below.
 
 2026-10-14 — Claude Code (owner gate answered: **"Automatic + Check now"** for `easylist.to`):
 
@@ -377,6 +413,42 @@ Previous milestones retained:
 
 ## 4. Verification
 
+Codex continuation — 2026-10-14, JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1,
+GeckoView 158.0.20261007201254, Pixel 9a / Android 17 SDK 37:
+
+- `Get-GeckoRelease.ps1`: automated PASS, pinned = latest. Mozilla advisories,
+  AGP compatibility and Kotlin Compose compiler setup primary docs checked;
+  no engine/toolchain bump. Actual icons/generators/provenance present and preserved.
+- Baseline and modified `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+  :app:assembleDebugAndroidTest --console=plain`: automated PASS; 52/52 units,
+  lint 0 errors / existing 7 warnings / 2 hints. Debug APK 211,285,258 bytes.
+- Focused phone test class `CapturePermissionsTest`, leaveApksInstalledAfterRun:
+  initially 3/4; stronger BUG-032 same-thread regression FAIL before → PASS after;
+  final focused 6/6 (before additional BUG-034 regression). Local XML retained.
+- Initial capture server audit FAIL (missing location denial report despite phone
+  title/test PASS), tracked as BUG-033. First full suite 83/83 and nine audits PASS.
+  After BUG-034: permission class 7/7; full suite 83/84 (BUG-035, fixture-ready
+  timeout before separate-network input), isolated SearchSubmissionTest 4/4.
+  Final full rerun **device PASS (agent-observed), 84/84**, plus all nine audits
+  `python tools/fixtures/verify_<shield_panel|scriptlets|tabs|downloads|session_restore|
+  youtube_controls|private_tabs|filter_updates|capture_permissions>.py --since-file
+  logs/capture-final-rerun-start.txt`. Server evidence: no blocked arrivals,
+  allowed controls arrived, four permission-denial reports/no grants, media
+  stayed playing through list updates. Saved normal session SHA-256 before/after
+  identical (local logs/capture-owner-session-*.txt). XML in logs/capture-final-pass/.
+  Exact test command: `:app:connectedDebugAndroidTest
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain`.
+  All six new Python patch scripts rerun: verified Already applied/no writes.
+- Actual Android consent/grant/capture-revocation: **BLOCKED on owner**; no
+  automated system-dialog approval, no actual capture granted by the agent.
+  Availability asked through the async question; no answer received during this
+  session. This does not count as approval or an owner-confirmed result.
+- Agent UI check: package-scoped MainActivity launch, focus-guarded Permissions
+  tap, screenshot pulled/inspected. Panel readable, exact origin, Blocked state,
+  Ask/Block/Close visible. Screenshot/UI phone temp files removed. PowerShell's
+  terminating treatment of monkey stderr interrupted the first launch command;
+  replaced with verified explicit activity launch; no unrelated-app input.
+
 2026-10-14 — Claude Code. JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1, GeckoView 158.0.20261007201254
 (`Get-GeckoRelease.ps1`: pinned = latest), Pixel 9a / Android 17 SDK 37:
 
@@ -646,6 +718,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Codex continuation:** BUG-032/033/034 Verified/Closed with device regression
+  evidence; BUG-035 Investigating, test-ready timeout with product cause unknown.
+  Next free ID **BUG-036**.
+  Older open sensory/owner checks remain below; no result was upgraded.
+
 - **2026-10-14:** BUG-031 (test tooling, medium) Verified/Closed (`798af1b`, live rerun caught easylist.to).
   No new product bug found or reported. **Next free ID: BUG-032.**
   Still awaiting owner checks: BUG-005, BUG-023, BUG-029. GAP-GK-1..6 unchanged.
@@ -665,6 +742,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **New permission slice:** Android camera/microphone system prompts and actual
+  grant/revocation need the owner (AGENTS.md §8). Concrete local fixture and
+  step-by-step check: docs/SITE-PERMISSIONS.md. Agent-only default-denial and
+  synthetic callback tests cannot close this device-dependent grant milestone.
 
 - ~~2026-10-14 remaining device checks~~ — done after the owner's "go" (12:34–12:38); see §4.
   The owner's paused Dailymotion session was released with a media Stop before the process-death test. The agent will then (1) rerun the BUG-031 socket check while tapping
@@ -727,6 +809,16 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**Codex continuation:** finish the camera/microphone phone regression and owner
+grant/revocation check (agent regression is complete: 84/84 + nine audits).
+Restart the local capture server and targeted 8715 mapping per SITE-PERMISSIONS;
+owner then answers Android prompts and verifies Block-and-reload ends capture.
+Once that gate is satisfied, prepare location consent as
+the next coherent Phase 2 permission slice (exact origin, Android permission,
+navigation race, revocation, private isolation; no new self-initiated host).
+Site notifications remain blocked under the existing push-disabled engine policy.
+Earlier queue text below is historical.
 
 **Next (2026-10-14):** the updater's device checks are complete. Optional small item: a clean-tab
 self-traffic run (open a New Tab, select it, `Watch-UidSockets.ps1 -Seconds 60`, then close it) to
@@ -819,6 +911,16 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Codex continuation:** no owner edits, profile clearing, uninstall, signing
+  work, release build, artwork regeneration, other-app input or publishing.
+  Session guard preserves owner's saved tabs. Fixture ports 8711–8715 currently
+  **unmapped**, with **zero remaining listeners**; only the verified helpers from
+  this session were stopped. 8715 is newly reserved for capture permission fixtures.
+  Own phone screenshot/UI temp files removed. Final focus-guarded Back closed the
+  permission sheet; no system permission approved by automation. Local logs/screenshots
+  remain ignored. UID self-traffic clean-tab attribution, positive hardware capture,
+  TalkBack/large-font variations and release/R8 are NOT RUN in this slice.
 
 - **2026-10-14 (Claude Code):** installed over (no clears/uninstalls); OwnerSessionGuard restored the
   owner's saved tab (m.youtube.com) after the runs. The fixture list channel was reset after every
