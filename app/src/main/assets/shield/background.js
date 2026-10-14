@@ -752,6 +752,109 @@
     return parseImpl(url, 5, suffixLookup, options, getEmptyResult());
   }
 
+  // src/site-policy.js
+  function siteKey(input) {
+    try {
+      const url = new URL(input);
+      if (!["http:", "https:"].includes(url.protocol)) return null;
+      const host = url.hostname.toLowerCase().replace(/\.$/, "");
+      if (!host || host.endsWith(".onion") || host.endsWith(".i2p")) return null;
+      const parsed = parse(host, { allowPrivateDomains: true, validateHostname: true });
+      if (!parsed.domain && (parsed.isIcann || parsed.isPrivate)) return null;
+      return parsed.domain || host;
+    } catch {
+      return null;
+    }
+  }
+  function offMatchPatterns(sites) {
+    const patterns = [];
+    for (const site of [...sites].sort()) {
+      patterns.push(`*://${site}/*`);
+      if (site !== "localhost" && !/^[0-9.]+$/.test(site) && !site.includes(":")) patterns.push(`*://*.${site}/*`);
+    }
+    return patterns;
+  }
+  var SitePolicy = class {
+    constructor() {
+      this.off = /* @__PURE__ */ new Set();
+      this.pages = /* @__PURE__ */ new Map();
+      this.generation = 0;
+    }
+    initialize(sites) {
+      if (!Array.isArray(sites) || sites.length > 512) throw new Error("Invalid site preferences");
+      if (sites.some((s) => typeof s !== "string" || siteKey(`https://${s}/`) !== s)) {
+        throw new Error("Noncanonical site preference");
+      }
+      this.off = new Set(sites);
+    }
+    observe(details) {
+      if (details.tabId < 0) return null;
+      let page = this.pages.get(details.tabId);
+      if (details.type === "main_frame") {
+        if (!page || page.requestId !== details.requestId) {
+          if (this.pages.size >= 128 && !this.pages.has(details.tabId)) return null;
+          page = {
+            tabId: details.tabId,
+            generation: ++this.generation,
+            requestId: details.requestId,
+            url: details.url,
+            private: !!details.incognito,
+            seen: /* @__PURE__ */ new Set(),
+            capped: false
+          };
+          this.pages.set(details.tabId, page);
+        } else {
+          page.url = details.url;
+        }
+      }
+      return page || null;
+    }
+    disabled(page) {
+      return !!page && !page.private && this.off.has(siteKey(page.url));
+    }
+    sameDocumentUrl(tabId, url) {
+      const page = this.pages.get(tabId);
+      if (!page || !siteKey(url)) return null;
+      try {
+        if (new URL(page.url).origin !== new URL(url).origin) return null;
+      } catch {
+        return null;
+      }
+      page.url = url;
+      return page;
+    }
+    count(page, requestId) {
+      if (!page || this.pages.get(page.tabId) !== page || page.seen.has(requestId)) return false;
+      if (page.seen.size >= 4096) {
+        page.capped = true;
+        return false;
+      }
+      page.seen.add(requestId);
+      return true;
+    }
+    snapshot(page) {
+      if (!page) return null;
+      return {
+        tabId: page.tabId,
+        generation: page.generation,
+        url: page.url,
+        site: siteKey(page.url),
+        private: page.private,
+        off: this.disabled(page),
+        blocked: page.seen.size,
+        capped: page.capped
+      };
+    }
+    setMode(command) {
+      const page = this.pages.get(command.tabId);
+      if (!page || page.private || page.generation !== command.generation || siteKey(page.url) !== command.site || !command.site || typeof command.off !== "boolean") return false;
+      if (command.off && !this.off.has(command.site) && this.off.size >= 512) return false;
+      if (command.off) this.off.add(command.site);
+      else this.off.delete(command.site);
+      return true;
+    }
+  };
+
   // node_modules/@ghostery/url-parser/dist/esm/const.js
   var CODE_SPACE = 32;
   var CODE_AMPERSAND = 38;
@@ -12418,106 +12521,319 @@ ${scripts.join("\n\n")}}
     }
   };
 
-  // src/site-policy.js
-  function siteKey(input) {
+  // src/list-update.js
+  var MAX_LIST_BYTES = 8 * 1024 * 1024;
+  var MAX_ENGINE_BYTES = 48 * 1024 * 1024;
+  var DEFAULT_TIMEOUT_MS = 6e4;
+  var RECORD_SCHEMA = 1;
+  var DAY = 24 * 60 * 60 * 1e3;
+  function versionTime(version) {
+    const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(version || "");
+    if (!m) return NaN;
+    const [y, mo, d, h, mi] = m.slice(1).map(Number);
+    const t = Date.UTC(y, mo - 1, d, h, mi);
+    const back = new Date(t);
+    return back.getUTCMonth() === mo - 1 && back.getUTCDate() === d && h < 24 && mi < 60 ? t : NaN;
+  }
+  function expiresMs(hours) {
+    if (!Number.isFinite(hours) || hours <= 0) return 4 * DAY;
+    return Math.min(7 * DAY, Math.max(DAY, hours * 60 * 60 * 1e3));
+  }
+  async function readBounded(response, maxBytes = MAX_LIST_BYTES) {
+    const declared = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > maxBytes) throw new Error("too-large");
+    const reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        reader.cancel().catch(() => {
+        });
+        throw new Error("too-large");
+      }
+      chunks.push(value);
+    }
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const c of chunks) {
+      out.set(c, offset);
+      offset += c.byteLength;
+    }
+    return out;
+  }
+  function canaryFailures(engine, canaries, Request2) {
+    return (canaries || []).filter((c) => {
+      const { match } = engine.match(Request2.fromRawDetails({ url: c.url, sourceUrl: c.sourceUrl, type: c.type }));
+      return c.expect === "block" !== (match === true);
+    });
+  }
+  function recordProblem(record, bundledInfo, engineVersion) {
+    if (!record || typeof record !== "object") return "missing";
+    if (record.schema !== RECORD_SCHEMA) return "schema";
+    if (record.engineFormat !== engineVersion) return "format";
+    if (record.composition !== bundledInfo.update?.composition) return "composition";
+    if (Object.prototype.toString.call(record.bytes) !== "[object Uint8Array]" || typeof record.sha256 !== "string") return "damaged";
+    if (record.bytes.byteLength > MAX_ENGINE_BYTES) return "damaged";
+    const stored = new Map((record.lists || []).map((l) => [l.title, l.version]));
+    for (const source of bundledInfo.update?.sources || []) {
+      const bundled = bundledInfo.lists.find((l) => l.title === source.title)?.version;
+      const version = stored.get(source.title);
+      if (!version) return "damaged";
+      if (bundled && version < bundled) return "bundled-newer";
+    }
+    return null;
+  }
+  function oldestListTime(lists, sources) {
+    const times = (sources || []).map((s) => versionTime(lists.find((l) => l.title === s.title)?.version)).filter((t) => Number.isFinite(t));
+    return times.length ? Math.min(...times) : 0;
+  }
+
+  // src/updates.js
+  var KEYS = { live: "updates.v1.live", fixture: "updates.v1.fixture", channel: "updates.v1.channel" };
+  var WORKER_TIMEOUT_MS = 18e4;
+  var STORAGE_TIMEOUT_MS = 5e3;
+  var DAMAGE = /* @__PURE__ */ new Set(["damaged", "schema"]);
+  async function sha256Hex(bytes) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  function withTimeout(promise2, ms) {
+    return Promise.race([promise2, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
+  }
+  var fixtureAllowed = (info) => Array.isArray(info.update?.fixtureSources) && info.update.fixtureSources.length > 0;
+  function describe(info, { source, channel, record, fallback }) {
+    const versions = new Map((record?.lists || []).map((l) => [l.title, l]));
+    const lists = info.lists.map((l) => ({
+      title: l.title,
+      version: versions.get(l.title)?.version || l.version,
+      ...l.scriptlets ? { scriptlets: true } : {}
+    }));
+    const hours = (info.update?.sources || []).map((s) => versions.get(s.title)?.expiresHours ?? info.lists.find((l) => l.title === s.title)?.expiresHours);
+    const networkFilters = record?.networkFilters ?? info.networkFilters;
+    const cosmeticFilters = record?.cosmeticFilters ?? info.cosmeticFilters;
+    return {
+      source,
+      channel,
+      lists,
+      fallback: fallback || null,
+      appliedAt: record?.appliedAt || 0,
+      listsTime: oldestListTime(lists, info.update?.sources),
+      expiresMs: hours.length ? Math.min(...hours.map((h) => expiresMs(h))) : expiresMs(null),
+      networkFilters,
+      cosmeticFilters,
+      ruleCount: networkFilters + cosmeticFilters
+    };
+  }
+  async function usable(record, info) {
+    const problem = recordProblem(record, info, ENGINE_VERSION);
+    if (problem) return { problem };
     try {
-      const url = new URL(input);
-      if (!["http:", "https:"].includes(url.protocol)) return null;
-      const host = url.hostname.toLowerCase().replace(/\.$/, "");
-      if (!host || host.endsWith(".onion") || host.endsWith(".i2p")) return null;
-      const parsed = parse(host, { allowPrivateDomains: true, validateHostname: true });
-      if (!parsed.domain && (parsed.isIcann || parsed.isPrivate)) return null;
-      return parsed.domain || host;
+      if (await sha256Hex(record.bytes) !== record.sha256) return { problem: "damaged" };
+      const blocker = WebExtensionBlocker.deserialize(record.bytes);
+      if (canaryFailures(blocker, info.update.canaries, Request).length) return { problem: "damaged" };
+      return { blocker };
     } catch {
-      return null;
+      return { problem: "damaged" };
     }
   }
-  function offMatchPatterns(sites) {
-    const patterns = [];
-    for (const site of [...sites].sort()) {
-      patterns.push(`*://${site}/*`);
-      if (site !== "localhost" && !/^[0-9.]+$/.test(site) && !site.includes(":")) patterns.push(`*://*.${site}/*`);
+  async function loadStartupEngine(info, loadAsset2) {
+    let stored = {};
+    try {
+      stored = await withTimeout(browser.storage.local.get([KEYS.live, KEYS.fixture, KEYS.channel]), STORAGE_TIMEOUT_MS);
+    } catch {
+      stored = {};
     }
-    return patterns;
+    const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(info) ? "fixture" : "live";
+    const slots = stored[KEYS[channel]] || {};
+    let damaged = false;
+    for (const slot of ["current", "previous"]) {
+      if (!slots[slot]) continue;
+      const { blocker: blocker2, problem } = await usable(slots[slot], info);
+      if (blocker2) {
+        return { blocker: blocker2, state: describe(info, {
+          source: "updated",
+          channel,
+          record: slots[slot],
+          fallback: damaged ? "previous" : null
+        }) };
+      }
+      if (DAMAGE.has(problem)) damaged = true;
+    }
+    const blocker = WebExtensionBlocker.deserialize(await loadAsset2("engine.bin", "bytes"));
+    return { blocker, state: describe(info, { source: "bundled", channel: "bundled", fallback: damaged ? "bundled" : null }) };
   }
-  var SitePolicy = class {
-    constructor() {
-      this.off = /* @__PURE__ */ new Set();
-      this.pages = /* @__PURE__ */ new Map();
-      this.generation = 0;
+  async function download(url, deadline, signal) {
+    let response;
+    try {
+      response = await fetch(url, {
+        credentials: "omit",
+        cache: "no-store",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+        signal
+      });
+    } catch {
+      throw new Error(Date.now() >= deadline || signal.aborted ? "timeout" : "network");
     }
-    initialize(sites) {
-      if (!Array.isArray(sites) || sites.length > 512) throw new Error("Invalid site preferences");
-      if (sites.some((s) => typeof s !== "string" || siteKey(`https://${s}/`) !== s)) {
-        throw new Error("Noncanonical site preference");
-      }
-      this.off = new Set(sites);
+    if (response.status !== 200) throw new Error(`http-${response.status}`);
+    try {
+      return await readBounded(response, MAX_LIST_BYTES);
+    } catch (e) {
+      if (e.message === "too-large") throw e;
+      throw new Error(signal.aborted ? "timeout" : "network");
     }
-    observe(details) {
-      if (details.tabId < 0) return null;
-      let page = this.pages.get(details.tabId);
-      if (details.type === "main_frame") {
-        if (!page || page.requestId !== details.requestId) {
-          if (this.pages.size >= 128 && !this.pages.has(details.tabId)) return null;
-          page = {
-            tabId: details.tabId,
-            generation: ++this.generation,
-            requestId: details.requestId,
-            url: details.url,
-            private: !!details.incognito,
-            seen: /* @__PURE__ */ new Set(),
-            capped: false
-          };
-          this.pages.set(details.tabId, page);
-        } else {
-          page.url = details.url;
-        }
-      }
-      return page || null;
-    }
-    disabled(page) {
-      return !!page && !page.private && this.off.has(siteKey(page.url));
-    }
-    sameDocumentUrl(tabId, url) {
-      const page = this.pages.get(tabId);
-      if (!page || !siteKey(url)) return null;
-      try {
-        if (new URL(page.url).origin !== new URL(url).origin) return null;
-      } catch {
-        return null;
-      }
-      page.url = url;
-      return page;
-    }
-    count(page, requestId) {
-      if (!page || this.pages.get(page.tabId) !== page || page.seen.has(requestId)) return false;
-      if (page.seen.size >= 4096) {
-        page.capped = true;
-        return false;
-      }
-      page.seen.add(requestId);
-      return true;
-    }
-    snapshot(page) {
-      if (!page) return null;
-      return {
-        tabId: page.tabId,
-        generation: page.generation,
-        url: page.url,
-        site: siteKey(page.url),
-        private: page.private,
-        off: this.disabled(page),
-        blocked: page.seen.size,
-        capped: page.capped
+  }
+  function runWorker(job, transfer) {
+    return new Promise((resolve) => {
+      const worker = new Worker("update-worker.js");
+      const timer = setTimeout(() => {
+        worker.terminate();
+        resolve({ ok: false, reason: "timeout" });
+      }, WORKER_TIMEOUT_MS);
+      worker.onmessage = (event) => {
+        clearTimeout(timer);
+        worker.terminate();
+        resolve(event.data);
       };
+      worker.onerror = () => {
+        clearTimeout(timer);
+        worker.terminate();
+        resolve({ ok: false, reason: "parse" });
+      };
+      worker.postMessage(job, transfer);
+    });
+  }
+  var ListUpdater = class {
+    /**
+     * @param info bundled engine-info.json
+     * @param loadAsset (name, kind) => Promise of bytes/json/text from the extension
+     * @param getActive () => { blocker, state } currently in use
+     * @param activate (blocker, state) => Promise, swaps the engine in
+     */
+    constructor({ info, loadAsset: loadAsset2, getActive, activate: activate2 }) {
+      this.info = info;
+      this.loadAsset = loadAsset2;
+      this.getActive = getActive;
+      this.activate = activate2;
+      this.busy = false;
     }
-    setMode(command) {
-      const page = this.pages.get(command.tabId);
-      if (!page || page.private || page.generation !== command.generation || siteKey(page.url) !== command.site || !command.site || typeof command.off !== "boolean") return false;
-      if (command.off && !this.off.has(command.site) && this.off.size >= 512) return false;
-      if (command.off) this.off.add(command.site);
-      else this.off.delete(command.site);
+    sources(channel, scenario) {
+      if (channel === "live") {
+        const sources = this.info.update?.sources || [];
+        return sources.every((s) => s.url.startsWith("https://")) ? sources : [];
+      }
+      if (channel !== "fixture" || !fixtureAllowed(this.info) || !/^[a-z0-9-]{1,48}$/.test(scenario || "")) return [];
+      return this.info.update.fixtureSources.map((s) => ({ ...s, url: s.url.replace("{scenario}", scenario) }));
+    }
+    /** Runs one update; resolves to the UPDATE_RESULT payload. Never throws. */
+    async run({ channel = "live", scenario, timeoutMs }) {
+      if (this.busy) return { outcome: "failed", reason: "busy" };
+      const sources = this.sources(channel, scenario);
+      if (!sources.length) return { outcome: "failed", reason: "unavailable" };
+      this.busy = true;
+      const started = Date.now();
+      try {
+        const active = this.getActive();
+        const baseline = active.state.channel === channel ? active.state.lists : this.info.lists;
+        const limit = channel === "fixture" && Number.isInteger(timeoutMs) ? Math.min(Math.max(timeoutMs, 1e3), DEFAULT_TIMEOUT_MS) : DEFAULT_TIMEOUT_MS;
+        const deadline = Date.now() + limit;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), limit);
+        const lists = [];
+        try {
+          for (const source of sources) {
+            const bytes2 = await download(source.url, deadline, controller.signal);
+            lists.push({
+              title: source.title,
+              buffer: bytes2.buffer,
+              active: baseline.find((l) => l.title === source.title)?.version || null
+            });
+          }
+        } catch (e) {
+          return { outcome: "failed", reason: e.message };
+        } finally {
+          clearTimeout(timer);
+        }
+        const inputs = this.info.update.inputs;
+        const [ubo, resources, extra] = await Promise.all([
+          this.loadAsset(inputs.uboSubset, "text"),
+          this.loadAsset(inputs.resources, "text"),
+          inputs.extra ? this.loadAsset(inputs.extra, "text") : Promise.resolve(null)
+        ]);
+        const result = await runWorker({
+          lists,
+          ubo,
+          resources,
+          extra,
+          resourcesSha256: this.info.resourcesSha256,
+          canaries: this.info.update.canaries,
+          bundledCounts: { networkFilters: this.info.networkFilters, cosmeticFilters: this.info.cosmeticFilters }
+        }, lists.map((l) => l.buffer));
+        if (!result.ok) return { outcome: "failed", reason: result.reason };
+        if (result.outcome === "current") return { outcome: "current", ms: Date.now() - started };
+        const bytes = new Uint8Array(result.bytes);
+        let blocker;
+        try {
+          if (await sha256Hex(bytes) !== result.sha256) return { outcome: "failed", reason: "parse" };
+          blocker = WebExtensionBlocker.deserialize(bytes);
+        } catch {
+          return { outcome: "failed", reason: "parse" };
+        }
+        if (canaryFailures(blocker, this.info.update.canaries, Request).length) return { outcome: "failed", reason: "canary" };
+        const record = {
+          schema: RECORD_SCHEMA,
+          engineFormat: ENGINE_VERSION,
+          composition: this.info.update.composition,
+          sha256: result.sha256,
+          bytes,
+          lists: result.lists,
+          networkFilters: result.networkFilters,
+          cosmeticFilters: result.cosmeticFilters,
+          appliedAt: Date.now(),
+          removed: result.removed
+        };
+        try {
+          const key = KEYS[channel];
+          const slots = (await withTimeout(browser.storage.local.get(key), STORAGE_TIMEOUT_MS))[key] || {};
+          const previous = slots.current && !recordProblem(slots.current, this.info, ENGINE_VERSION) ? slots.current : slots.previous || null;
+          await withTimeout(
+            browser.storage.local.set({ [key]: { current: record, previous }, [KEYS.channel]: channel }),
+            STORAGE_TIMEOUT_MS * 4
+          );
+        } catch {
+          return { outcome: "failed", reason: "save" };
+        }
+        const state = describe(this.info, { source: "updated", channel, record });
+        await this.activate(blocker, state);
+        return { outcome: "updated", removed: result.removed, parseMs: result.parseMs, ms: Date.now() - started };
+      } catch {
+        return { outcome: "failed", reason: "internal" };
+      } finally {
+        this.busy = false;
+      }
+    }
+    // ---- Debug-only test hooks: available only when engine-info lists fixture sources. ----
+    async resetFixture() {
+      if (!fixtureAllowed(this.info) || this.busy) return false;
+      await browser.storage.local.remove([KEYS.fixture, KEYS.channel]);
       return true;
+    }
+    /** Damages one stored fixture record so the startup chooser must fall back. */
+    async corruptFixture(slot) {
+      if (!fixtureAllowed(this.info) || this.busy || !["current", "previous"].includes(slot)) return false;
+      const slots = (await browser.storage.local.get(KEYS.fixture))[KEYS.fixture];
+      const record = slots?.[slot];
+      if (!record) return false;
+      const bytes = new Uint8Array(record.bytes);
+      bytes[bytes.length >> 1] ^= 255;
+      await browser.storage.local.set({ [KEYS.fixture]: { ...slots, [slot]: { ...record, bytes } } });
+      return true;
+    }
+    fixtureAllowed() {
+      return fixtureAllowed(this.info);
     }
   };
 
@@ -12558,8 +12874,12 @@ ${scripts.join("\n\n")}}
             for (const page of policy.pages.values()) publish(page);
           }
           const done = () => report({ event: "MODE_RESULT", request: command.request, ok, offSites: [...policy.off].sort() });
-          if (ok) ready.then(({ blocker, info }) => refreshScriptlets(blocker, info.scriptletHosts || [])).then(done, done);
+          if (ok) ready.then(() => refreshScriptlets(current.blocker, current.info.scriptletHosts || [])).then(done, done);
           else done();
+        } else if (command?.command === "UPDATE" && Number.isInteger(command.request)) {
+          runUpdate(command);
+        } else if (command?.command === "UPDATE_TEST" && Number.isInteger(command.request)) {
+          runTestHook(command);
         }
       });
       port.onDisconnect.addListener(() => {
@@ -12589,18 +12909,24 @@ ${scripts.join("\n\n")}}
   async function loadAsset(name, kind) {
     const response = await fetch(browser.runtime.getURL(name));
     if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-    return kind === "json" ? response.json() : new Uint8Array(await response.arrayBuffer());
+    if (kind === "json") return response.json();
+    if (kind === "text") return response.text();
+    return new Uint8Array(await response.arrayBuffer());
   }
-  var ready = Promise.all([loadAsset("engine.bin", "bytes"), loadAsset("engine-info.json", "json"), configuration]).then(
-    ([bytes, info]) => ({ blocker: WebExtensionBlocker.deserialize(bytes), info })
-  );
+  var current = null;
+  var engineLoad = loadAsset("engine-info.json", "json").then(async (info) => ({ info, ...await loadStartupEngine(info, loadAsset) }));
+  var ready = Promise.all([engineLoad, configuration]).then(([loaded]) => {
+    current = loaded;
+    return loaded;
+  });
   browser.webRequest.onBeforeRequest.addListener(
     async (details) => {
       const page = policy.observe(details);
       if (details.type === "main_frame") publish(page);
       let blocker;
       try {
-        ({ blocker } = await ready);
+        await ready;
+        ({ blocker } = current);
       } catch (e) {
         return {};
       }
@@ -12622,7 +12948,8 @@ ${scripts.join("\n\n")}}
     ["blocking"]
   );
   browser.runtime.onMessage.addListener(async (msg, sender) => {
-    const { blocker } = await ready;
+    await ready;
+    const { blocker } = current;
     const page = policy.pages.get(sender.tab?.id);
     if (msg?.action === "horizon-bind" && sender.frameId === 0 && page) {
       if (sender.url !== page.url) return null;
@@ -12681,17 +13008,72 @@ ${scripts.join("\n\n")}}
     });
     return scriptletQueue;
   }
+  var scriptletError = null;
+  var listLabels = (state) => state.lists.map((l) => l.scriptlets && scriptletError ? { ...l, version: `${l.version} \xB7 scriptlets unavailable` } : l);
   ready.then(
-    async ({ blocker, info }) => {
+    async ({ blocker, info, state }) => {
       const scriptlets = await refreshScriptlets(blocker, info.scriptletHosts || []);
+      scriptletError = scriptlets.error || null;
       report({
         event: "READY",
         ruleset: info.ruleset,
-        ruleCount: info.networkFilters + info.cosmeticFilters,
-        lists: info.lists.map((l) => l.scriptlets && scriptlets.error ? { ...l, version: `${l.version} \xB7 scriptlets unavailable` } : l),
-        scriptletHosts: scriptlets.hosts
+        ruleCount: state.ruleCount,
+        lists: listLabels(state),
+        scriptletHosts: scriptlets.hosts,
+        filters: state
       });
     },
     (err) => report({ event: "FAILED", reason: String(err) })
   );
+  async function activate(blocker, state) {
+    const scriptlets = await refreshScriptlets(blocker, current.info.scriptletHosts || []);
+    if (!scriptlets.error) scriptletError = null;
+    current = { ...current, blocker, state };
+  }
+  var updater = null;
+  ready.then(({ info }) => {
+    updater = new ListUpdater({ info, loadAsset, getActive: () => current, activate });
+  }, () => {
+  });
+  function filtersReport(event, request, extra) {
+    report({
+      event,
+      request,
+      ...extra,
+      filters: current?.state || null,
+      ruleCount: current?.state.ruleCount || 0,
+      lists: current ? listLabels(current.state) : []
+    });
+  }
+  async function runUpdate(command) {
+    if (!updater) return filtersReport("UPDATE_RESULT", command.request, { outcome: "failed", reason: "starting" });
+    const result = await updater.run({
+      channel: command.channel === "fixture" ? "fixture" : "live",
+      scenario: command.scenario,
+      timeoutMs: command.timeoutMs
+    });
+    filtersReport("UPDATE_RESULT", command.request, result);
+  }
+  async function runTestHook(command) {
+    if (!updater?.fixtureAllowed() || updater.busy) return filtersReport("UPDATE_TEST_RESULT", command.request, { ok: false });
+    let ok = false;
+    try {
+      if (command.action === "corrupt") ok = await updater.corruptFixture(command.slot);
+      else if (command.action === "reset" || command.action === "reload") {
+        ok = command.action === "reload" || await updater.resetFixture();
+        if (ok) {
+          updater.busy = true;
+          try {
+            const loaded = await loadStartupEngine(current.info, loadAsset);
+            await activate(loaded.blocker, loaded.state);
+          } finally {
+            updater.busy = false;
+          }
+        }
+      }
+    } catch {
+      ok = false;
+    }
+    filtersReport("UPDATE_TEST_RESULT", command.request, { ok });
+  }
 })();

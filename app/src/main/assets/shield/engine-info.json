@@ -4,12 +4,14 @@
     {
       "title": "EasyList",
       "version": "202610121919",
-      "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94"
+      "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+      "expiresHours": 96
     },
     {
       "title": "EasyPrivacy",
       "version": "202610121919",
-      "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa"
+      "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+      "expiresHours": 96
     },
     {
       "title": "uBlock filters (YouTube subset)",
@@ -35,5 +37,79 @@
     "youtube-nocookie.com",
     "www.youtube-nocookie.com"
   ],
+  "update": {
+    "composition": "9c2c159c25eaef4f224dcc4381db704f1d3206b6c6e7c97edd83b5bb687bcab9",
+    "inputs": {
+      "uboSubset": "update/ubo-youtube-subset.txt",
+      "resources": "update/resources.json",
+      "extra": null
+    },
+    "sources": [
+      {
+        "title": "EasyList",
+        "url": "https://easylist.to/easylist/easylist.txt"
+      },
+      {
+        "title": "EasyPrivacy",
+        "url": "https://easylist.to/easylist/easyprivacy.txt"
+      }
+    ],
+    "canaries": [
+      {
+        "url": "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+        "sourceUrl": "https://example.com/",
+        "type": "script",
+        "expect": "block"
+      },
+      {
+        "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+        "sourceUrl": "https://news.example/",
+        "type": "script",
+        "expect": "block"
+      },
+      {
+        "url": "https://www.google-analytics.com/analytics.js",
+        "sourceUrl": "https://example.com/",
+        "type": "script",
+        "expect": "block"
+      },
+      {
+        "url": "https://www.googletagmanager.com/gtag/js?id=G-XXXX",
+        "sourceUrl": "https://example.com/",
+        "type": "script",
+        "expect": "block"
+      },
+      {
+        "url": "https://example.com/",
+        "sourceUrl": "https://example.com/",
+        "type": "main_frame",
+        "expect": "allow"
+      },
+      {
+        "url": "https://example.com/app.js",
+        "sourceUrl": "https://example.com/",
+        "type": "script",
+        "expect": "allow"
+      },
+      {
+        "url": "https://example.com/style.css",
+        "sourceUrl": "https://example.com/",
+        "type": "stylesheet",
+        "expect": "allow"
+      },
+      {
+        "url": "https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js",
+        "sourceUrl": "https://example.com/",
+        "type": "script",
+        "expect": "allow"
+      },
+      {
+        "url": "https://m.youtube.com/youtubei/v1/player?prettyPrint=false",
+        "sourceUrl": "https://m.youtube.com/watch?v=x",
+        "type": "xmlhttprequest",
+        "expect": "allow"
+      }
+    ]
+  },
   "engineSha256": "8d011404641dc30b1637976374bd975f31d3ddafd6c7651dd9725f0c61bd1d4a"
 }

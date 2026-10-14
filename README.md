@@ -67,8 +67,15 @@ What works on the phone (Pixel 9a, Android 17):
   YouTube rules and scriptlets (GPL-3.0, owner-approved) remove ad data from
   YouTube's player before the page reads it. They run as page-world scripts at
   document start, only on YouTube hosts, and follow "Off for this site" (private
-  sessions keep them). Not yet: in-app list updates, Strict mode, scriptlets for
-  other sites.
+  sessions keep them). **List updates (Shield 0.5.0):** EasyList and
+  EasyPrivacy update from `easylist.to` inside the app — automatically when
+  they are older than their 4-day period (only while the app is open), or with
+  **Check for updates** in the Shield panel; **Automatic updates** can be
+  switched off. Downloads are size/time-bounded, validated, parsed off the
+  request path and swapped in atomically; a bad download never replaces working
+  lists, and a damaged saved update falls back to the previous one, then to the
+  bundled lists. Details: [`docs/FILTER-UPDATES.md`](docs/FILTER-UPDATES.md).
+  Not yet: Strict mode, scriptlets for other sites.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**. A missing site-control connection also
   times out; that explicit choice can release the pending page (BUG-013).
@@ -151,8 +158,9 @@ HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).
 fixture proves the ad fields are stripped before YouTube's own script runs,
 and monetized videos started without a pre-roll on the Pixel 9a (2/2 signed
 out, 3/3 signed in). YouTube
-changes its ad delivery often; the bundled rules are a pinned snapshot until
-the in-app updater exists (refresh with `.\tools\shield\update-ubo.ps1`).
+changes its ad delivery often; the uBO YouTube rules are a pinned snapshot that
+ships with each app build (the in-app updater refreshes only EasyList and
+EasyPrivacy; refresh the uBO part with `.\tools\shield\update-ubo.ps1`).
 This is not a promise of ad-free YouTube.
 
 Background-playback fixture check (fixture servers running, 8711/8712 mapped):
@@ -275,7 +283,8 @@ lists are kept (Mozilla Remote Settings); Google Safe Browsing is **off by
 default** and will become a visible opt-in. The only hosts the engine may
 contact on its own are `firefox.settings.services.mozilla.com`,
 `firefox-settings-attachments.cdn.mozilla.net` and
-`content-signature-2.cdn.mozilla.net`. GeckoView is bundled, so the project
+`content-signature-2.cdn.mozilla.net`; Horizon Shield itself contacts only
+`easylist.to` for list updates (owner-approved 2026-10-14). GeckoView is bundled, so the project
 ships engine security updates itself — `.\tools\gecko\Get-GeckoRelease.ps1`
 and the Gecko bump routine in `AGENTS.md` §10A / `CLAUDE.md`.
 

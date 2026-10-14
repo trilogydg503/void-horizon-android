@@ -260,8 +260,10 @@ start a Chromium fork.
   recipes cannot be turned off by pref → approved with note (GAP-GK-4/5).
 - Approved self-initiated hosts: `firefox.settings.services.mozilla.com`,
   `firefox-settings-attachments.cdn.mozilla.net`,
-  `content-signature-2.cdn.mozilla.net`. Any other host or collection needs
-  owner approval before it ships.
+  `content-signature-2.cdn.mozilla.net`; plus `easylist.to` for Horizon
+  Shield's EasyList/EasyPrivacy updates (owner decision 2026-10-14: automatic
+  while the app is open + Check now, switchable). Any other host or collection
+  needs owner approval before it ships.
 
 ## 🦎 Gecko bump routine — every GeckoView release
 

@@ -2,7 +2,8 @@
 
 Status: **Decided 2026-10-12 by the owner: A — Ghostery adblocker
 (`@ghostery/adblocker`, MPL-2.0)** with bundled EasyList + EasyPrivacy, no
-Ghostery CDN calls, our own updater later. adblock-rust remains the documented
+Ghostery CDN calls, our own updater (delivered 2026-10-14, Shield 0.5.0:
+[`FILTER-UPDATES.md`](FILTER-UPDATES.md)). adblock-rust remains the documented
 fallback.
 Facts checked 2026-10-12 against npm, crates.io and the projects' READMEs.
 This is an engineering comparison, **not legal advice**.
@@ -131,8 +132,9 @@ Owner decision: option A — uBlock Origin parts under GPL-3.0 are acceptable.
 - **Proof:** fixture `/scriptlet.html` sends YouTube's three CSPs and reads its
   inline ad fields in the same script; `ScriptletTest` + `verify_scriptlets.py`
   (On, Off, private, back On). Real YouTube: see Bug Tracker BUG-005.
-- **Maintenance:** YouTube changes ad delivery often. Until the in-app updater
-  exists, refresh with `update-ubo.ps1` (keep the commit at the engine's
+- **Maintenance:** YouTube changes ad delivery often. The in-app updater
+  refreshes only EasyList/EasyPrivacy; the uBO subset ships with each build, so
+  refresh it with `update-ubo.ps1` (keep the commit at the engine's
   release) and rerun the fixture and real-site checks.
 
 ## Acceptance results (Pixel 9a, Android 17, GeckoView 158, 2026-10-12)

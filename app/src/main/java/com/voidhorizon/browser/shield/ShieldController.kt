@@ -102,6 +102,13 @@ class ShieldController(context: Context) {
         ))
     }
 
+    /** Sends a trusted control command to Shield's background; false when not connected. */
+    fun send(command: JSONObject): Boolean {
+        val channel = port ?: return false
+        channel.postMessage(command)
+        return true
+    }
+
     fun setMode(page: PageProtection, off: Boolean) {
         val channel = port ?: return
         if (page.private || page.site.isEmpty() || changing) return

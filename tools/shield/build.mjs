@@ -6,8 +6,11 @@
 //   app/src/main/assets/shield/engine-info.json
 //   app/src/main/assets/shield/background.js     bundled src/background.js
 //   app/src/main/assets/shield/content.js        bundled src/content.js
+//   app/src/main/assets/shield/update-worker.js  bundled src/update-worker.js (in-app list updates)
+//   app/src/main/assets/shield/update/           bundled inputs the updater recombines with new lists
 //   app/src/debug/assets/shield/engine.bin       + debug fixture rules (overrides main in debug)
 //   app/src/debug/assets/shield/engine-info.json
+//   app/src/debug/assets/shield/update/extra.txt debug fixture rules for in-app updates
 //   tools/shield/lists/ubo/youtube-subset.txt    generated uBO YouTube subset (review aid)
 //
 // Output is deterministic for the same inputs (no timestamps), so a rebuild
@@ -17,30 +20,17 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
-import { WebExtensionBlocker } from "@ghostery/adblocker-webextension";
-import { ENGINE_VERSION, parseFilters } from "@ghostery/adblocker";
+import { ENGINE_VERSION, Request } from "@ghostery/adblocker";
 import { extractYouTubeRules, YOUTUBE_HOSTS } from "./youtube-subset.mjs";
+import { composeEngine, composeText, ENGINE_CONFIG } from "./src/engine-compose.js";
+import { canaryFailures, parseHeader } from "./src/list-update.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
 const read = (p) => readFileSync(p, "utf8").replace(/^﻿/, "");
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
-export const ENGINE_CONFIG = {
-  loadNetworkFilters: true,
-  loadExceptionFilters: true,
-  loadCosmeticFilters: true,
-  loadGenericCosmeticsFilters: true,
-  loadExtendedSelectors: true,
-  loadPreprocessors: true,
-  // Only onBeforeRequest is wired; CSP filters would need onHeadersReceived.
-  loadCSPFilters: false,
-  enableHtmlFiltering: false,
-  enablePushInjectionsOnNavigationEvents: false,
-  enableMutationObserver: true,
-  integrityCheck: true,
-  debug: false,
-};
+export { ENGINE_CONFIG }; // defined in src/engine-compose.js, shared with the in-app updater
 
 const ghosteryVersion = JSON.parse(read(join(here, "node_modules", "@ghostery", "adblocker", "package.json"))).version;
 const sources = JSON.parse(read(join(here, "lists", "SOURCES.json"))).lists;
@@ -52,7 +42,7 @@ function loadLists() {
     if (actual !== s.sha256) {
       throw new Error(`${s.file}: sha256 ${actual} does not match SOURCES.json ${s.sha256}`);
     }
-    return { ...s, text };
+    return { ...s, text, expiresHours: parseHeader(text)?.expiresHours ?? null };
   });
 }
 
@@ -83,22 +73,46 @@ function loadUbo() {
   };
 }
 
-function buildEngine(name, lists, extraText, ubo, scriptletHosts) {
-  const text = lists.map((l) => l.text).join("\n") + (extraText ? "\n" + extraText : "");
-  const engine = WebExtensionBlocker.parse(text, ENGINE_CONFIG);
-  engine.updateResources(ubo.resources, ubo.resourcesSha256);
-  const bytes = engine.serialize();
-  const { networkFilters, cosmeticFilters } = parseFilters(text, ENGINE_CONFIG);
+// Canary requests every engine (bundled or downloaded) must block/allow; see src/list-update.js.
+const CANARIES = JSON.parse(read(join(here, "update-canaries.json"))).canaries;
+
+/**
+ * What the in-app updater needs to rebuild this engine from newer EasyList/EasyPrivacy:
+ * the bundled inputs (uBO subset, resources, debug extra), their composition hash (a stored
+ * update made from other inputs is not used) and the approved download sources.
+ */
+function updatePlan(lists, extraText, ubo, fixtureSources) {
+  const composition = sha256(Buffer.from(JSON.stringify({
+    engineFormat: ENGINE_VERSION, config: ENGINE_CONFIG, order: lists.map((l) => l.title),
+    ubo: ubo.list.sha256, resources: ubo.resourcesSha256, extra: extraText ? sha256(Buffer.from(extraText)) : null,
+  })));
+  return {
+    composition,
+    inputs: { uboSubset: "update/ubo-youtube-subset.txt", resources: "update/resources.json",
+      extra: extraText ? "update/extra.txt" : null },
+    sources: lists.filter((l) => l.url).map((l) => ({ title: l.title, url: l.url })),
+    ...(fixtureSources ? { fixtureSources } : {}),
+    canaries: CANARIES,
+  };
+}
+
+function buildEngine(name, lists, extraText, ubo, scriptletHosts, fixtureSources) {
+  const composed = composeEngine(composeText(lists.map((l) => l.text), extraText), ubo.resources, ubo.resourcesSha256);
+  const failed = canaryFailures(composed.engine, CANARIES, Request);
+  if (failed.length) throw new Error(`${name}: canaries failed: ${failed.map((c) => c.url).join(", ")}`);
+  const bytes = composed.bytes;
   const info = {
     ruleset: name,
-    lists: lists.map((l) => ({ title: l.title, version: l.version, sha256: l.sha256, ...(l.scriptlets ? { scriptlets: true } : {}) })),
-    networkFilters: networkFilters.length,
-    cosmeticFilters: cosmeticFilters.length,
+    lists: lists.map((l) => ({ title: l.title, version: l.version, sha256: l.sha256,
+      ...(l.expiresHours ? { expiresHours: l.expiresHours } : {}), ...(l.scriptlets ? { scriptlets: true } : {}) })),
+    networkFilters: composed.networkFilters,
+    cosmeticFilters: composed.cosmeticFilters,
     engine: `@ghostery/adblocker ${ghosteryVersion} (engine format ${ENGINE_VERSION})`,
     scriptlets: true,
     redirectResources: true,
     resourcesSha256: ubo.resourcesSha256,
     scriptletHosts,
+    update: updatePlan(lists, extraText, ubo, fixtureSources),
     engineSha256: sha256(bytes),
   };
   return { bytes, info };
@@ -112,6 +126,11 @@ function writeEngine(dir, { bytes, info }) {
     `${info.ruleset}: ${info.networkFilters} network + ${info.cosmeticFilters} cosmetic filters, ` +
       `${bytes.length} bytes -> ${dir.replace(repo, ".")}`
   );
+}
+
+function writeInput(dir, name, text) {
+  mkdirSync(dirname(join(dir, name)), { recursive: true });
+  writeFileSync(join(dir, name), text);
 }
 
 async function bundle(entry, outfile) {
@@ -138,11 +157,18 @@ writeFileSync(join(here, "lists", "ubo", "youtube-subset.txt"), ubo.list.text);
 console.log(`uBlock filters YouTube subset: ${ubo.subset.rules} rules ${JSON.stringify(ubo.subset.perFile)}`);
 const mainDir = join(repo, "app", "src", "main", "assets", "shield");
 const debugDir = join(repo, "app", "src", "debug", "assets", "shield");
+const debugExtra = read(join(here, "lists", "debug-fixture-test.txt"));
+// Debug-only list fixture server (tools/fixtures/list_update_server.py, port 8714) for updater tests.
+const FIXTURE_SOURCES = lists.map((l) => ({ title: l.title, url: `http://localhost:8714/lists/{scenario}/${l.file}` }));
 writeEngine(mainDir, buildEngine("EasyList + EasyPrivacy + uBlock YouTube", [...lists, ubo.list], null, ubo, YOUTUBE_HOSTS));
 writeEngine(
   debugDir,
   buildEngine("EasyList + EasyPrivacy + uBlock YouTube + debug fixture rules", [...lists, ubo.list],
-    read(join(here, "lists", "debug-fixture-test.txt")), ubo, [...YOUTUBE_HOSTS, "localhost"])
+    debugExtra, ubo, [...YOUTUBE_HOSTS, "localhost"], FIXTURE_SOURCES)
 );
+writeInput(mainDir, "update/ubo-youtube-subset.txt", ubo.list.text);
+writeInput(mainDir, "update/resources.json", ubo.resources);
+writeInput(debugDir, "update/extra.txt", debugExtra);
 await bundle("background.js", join(mainDir, "background.js"));
 await bundle("content.js", join(mainDir, "content.js"));
+await bundle("update-worker.js", join(mainDir, "update-worker.js"));

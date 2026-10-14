@@ -1,0 +1,14 @@
+{
+  "_comment": "Requests every Horizon Shield engine must block or allow. build.mjs refuses to write an engine that fails one; the in-app updater refuses to activate one. Keep entries stable, well-known and covered by EasyList/EasyPrivacy; 'allow' entries catch lists that would block everything.",
+  "canaries": [
+    { "url": "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js", "sourceUrl": "https://example.com/", "type": "script", "expect": "block" },
+    { "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js", "sourceUrl": "https://news.example/", "type": "script", "expect": "block" },
+    { "url": "https://www.google-analytics.com/analytics.js", "sourceUrl": "https://example.com/", "type": "script", "expect": "block" },
+    { "url": "https://www.googletagmanager.com/gtag/js?id=G-XXXX", "sourceUrl": "https://example.com/", "type": "script", "expect": "block" },
+    { "url": "https://example.com/", "sourceUrl": "https://example.com/", "type": "main_frame", "expect": "allow" },
+    { "url": "https://example.com/app.js", "sourceUrl": "https://example.com/", "type": "script", "expect": "allow" },
+    { "url": "https://example.com/style.css", "sourceUrl": "https://example.com/", "type": "stylesheet", "expect": "allow" },
+    { "url": "https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js", "sourceUrl": "https://example.com/", "type": "script", "expect": "allow" },
+    { "url": "https://m.youtube.com/youtubei/v1/player?prettyPrint=false", "sourceUrl": "https://m.youtube.com/watch?v=x", "type": "xmlhttprequest", "expect": "allow" }
+  ]
+}

@@ -1,0 +1,66 @@
+// Horizon Shield list-update worker (source). Bundled by tools/shield/build.mjs into
+// app/src/main/assets/shield/update-worker.js — edit this file, not the bundle.
+//
+// Runs the CPU-heavy part of a list update off the background script's event
+// loop, so request decisions never wait for a parse. Input: the downloaded list
+// bytes (already size-bounded by the background) plus the bundled inputs. Output:
+// a serialized engine that passed every check, or a short reason code. No network
+// access and no storage here; the background activates the result.
+import { Request } from "@ghostery/adblocker";
+import { composeEngine, composeText } from "./engine-compose.js";
+import { canaryFailures, checkList, countProblem, MAX_ENGINE_BYTES, stripUntrusted } from "./list-update.js";
+
+async function sha256Hex(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function run(job) {
+  const checked = [];
+  for (const list of job.lists) {
+    const result = checkList(new Uint8Array(list.buffer), list.title, list.active);
+    if (!result.ok) return { ok: false, reason: result.reason, list: list.title };
+    checked.push({ ...result, title: list.title, sha256: await sha256Hex(list.buffer) });
+  }
+  if (checked.every((c) => c.same)) return { ok: true, outcome: "current" };
+
+  let removed = 0;
+  const texts = checked.map((c) => {
+    const stripped = stripUntrusted(c.text);
+    removed += stripped.removed;
+    return stripped.text;
+  });
+  const started = Date.now();
+  let composed;
+  try {
+    composed = composeEngine(composeText([...texts, job.ubo], job.extra), job.resources, job.resourcesSha256);
+  } catch {
+    return { ok: false, reason: "parse" };
+  }
+  const problem = countProblem(composed, job.bundledCounts);
+  if (problem) return { ok: false, reason: problem };
+  if (canaryFailures(composed.engine, job.canaries, Request).length) return { ok: false, reason: "canary" };
+  if (composed.bytes.byteLength > MAX_ENGINE_BYTES) return { ok: false, reason: "engine-too-large" };
+  const bytes = composed.bytes.slice().buffer; // own, transferable copy
+  return {
+    ok: true,
+    outcome: "updated",
+    bytes,
+    sha256: await sha256Hex(bytes),
+    lists: checked.map((c) => ({ title: c.title, version: c.header.version, sha256: c.sha256, expiresHours: c.header.expiresHours })),
+    networkFilters: composed.networkFilters,
+    cosmeticFilters: composed.cosmeticFilters,
+    removed,
+    parseMs: Date.now() - started,
+  };
+}
+
+self.onmessage = async (event) => {
+  let result;
+  try {
+    result = await run(event.data);
+  } catch {
+    result = { ok: false, reason: "parse" };
+  }
+  self.postMessage(result, result.bytes ? [result.bytes] : []);
+};

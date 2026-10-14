@@ -11,6 +11,12 @@ import com.voidhorizon.browser.ui.theme.VoidHorizonTheme
 import com.voidhorizon.browser.ui.theme.VoidObsidian
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        // Filter lists may be due for their periodic check (only while the app is open).
+        (application as VoidHorizonApp).engine().updates.maybeAutoCheck()
+    }
+
     override fun onStop() {
         (application as VoidHorizonApp).tabs().saveSession()
         super.onStop()

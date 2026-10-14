@@ -1,0 +1,11 @@
+! Title: VOID HORIZON debug fixture rules
+! Debug builds only. Proves Horizon Shield's pipeline against
+! tools/fixtures/shield_fixture_server.py. Not a filter list; never in release.
+|http://127.0.0.1:8712/ads/
+|http://127.0.0.1:8712/track/
+|ws://127.0.0.1:8712/ads/
+@@|http://127.0.0.1:8712/ads/exception-allowed
+localhost##.ad-banner
+! BUG-005: scriptlet fixture (tools/fixtures/shield_fixture_server.py /scriptlet.html)
+localhost##+js(set, ytInitialPlayerResponse.adPlacements, undefined)
+localhost##+js(json-prune, playerResponse.adPlacements)

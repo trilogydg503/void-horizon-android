@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONObject
+import com.voidhorizon.browser.shield.FilterUpdater
 import com.voidhorizon.browser.shield.ShieldController
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
@@ -39,6 +40,9 @@ class BrowserEngine private constructor(
     private val connectControls: Boolean,
 ) {
     val protection = ShieldController(context)
+
+    /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */
+    val updates = FilterUpdater(context, protection::send)
 
     var shield: ShieldStatus by mutableStateOf(ShieldStatus.Starting)
         private set
@@ -126,14 +130,21 @@ class BrowserEngine private constructor(
         private fun receive(json: JSONObject) {
             when (json.optString("event")) {
                 "READY" -> {
-                    val lists = json.optJSONArray("lists")
-                    val labels = if (lists == null) emptyList() else (0 until lists.length()).map {
-                        val list = lists.getJSONObject(it)
-                        "${list.optString("title")} · ${list.optString("version")}"
-                    }
-                    shield = ShieldStatus.Active(json.optString("ruleset", "unknown"), json.optInt("ruleCount", 0), labels)
+                    shield = ShieldStatus.Active(json.optString("ruleset", "unknown"), json.optInt("ruleCount", 0), labels(json))
                     Log.i(TAG, "Shield active ruleset=${json.optString("ruleset")} rules=${json.optInt("ruleCount")}")
                     notifyReady()
+                    updates.onReady(json.optJSONObject("filters"))
+                }
+                "UPDATE_RESULT", "UPDATE_TEST_RESULT" -> {
+                    updates.onEvent(json)
+                    // The strip and panel show the lists actually in use after any swap.
+                    val active = shield as? ShieldStatus.Active
+                    if (active != null && json.optInt("ruleCount", 0) > 0) {
+                        shield = active.copy(ruleCount = json.optInt("ruleCount"), lists = labels(json))
+                    }
+                    if (json.optString("event") == "UPDATE_RESULT") {
+                        Log.i(TAG, "List update outcome=${json.optString("outcome")} reason=${json.optString("reason")}")
+                    }
                 }
                 "FAILED" -> fail("Shield could not initialize its rules and site settings")
                 "BLOCK" -> if (debuggable && !json.optBoolean("incognito")) {
@@ -142,6 +153,12 @@ class BrowserEngine private constructor(
                 }
             }
             // Background messages never invoke page or native code.
+        }
+
+        private fun labels(json: JSONObject): List<String> {
+            val lists = json.optJSONArray("lists") ?: return emptyList()
+            return (0 until minOf(lists.length(), 8)).mapNotNull { lists.optJSONObject(it) }
+                .map { "${it.optString("title").take(100)} · ${it.optString("version").take(80)}" }
         }
     }
 

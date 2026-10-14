@@ -1,0 +1,258 @@
+package com.voidhorizon.browser.shield
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.VisibleForTesting
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import org.json.JSONObject
+
+/** One filter list as Horizon Shield reports it. */
+data class FilterList(val title: String, val version: String)
+
+/** The filter lists Horizon Shield is using now, as reported by the extension. */
+data class FilterLists(
+    /** "bundled" (shipped with the app) or "updated" (downloaded and validated in the app). */
+    val source: String,
+    /** "live" (easylist.to), "fixture" (debug test server) or "bundled". */
+    val channel: String,
+    val lists: List<FilterList>,
+    val appliedAt: Long,
+    /** Version time of the oldest updatable list (EasyList/EasyPrivacy), epoch ms. */
+    val listsTime: Long,
+    /** Update period from the lists' Expires header, already clamped by Shield. */
+    val expiresMs: Long,
+    val ruleCount: Int,
+    /** Set when a saved update was damaged: "previous" or "bundled" is in use instead. */
+    val fallback: String?,
+) {
+    companion object {
+        private val SOURCES = setOf("bundled", "updated")
+        private val CHANNELS = setOf("live", "fixture", "bundled")
+        private val FALLBACKS = setOf("previous", "bundled")
+
+        /** Validates the extension's report; anything unexpected is ignored rather than shown. */
+        fun decode(json: JSONObject?): FilterLists? {
+            json ?: return null
+            val source = json.optString("source")
+            val channel = json.optString("channel")
+            val array = json.optJSONArray("lists") ?: return null
+            if (source !in SOURCES || channel !in CHANNELS || array.length() !in 1..8) return null
+            val lists = (0 until array.length()).map {
+                val item = array.optJSONObject(it) ?: return null
+                val title = item.optString("title")
+                val version = item.optString("version")
+                if (title.isEmpty() || title.length > 100 || version.isEmpty() || version.length > 64) return null
+                FilterList(title, version)
+            }
+            val fallback = if (json.isNull("fallback")) null else json.optString("fallback")
+            if (fallback != null && fallback !in FALLBACKS) return null
+            val appliedAt = json.optLong("appliedAt", -1)
+            val listsTime = json.optLong("listsTime", -1)
+            val expiresMs = json.optLong("expiresMs", -1)
+            val ruleCount = json.optInt("ruleCount", -1)
+            if (appliedAt < 0 || listsTime < 0 || expiresMs <= 0 || ruleCount < 0) return null
+            return FilterLists(source, channel, lists, appliedAt, listsTime, expiresMs, ruleCount, fallback)
+        }
+    }
+}
+
+enum class CheckOutcome { UPDATED, CURRENT, FAILED }
+
+data class CheckResult(val outcome: CheckOutcome, val reason: String?, val at: Long)
+
+/** When automatic checks run. Pure, so it is unit-tested without a device. */
+object FilterUpdateRules {
+    const val MINUTE = 60_000L
+    const val HOUR = 60 * MINUTE
+    const val DAY = 24 * HOUR
+
+    /** The lists' own update period, 1..7 days (4 days for EasyList today). */
+    fun interval(expiresMs: Long): Long = if (expiresMs <= 0) 4 * DAY else expiresMs.coerceIn(DAY, 7 * DAY)
+
+    /** Wait after consecutive failed automatic checks: 15 min, 1 h, 6 h, then daily. */
+    fun backoff(failures: Int): Long = when {
+        failures <= 0 -> 0
+        failures == 1 -> 15 * MINUTE
+        failures == 2 -> HOUR
+        failures == 3 -> 6 * HOUR
+        else -> DAY
+    }
+
+    /**
+     * An automatic check is due when the newer of (last completed check, the lists' own
+     * version time) is at least one update period old, and any failure backoff has passed.
+     * Stored times in the future (clock moved back) count as unknown.
+     */
+    fun due(now: Long, lists: FilterLists, lastSuccess: Long, lastAttempt: Long, failures: Int): Boolean {
+        val success = if (lastSuccess > now) 0 else lastSuccess
+        val attempt = if (lastAttempt > now) 0 else lastAttempt
+        if (now - maxOf(success, lists.listsTime) < interval(lists.expiresMs)) return false
+        return attempt == 0L || now - attempt >= backoff(failures)
+    }
+}
+
+/**
+ * Asks Horizon Shield to check for newer EasyList/EasyPrivacy (owner-approved 2026-10-14:
+ * easylist.to, automatic while the app is open, plus Check now). Shield downloads,
+ * validates and activates; this class decides when, keeps the setting and shows results.
+ * Only one check at a time; a check never pauses browsing or media.
+ */
+class FilterUpdater(
+    context: Context,
+    private val send: (JSONObject) -> Boolean,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val prefs = context.getSharedPreferences("shield-updates-v1", Context.MODE_PRIVATE)
+    private val main = Handler(Looper.getMainLooper())
+    private var nextRequest = 0
+    private var pending: Pending? = null
+    private val testWaiters = mutableMapOf<Int, (Boolean) -> Unit>()
+
+    private data class Pending(val request: Int, val channel: String)
+
+    var lists: FilterLists? by mutableStateOf(null)
+        private set
+    var checking: Boolean by mutableStateOf(false)
+        private set
+    var lastResult: CheckResult? by mutableStateOf(storedResult())
+        private set
+    var automatic: Boolean by mutableStateOf(prefs.getBoolean(KEY_AUTOMATIC, true))
+        private set
+
+    fun changeAutomatic(on: Boolean) {
+        automatic = on
+        prefs.edit { putBoolean(KEY_AUTOMATIC, on) }
+        if (on) maybeAutoCheck()
+    }
+
+    /** Shield is ready: remember what it uses, then check if an automatic update is due. */
+    fun onReady(filters: JSONObject?) {
+        FilterLists.decode(filters)?.let { lists = it }
+        maybeAutoCheck()
+    }
+
+    /** Called when Shield becomes ready and whenever the app comes to the foreground. */
+    fun maybeAutoCheck() {
+        if (!automatic || automaticSuspended || checking) return
+        val current = lists ?: return
+        val due = FilterUpdateRules.due(clock(), current, prefs.getLong(KEY_SUCCESS, 0),
+            prefs.getLong(KEY_ATTEMPT, 0), prefs.getInt(KEY_FAILURES, 0))
+        if (due) start(LIVE, null, null)
+    }
+
+    /** The panel's "Check for updates": ignores the schedule and backoff. */
+    fun checkNow(): Boolean = start(channelForTesting ?: LIVE, scenarioForTesting, null) != null
+
+    /** Debug test server only (Shield refuses this channel in release builds). */
+    @VisibleForTesting
+    fun checkFixture(scenario: String, timeoutMs: Int? = null): Int? = start(FIXTURE, scenario, timeoutMs)
+
+    /** Debug-only Shield test hooks: "reset", "reload", or "corrupt" with slot current/previous. */
+    @VisibleForTesting
+    fun testHook(action: String, slot: String? = null, done: (Boolean) -> Unit) {
+        val request = ++nextRequest
+        val command = JSONObject().put("command", "UPDATE_TEST").put("request", request).put("action", action)
+        slot?.let { command.put("slot", it) }
+        testWaiters[request] = done
+        if (!send(command)) testWaiters.remove(request)?.invoke(false)
+    }
+
+    private fun start(channel: String, scenario: String?, timeoutMs: Int?): Int? {
+        if (checking) return null
+        val request = ++nextRequest
+        val command = JSONObject().put("command", "UPDATE").put("request", request).put("channel", channel)
+        scenario?.let { command.put("scenario", it) }
+        timeoutMs?.let { command.put("timeoutMs", it) }
+        if (!send(command)) {
+            record(channel, CheckOutcome.FAILED, "unavailable")
+            return null
+        }
+        checking = true
+        pending = Pending(request, channel)
+        if (channel == LIVE) prefs.edit { putLong(KEY_ATTEMPT, clock()) }
+        main.postDelayed({
+            if (pending?.request == request) {
+                pending = null
+                checking = false
+                record(channel, CheckOutcome.FAILED, "no-answer")
+            }
+        }, ANSWER_TIMEOUT_MS)
+        return request
+    }
+
+    /** Handles UPDATE_RESULT / UPDATE_TEST_RESULT from Shield's control port. */
+    fun onEvent(json: JSONObject) {
+        val request = json.optInt("request", -1)
+        when (json.optString("event")) {
+            "UPDATE_RESULT" -> {
+                val current = pending ?: return
+                if (current.request != request) return
+                pending = null
+                checking = false
+                FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }
+                val outcome = when (json.optString("outcome")) {
+                    "updated" -> CheckOutcome.UPDATED
+                    "current" -> CheckOutcome.CURRENT
+                    else -> CheckOutcome.FAILED
+                }
+                val reason = json.optString("reason").takeIf { outcome == CheckOutcome.FAILED && REASON.matches(it) }
+                record(current.channel, outcome, reason ?: if (outcome == CheckOutcome.FAILED) "internal" else null)
+            }
+            "UPDATE_TEST_RESULT" -> {
+                FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }
+                testWaiters.remove(request)?.invoke(json.optBoolean("ok"))
+            }
+        }
+    }
+
+    private fun record(channel: String, outcome: CheckOutcome, reason: String?) {
+        val result = CheckResult(outcome, reason, clock())
+        lastResult = result
+        // Test-server checks never change the owner's schedule or saved status.
+        if (channel != LIVE) return
+        val failures = prefs.getInt(KEY_FAILURES, 0)
+        prefs.edit {
+            putString(KEY_RESULT, outcome.name).putString(KEY_REASON, reason).putLong(KEY_RESULT_AT, result.at)
+            if (outcome == CheckOutcome.FAILED) putInt(KEY_FAILURES, (failures + 1).coerceAtMost(100))
+            else putLong(KEY_SUCCESS, result.at).putInt(KEY_FAILURES, 0)
+        }
+    }
+
+    private fun storedResult(): CheckResult? {
+        val outcome = prefs.getString(KEY_RESULT, null)?.let { name -> CheckOutcome.entries.firstOrNull { it.name == name } }
+            ?: return null
+        val reason = prefs.getString(KEY_REASON, null)?.takeIf { REASON.matches(it) }
+        return CheckResult(outcome, reason, prefs.getLong(KEY_RESULT_AT, 0))
+    }
+
+    companion object {
+        const val LIVE = "live"
+        const val FIXTURE = "fixture"
+        private const val KEY_AUTOMATIC = "automatic"
+        private const val KEY_SUCCESS = "lastSuccess"
+        private const val KEY_ATTEMPT = "lastAttempt"
+        private const val KEY_FAILURES = "failures"
+        private const val KEY_RESULT = "lastResult"
+        private const val KEY_REASON = "lastReason"
+        private const val KEY_RESULT_AT = "lastResultAt"
+        /** Download (60 s) + parse in the worker (180 s) + margin. */
+        private const val ANSWER_TIMEOUT_MS = 5 * 60_000L
+        private val REASON = Regex("[a-z0-9-]{1,32}")
+
+        /** Set by the instrumented-test run listener so automatic checks never race fixture tests. */
+        @Volatile
+        @VisibleForTesting
+        var automaticSuspended = false
+
+        /** Debug tests: route the panel button to the fixture channel/scenario. */
+        @VisibleForTesting
+        var channelForTesting: String? = null
+
+        @VisibleForTesting
+        var scenarioForTesting: String? = null
+    }
+}

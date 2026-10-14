@@ -2,8 +2,9 @@
 // into app/src/main/assets/shield/background.js — edit this file, not the bundle.
 //
 // Engine: Ghostery adblocker (MPL-2.0), deserialized from engine.bin, which
-// build.mjs serializes from the bundled EasyList + EasyPrivacy. Nothing is
-// downloaded at runtime: no fromPrebuilt*/fromLists helpers are used.
+// build.mjs serializes from the bundled EasyList + EasyPrivacy. Newer lists come
+// only from the approved sources in engine-info.json, through updates.js (validated,
+// parsed in a worker, swapped atomically); no fromPrebuilt*/fromLists helpers are used.
 //
 // Startup safety: the blocking listener is registered synchronously when the
 // script loads, so Gecko holds early requests until it exists; each decision
@@ -12,9 +13,9 @@
 // resources (BUG-005). Scriptlets run as MAIN-world document_start content
 // scripts registered from the bundled engine, never from downloaded code.
 
-import { WebExtensionBlocker } from "@ghostery/adblocker-webextension";
 import { parse } from "tldts-experimental";
 import { SitePolicy, offMatchPatterns } from "./site-policy.js";
+import { ListUpdater, loadStartupEngine } from "./updates.js";
 
 const NATIVE_APP = "horizon";
 
@@ -47,8 +48,12 @@ function connectControls() {
         }
         const done = () => report({ event: 'MODE_RESULT', request: command.request, ok, offSites: [...policy.off].sort() });
         // Scriptlet registrations follow the new Off sites before the result, so a Reload sees them.
-        if (ok) ready.then(({ blocker, info }) => refreshScriptlets(blocker, info.scriptletHosts || [])).then(done, done);
+        if (ok) ready.then(() => refreshScriptlets(current.blocker, current.info.scriptletHosts || [])).then(done, done);
         else done();
+      } else if (command?.command === 'UPDATE' && Number.isInteger(command.request)) {
+        runUpdate(command);
+      } else if (command?.command === 'UPDATE_TEST' && Number.isInteger(command.request)) {
+        runTestHook(command);
       }
     });
     port.onDisconnect.addListener(() => {
@@ -79,12 +84,15 @@ function report(msg) {
 async function loadAsset(name, kind) {
   const response = await fetch(browser.runtime.getURL(name));
   if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-  return kind === "json" ? response.json() : new Uint8Array(await response.arrayBuffer());
+  if (kind === "json") return response.json();
+  if (kind === "text") return response.text();
+  return new Uint8Array(await response.arrayBuffer());
 }
 
-const ready = Promise.all([loadAsset("engine.bin", "bytes"), loadAsset("engine-info.json", "json"), configuration]).then(
-  ([bytes, info]) => ({ blocker: WebExtensionBlocker.deserialize(bytes), info })
-);
+// The engine in use: { blocker, info, state }. A list update swaps it as one assignment.
+let current = null;
+const engineLoad = loadAsset("engine-info.json", "json").then(async (info) => ({ info, ...(await loadStartupEngine(info, loadAsset)) }));
+const ready = Promise.all([engineLoad, configuration]).then(([loaded]) => { current = loaded; return loaded; });
 
 browser.webRequest.onBeforeRequest.addListener(
   async (details) => {
@@ -92,7 +100,8 @@ browser.webRequest.onBeforeRequest.addListener(
     if (details.type === "main_frame") publish(page);
     let blocker;
     try {
-      ({ blocker } = await ready);
+      await ready;
+      ({ blocker } = current); // whichever engine is active now, after any list update
     } catch (e) {
       // FAILED was reported; the app keeps navigation gated until the user decides.
       return {};
@@ -117,7 +126,8 @@ browser.webRequest.onBeforeRequest.addListener(
 
 // Cosmetic filtering: the content script asks for the rules of its frame.
 browser.runtime.onMessage.addListener(async (msg, sender) => {
-  const { blocker } = await ready;
+  await ready;
+  const { blocker } = current;
   const page = policy.pages.get(sender.tab?.id);
   if (msg?.action === "horizon-bind" && sender.frameId === 0 && page) {
     // The content script cannot supply the tab, site or counters; use browser-owned sender data.
@@ -175,18 +185,72 @@ function refreshScriptlets(blocker, hosts) {
   return scriptletQueue;
 }
 
+let scriptletError = null;
+const listLabels = (state) => state.lists.map((l) =>
+  l.scriptlets && scriptletError ? { ...l, version: `${l.version} · scriptlets unavailable` } : l);
+
 ready.then(
-  async ({ blocker, info }) => {
+  async ({ blocker, info, state }) => {
     // READY waits for the scriptlet registrations, so the first gated navigation has them.
     const scriptlets = await refreshScriptlets(blocker, info.scriptletHosts || []);
+    scriptletError = scriptlets.error || null;
     report({
       event: "READY",
       ruleset: info.ruleset,
-      ruleCount: info.networkFilters + info.cosmeticFilters,
-      lists: info.lists.map((l) =>
-        l.scriptlets && scriptlets.error ? { ...l, version: `${l.version} · scriptlets unavailable` } : l),
+      ruleCount: state.ruleCount,
+      lists: listLabels(state),
       scriptletHosts: scriptlets.hosts,
+      filters: state,
     });
   },
   (err) => report({ event: "FAILED", reason: String(err) })
 );
+
+// In-app list updates (updates.js). Started only by the app's control port; one at a time.
+async function activate(blocker, state) {
+  // New scriptlet registrations first; a failure keeps the previous (same bundled uBO) set.
+  const scriptlets = await refreshScriptlets(blocker, current.info.scriptletHosts || []);
+  if (!scriptlets.error) scriptletError = null;
+  current = { ...current, blocker, state };
+}
+
+let updater = null;
+ready.then(({ info }) => {
+  updater = new ListUpdater({ info, loadAsset, getActive: () => current, activate });
+}, () => {});
+
+function filtersReport(event, request, extra) {
+  report({ event, request, ...extra, filters: current?.state || null,
+    ruleCount: current?.state.ruleCount || 0, lists: current ? listLabels(current.state) : [] });
+}
+
+async function runUpdate(command) {
+  if (!updater) return filtersReport("UPDATE_RESULT", command.request, { outcome: "failed", reason: "starting" });
+  const result = await updater.run({ channel: command.channel === "fixture" ? "fixture" : "live",
+    scenario: command.scenario, timeoutMs: command.timeoutMs });
+  filtersReport("UPDATE_RESULT", command.request, result);
+}
+
+// Debug builds only (fixture sources in engine-info): reset, damage or reload stored updates.
+async function runTestHook(command) {
+  if (!updater?.fixtureAllowed() || updater.busy) return filtersReport("UPDATE_TEST_RESULT", command.request, { ok: false });
+  let ok = false;
+  try {
+    if (command.action === "corrupt") ok = await updater.corruptFixture(command.slot);
+    else if (command.action === "reset" || command.action === "reload") {
+      ok = command.action === "reload" || await updater.resetFixture();
+      if (ok) {
+        updater.busy = true;
+        try {
+          const loaded = await loadStartupEngine(current.info, loadAsset);
+          await activate(loaded.blocker, loaded.state);
+        } finally {
+          updater.busy = false;
+        }
+      }
+    }
+  } catch {
+    ok = false;
+  }
+  filtersReport("UPDATE_TEST_RESULT", command.request, { ok });
+}

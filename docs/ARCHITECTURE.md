@@ -338,7 +338,9 @@ and across the startup race. Accepted costs: large APK, ~3.6× memory, compileSd
 
 **Approved self-initiated hosts (complete list):**
 `firefox.settings.services.mozilla.com`, `firefox-settings-attachments.cdn.mozilla.net`,
-`content-signature-2.cdn.mozilla.net`. Anything else is a regression.
+`content-signature-2.cdn.mozilla.net` (engine), and `easylist.to` (Horizon
+Shield list updates, owner-approved 2026-10-14; see [`FILTER-UPDATES.md`](FILTER-UPDATES.md)).
+Anything else is a regression.
 
 Pref source of truth: `app/src/main/assets/gecko/engine-prefs.json` (each pref
 names the Gecko file that defines it). `tools\gecko\check_gecko_prefs.py`

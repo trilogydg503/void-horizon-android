@@ -3,6 +3,7 @@ package com.voidhorizon.browser
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
 import com.voidhorizon.browser.profile.HistoryStore
+import com.voidhorizon.browser.shield.FilterUpdater
 import org.junit.runner.Description
 import org.junit.runner.Result
 import org.junit.runner.notification.RunListener
@@ -21,6 +22,8 @@ class FixtureHistoryCleanup : RunListener() {
 
     override fun testRunStarted(description: Description?) {
         started = System.currentTimeMillis()
+        // Before any activity starts: the run never triggers an automatic easylist.to check.
+        FilterUpdater.automaticSuspended = true
         OwnerSessionGuard.snapshot()
     }
 
