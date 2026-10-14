@@ -395,7 +395,8 @@ Previous milestones retained:
 | `Watch-UidSockets.ps1 -Launch -Seconds 150` during the live update | FAIL as evidence — easylist.to never sampled (BUG-031); 1 approved Mozilla endpoint; 5 Google endpoints from the owner's restored m.youtube.com tab (page traffic, not attributable by IP alone) |
 | BUG-031 fixed sampler: positive control (another UID) and app idle | automated/device PASS — endpoints returned; idle app 0 |
 | Socket rerun during a live update; restart/process-death persistence of the live update | BLOCKED — notification shade open on the phone; agent input stopped |
-| Real-site browsing with the updated lists (owner) | NOT RUN — owner check welcome |
+| Owner, 12:27–12:29: own "Check for updates" (newer lists installed; EasyPrivacy 202610141911), real-site use incl. Dailymotion video, screenshots | owner-confirmed PASS — "All working. Videos on other sites like Dailymotion work well" |
+| Read-only after owner's use: Dailymotion playing with app in background (session PLAYING, 1 started player), media card moved from the YouTube item to Dailymotion with no leftover player, no crash entries | device PASS (agent-observed) |
 
 2026-10-13 Codex slice — JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1,
 GeckoView 158.0.20261007201254, Pixel 9a / Android 17 SDK 37:
@@ -664,9 +665,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-14 — phone input paused (AGENTS.md §6/§8):** the notification shade was open on the phone,
-  so the focus guard refused input. When the phone is free: close the shade, leave VOID HORIZON in
-  front, unlocked, and reply "go". The agent will then (1) rerun the BUG-031 socket check while tapping
+- **2026-10-14 — remaining device checks wait for a quiet phone (AGENTS.md §6/§8, Audio is King):** the
+  owner confirmed updates and real-site video work (12:29), and was then playing Dailymotion in the
+  background, so the agent did not tap, install or `am kill`. When nothing is playing: leave VOID HORIZON
+  in front, unlocked, and reply "go". The agent will then (1) rerun the BUG-031 socket check while tapping
   Check for updates (expect an approved `easylist.to` endpoint) and (2) background + `am kill` + reopen
   to confirm the live lists (EasyList 202610141911) survive a process restart, and measure time to READY.
 - **Optional owner check:** browse a few everyday sites with the updated lists; open Shield → Filter
