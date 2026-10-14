@@ -394,7 +394,8 @@ Previous milestones retained:
 | Live: Shield panel → Check for updates (`logs\fu-panel-before.png`, `fu-panel-after.png`) | device PASS (agent-observed) — `updated` 3 s after the tap; EasyList 202610121919 → 202610141911, EasyPrivacy → 202610141903; second check `current` |
 | `Watch-UidSockets.ps1 -Launch -Seconds 150` during the live update | FAIL as evidence — easylist.to never sampled (BUG-031); 1 approved Mozilla endpoint; 5 Google endpoints from the owner's restored m.youtube.com tab (page traffic, not attributable by IP alone) |
 | BUG-031 fixed sampler: positive control (another UID) and app idle | automated/device PASS — endpoints returned; idle app 0 |
-| Socket rerun during a live update; restart/process-death persistence of the live update | BLOCKED — notification shade open on the phone; agent input stopped |
+| Socket rerun during a live update (owner "go", 12:34; fixed sampler, 40 s, Check tapped at +5 s) | device PASS (agent-observed) — `approved tcp 104.21.60.31:443 easylist.to`; update `updated` (EasyList 202610141931). 1 **unattributed** CloudFront endpoint (143.204.160.97) with the owner's Dailymotion tab selected; no approved host or app code uses CloudFront |
+| Process death: paused media released (`cmd media_session dispatch stop`; plain `am kill` refuses while the paused session is held, correct Android behaviour) → Home → `am kill` → relaunch | device PASS (agent-observed) — new PID; Shield READY 1.67 s after process start (bundled-only baseline 1.35–1.42 s; about +0.3 s to load and verify the stored update); 135,332 rules; same live versions; "Updated … from easylist.to", no fallback; no automatic re-download; 0 audio players (no autoplay); `logs\fu-after-restart.png` |
 | Owner, 12:27–12:29: own "Check for updates" (newer lists installed; EasyPrivacy 202610141911), real-site use incl. Dailymotion video, screenshots | owner-confirmed PASS — "All working. Videos on other sites like Dailymotion work well" |
 | Read-only after owner's use: Dailymotion playing with app in background (session PLAYING, 1 started player), media card moved from the YouTube item to Dailymotion with no leftover player, no crash entries | device PASS (agent-observed) |
 
@@ -645,8 +646,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **2026-10-14:** BUG-031 (test tooling, medium) Fixed — awaiting verification (`798af1b`), needing a
-  live-update socket rerun. No new product bug found or reported. **Next free ID: BUG-032.**
+- **2026-10-14:** BUG-031 (test tooling, medium) Verified/Closed (`798af1b`, live rerun caught easylist.to).
+  No new product bug found or reported. **Next free ID: BUG-032.**
   Still awaiting owner checks: BUG-005, BUG-023, BUG-029. GAP-GK-1..6 unchanged.
 
 - **Previous (2026-10-13):** BUG-030 Verified/Closed (`a100041`, recovery lifecycle; simulated
@@ -665,10 +666,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-14 — remaining device checks wait for a quiet phone (AGENTS.md §6/§8, Audio is King):** the
-  owner confirmed updates and real-site video work (12:29), and was then playing Dailymotion in the
-  background, so the agent did not tap, install or `am kill`. When nothing is playing: leave VOID HORIZON
-  in front, unlocked, and reply "go". The agent will then (1) rerun the BUG-031 socket check while tapping
+- ~~2026-10-14 remaining device checks~~ — done after the owner's "go" (12:34–12:38); see §4.
+  The owner's paused Dailymotion session was released with a media Stop before the process-death test. The agent will then (1) rerun the BUG-031 socket check while tapping
   Check for updates (expect an approved `easylist.to` endpoint) and (2) background + `am kill` + reopen
   to confirm the live lists (EasyList 202610141911) survive a process restart, and measure time to READY.
 - **Optional owner check:** browse a few everyday sites with the updated lists; open Shield → Filter
@@ -729,12 +728,9 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**Next (2026-10-14):** finish the two BLOCKED device checks in §6 (BUG-031 live socket rerun; live-list
-persistence across `am kill` + READY timing), then close BUG-031 in the tracker. Acceptance: the socket
-check lists `easylist.to` as approved, with 0 unapproved besides the restored page's own hosts (for a
-clean run, select a blank/fixture tab first, which needs owner consent because the selected tab is the
-owner's); after restart the panel shows the same live versions with no fallback. Then pick the
-next Phase 2 item: **permission controls** (camera/mic/location/notifications default deny, per origin,
+**Next (2026-10-14):** the updater's device checks are complete. Optional small item: a clean-tab
+self-traffic run (open a New Tab, select it, `Watch-UidSockets.ps1 -Seconds 60`, then close it) to
+attribute or rule out the CloudFront endpoint seen with the Dailymotion tab. Then the next Phase 2 item: **permission controls** (camera/mic/location/notifications default deny, per origin,
 revocable). Low priority: ETag conditional list downloads; the v2 `createAndroidComposeRule` migration.
 
 Filter updater slice — delivered 2026-10-14 (`76cb79a`). Original text follows.

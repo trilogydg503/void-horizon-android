@@ -4,9 +4,8 @@
 
 ## Open bugs
 
-- **BUG-031** (medium, test tooling, Fixed — awaiting verification) — the self-traffic
-  socket check missed a short-lived HTTPS download (the easylist.to list update).
-  The denser on-phone sampling has passed a positive control; the rerun during a live update is pending.
+- **BUG-031** Verified/Closed (device, 2026-10-14) — the self-traffic socket check now samples on the
+  phone and caught the easylist.to list download it had missed.
 
 - **BUG-030** Verified/Closed — recovery now closes the replaced GeckoSession;
   simulated callback regression and private cleanup verified on the phone.
@@ -29,7 +28,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 ### BUG-031 — Self-traffic socket check misses short-lived connections
 - Severity: medium (verification tooling; a release gate check could report "0 unapproved" while
   a short self-initiated download went unseen)
-- Status: Fixed — awaiting verification (live-update rerun pending)
+- Status: Verified/Closed (device, agent-observed, 2026-10-14)
 - Found: 2026-10-14 (Claude Code, filter-updater live check)
 - Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug, Shield 0.5.0 working tree
 - Repro: `Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch -Seconds 150`; during the window
@@ -45,7 +44,11 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Fix: one shell loop on the phone reads tcp/tcp6/udp/udp6 about every 0.1 s, filters the app's UID
   with awk, returns unique endpoints. Still blind to unconnected UDP (QUIC `sendto`), as documented.
 - Verification so far: positive control with another UID that held connections returned its endpoints
-  (3 lines in 2 s); app idle 5 s → 0 endpoints. Live-update rerun: pending.
+  (3 lines in 2 s); app idle 5 s → 0 endpoints. Live rerun 12:34: Check for updates tapped 5 s into a 40 s
+  watch → `approved tcp 104.21.60.31:443 easylist.to` (`logs/fu-live-sockets3.txt`); update outcome `updated`.
+  One unattributed CloudFront endpoint (143.204.160.97) appeared with the owner's Dailymotion tab selected;
+  no approved host or app code uses CloudFront. A clean-tab run is still worth doing.
+- Commit: `798af1b`.
 - Note: in the same run, Google (1e100.net) endpoints came with the owner's restored YouTube tab. That is
   page traffic, not engine self-traffic, but an IP-only check cannot prove that. Self-traffic runs need a
   non-browsing tab selected.
