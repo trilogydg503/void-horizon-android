@@ -1,8 +1,12 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-031`
+**Next free ID:** `BUG-032`
 
 ## Open bugs
+
+- **BUG-031** (medium, test tooling, Fixed — awaiting verification) — the self-traffic
+  socket check missed a short-lived HTTPS download (the easylist.to list update).
+  The denser on-phone sampling has passed a positive control; the rerun during a live update is pending.
 
 - **BUG-030** Verified/Closed — recovery now closes the replaced GeckoSession;
   simulated callback regression and private cleanup verified on the phone.
@@ -21,6 +25,30 @@ awaits owner confirmation in everyday YouTube use.
 Next free ID: BUG-031.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-031 — Self-traffic socket check misses short-lived connections
+- Severity: medium (verification tooling; a release gate check could report "0 unapproved" while
+  a short self-initiated download went unseen)
+- Status: Fixed — awaiting verification (live-update rerun pending)
+- Found: 2026-10-14 (Claude Code, filter-updater live check)
+- Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug, Shield 0.5.0 working tree
+- Repro: `Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch -Seconds 150`; during the window
+  tap Shield panel → Check for updates (log: `List update outcome=updated` at 12:15:16, lists replaced by
+  versions newer than easylist.to served at 18:45 UTC, so the download certainly happened).
+- Expected: an endpoint line for easylist.to (Cloudflare).
+- Actual: no easylist.to endpoint at all; only content-signature-2 (approved) and Google
+  endpoints of the restored m.youtube.com tab (`logs/fu-live-sockets.txt`).
+- Root cause: each snapshot ran four sequential `adb shell cat /proc/net/…` round trips plus a 0.5 s sleep
+  (about 1.5 s per snapshot); a download that opens, transfers about 1.2 MB and closes falls between snapshots.
+- Affected files: `tools/spike/Watch-UidSockets.ps1`
+- Patch script: `tools/patches/BUG-031-dense-socket-sampling.py`
+- Fix: one shell loop on the phone reads tcp/tcp6/udp/udp6 about every 0.1 s, filters the app's UID
+  with awk, returns unique endpoints. Still blind to unconnected UDP (QUIC `sendto`), as documented.
+- Verification so far: positive control with another UID that held connections returned its endpoints
+  (3 lines in 2 s); app idle 5 s → 0 endpoints. Live-update rerun: pending.
+- Note: in the same run, Google (1e100.net) endpoints came with the owner's restored YouTube tab. That is
+  page traffic, not engine self-traffic, but an IP-only check cannot prove that. Self-traffic runs need a
+  non-browsing tab selected.
 
 ### BUG-030 — Session recovery does not close the replaced GeckoSession
 - Severity: medium (resource lifecycle; a retained private context can outlive its visible tab)
