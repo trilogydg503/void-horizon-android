@@ -7,8 +7,18 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **Date:** 2026-10-13, evening (Codex)
+- **Date:** 2026-10-14, midday (Claude Code). Owner: "Get caught up. Track any new bugs. Lets continue."
 - **Branch:** `main` (local only; no remote, never pushed)
+- **Latest implementation commits:** `76cb79a` (in-app EasyList/EasyPrivacy updates, Shield 0.5.0),
+  `798af1b` (BUG-031 socket-check fix + `easylist.to` approved). Working tree clean after the
+  ensuing docs commit. Git-ignored local files: `local.properties`, `logs\`, `tools\shield\node_modules\`.
+- **Catch-up findings:** no crash/ANR entries for the app, no stray files, no owner-reported bug in
+  this request. The app had been running since 08:14; its media session was **paused** (owner's
+  YouTube video, position kept by the page), and it was checked paused again before installing.
+- **Phase:** 2 — safe filter updates + rollback delivered (Phase 2 deliverable). Previous Phase 2:
+  private tabs (`a100041`), history, session restore.
+
+Previous snapshot (2026-10-13, evening, Codex):
 - **Latest implementation commit:** `a100041` — isolated private tabs and BUG-030 session cleanup.
   **Previous milestone:** `b902076`. Late afternoon: `7586c94` (BUG-027 Clear
   keeps keyboard down), `2c93696` (BUG-028 test runs restore owner's tabs), `b902076`
@@ -43,7 +53,14 @@ milestone; commit it in a docs commit.
 
 ## 2. Device
 
-- **Current Codex session:** one authorized USB Pixel 9a, Android 17 / SDK 37,
+- **2026-10-14 (Claude Code):** one authorized USB Pixel 9a, Android 17 / SDK 37; USB powered,
+  59 % → 78 %. Debug build of `76cb79a` installed over (connected tests, leaveApksInstalledAfterRun);
+  no uninstall or data clear. **End state:** phone awake, unlocked, **notification shade open**
+  (not opened by the agent; agent input stopped). VOID HORIZON running behind it with the owner's
+  restored m.youtube.com tab, nothing playing. Live lists active: EasyList 202610141911, EasyPrivacy
+  202610141903. 0 reverse mappings, all fixture servers stopped, no phone temp files.
+
+- **Earlier Codex session:** one authorized USB Pixel 9a, Android 17 / SDK 37,
   USB powered at 80%. `a100041` debug APK installed over; final test APK includes the
   process-death verifier. No uninstall or data clear. Final app is in front on the
   normal tab switcher, showing New private tab; nothing playing/no media service.
@@ -78,7 +95,29 @@ milestone; commit it in a docs commit.
 
 ## 3. What changed
 
-Current Codex slice — 2026-10-13 (`a100041`):
+2026-10-14 — Claude Code (owner gate answered: **"Automatic + Check now"** for `easylist.to`):
+
+- **In-app list updates (`76cb79a`, Shield 0.5.0):** EasyList/EasyPrivacy download from `easylist.to`
+  in the Shield background (HTTPS, no cookies/referrer/redirects, 8 MiB/60 s bounds). Validation and
+  parsing run in a Worker (strict UTF-8, title/version, no downgrade, trusted scriptlets stripped,
+  rule-count bounds, canaries). One atomic `storage.local` write `{current, previous}`, then the engine
+  swap. Startup chooses stored current → previous → bundled. Automatic only while the app is open
+  (startup + foreground) when lists are older than their Expires period, with backoff; **Check for
+  updates** and an **Automatic updates** switch in the panel, with a network disclosure. Full design:
+  `docs/FILTER-UPDATES.md`.
+- **Shared engine recipe** `tools/shield/src/engine-compose.js`: the build output is byte-identical,
+  and `update.test.mjs` proves the runtime recipe rebuilds both committed engines from the shipped inputs.
+- **Test tooling:** debug-only fixture channel `http://localhost:8714/lists/{scenario}/…`
+  (`tools/fixtures/list_update_server.py`), `verify_filter_updates.py`, `FilterUpdateTest`,
+  `tools/shield/explain.mjs` (which filter blocks a URL). Instrumented runs suspend automatic checks.
+- **Approved host recorded:** AGENTS.md §10A, CLAUDE.md, ARCHITECTURE, README, `Watch-UidSockets.ps1`.
+- **BUG-031 (`798af1b`, test tooling):** socket check missed the short list download; it now samples on
+  the phone about every 0.1 s.
+- Finding (fixture only, fixed before commit): EasyPrivacy's generic `/m.gif?` rule blocked the first
+  marker image name. Same class as the earlier `/pixel.gif?` finding: fixture image names must avoid
+  tracker-pixel patterns (check with `node tools\shield\explain.mjs`).
+
+Codex slice — 2026-10-13 (`a100041`):
 
 - Native `usePrivateMode(true)` tabs; immutable mode inherited by popups and recovery.
   Tab switcher and browser show Private tab. Normal cookie/storage preserved; private
@@ -338,7 +377,27 @@ Previous milestones retained:
 
 ## 4. Verification
 
-Current Codex slice — JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1,
+2026-10-14 — Claude Code. JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1, GeckoView 158.0.20261007201254
+(`Get-GeckoRelease.ps1`: pinned = latest), Pixel 9a / Android 17 SDK 37:
+
+| Check | Result |
+| --- | --- |
+| Baseline `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | automated PASS — 44/44 units |
+| Patch scripts `filter-updates-shield.py`, `-app.py`, `-test-listener.py`, `-approved-host.py`, `BUG-031-dense-socket-sampling.py` (run, rerun) | automated PASS — applied, then "Already applied" |
+| `npm run build` (tools/shield) | automated PASS — both `engine.bin` byte-identical to the committed ones |
+| `npm test` | automated PASS — 17 engine checks + 27 node tests (13 new) |
+| Final Gradle build | automated PASS — lint 0 errors / 7 warnings / 2 hints (baseline); units 50/50 |
+| `connectedDebugAndroidTest … class=…FilterUpdateTest`, run 1 | FAIL 2/6 — fixture marker named `m.gif` hit EasyPrivacy's `/m.gif?` rule (fixture bug, fixed) |
+| Same, run 2 | device PASS (agent-observed) — 6/6 |
+| Full `connectedDebugAndroidTest` (leaveApksInstalledAfterRun) | device PASS (agent-observed) — 77/77; results in `logs\fu-full1\` |
+| `verify_filter_updates.py` + the seven existing `verify_*.py`, `--since-file logs\fu-full-start.txt` | device PASS (agent-observed) — all 8 PASS; 32 list requests, no Cookie/Referer; tone kept playing through an update |
+| Live: Shield panel → Check for updates (`logs\fu-panel-before.png`, `fu-panel-after.png`) | device PASS (agent-observed) — `updated` 3 s after the tap; EasyList 202610121919 → 202610141911, EasyPrivacy → 202610141903; second check `current` |
+| `Watch-UidSockets.ps1 -Launch -Seconds 150` during the live update | FAIL as evidence — easylist.to never sampled (BUG-031); 1 approved Mozilla endpoint; 5 Google endpoints from the owner's restored m.youtube.com tab (page traffic, not attributable by IP alone) |
+| BUG-031 fixed sampler: positive control (another UID) and app idle | automated/device PASS — endpoints returned; idle app 0 |
+| Socket rerun during a live update; restart/process-death persistence of the live update | BLOCKED — notification shade open on the phone; agent input stopped |
+| Real-site browsing with the updated lists (owner) | NOT RUN — owner check welcome |
+
+2026-10-13 Codex slice — JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1,
 GeckoView 158.0.20261007201254, Pixel 9a / Android 17 SDK 37:
 
 | Check | Result |
@@ -585,7 +644,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Current:** BUG-030 Verified/Closed (`a100041`, recovery lifecycle; simulated
+- **2026-10-14:** BUG-031 (test tooling, medium) Fixed — awaiting verification (`798af1b`), needing a
+  live-update socket rerun. No new product bug found or reported. **Next free ID: BUG-032.**
+  Still awaiting owner checks: BUG-005, BUG-023, BUG-029. GAP-GK-1..6 unchanged.
+
+- **Previous (2026-10-13):** BUG-030 Verified/Closed (`a100041`, recovery lifecycle; simulated
   crash callback on phone). No new open product bug. **Next free ID: BUG-031**.
   BUG-005/023/029 owner checks and GAP-GK-6 remain as below (historical counter superseded).
 
@@ -601,7 +664,15 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **Current private-media sensory gate (AGENTS.md §8/§12):** play a site in a private
+- **2026-10-14 — phone input paused (AGENTS.md §6/§8):** the notification shade was open on the phone,
+  so the focus guard refused input. When the phone is free: close the shade, leave VOID HORIZON in
+  front, unlocked, and reply "go". The agent will then (1) rerun the BUG-031 socket check while tapping
+  Check for updates (expect an approved `easylist.to` endpoint) and (2) background + `am kill` + reopen
+  to confirm the live lists (EasyList 202610141911) survive a process restart, and measure time to READY.
+- **Optional owner check:** browse a few everyday sites with the updated lists; open Shield → Filter
+  lists to see "Updated … from easylist.to". The automatic check next becomes due around 2026-10-18.
+
+- **Private-media sensory gate (2026-10-13) (AGENTS.md §8/§12):** play a site in a private
   tab; switch tabs/background/screen off; confirm audible continuity and real silence
   after closing that private tab. Async question sent; no response received this session.
   Build is installed and ready; this gate does not erase the automated/device evidence.
@@ -656,7 +727,17 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**Current next slice:** prepare the safe filter updater: review exact HTTPS list
+**Next (2026-10-14):** finish the two BLOCKED device checks in §6 (BUG-031 live socket rerun; live-list
+persistence across `am kill` + READY timing), then close BUG-031 in the tracker. Acceptance: the socket
+check lists `easylist.to` as approved, with 0 unapproved besides the restored page's own hosts (for a
+clean run, select a blank/fixture tab first, which needs owner consent because the selected tab is the
+owner's); after restart the panel shows the same live versions with no fallback. Then pick the
+next Phase 2 item: **permission controls** (camera/mic/location/notifications default deny, per origin,
+revocable). Low priority: ETag conditional list downloads; the v2 `createAndroidComposeRule` migration.
+
+Filter updater slice — delivered 2026-10-14 (`76cb79a`). Original text follows.
+
+**Previous next slice:** prepare the safe filter updater: review exact HTTPS list
 endpoints and mobile self-traffic disclosure for the AGENTS.md §8 owner gate, then
 bounded background parse/validation/atomic activation with last-known-good rollback.
 Acceptance: first-run offline baseline, failed/oversized/corrupt updates keep working
@@ -741,7 +822,18 @@ without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
 
-- **Current Codex session:** `a100041` installed over the existing debug-signing
+- **2026-10-14 (Claude Code):** installed over (no clears/uninstalls); OwnerSessionGuard restored the
+  owner's saved tab (m.youtube.com) after the runs. The fixture list channel was reset after every
+  FilterUpdateTest; the live channel now holds the owner's real easylist.to update (intended, approved).
+  The owner's **Automatic updates** setting was toggled by the panel test and restored (verified). Agent
+  UI input: one tap opening the Shield panel, one swipe, two "Check for updates" taps, all
+  focus-guarded; a third tap was **refused** by the guard (notification shade in front), and no input
+  was sent after that. Port **8714** is now reserved for the list fixture origin; mappings 8711–8714
+  removed and servers stopped. A connected run killed midway could leave the fixture channel active.
+  It contains full copies of EasyList/EasyPrivacy (+1 marker rule), so protection stays complete, and
+  the next live update or test run replaces it.
+
+- **Earlier Codex session:** `a100041` installed over the existing debug-signing
   identity; owner cookies/sign-in/bookmarks retained. No profile clear, uninstall,
   settings change, other-app input, release build, artwork change or publish.
   Saved normal tabs restored by the existing listener after completed runs; the
