@@ -42,9 +42,12 @@ class FoundationLaunchTest {
         )
         val requested = info.requestedPermissions.orEmpty().filterNot { it.endsWith(".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION") }
         // INTERNET and the two media foreground-service permissions (BUG-016) are ours; the other
-        // three are merged from GeckoView. All are normal install-time permissions (no prompt).
+        // three are merged from GeckoView. Camera/microphone are runtime permissions;
+        // only explicit per-page consent opens their Android prompts.
         val reviewed = setOf(
             "android.permission.INTERNET",
+            "android.permission.CAMERA",
+            "android.permission.RECORD_AUDIO",
             "android.permission.FOREGROUND_SERVICE",
             "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
             "android.permission.ACCESS_NETWORK_STATE",

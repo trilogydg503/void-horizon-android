@@ -1,8 +1,13 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-032`
+**Next free ID:** `BUG-036`
 
 ## Open bugs
+
+- **BUG-032/033/034** Verified/Closed (device) — queued-navigation consent,
+  fixture acknowledgement and Android-stage callback lifetime fixed in the new slice.
+- **BUG-035** Investigating (test tooling; product cause unconfirmed) — one full
+  run timed out loading the shared search fixture; isolated SearchSubmissionTest 4/4.
 
 - **BUG-031** Verified/Closed (device, 2026-10-14) — the self-traffic socket check now samples on the
   phone and caught the easylist.to list download it had missed.
@@ -21,9 +26,94 @@ fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
 BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
 are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-031.
+Next free ID: BUG-036.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-035 — Full-suite search fixture occasionally fails to reach its ready state
+- Severity: low (verification reliability; product cause unconfirmed)
+- Status: Investigating
+- Found: 2026-10-14 (Codex, final permission full-suite run 1)
+- Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254,
+  0.1.0-debug / permission slice working tree.
+- Reproduction: full suite 83/84; SearchSubmissionTest.bug006SeparateNetworkInputNeverChangesThePage
+  times out in loadFixture before any separate-network input is submitted.
+- Expected: localhost cold fixture reaches a nonempty title, matching URL and !loading within 30 s.
+- Actual: waitUntil times out. No separate-network/search disclosure was observed.
+- Evidence: logs/capture-final-run1/results.xml and bounded test log;
+  isolated SearchSubmissionTest then passed 4/4 (logs/capture-search-rerun/results.xml).
+- Root cause: unknown. Shared-tab/prior navigation timing is a hypothesis, not a finding.
+- Files: SearchSubmissionTest.kt; no product/source patch yet.
+- Next: if repeated, add FailureCapture with current fixture URL/loading/title/notice,
+  bound server arrivals and callbacks, then isolate the fixture tab if evidence supports it.
+- Verification: final full rerun 84/84 and all nine fixture audits PASS on unchanged
+  application code. Remains Investigating; a green rerun does not establish the cause.
+
+### BUG-034 — Android-stage permission callback is not rejected immediately on invalidation
+- Severity: low (bounded permission lifecycle; no stale grant observed)
+- Status: Verified/Closed (device, agent-observed, synthetic Android launcher)
+- Found: 2026-10-14 (Codex, consent lifetime review before owner-assisted grant test)
+- Device/build: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254,
+  0.1.0-debug / uncommitted permission slice; actual system-dialog scenario NOT RUN.
+- Reproduction: synthetic isolated CaptureRuntime launcher records a request without
+  opening an Android dialog; answer the native prep prompt, invalidate, inspect callback.
+- Expected: the engine receives a rejection immediately, independent of the system result.
+- Actual: resolve is cleared when the native prompt is answered, so invalidate has no
+  callback to reject until Android responds. A late response is already checked and denied.
+- Root cause: only the native prompt stage, not the full permission operation, owns a cancellation callback.
+- Files: permissions/CapturePermissions.kt; CapturePermissionsTest.kt.
+- Patch: tools/patches/BUG-034-capture-inflight-completion.py.
+- Fix: full operation owns one completion callback across native and Android stages;
+  invalidation rejects once immediately, timeout covers both stages, late system result ignored.
+- Verification: synthetic Android launcher regression FAIL before → PASS after on the
+  phone; CapturePermissionsTest 7/7 in the 84-test run (the unrelated BUG-035 test failed).
+  Real Android-dialog/grant path remains BLOCKED on owner; this result is not upgraded.
+- Commit: recorded in the ensuing docs commit.
+
+### BUG-033 — Permission fixture reports can be lost at teardown
+- Severity: low (verification tooling)
+- Status: Verified/Closed (device, agent-observed; verification tooling)
+- Found: 2026-10-14 (Codex, new permission fixture audit)
+- Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254,
+  0.1.0-debug / uncommitted permission slice.
+- Reproduction: focused CapturePermissionsTest 6/6 followed by
+  verify_capture_permissions.py --since-file logs/capture-focused-start.txt.
+- Expected: location/notification denial reports are present at the server.
+- Actual: page title shows location-denied-1, but the server audit misses the report.
+- Evidence: focused XML 6/6 and audit FAIL; logs/fixtures/capture-permissions.jsonl.
+- Root cause: fixture writes its title before the asynchronous report fetch completes;
+  test teardown can close the document first. Notification report is concurrent too.
+- Files: tools/fixtures/capture_permission_server.py.
+- Patch: tools/patches/BUG-033-capture-fixture-acknowledgement.py.
+- Fix: report publishes its title only after fetch acknowledgement; location waits
+  for both location and notification reports. Corrected HTTP response inspected.
+- Verification: final-run capture auditor PASS with normal/private capture denials,
+  location-denied-1 and notification-denied at the server, no granted report.
+- Commit: recorded in the ensuing docs commit.
+
+### BUG-032 — Pending capture consent survives a queued navigation
+- Severity: medium (permission lifecycle race, found before the slice's first commit)
+- Status: Verified/Closed (device, agent-observed; synthetic callback)
+- Found: 2026-10-14 (Codex, permission slice on the phone)
+- Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254,
+  0.1.0-debug / `13c1ee7` plus the uncommitted permission slice.
+- Reproduction: Open a synthetic capture consent request, call tab.reload(), inspect
+  the pending request immediately on the same UI-thread turn, before PageStart.
+- Expected: Navigation rejects the old request synchronously; a late answer grants nothing.
+- Actual: Consent/Ask state remains until the asynchronous PageStart callback.
+- Evidence: Initial phone suite 3/4, reload state assertion FAIL; strengthened
+  synchronous pending-request regression recorded in logs/capture-focused-before/.
+  No actual camera/mic access or unintended Android grant observed.
+- Root cause: Invalidation was attached only to Gecko callbacks rather than the
+  trusted UI's navigation methods.
+- Files: browser/BrowserTab.kt; CapturePermissionsTest.kt.
+- Patch: tools/patches/BUG-032-capture-navigation-consent.py.
+- Fix: load/back/forward/reload invalidate synchronously before queuing engine work,
+  in addition to engine PageStart invalidation.
+- Verification: same-UI-thread pending-reload regression FAIL before (callback []) →
+  PASS after ([false], no pending request, late answer ignored); focused 6/6 and
+  final-run CapturePermissionsTest 7/7 on the phone.
+- Commit: recorded in the ensuing docs commit.
 
 ### BUG-031 — Self-traffic socket check misses short-lived connections
 - Severity: medium (verification tooling; a release gate check could report "0 unapproved" while

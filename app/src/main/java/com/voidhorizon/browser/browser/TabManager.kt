@@ -72,6 +72,7 @@ class TabManager(
         if (!canOpen) return null
         val tab = create(opener = null, fromPage = false, privateMode = privateMode)
         tabs += tab
+        selected.permissions.invalidate()
         selected = tab
         saveSession()
         return tab
@@ -79,6 +80,7 @@ class TabManager(
 
     fun select(tab: BrowserTab) {
         if (tab in tabs) {
+            if (selected !== tab) selected.permissions.invalidate()
             selected = tab
             tab.activateRestored()
             saveSession()
@@ -106,7 +108,9 @@ class TabManager(
             onDownload = downloads?.let { controller -> controller::offer },
             onChanged = ::saveSession,
             history = history,
-        )
+        ).also { tab ->
+            tab.permissions.isCurrent = { tab.open && tab === selected }
+        }
 
     /**
      * A page asked for a new window (target=_blank, window.open) and the navigation
@@ -118,6 +122,7 @@ class TabManager(
         if (!canOpen) return null
         val tab = create(opener = opener, fromPage = true, privateMode = opener.isPrivate)
         tabs.add(tabs.indexOf(opener) + 1, tab)
+        selected.permissions.invalidate()
         selected = tab
         saveSession()
         return tab.session

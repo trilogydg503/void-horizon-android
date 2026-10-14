@@ -55,7 +55,8 @@ What works on the phone (Pixel 9a, Android 17):
   with bundled **EasyList + EasyPrivacy** (about 110,000 network and 24,000
   cosmetic filters) — it blocks ad and tracker requests (including redirect
   hops, WebSockets and service-worker requests) and hides ad elements. It
-  works offline from first launch and downloads nothing itself. Debug builds
+  works offline from first launch with its bundled baseline; the approved list
+  updater is described below. Debug builds
   add a few rules for the test fixtures. Tap **Shield details** for the actual
   site mode, observed request count and bundled list versions, with Gecko's
   tracker/security data shown separately. **Turn off/on for this site** is
@@ -150,7 +151,21 @@ checks private storage is gone and no private tabs/media return. Owner-confirmed
 audible private playback is pending. Gecko network file logging is now disabled,
 including debug builds; use the UID socket checker for engine traffic.
 
-Not yet: a downloads manager, site permissions, picture-in-picture,
+- **Camera/microphone permission controls:** **Permissions** below the search row.
+  Blocked by default; **Ask for this page** enables one-use consent prompts for
+  that tab's exact secure origin. Android app permission is required too. Reload,
+  navigation and restart reset the page choice; tab switches/backgrounding cancel
+  pending requests. **Block and reload** explicitly stops authorized captures and
+  that page's media. Location and site notifications remain blocked.
+  Android grant/revocation checks await owner participation; automated denial
+  checks are separate. Details: [`docs/SITE-PERMISSIONS.md`](docs/SITE-PERMISSIONS.md).
+
+Permission-slice verification (2026-10-14): lint/build PASS, 52/52 unit tests,
+final full phone suite 84/84 and nine server audits PASS. BUG-032/033/034 fixed
+and device regressions verified. One earlier shared search-fixture timeout is
+tracked as BUG-035 (cause unconfirmed; isolated and final rerun passed).
+
+Not yet: a downloads manager, location/notification consent, picture-in-picture,
 bookmark import/export and folders. The media card's app icon is the VOID
 HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).
 
@@ -288,7 +303,9 @@ contact on its own are `firefox.settings.services.mozilla.com`,
 ships engine security updates itself — `.\tools\gecko\Get-GeckoRelease.ps1`
 and the Gecko bump routine in `AGENTS.md` §10A / `CLAUDE.md`.
 
-**Permissions:** `INTERNET`, `FOREGROUND_SERVICE` and
+**Permissions:** `CAMERA` and `RECORD_AUDIO` are requested only after explicit
+camera/microphone consent; Android's system dialogs need your participation.
+`INTERNET`, `FOREGROUND_SERVICE` and
 `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (background media, BUG-016), plus
 `ACCESS_NETWORK_STATE`, `WAKE_LOCK` and `MODIFY_AUDIO_SETTINGS` merged from
 GeckoView (all normal, no prompts; the media notification is exempt from the

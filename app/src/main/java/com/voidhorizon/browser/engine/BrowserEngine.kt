@@ -39,6 +39,8 @@ class BrowserEngine private constructor(
     context: Context,
     private val connectControls: Boolean,
 ) {
+    val captureRuntime = com.voidhorizon.browser.permissions.CaptureRuntime(context.applicationContext)
+
     val protection = ShieldController(context)
 
     /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */

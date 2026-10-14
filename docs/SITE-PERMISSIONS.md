@@ -1,0 +1,98 @@
+# Site permissions — camera and microphone
+
+This Phase 2 slice adds explicit camera/microphone consent. Location, site
+notifications, screen/system-audio capture and other privileged content requests
+remain denied. Location consent and notification delivery are separate future
+slices; Phase 2 permission controls are not complete yet.
+
+## Controls
+
+Open **Permissions** below the search/bookmarks row. Camera and microphone start
+**Blocked** on every document. **Ask for this page** enables native prompts for
+the selected secure origin only. This does not grant camera/microphone access.
+The setting lives in memory in that tab, including private tabs, and resets on
+navigation, reload, recovery or process restart. It is not a domain-wide rule.
+
+If Android has not authorized the requested device, the app first explains
+**Enable camera/microphone for VOID HORIZON?**. **Continue to Android** opens the
+system permission dialog, which the owner must answer. Gecko's Android-permission
+callback has no requesting URI; this step authorizes an app capability only.
+The later media callback validates the actual requesting origin and separately
+asks **Allow camera/microphone? → Allow once** before granting its media sources.
+Android's app permission can persist; website consent is not written to disk.
+
+**Deny**, Back and dismiss reject the current request; **Block** suppresses further
+requests until you enable Ask again. An unanswered native prompt expires
+after 60 seconds. New requests while a prompt is pending are rejected. Native
+prompts are rejected on tab switch, backgrounding, navigation, close, crash and
+Activity destruction; a late system result cannot approve the old document.
+BUG-034 rejects the engine callback immediately even while Android's own dialog
+is outstanding; its 60-second deadline covers both stages.
+Already authorized capture is not a promise of background capture support.
+
+**Block** revokes eligibility. After a capture has been authorized, it becomes
+**Block and reload (stops this page's media)**: an explicit reload ends that
+document's streams. It never reloads unrelated tabs. Switching the control on or
+opening the panel does not reload a page or stop user-started playback.
+
+## Boundary
+
+- PermissionDelegate is attached before opening each normal/private/popup/restored
+  GeckoSession and reattached on crash recovery.
+- Only the live selected tab, foreground Activity and committed exact origin are
+  eligible. HTTP is accepted only for literal loopback secure-context fixtures.
+  Scheme, host and effective port must match; lookalikes, credentials, unsafe
+  schemes, trailing-dot hosts and separate-network addresses are refused.
+- Cross-origin frames, background tabs, stale engine sessions and screen/audio-
+  capture sources are denied. Only engine-provided camera/microphone sources are
+  passed back; device names are not displayed or persisted.
+- Both site consent and Android CAMERA/RECORD_AUDIO authorization must hold at
+  completion. No app bridge is exposed to page scripts and no new network service
+  or third-party dependency is added.
+- Gecko's existing autoplay and DRM policy is preserved; unknown privileged
+  content permissions default to deny. No location/notification Android permission
+  is added, and the existing push-disabled engine policy stays unchanged.
+- `CapturePermissions.kt` owns per-document consent; `CaptureRuntime.kt` owns one
+  app-system-dialog callback; MainActivity owns the ActivityResult launcher.
+  BUG-032 rejects consent synchronously before trusted UI navigation queues Gecko
+  work, as well as at engine PageStart.
+
+## Verification
+
+Local fixture port **8715** is reserved. It runs on PC loopback and serves two
+distinct origins/sites (`localhost` and `127.0.0.1`). It acquires local media only
+after approval, reports synthetic event names, and never records/uploads media.
+
+```powershell
+python tools\fixtures\capture_permission_server.py
+```
+
+In a second PowerShell window, select the authorized phone first:
+
+```powershell
+$env:ANDROID_SERIAL = "<selected target from adb devices -l>"
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+& $adb devices -l
+& $adb reverse tcp:8715 tcp:8715
+Get-Date -Format o | Set-Content -Encoding utf8 "logs\capture-start.txt"
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.CapturePermissionsTest"
+python tools\fixtures\verify_capture_permissions.py --since-file logs\capture-start.txt
+& $adb reverse --remove tcp:8715
+```
+
+Check each exit status; the full suite also requires fixture ports 8711–8714.
+The existing run listener preserves saved normal tabs and removes test History.
+Tests never approve Android permission dialogs. Synthetic callbacks test pending
+consent races; real page APIs test default capture/location/notification denial.
+
+For an owner-assisted grant check, open `localhost:8715/?run=ownercapture&kind=both`,
+tap Permissions → Ask for this page, then Request capture. Follow the native app
+explanation, answer Android's camera/microphone prompts, and approve the final
+site prompt. The title should report `granted` and Android should show capture
+indicators. Block and reload must remove those indicators; another request must
+be denied until Ask is enabled again. Check normal/private modes, reload and tab
+close. Do not claim successful grant/revocation until those checks are observed.
+
+Current grant/revocation status: **BLOCKED on owner** for Android system prompts
+under AGENTS.md §8. Automated denial/lifecycle and full regression results are
+recorded in HANDOFF; no owner-confirmed capture result is inferred from them.

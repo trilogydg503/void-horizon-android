@@ -82,6 +82,7 @@ fun BrowserScreen(
     FullScreenWindow(tab.fullScreen, tab.fullScreenLandscape)
     PrivateWindow(tabs.tabs.any { it.isPrivate })
     DownloadPrompt(downloads)
+    CapturePermissionPrompt(tab)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -103,6 +104,7 @@ fun BrowserScreen(
                     BookmarkButtons(tab, tabs, bookmarks)
                     HistoryButton(tabs, history)
                 }
+                SitePermissionsButton(tab)
                 if (tab.loading) {
                     LinearProgressIndicator(
                         progress = { tab.progress / 100f },

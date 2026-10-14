@@ -4,6 +4,11 @@
 
     <!-- Browsing (GeckoView). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only explicit, page-scoped camera/microphone consent can request these. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!--
         BUG-016: a mediaPlayback foreground service runs only while page media
         is active, so Android does not freeze the app mid-song. Both are normal

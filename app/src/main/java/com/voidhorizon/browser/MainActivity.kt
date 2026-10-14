@@ -11,15 +11,32 @@ import com.voidhorizon.browser.ui.theme.VoidHorizonTheme
 import com.voidhorizon.browser.ui.theme.VoidObsidian
 
 class MainActivity : ComponentActivity() {
+    private val captureLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
+    ) { granted ->
+        (application as VoidHorizonApp).engine().captureRuntime.finish(granted.isNotEmpty() && granted.values.all { it })
+    }
     override fun onStart() {
         super.onStart()
+        (application as VoidHorizonApp).engine().captureRuntime.foreground = true
         // Filter lists may be due for their periodic check (only while the app is open).
         (application as VoidHorizonApp).engine().updates.maybeAutoCheck()
     }
 
     override fun onStop() {
-        (application as VoidHorizonApp).tabs().saveSession()
+        val app = application as VoidHorizonApp
+        app.engine().captureRuntime.foreground = false
+        app.tabs().tabs.forEach { it.permissions.invalidate() }
+        app.tabs().saveSession()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        val app = application as VoidHorizonApp
+        app.engine().captureRuntime.launch = null
+        app.engine().captureRuntime.finish(false)
+        app.tabs().tabs.forEach { it.permissions.invalidate() }
+        super.onDestroy()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,6 +47,7 @@ class MainActivity : ComponentActivity() {
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         val app = application as VoidHorizonApp
         val engine = app.engine()
+        engine.captureRuntime.launch = { captureLauncher.launch(it) }
         val tabs = app.tabs()
         setContent {
             VoidHorizonTheme {

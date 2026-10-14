@@ -51,6 +51,10 @@ class BrowserTab(
     private val history: HistoryStore? = null,
 ) {
 
+    val permissions = com.voidhorizon.browser.permissions.CapturePermissions(engine.captureRuntime).also { controller ->
+        controller.sessionIsCurrent = { requested -> open && requested === session }
+    }
+
     var session: GeckoSession by mutableStateOf(newSession())
         private set
 
@@ -120,6 +124,7 @@ class BrowserTab(
     fun close() {
         if (!open) return
         open = false
+        permissions.invalidate()
         fullScreen = false
         engine.removeNavigationListener(onShieldReady)
         media.release(session)
@@ -169,6 +174,7 @@ class BrowserTab(
 
     fun load(target: String) {
         if (!open) return
+        permissions.navigate("") // BUG-032: reject old-document consent synchronously.
         restoreUrl = null
         if (restoringAddress != target) restoringAddress = null
         started = true
@@ -182,9 +188,10 @@ class BrowserTab(
         session.loadUri(target)
     }
 
-    fun goBack() = session.goBack()
-    fun goForward() = session.goForward()
+    fun goBack() { permissions.navigate(""); session.goBack() }
+    fun goForward() { permissions.navigate(""); session.goForward() }
     fun reload() {
+        permissions.navigate("") // BUG-032: a queued reload cannot retain a consent prompt.
         when {
             notice == TabNotice.Crashed -> recoverFromCrash()
             notice is TabNotice.LoadFailed -> retryFailedLoad()
@@ -216,6 +223,7 @@ class BrowserTab(
         notice = null
         val again = lastRequestedUrl
         fullScreen = false
+        permissions.navigate("")
         media.release(session)
         engine.protection.unbind(session)
         session.close() // BUG-030: no retained engine/private context after replacement.
@@ -229,6 +237,7 @@ class BrowserTab(
         s.progressDelegate = Progress()
         s.contentDelegate = Content()
         s.mediaSessionDelegate = media.delegate
+        s.permissionDelegate = permissions
         return s
     }
 
@@ -246,6 +255,7 @@ class BrowserTab(
                 this@BrowserTab.url = if (url == "about:blank") "" else url
                 restoringAddress = null
                 committedUrl = this@BrowserTab.url
+                permissions.committed(committedUrl)
                 // BUG-024: the committed top-level address is the visit (Gecko's onVisited was missing for
                 // some navigations). Failed loads, downloads, redirect hops and subframes never commit here.
                 // No HistoryDelegate/getVisited, so pages cannot probe history through :visited.
@@ -311,6 +321,7 @@ class BrowserTab(
     private inner class Progress : GeckoSession.ProgressDelegate {
         override fun onPageStart(session: GeckoSession, url: String) {
             if (session === this@BrowserTab.session) {
+                permissions.navigate("") // No consent for an uncommitted target or a previous document.
                 loading = true
                 progress = 0
             }
@@ -374,6 +385,7 @@ class BrowserTab(
             if (session === this@BrowserTab.session) {
                 loading = false
                 fullScreen = false
+                permissions.navigate("")
                 notice = TabNotice.Crashed
             }
         }

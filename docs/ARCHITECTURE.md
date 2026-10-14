@@ -50,6 +50,18 @@ were rechecked; no toolchain bump this session.
 
 Single module `:app`, single activity, Jetpack Compose + Material 3.
 
+2026-10-14 permission slice: `permissions/CapturePermissions` is attached before
+every GeckoSession opens and owns exact-origin per-document camera/microphone
+consent. `CaptureRuntime` holds one Android permission callback; MainActivity
+owns its ActivityResult launcher. Pending requests are invalidated on navigation,
+selection/lifecycle changes and close (BUG-032 synchronizes trusted UI navigation).
+`ui/SitePermissions` adds Blocked / Ask for this page and explicit Block-and-reload
+revocation. No permission grants or private origins are persisted by the app.
+Location/site notifications remain denied; autoplay/DRM retain engine policy.
+CAMERA/RECORD_AUDIO are the only added Android permissions. No dependency, engine
+prefs, Shield assets, artwork or endpoint change. See `SITE-PERMISSIONS.md`;
+Android grant/revocation needs the owner, and the Phase 2 permission gate remains open.
+
 | Boundary | Current state |
 | --- | --- |
 | Engine spikes (not shipped) | `:spike-webview` (`com.voidhorizon.spike.webview`), `:spike-gecko` (`com.voidhorizon.spike.gecko`) |
