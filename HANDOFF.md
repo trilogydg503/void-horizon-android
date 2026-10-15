@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-14 — Codex, downloads-list milestone verified:** entered on clean
+  `main` at `e7c17ed`; repository-local identity verified. Latest implementation
+  commit **`effc7f1`** (download journal/file actions/panel, test cleanup and owner
+  journal guard, regressions, Python patches and docs). After that commit, only
+  HANDOFF was dirty; the ensuing docs commit includes this handoff and bug fixing
+  hashes, leaving a clean tree. No owner edits were present at entry.
+  Final verification **108/108 + 12 audits PASS**.
+  Historical snapshots below are retained.
+
 - **2026-10-14 ~18:50 — Claude Code:** latest implementation commit **`1898ac1`** (find in
   page). Working tree clean after the ensuing docs commit. Owner confirmed sharing from a
   real app works (screenshot 18:33).
@@ -81,6 +90,14 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-14 — Codex downloads list:** one authorized USB Pixel 9a,
+  Android 17 / SDK 37, USB powered 80%. Install-over focused tests ran with
+  `leaveApksInstalledAfterRun=true`; no profile clear or uninstall. Initial
+  focused run 6/7 (BUG-040), fixed rerun 7/7. Saved normal-session SHA-256
+  identical before/after the initial run and both full runs. Final debug APK
+  211,508,487 bytes (`effc7f1`) installed over; final suite 108/108. End: launcher in front,
+  USB powered 80%, no app media session, zero fixture mappings/listeners.
+
 - **2026-10-14 ~18:50:** Pixel 9a, Android 17 / SDK 37, USB 80 %. Debug build of `1898ac1`
   (APK 211,304,136 bytes) installed over by connected tests. End: the owner is using another
   app (not touched); VOID HORIZON backgrounded, nothing playing, 0 mappings, servers stopped.
@@ -150,6 +167,27 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-14 — Codex, `effc7f1` (owner: "Get caught up. Track any new bugs. Lets continue to the next slice"):
+
+- **Downloads list:** Downloads beside Find; active normal Cancel plus 100 terminal
+  records with name, bytes received, start time and status. Schema v1 at
+  `files/profile/downloads.json`; bounded atomic worker writes, damaged copies
+  retained/newer schema protected. No private record, source URL or site persisted.
+- **File actions:** explicit Open prepares ACTION_VIEW/read grant for an exact
+  still-owned MediaStore row; recognized program files cannot open. Remove entry
+  keeps the file. Delete file confirms its name first. Ownership, name, size,
+  creation time and MediaStore database version checked on a worker before action.
+  Missing/changed/no-viewer failures are visible. No new dependencies, permissions,
+  endpoints, engine prefs, services, release work or artwork changes.
+- **Limits:** earlier files are not scanned; Android 8–9 keeps app-folder saves and
+  metadata without Open/Delete controls. Active transfers are not resumed/restored;
+  keep app open for long transfers. Existing response streaming/Shield/authentication
+  remains the mechanism. See `docs/DOWNLOADS.md`.
+- **Bugs:** BUG-038 active-card eviction; BUG-039 filename-prefix test deletion;
+  BUG-040 active/completed duplicate lazy key found on phone; BUG-041 fixture journal
+  eviction at capacity. All patched and device-verified. Exact file
+  test cleanup plus recoverable byte-for-byte owner-journal guard added.
 
 2026-10-14 ~18:50 — Claude Code (owner: "share works. Now lets continue!"):
 
@@ -509,6 +547,42 @@ Previous milestones retained:
 
 ## 4. Verification
 
+2026-10-14 — Codex downloads list:
+
+- **automated PASS**: startup Git/identity/source/assets inspection, JBR25.0.3,
+  ADB37.0.1, Gradle9.6.1; Gecko checker pinned=latest158.0.20261007201254.
+  Mozilla advisories (Firefox158 fixes), AGP9.4 compatibility, Kotlin/Compose and
+  Gradle Java25 matrix checked against primary documentation; no bump needed.
+- Baseline and modified `.\gradlew.bat :app:lintDebug :app:testDebugUnitTest
+  :app:assembleDebug :app:assembleDebugAndroidTest --console=plain`:
+  **automated PASS**, 57 units, 0 lint errors / 7 baseline warnings / 2 hints.
+- Focused `:app:connectedDebugAndroidTest
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+  -Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.DownloadManagerTest
+  --console=plain`: initial **FAIL 6/7** (BUG-040), fixed rerun **device PASS
+  (agent-observed) 7/7**, eight `verify_download_manager.py --since-file
+  logs/manager-focused2-start.txt` server cases each requested exactly once.
+- Pulled/inspected `logs/downloads-list.png`: controls/name/bytes/date readable at
+  current phone font scale. Open callback inspected without external-app launch.
+  External viewer/chooser, Android8–9 and release/R8: **NOT RUN**.
+- Full `:app:connectedDebugAndroidTest
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain`:
+  **device PASS (agent-observed)** 106/106 before final test safeguard, then final
+  **108/108**, including full 100-row owner-journal recovery/late-write/absence
+  checks and failed-stream metadata. No new bug after BUG-040. BUG-035 did not recur.
+- After each full run, `python tools/fixtures/verify_<shield_panel|scriptlets|tabs|
+  downloads|session_restore|youtube_controls|private_tabs|filter_updates|
+  capture_permissions|location_permissions|incoming_links|download_manager>.py
+  --since-file logs/manager-<full|final>-start.txt`: **device PASS (agent-observed)**,
+  all 12. Blocked requests absent, allowed controls present, media/list-update and
+  permission/private regressions pass. Logs/XML are ignored in `logs/manager-full1/`
+  and `logs/manager-final/`.
+- Final saved normal-session and download-journal SHA-256 equal their pre-run
+  values. `cache/vh-owner-downloads.bin` absent after successful recovery. Final
+  APK 211,508,487 bytes. Current patch scripts rerun verified no-op; the first
+  BUG-039 cleanup script is superseded by its helper patch (do not run old scripts
+  in bulk). `git diff --check` PASS.
+
 2026-10-14 ~18:50 — find in page, Pixel 9a / Android 17:
 
 | Check | Result |
@@ -864,6 +938,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-14 — Codex downloads list:** BUG-038/039/040/041 Verified/Closed with
+  final 108/108 phone evidence. **Next free ID BUG-042.** BUG-035 remains Investigating;
+  older BUG-005/023/029 sensory checks and engine gaps unchanged.
+
 - **2026-10-14 late night:** BUG-037 (tooling) Verified/Closed (`f2d751d`). BUG-035 still
   Investigating (not seen in this session's full runs). **Next free ID: BUG-038.**
 
@@ -895,6 +973,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Downloads Open viewer (optional check):** download an ordinary text/image file,
+  tap Downloads → Open, choose a viewer. Agent verified only the prepared intent,
+  per AGENTS §8's other-app-interaction gate. No owner action blocks the list,
+  journal, Cancel, Remove entry or confirmed Delete verification.
 
 - **Optional: find in page on a real site** — tap Find, type a word; check the count,
   ↑/↓, Aa, and that ✕ or Back clears the highlights.
@@ -977,6 +1060,14 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After the downloads-list milestone:** Phase 3 accessibility/compact-chrome pass.
+Review TalkBack semantics, 48dp targets, keyboard/Back behavior, narrow/landscape
+layout and larger text without recreating sessions or interrupting media. Add
+meaningful layout/semantics checks, exercise on the phone, and reserve actual
+TalkBack/system-font-setting changes to the owner under AGENTS §8. Do not change
+launcher artwork. The queued downloads-list description below is historical once
+the current verification/commit is complete.
 
 **2026-10-14 ~18:50:** find in page delivered. Next Phase 3 slice: **downloads list**
 (app-owned record of downloads this app saved: name, size, time, status; open the Download
@@ -1106,6 +1197,19 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-14 — Codex downloads list:** profile retained; no clear,
+  uninstall, system settings, other-app input, signing, release build, artwork
+  regeneration or publishing. Fixture servers are session-owned hidden helpers
+  recorded in ignored `logs/manager-helper-pids.txt`; all four verified Python
+  server children and launchers stopped, zero listeners on 8711–8715; five targeted
+  mappings removed. Phone fixture screenshot removed. Test screenshots/XML stay local.
+  BUG-039 prevents prefix deletion; BUG-041 adds a recoverable journal snapshot
+  at `cache/vh-owner-downloads.bin` (first byte presence flag, then original bytes).
+  No guard backup remains now. If a future run is killed, preserve that backup
+  for the next completed run's recovery. Cleanup initially refused a trailing-space
+  command-line mismatch; full command lines and parent IDs were verified before
+  stopping only this session's helpers. No unrelated process was stopped.
 
 - **2026-10-14 late night:** manual `am start` intents add real tabs/History to the owner's
   profile. Back up `files/profile/session.json` with `run-as … cp` first and restore it with

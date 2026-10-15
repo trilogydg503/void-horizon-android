@@ -56,6 +56,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Patch: tools/patches/BUG-041-preserve-owner-download-journal.py.
 - Fix: recoverable byte snapshot before tests, stop/drain journal writes at run end, atomic exact restore; reuse a snapshot left by an interrupted run. No existing owner records were present/displaced in this session's newly created journal.
 - Verification: `bug041RunGuardRestoresAFullJournalAndRejectsLateWrites` PASS in final 108/108 phone suite: 100 original records restored byte-for-byte, interrupted-run backup recovered, late write ignored, originally absent file restored to absence. Real journal SHA-256 unchanged before/after the full run; backup removed. All 12 server audits PASS (`logs/manager-final/`).
+- Fixing commit: `effc7f1`.
 
 ### BUG-040 — Cancelling a download can fail the list layout with a duplicate key
 - Severity: medium (new downloads manager UI, found before its first commit).
@@ -71,6 +72,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Patch: tools/patches/BUG-040-download-row-transition.py.
 - Fix: capture an immutable completed snapshot beside the active snapshot; separate active/saved key namespaces.
 - Verification: original device regression FAIL (6/7) → focused 7/7 PASS after patch → full 106/106 then final 108/108 PASS, including active-row Cancel retaining its persisted Cancelled outcome. Twelve audits PASS after each full run.
+- Fixing commit: `effc7f1`.
 
 ### BUG-038 — Status retention can remove a running download's Cancel control
 - Severity: medium (resource lifecycle and user control).
@@ -85,6 +87,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Patch: tools/patches/BUG-038-keep-active-downloads.py.
 - Fix: reject offers when 20 transfers are active; otherwise trim terminal items only.
 - Verification: synthetic active/terminal-row regression on the phone retains the old active item while trimming terminal cards, and refuses/closes a 21st active offer. PASS in focused runs and full 106/106 + final 108/108. No actual owner transfer lost in this session.
+- Fixing commit: `effc7f1`.
 
 ### BUG-039 — Download test cleanup can delete older app-owned files with a matching prefix
 - Severity: medium (test tooling with possible user-file loss).
@@ -99,6 +102,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Patch: tools/patches/BUG-039-download-test-exact-cleanup.py and BUG-039-download-cleanup-helper.py.
 - Fix: snapshot item IDs; delete only the new items' exact saved URIs and remove their journal records. Queries used for assertions also require owner package.
 - Verification: phone regression creates an older `report-protected-<random>.txt`, saves a separate fixture report, runs the same exact cleanup as DownloadsTest, and confirms the older bytes remain. PASS in focused runs and full 106/106 + final 108/108; original 7 DownloadsTest cases also PASS. Historical file loss is not established.
+- Fixing commit: `effc7f1`.
 
 ### BUG-037 — Patch tooling reports a pending deletion as already applied
 - Severity: low (test/patch tooling; silent no-op, no wrong write)
