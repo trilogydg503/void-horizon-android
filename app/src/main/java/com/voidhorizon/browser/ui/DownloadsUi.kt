@@ -59,10 +59,13 @@ fun DownloadPrompt(downloads: DownloadController) {
     )
 }
 
-/** The most recent download: progress with Cancel, or its outcome with Dismiss. */
+/**
+ * The most recent download of the selected tab's mode: progress with Cancel, or its outcome
+ * with Dismiss. BUG-047: private download names never show in normal tabs.
+ */
 @Composable
-fun DownloadStatus(downloads: DownloadController) {
-    val item = downloads.items.firstOrNull() ?: return
+fun DownloadStatus(downloads: DownloadController, privateMode: Boolean) {
+    val item = downloads.items.firstOrNull { it.isPrivate == privateMode } ?: return
     val context = LocalContext.current
     val received = Formatter.formatShortFileSize(context, item.received)
     val message = when (item.state) {

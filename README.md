@@ -129,7 +129,9 @@ What works on the phone (Pixel 9a, Android 17):
   removes only that exact, still-owned file. **Open** hands a non-program file to an
   Android viewer after your tap (Android 10+); nothing opens automatically. Missing or
   changed files show a local error. Private downloads are never listed or journaled,
-  but files you save remain on the phone. Earlier downloads are not scanned/imported.
+  but files you save remain on the phone. Their status card shows only in private
+  tabs and is forgotten when the last private tab closes, which also declines an
+  unanswered private download prompt (BUG-047). Earlier downloads are not scanned/imported.
   Details and older-Android limits: [`docs/DOWNLOADS.md`](docs/DOWNLOADS.md).
 
 Downloads-list verification (2026-10-14): lint (baseline findings only), 57 unit

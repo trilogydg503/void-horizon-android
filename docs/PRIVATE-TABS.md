@@ -35,7 +35,9 @@ starts a new private storage context. Other still-open private tabs retain their
 
 This is local privacy, not anonymity. Sites, the network and submitted searches
 still receive requests. Downloads explicitly saved by the user remain in Download;
-closing a private tab does not delete them. Backgrounding retains live private
+closing a private tab does not delete them. Their names show only in private tabs,
+and closing the last private tab forgets them and declines an unanswered private
+download prompt (BUG-047; `PrivateDownloadsTest`). Backgrounding retains live private
 tabs until closed or the process exits. No new permissions, dependencies, engine
 prefs or external endpoints were added.
 

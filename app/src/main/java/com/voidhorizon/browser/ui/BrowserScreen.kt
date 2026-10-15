@@ -128,7 +128,7 @@ fun BrowserScreen(
                             )
                         }
                         tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit) }
-                        DownloadStatus(downloads)
+                        DownloadStatus(downloads, tab.isPrivate)
                         SessionNotice(tabs.sessionStore)
                     }
                 }

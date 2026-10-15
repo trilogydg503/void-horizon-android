@@ -53,6 +53,9 @@ class DownloadItem internal constructor(val name: String, val size: Long?, val r
     @Volatile
     internal var cancelRequested = false
     internal var body: InputStream? = null
+
+    /** BUG-047: the private session ended while this private transfer ran (main thread). */
+    internal var forgetWhenDone = false
 }
 
 /**
@@ -141,6 +144,7 @@ class DownloadController(private val context: Context) {
             post {
                 item.state = DownloadItem.State.DONE
                 remember(item, reference)
+                if (item.forgetWhenDone) items.remove(item)
             }
         } catch (e: Exception) {
             target?.discard()
@@ -149,6 +153,7 @@ class DownloadController(private val context: Context) {
             post {
                 item.state = if (cancelled) DownloadItem.State.CANCELLED else DownloadItem.State.FAILED
                 remember(item, null)
+                if (item.forgetWhenDone) items.remove(item)
             }
         } finally {
             closeQuietly(offer.body)
@@ -267,6 +272,17 @@ class DownloadController(private val context: Context) {
     }
 
     fun dismissActionProblem() { actionProblem = false }
+
+    /**
+     * BUG-047: the last private tab closed. Its pending offer is declined and finished private
+     * items are forgotten. A running private transfer keeps its Cancel control in private tabs
+     * and is forgotten when it ends; the saved file stays in Download, as disclosed.
+     */
+    fun endPrivateSession() {
+        if (pending?.isPrivate == true) decline()
+        items.removeAll { it.isPrivate && it.state != DownloadItem.State.RUNNING }
+        items.forEach { if (it.isPrivate) it.forgetWhenDone = true }
+    }
 
     private fun post(block: () -> Unit) {
         main.post(block)

@@ -44,6 +44,13 @@ death is not resumed or restored into the list. Private transfers keep the
 existing transient confirmation/status card, and their explicitly saved files
 remain on disk. Earlier downloads are not retroactively indexed.
 
+Private download names belong to the private session (BUG-047): the status card
+shows a private transfer only while a private tab is selected, and a normal one
+only in normal tabs. When the last private tab closes, a pending private offer
+is declined (nothing saved), finished private items are forgotten, and a still
+running private transfer continues — its Cancel control appears in any private
+tab until it ends — and is then forgotten. The saved file stays in Download.
+
 `download/DownloadFiles` reconstructs a MediaStore URI from a validated numeric
 ID, never a URI supplied in the journal or by a page. Every file action queries
 that single row and checks package ownership, actual name, byte size, creation

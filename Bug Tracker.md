@@ -1,8 +1,11 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-047`
+**Next free ID:** `BUG-048`
 
 ## Open bugs
+
+- **BUG-047** Verified/Closed (device, medium, privacy): private download names show only in
+  private tabs and end with the private session; a pending private offer is declined at last close.
 
 - **BUG-042** Verified/Closed (device): responsive controls and bounded scrolling chrome.
 - **BUG-043** Verified/Closed (device): standard selected-tab semantics.
@@ -45,9 +48,41 @@ fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
 BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
 are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-047 (older counters below are historical).
+Next free ID: BUG-048 (older counters below are historical).
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-047 — Private download metadata outlives the private session and shows in normal tabs
+- Severity: medium (privacy: private-session data visible outside it; no disk persistence).
+- Status: Verified/Closed (device, agent-observed).
+- Found: 2026-10-15 (Claude Code, audit of Codex `effc7f1`; the status card dates from
+  `12bd958` and private tabs from `a100041`, so the gap predates the downloads list).
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; debug build of `823f993`.
+- Reproduction: open a normal and a private tab; in the private tab load
+  `localhost:8711/download/report.txt`, tap Download; switch to the normal tab. Then close the
+  last private tab. Second case: close the last private tab while the private Download prompt is pending.
+- Expected: private download names appear only in private tabs; finished private items and a
+  pending private offer are forgotten when the last private tab closes (the saved file stays in
+  Download, as `docs/PRIVATE-TABS.md` discloses).
+- Actual: the normal tab's status card shows "report.txt saved" from the private tab, and it stays
+  after the last private tab closes, when `FLAG_SECURE` is lifted (so it can appear in Recents
+  previews/screenshots). The private offer stays pending after its session is gone and could still be saved.
+- Evidence: new `PrivateDownloadsTest` on the phone before the fix, **FAIL 0/2**: "private download
+  name shown in a normal tab expected:<0> but was:<1>"; "private offer outlived its session expected
+  null". Local XML `logs/bug047-before/`.
+- Root cause: `DownloadStatus` shows `items.firstOrNull()` regardless of the selected tab's mode, and
+  nothing tells `DownloadController` when the private session ends.
+- Files: ui/DownloadsUi.kt, ui/BrowserScreen.kt, download/DownloadController.kt, browser/TabManager.kt;
+  regression `PrivateDownloadsTest` (2 tests).
+- Patch: tools/patches/BUG-047-private-downloads-end-with-session.py.
+- Fix: `DownloadStatus` shows the newest item of the selected tab's mode. `TabManager.close` calls
+  `DownloadController.endPrivateSession()` when the last private tab closes: a pending private offer is
+  declined (stream closed, nothing saved), finished private items are dropped, and running private
+  transfers are marked to be forgotten when they end (their Cancel stays available in private tabs).
+- Verification: `PrivateDownloadsTest` **device PASS 2/2** after the fix (0/2 before); no `report*`
+  entry of this app left in MediaStore Downloads. Full suite **116/116** and all 13 server audits PASS;
+  owner session/downloads/bookmarks SHA-256 unchanged across the run. Patch rerun: idempotent no-op.
+- Fixing commit: recorded in the next docs commit.
 
 ### BUG-046 — Touch-target test treats clipped viewport bounds as measured size
 - Severity: low (test tooling; genuine undersized product control not established).

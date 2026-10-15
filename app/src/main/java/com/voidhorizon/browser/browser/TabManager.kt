@@ -113,6 +113,7 @@ class TabManager(
         val wasSelected = tab === selected
         tabs.removeAt(index)
         tab.close()
+        if (tab.isPrivate && tabs.none { it.isPrivate }) downloads?.endPrivateSession()
         if (tabs.isEmpty()) tabs += create(opener = null, fromPage = false)
         if (wasSelected) {
             selected = tab.opener?.takeIf { it in tabs } ?: tabs[index.coerceAtMost(tabs.lastIndex)]
