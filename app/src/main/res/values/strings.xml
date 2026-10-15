@@ -138,6 +138,11 @@
     <string name="notice_load_redirect_loop">This site keeps redirecting and never finishes loading.</string>
     <string name="notice_load_other">This page couldn\'t load (engine error %1$d).</string>
     <string name="version_label">Version %1$s</string>
+    <string name="notice_shared_link">Link shared from another app:\n%1$s\n\nNothing has been opened yet.</string>
+    <string name="notice_shared_text">Text shared from another app:\n%1$s\n\nNothing has been sent. Search sends this text to your search provider.</string>
+    <string name="notice_open">Open</string>
+    <string name="notice_search">Search</string>
+    <string name="notice_tab_limit">Another app asked to open a link, but no more tabs can be opened (limit: %1$d). Close a tab and try again.</string>
     <string name="notice_invalid_address">This web address is invalid. Check it and try again; nothing was sent to search.</string>
     <string name="search_title">Search engine</string>
     <string name="search_duckduckgo" translatable="false">DuckDuckGo</string>

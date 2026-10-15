@@ -15,7 +15,10 @@ import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
-/** Something the tab must tell the user. Page-provided text is never shown here. */
+/**
+ * Something the tab must tell the user. Page-provided text is never shown here; shared text
+ * comes from another app and is shown as plain text only.
+ */
 sealed interface TabNotice {
     data class SeparateNetwork(val network: AddressResult.Network) : TabNotice
     data class ExternalSchemeBlocked(val scheme: String) : TabNotice
@@ -24,6 +27,12 @@ sealed interface TabNotice {
     data object InvalidAddress : TabNotice
     data object Crashed : TabNotice
     data class LoadFailed(val kind: LoadFailure, val code: Int) : TabNotice
+
+    /** Text another app shared; nothing is sent until the user taps Open/Search. */
+    data class Shared(val text: String, val isLink: Boolean) : TabNotice
+
+    /** Another app asked to open a link while every tab slot is in use. */
+    data object TabLimit : TabNotice
 }
 
 /**
@@ -216,6 +225,15 @@ class BrowserTab(
     }
     fun dismissNotice() {
         notice = null
+    }
+
+    /** Shared text from another app waits here; [submit] runs only when the user taps Open/Search. */
+    fun offerShared(text: String, isLink: Boolean) {
+        notice = TabNotice.Shared(text, isLink)
+    }
+
+    fun notifyTabLimit() {
+        notice = TabNotice.TabLimit
     }
 
     /** Replace a crashed/killed session. Nothing reloads (or plays) until the user asks. */

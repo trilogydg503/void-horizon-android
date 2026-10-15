@@ -78,6 +78,21 @@ class TabManager(
         return tab
     }
 
+    /**
+     * A link or text from another app: always a new normal tab (never private, never replacing a
+     * page, so other tabs' playback continues). Links go through the address rules and wait for
+     * Shield like any first navigation; shared text waits for the user. At the tab limit the
+     * selected tab only shows a notice.
+     */
+    fun openIncoming(incoming: Incoming): BrowserTab? {
+        val tab = newTab(privateMode = false) ?: run { selected.notifyTabLimit(); return null }
+        when (incoming) {
+            is Incoming.Open -> tab.submit(incoming.url)
+            is Incoming.Shared -> tab.offerShared(incoming.text, incoming.isLink)
+        }
+        return tab
+    }
+
     fun select(tab: BrowserTab) {
         if (tab in tabs) {
             if (selected !== tab) selected.permissions.invalidate()

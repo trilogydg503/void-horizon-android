@@ -1,8 +1,11 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-037`
+**Next free ID:** `BUG-038`
 
 ## Open bugs
+
+- **BUG-037** (low, test tooling) Verified/Closed (2026-10-14) — `patch_support` reported a
+  pending deletion as "Already applied" and wrote nothing.
 
 - **BUG-036** Verified/Closed (device, 2026-10-14) — Gecko kept a permanent record of every
   site-permission answer; the app now removes them at startup, after answers and on commit.
@@ -32,6 +35,28 @@ awaits owner confirmation in everyday YouTube use.
 Next free ID: BUG-037.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-037 — Patch tooling reports a pending deletion as already applied
+- Severity: low (test/patch tooling; silent no-op, no wrong write)
+- Status: Verified/Closed (automated)
+- Found: 2026-10-14 (Claude Code, share/VIEW slice), host tooling (Windows, Python 3).
+- Reproduction: a hunk that deletes a line, e.g. old `super.onNewIntent(intent)\n
+  setIntent(intent)\n` → new `super.onNewIntent(intent)\n`; run the script.
+- Expected: "Patched …" on the first run.
+- Actual: "Already applied; all targets verified, no writes"; the line stayed. Two
+  instrumented runs (`logs/incoming-run4/`, `run5/`) therefore retested unchanged code.
+- Root cause: `apply()` treated "new occurs once and old does not occur after removing
+  new" as applied; when new is contained in old, removing it breaks the old text too.
+- Patch: `tools/patches/BUG-037-patch-state-detection.py`. Fix: count only free
+  occurrences — applied ⇔ count(new)=1 and count(old)=occurrences of old inside new;
+  pending ⇔ count(old)=1 and count(new)=occurrences of new inside old; both/neither → ABORT.
+- Verification: read-only harness evaluated every `patch_support` script's hunks with
+  both rules; only the deletion script changed (applied → pending). The deletion then
+  applied; every script re-run reports "Already applied" or a known superseded-hunk ABORT.
+  Side effect while building the harness: executing the old non-`patch_support` spike
+  scripts appended duplicate lines to `GeckoSpikeActivity.kt` and
+  `shield_fixture_server.py`; both were restored to HEAD (`git restore`, own changes only).
+- Commit: `f2d751d`.
 
 ### BUG-036 — Site-permission answers are stored permanently by the engine
 - Severity: low today (only denials are stored; records outlive Clear history). Would be

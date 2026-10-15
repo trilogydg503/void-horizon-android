@@ -111,7 +111,7 @@ fun BrowserScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload) }
+                tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit) }
                 DownloadStatus(downloads)
                 SessionNotice(tabs.sessionStore)
             }
@@ -319,7 +319,7 @@ private fun ShieldStrip(engine: BrowserEngine, tab: BrowserTab) {
 }
 
 @Composable
-private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () -> Unit) {
+private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () -> Unit, onOpenShared: (String) -> Unit) {
     val message = when (notice) {
         is TabNotice.SeparateNetwork -> when (notice.network) {
             AddressResult.Network.TOR -> stringResource(R.string.notice_onion)
@@ -329,6 +329,8 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
         is TabNotice.UnsupportedScheme -> stringResource(R.string.notice_unsupported, notice.scheme)
         TabNotice.NoSearchProvider -> stringResource(R.string.notice_no_search)
         TabNotice.InvalidAddress -> stringResource(R.string.notice_invalid_address)
+        is TabNotice.Shared -> stringResource(if (notice.isLink) R.string.notice_shared_link else R.string.notice_shared_text, notice.text)
+        TabNotice.TabLimit -> stringResource(R.string.notice_tab_limit, TabManager.MAX_TABS)
         TabNotice.Crashed -> stringResource(R.string.notice_crashed)
         is TabNotice.LoadFailed -> when (notice.kind) {
             LoadFailure.OFFLINE -> stringResource(R.string.notice_load_offline)
@@ -352,6 +354,11 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (notice == TabNotice.Crashed) {
                     TextButton(onClick = onReload) { Text(stringResource(R.string.cd_reload)) }
+                }
+                if (notice is TabNotice.Shared) {
+                    TextButton(onClick = { onOpenShared(notice.text) }, modifier = Modifier.testTag("notice_open_shared")) {
+                        Text(stringResource(if (notice.isLink) R.string.notice_open else R.string.notice_search))
+                    }
                 }
                 if (notice is TabNotice.LoadFailed) {
                     TextButton(onClick = onReload, modifier = Modifier.testTag("notice_retry")) {

@@ -177,6 +177,19 @@ endpoint, 0 unapproved; `check_gecko_prefs.py` 23/23. Real Android location gran
 Block-and-reload revocation **owner-confirmed** in a normal and a private tab
 (see `docs/SITE-PERMISSIONS.md`).
 
+- **Links and shared text from other apps:** choose VOID HORIZON in Android's **Open
+  with** or **Share** sheet. Links (http/https only) open in a new normal tab and load
+  with Shield attached; shared text shows a card with **Open**/**Search**, and nothing is
+  sent until you tap. Never opens private tabs or replaces your current page; other
+  schemes, types and oversized input are ignored. Details:
+  [`docs/INCOMING-LINKS.md`](docs/INCOMING-LINKS.md).
+
+Incoming-links verification (2026-10-14): lint (baseline findings only), 56 unit tests
+(4 new) and build PASS; IncomingLinksTest 5/5 twice; full phone suite 95/95 and eleven
+server audits PASS; real `adb shell am start` VIEW/SEND warm, after `am kill` and as a
+fresh task. Opened links: 0 ad/tracker arrivals, one document. Shared links: never
+requested before Open. Self-traffic 1 approved endpoint, 0 unapproved.
+
 Not yet: a downloads manager, site notifications, picture-in-picture,
 bookmark import/export and folders. The media card's app icon is the VOID
 HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).

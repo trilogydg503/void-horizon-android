@@ -96,7 +96,11 @@ explicit per-page consent: `CAMERA`, `RECORD_AUDIO` (2026-10-14) and
 hardware location features `required="false"`). The media notification is exempt
 from `POST_NOTIFICATIONS`. Pinned by `FoundationLaunchTest`.
 Only `MainActivity` is exported; `MediaPlaybackService` and all GeckoView
-services are `exported="false"`.
+services are `exported="false"`. Since 2026-10-14 `MainActivity` also declares `VIEW`
+(http/https, DEFAULT + BROWSABLE) and `SEND` (`text/plain`) filters. `browser/IncomingLinks`
+re-validates every incoming intent, because explicit intents bypass filters, and
+`TabManager.openIncoming` opens a new normal tab (link) or a shared-text card that waits
+for the user. See `docs/INCOMING-LINKS.md`.
 
 **Background media evidence (2026-10-12):** without a foreground service the
 cached-app freezer froze all app processes 60–90 s after Home; GeckoView sets

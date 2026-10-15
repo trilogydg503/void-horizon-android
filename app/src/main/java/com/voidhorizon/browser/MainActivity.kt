@@ -1,11 +1,13 @@
 package com.voidhorizon.browser
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.graphics.toArgb
+import com.voidhorizon.browser.browser.IncomingLinks
 import com.voidhorizon.browser.ui.BrowserScreen
 import com.voidhorizon.browser.ui.theme.VoidHorizonTheme
 import com.voidhorizon.browser.ui.theme.VoidObsidian
@@ -17,6 +19,12 @@ class MainActivity : ComponentActivity() {
         // The runtime rechecks exactly what the request needs (location: precise or approximate).
         (application as VoidHorizonApp).engine().captureRuntime.finish(granted.values.any { it })
     }
+    /** singleTask: links and shared text arrive here while the app is running. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        IncomingLinks.from(intent)?.let { (application as VoidHorizonApp).tabs().openIncoming(it) }
+    }
+
     override fun onStart() {
         super.onStart()
         (application as VoidHorizonApp).engine().captureRuntime.foreground = true
@@ -50,6 +58,8 @@ class MainActivity : ComponentActivity() {
         val engine = app.engine()
         engine.captureRuntime.launch = { captureLauncher.launch(it) }
         val tabs = app.tabs()
+        // A recreated Activity (savedInstanceState) already handled its launch intent.
+        if (savedInstanceState == null) IncomingLinks.from(intent)?.let { tabs.openIncoming(it) }
         setContent {
             VoidHorizonTheme {
                 BrowserScreen(engine = engine, tabs = tabs, bookmarks = app.bookmarks(), history = app.history(), downloads = app.downloads(), versionName = versionName)
