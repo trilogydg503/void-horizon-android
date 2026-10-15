@@ -17,9 +17,12 @@ def apply(patches):
         local_states = []
         converted = [(old.replace("\n", nl), new.replace("\n", nl)) for old, new in hunks]
         for old, new in converted:
-            if text.count(new) == 1 and text.replace(new, "", 1).count(old) == 0:
+            # Either text may contain the other (appends, deletions); count only free occurrences.
+            applied = text.count(new) == 1 and text.count(old) == new.count(old)
+            pending = text.count(old) == 1 and text.count(new) == old.count(new)
+            if applied and not pending:
                 local_states.append("applied")
-            elif text.count(old) == 1 and text.count(new) == 0:
+            elif pending and not applied:
                 local_states.append("pending")
             else:
                 raise SystemExit(f"ABORT {relative}: unexpected anchor counts ({text.count(old)}, {text.count(new)})")
