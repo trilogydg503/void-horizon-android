@@ -119,10 +119,24 @@ What works on the phone (Pixel 9a, Android 17):
   phone's **Download** folder (Files app); a card shows progress with **Cancel**,
   and a cancelled or failed download leaves no partial file. App and program
   files (`.apk`, `.exe` …) carry a warning, and VOID HORIZON never opens any
-  downloaded file itself. The download reuses the page's own request (cookies,
+  downloaded app/program file. The download reuses the page's own request (cookies,
   sign-in and Horizon Shield apply; a blocked download is never requested).
   Limits: keep the app open for long downloads (Android may pause a
-  backgrounded app), one download prompt at a time, no download list yet.
+  backgrounded app), one download prompt at a time, at most 20 active/queued transfers.
+  **Downloads** beside Find opens the list: active normal transfers have **Cancel**;
+  up to 100 finished normal downloads keep name, bytes received, start time and outcome
+  across restarts. **Remove entry** keeps the file; **Delete file** asks first and
+  removes only that exact, still-owned file. **Open** hands a non-program file to an
+  Android viewer after your tap (Android 10+); nothing opens automatically. Missing or
+  changed files show a local error. Private downloads are never listed or journaled,
+  but files you save remain on the phone. Earlier downloads are not scanned/imported.
+  Details and older-Android limits: [`docs/DOWNLOADS.md`](docs/DOWNLOADS.md).
+
+Downloads-list verification (2026-10-14): lint (baseline findings only), 57 unit
+tests and debug build PASS. Final phone suite **108/108** and all **12 server
+audits PASS**, including the new download-manager cases. Saved-tab and download-list
+hashes unchanged by the run. BUG-038/039/040/041 verified; external viewer UI remains
+an optional owner check. Long transfers still need the app kept open.
 
 - **History:** **History** (next to Bookmarks) lists the pages you opened in
   normal tabs, newest first and grouped by day, one entry per address. Search
@@ -198,7 +212,7 @@ Sharing a link from a real app (the shared-link card) is **owner-confirmed**
   never stored; closes on navigation, tab switch and Back. Details:
   [`docs/FIND-IN-PAGE.md`](docs/FIND-IN-PAGE.md).
 
-Not yet: a downloads manager, site notifications, picture-in-picture,
+Not yet: background-safe/resumable long downloads, site notifications, picture-in-picture,
 bookmark import/export and folders. The media card's app icon is the VOID
 HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).
 

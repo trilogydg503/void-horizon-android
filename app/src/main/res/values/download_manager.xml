@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="downloads_open">Downloads</string>
+    <string name="downloads_empty">No downloads recorded yet.</string>
+    <string name="downloads_disclosure">Normal downloads made from now on are listed here. Private downloads are not listed. Keep the app open for long downloads.</string>
+    <string name="downloads_saved">Saved</string>
+    <string name="downloads_failed">Failed</string>
+    <string name="downloads_cancelled">Cancelled</string>
+    <string name="downloads_active">Downloading</string>
+    <string name="downloads_view_file">Open</string>
+    <string name="downloads_remove">Remove entry</string>
+    <string name="downloads_delete">Delete file</string>
+    <string name="downloads_delete_title">Delete this downloaded file?</string>
+    <string name="downloads_delete_message">%1$s\n\nThis removes the saved file from Download and its list entry. Remove entry alone keeps the file.</string>
+    <string name="downloads_close">Close</string>
+    <string name="downloads_cancel_dialog">Cancel</string>
+    <string name="downloads_journal_problem">The download list could not be read or saved. Any unreadable copy is kept; a newer format is left untouched. Saved files are unaffected.</string>
+    <string name="downloads_action_problem">File unavailable, changed, no longer owned by VOID HORIZON, or no viewer installed. You can remove the entry; this keeps any file.</string>
+    <string name="downloads_risky_no_open">App or program file — opening is disabled.</string>
+    <string name="downloads_old_android">Android 8–9 saves in the app’s Download folder. Open and Delete file from this list require Android 10 or later.</string>
+</resources>

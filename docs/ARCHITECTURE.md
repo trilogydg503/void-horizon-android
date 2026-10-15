@@ -50,6 +50,18 @@ were rechecked; no toolchain bump this session.
 
 Single module `:app`, single activity, Jetpack Compose + Material 3.
 
+2026-10-14 downloads-list slice: `download/DownloadLedger` persists only terminal
+normal-transfer metadata (schema v1, 100 rows / 256 KiB, serialized/fsynced atomic
+writes, damaged copies retained and newer versions protected). No source URLs or
+private downloads are journaled. `download/DownloadFiles` validates exact MediaStore
+row ownership/identity before tap-driven ACTION_VIEW or confirmed Delete; program
+files cannot open. `ui/DownloadsPanel` shows active Cancel plus saved outcomes,
+Remove entry and Delete file. No new permission, endpoint, service or dependency.
+Android 8–9 retains the existing app-folder save path and list metadata without
+Open/Delete file controls. Background-safe transfers remain later work. Details:
+[`DOWNLOADS.md`](DOWNLOADS.md). Historical basic-download table entry below describes
+the original response-streaming implementation; it remains the transfer mechanism.
+
 2026-10-14 permission slice: `permissions/CapturePermissions` is attached before
 every GeckoSession opens and owns exact-origin per-document camera/microphone
 consent. `CaptureRuntime` holds one Android permission callback; MainActivity

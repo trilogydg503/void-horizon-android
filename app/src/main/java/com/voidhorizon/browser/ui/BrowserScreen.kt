@@ -109,6 +109,7 @@ fun BrowserScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     SitePermissionsButton(tab)
                     FindButton(tab)
+                    DownloadsButton(downloads)
                 }
                 if (tab.find.open) FindBar(tab.find)
                 if (tab.loading) {

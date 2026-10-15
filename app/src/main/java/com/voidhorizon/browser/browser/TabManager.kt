@@ -124,7 +124,7 @@ class TabManager(
     private fun create(opener: BrowserTab?, fromPage: Boolean, privateMode: Boolean = false): BrowserTab =
         BrowserTab(
             engine, searchSettings, media, openFromPage = ::openFromPage, opener = opener, fromPage = fromPage, isPrivate = privateMode,
-            onDownload = downloads?.let { controller -> controller::offer },
+            onDownload = downloads?.let { controller -> { response -> controller.offer(response, privateMode) } },
             onChanged = ::saveSession,
             history = history,
         ).also { tab ->

@@ -25,10 +25,12 @@ class FixtureHistoryCleanup : RunListener() {
         // Before any activity starts: the run never triggers an automatic easylist.to check.
         FilterUpdater.automaticSuspended = true
         OwnerSessionGuard.snapshot()
+        OwnerDownloadGuard.snapshot()
     }
 
     override fun testRunFinished(result: Result?) {
         removeTestVisits(started)
+        OwnerDownloadGuard.restore()
         OwnerSessionGuard.restore()
     }
 

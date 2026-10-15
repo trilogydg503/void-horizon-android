@@ -1,8 +1,15 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-038`
+**Next free ID:** `BUG-042`
 
 ## Open bugs
+
+- **BUG-041** Verified/Closed (device): fixture runs now restore the owner's exact download journal.
+
+- **BUG-040** Verified/Closed (device): active-to-completed list transition uses stable section snapshots and separate keys.
+
+- **BUG-038** Verified/Closed (device): status retention keeps active downloads cancellable.
+- **BUG-039** Verified/Closed (device, test tooling): cleanup removes only exact newly created files.
 
 - **BUG-037** (low, test tooling) Verified/Closed (2026-10-14) — `patch_support` reported a
   pending deletion as "Already applied" and wrote nothing.
@@ -32,9 +39,66 @@ fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
 BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
 are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-037.
+Next free ID: BUG-042 (older counters below are historical).
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-041 — Test downloads can evict the owner's oldest journal record
+- Severity: medium (new test tooling, before first implementation commit).
+- Status: Verified/Closed (device, agent-observed).
+- Found: 2026-10-14 (Codex, source review after focused tests).
+- Device/build: Pixel 9a / Android 17 SDK 37; GeckoView 158.0.20261007201254; downloads-list working tree.
+- Reproduction: start with a full 100-record journal, run a fixture download, then remove its own record.
+- Expected: owner's journal unchanged after the run.
+- Actual: add trims the oldest real record; deleting the fixture record cannot recover it.
+- Root cause: cleanup of only test-created records does not undo journal-cap eviction.
+- Files: DownloadLedger.kt; FixtureHistoryCleanup.kt; new OwnerDownloadGuard.kt; DownloadManagerTest.kt.
+- Patch: tools/patches/BUG-041-preserve-owner-download-journal.py.
+- Fix: recoverable byte snapshot before tests, stop/drain journal writes at run end, atomic exact restore; reuse a snapshot left by an interrupted run. No existing owner records were present/displaced in this session's newly created journal.
+- Verification: `bug041RunGuardRestoresAFullJournalAndRejectsLateWrites` PASS in final 108/108 phone suite: 100 original records restored byte-for-byte, interrupted-run backup recovered, late write ignored, originally absent file restored to absence. Real journal SHA-256 unchanged before/after the full run; backup removed. All 12 server audits PASS (`logs/manager-final/`).
+
+### BUG-040 — Cancelling a download can fail the list layout with a duplicate key
+- Severity: medium (new downloads manager UI, found before its first commit).
+- Status: Verified/Closed (device, agent-observed).
+- Found: 2026-10-14 (Codex, first focused phone run, 6/7).
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254, downloads-list working tree over `1898ac1`.
+- Reproduction: open Downloads during a slow transfer, tap its Cancel button as the terminal record is added.
+- Expected: the active row becomes a Cancelled row.
+- Actual: Compose throws IllegalArgumentException: Key was already used. No owner-file loss observed.
+- Evidence: local `logs/manager-focused1/results.xml`, `listCancelsAnActiveDownloadAndRetainsItsOutcome`.
+- Root cause: LazyColumn captures the running section at composition but reads the live completed records later at measure; one ID can appear in both sections during transition.
+- Files: ui/DownloadsPanel.kt; DownloadManagerTest.kt.
+- Patch: tools/patches/BUG-040-download-row-transition.py.
+- Fix: capture an immutable completed snapshot beside the active snapshot; separate active/saved key namespaces.
+- Verification: original device regression FAIL (6/7) → focused 7/7 PASS after patch → full 106/106 then final 108/108 PASS, including active-row Cancel retaining its persisted Cancelled outcome. Twelve audits PASS after each full run.
+
+### BUG-038 — Status retention can remove a running download's Cancel control
+- Severity: medium (resource lifecycle and user control).
+- Status: Verified/Closed (device, agent-observed).
+- Found: 2026-10-14 (Codex, downloads-list source review).
+- Build/device: `1898ac1`, GeckoView 158.0.20261007201254; Pixel 9a / Android 17 SDK 37.
+- Reproduction: accept 21 downloads while older transfers are still running/queued.
+- Expected: every accepted active transfer remains visible and cancellable.
+- Actual: accept removes the oldest item at the 20-item limit, regardless of state; worker still owns its stream.
+- Root cause: unconditional last-item eviction.
+- Files: download/DownloadController.kt; DownloadManagerTest.kt.
+- Patch: tools/patches/BUG-038-keep-active-downloads.py.
+- Fix: reject offers when 20 transfers are active; otherwise trim terminal items only.
+- Verification: synthetic active/terminal-row regression on the phone retains the old active item while trimming terminal cards, and refuses/closes a 21st active offer. PASS in focused runs and full 106/106 + final 108/108. No actual owner transfer lost in this session.
+
+### BUG-039 — Download test cleanup can delete older app-owned files with a matching prefix
+- Severity: medium (test tooling with possible user-file loss).
+- Status: Verified/Closed (device, agent-observed; test tooling).
+- Found: 2026-10-14 (Codex, review before running the download suite).
+- Build/device: `1898ac1`, GeckoView 158.0.20261007201254; Pixel 9a / Android 17 SDK 37.
+- Reproduction: an existing app-owned `report*.txt` download precedes DownloadsTest; cleanup queries `report%` then deletes every result.
+- Expected: only exact files created by the test are removed.
+- Actual: filename-prefix cleanup includes earlier downloads. No deletion performed by this session before the fix.
+- Root cause: test filenames were treated as ownership of the individual file.
+- Files: DownloadsTest.kt; DownloadManagerTest.kt.
+- Patch: tools/patches/BUG-039-download-test-exact-cleanup.py and BUG-039-download-cleanup-helper.py.
+- Fix: snapshot item IDs; delete only the new items' exact saved URIs and remove their journal records. Queries used for assertions also require owner package.
+- Verification: phone regression creates an older `report-protected-<random>.txt`, saves a separate fixture report, runs the same exact cleanup as DownloadsTest, and confirms the older bytes remain. PASS in focused runs and full 106/106 + final 108/108; original 7 DownloadsTest cases also PASS. Historical file loss is not established.
 
 ### BUG-037 — Patch tooling reports a pending deletion as already applied
 - Severity: low (test/patch tooling; silent no-op, no wrong write)

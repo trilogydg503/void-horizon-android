@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.voidhorizon.browser.download.DownloadItem
 import com.voidhorizon.browser.engine.ShieldStatus
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -36,25 +37,25 @@ class DownloadsTest {
 
     private val app get() = compose.activity.application as VoidHorizonApp
     private val resolver get() = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
-    private val created = mutableListOf<String>()
+    private val created = mutableListOf<String>() // Names used by read-only assertions only.
+    private var beforeIds = emptySet<String>()
+
+    @Before
+    fun snapshotItems() {
+        compose.runOnIdle { beforeIds = app.downloads().items.map { it.id }.toSet() }
+    }
 
     @After
     fun cleanUp() {
-        compose.runOnIdle {
-            app.downloads().decline()
-            app.downloads().items.toList().forEach { app.downloads().cancel(it) }
-        }
-        SystemClock.sleep(500)
-        created.forEach { name -> ownEntries(name).forEach { resolver.delete(it, null, null) } }
-        compose.runOnIdle { app.downloads().items.toList().forEach { app.downloads().dismiss(it) } }
+        DownloadTestCleanup.after(app.downloads(), beforeIds)
     }
 
     /** This app's MediaStore Downloads entries with [name] (and " (n)" variants), pending ones included. */
     private fun ownEntries(name: String): List<Uri> {
         val stem = name.substringBeforeLast('.')
         val args = Bundle().apply {
-            putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.Downloads.DISPLAY_NAME} LIKE ?")
-            putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("$stem%"))
+            putString(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION, "${MediaStore.Downloads.DISPLAY_NAME} LIKE ? AND ${MediaStore.Downloads.OWNER_PACKAGE_NAME} = ?")
+            putStringArray(android.content.ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf("$stem%", InstrumentationRegistry.getInstrumentation().targetContext.packageName))
             putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
         }
         val uris = mutableListOf<Uri>()

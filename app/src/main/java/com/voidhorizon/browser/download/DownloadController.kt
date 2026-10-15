@@ -23,6 +23,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.URI
 import java.util.concurrent.Executors
+import java.util.UUID
 
 /** A file a page offered; nothing is written until the user accepts. */
 class PendingDownload internal constructor(
@@ -32,9 +33,12 @@ class PendingDownload internal constructor(
     val host: String,
     val risky: Boolean,
     internal val body: InputStream,
+    val isPrivate: Boolean,
 )
 
-class DownloadItem internal constructor(val name: String, val size: Long?, val risky: Boolean) {
+class DownloadItem internal constructor(val name: String, val size: Long?, val risky: Boolean, val isPrivate: Boolean = false) {
+    val id: String = UUID.randomUUID().toString()
+    val time: Long = System.currentTimeMillis()
     enum class State { RUNNING, DONE, FAILED, CANCELLED }
 
     var state: State by mutableStateOf(State.RUNNING)
@@ -68,13 +72,20 @@ class DownloadController(private val context: Context) {
     /** Most recent first; bounded. */
     val items = mutableStateListOf<DownloadItem>()
 
+    val ledger = DownloadLedger(File(context.filesDir, "profile"))
+    val files = DownloadFiles(context)
+    var actionProblem: Boolean by mutableStateOf(false)
+        private set
+    private val actions = Executors.newSingleThreadExecutor()
+
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
 
     /** From a tab's ContentDelegate.onExternalResponse. One offer at a time: a page cannot stack prompts. */
-    fun offer(response: WebResponse) {
+    fun offer(response: WebResponse, isPrivate: Boolean = false) {
         val body = response.body
-        if (body == null || pending != null || response.statusCode !in 200..299) {
+        if (body == null || pending != null || response.statusCode !in 200..299 ||
+            items.count { it.state == DownloadItem.State.RUNNING } >= MAX_ITEMS) {
             closeQuietly(body)
             return
         }
@@ -85,7 +96,7 @@ class DownloadController(private val context: Context) {
         }
         val size = headers["content-length"]?.toLongOrNull()?.takeIf { it >= 0 }
         val host = runCatching { URI(response.uri).host }.getOrNull().orEmpty()
-        pending = PendingDownload(name, mime, size, host, DownloadNames.risky(name, mime), body)
+        pending = PendingDownload(name, mime, size, host, DownloadNames.risky(name, mime), body, isPrivate)
     }
 
     fun decline() {
@@ -97,9 +108,14 @@ class DownloadController(private val context: Context) {
     fun accept() {
         val offer = pending ?: return
         pending = null
-        val item = DownloadItem(offer.name, offer.size, offer.risky).also { it.body = offer.body }
+        val item = DownloadItem(offer.name, offer.size, offer.risky, offer.isPrivate).also { it.body = offer.body }
         items.add(0, item)
-        while (items.size > MAX_ITEMS) items.removeAt(items.lastIndex)
+        // BUG-038: an active transfer must never lose its Cancel control.
+        while (items.size > MAX_ITEMS) {
+            val index = items.indexOfLast { it.state != DownloadItem.State.RUNNING }
+            check(index >= 0)
+            items.removeAt(index)
+        }
         worker.execute { save(item, offer) }
     }
 
@@ -121,12 +137,19 @@ class DownloadController(private val context: Context) {
             if (item.cancelRequested) throw CancelledException()
             target.publish()
             item.uri = target.uri
-            post { item.state = DownloadItem.State.DONE }
+            val reference = if (!item.isPrivate) runCatching { files.reference(target.uri) }.getOrNull() else null
+            post {
+                item.state = DownloadItem.State.DONE
+                remember(item, reference)
+            }
         } catch (e: Exception) {
             target?.discard()
             val cancelled = item.cancelRequested || e is CancelledException
             if (!cancelled) Log.w(TAG, "download failed: ${e.javaClass.simpleName}")
-            post { item.state = if (cancelled) DownloadItem.State.CANCELLED else DownloadItem.State.FAILED }
+            post {
+                item.state = if (cancelled) DownloadItem.State.CANCELLED else DownloadItem.State.FAILED
+                remember(item, null)
+            }
         } finally {
             closeQuietly(offer.body)
             item.body = null
@@ -212,6 +235,38 @@ class DownloadController(private val context: Context) {
             }
         }
     }
+
+    private fun remember(item: DownloadItem, reference: DownloadFiles.Reference?) {
+        if (item.isPrivate) return
+        ledger.add(SavedDownload(item.id, reference?.name ?: item.name, item.received, item.time,
+            item.state.name, item.risky, reference?.id, reference?.added, reference?.version))
+    }
+
+    fun removeRecord(record: SavedDownload) {
+        ledger.remove(record.id)
+        items.removeAll { it.id == record.id && it.state != DownloadItem.State.RUNNING }
+    }
+
+    fun open(record: SavedDownload, launch: (android.content.Intent) -> Unit) {
+        if (ledger.records.none { it == record }) return
+        actions.execute {
+            val intent = runCatching { files.openIntent(record) }.getOrNull()
+            post {
+                if (intent == null) actionProblem = true
+                else try { launch(intent) } catch (_: Exception) { actionProblem = true }
+            }
+        }
+    }
+
+    fun deleteFile(record: SavedDownload) {
+        if (ledger.readOnly || ledger.records.none { it == record }) return
+        actions.execute {
+            val deleted = runCatching { files.delete(record) }.getOrDefault(false)
+            post { if (deleted) removeRecord(record) else actionProblem = true }
+        }
+    }
+
+    fun dismissActionProblem() { actionProblem = false }
 
     private fun post(block: () -> Unit) {
         main.post(block)
