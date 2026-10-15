@@ -753,18 +753,21 @@
   }
 
   // src/private-transport.js
-  function blocksPrivateTransport(details) {
-    if (!details.incognito) return false;
+  function privateTransport(details) {
+    if (!details.incognito) return null;
     let url;
     try {
       url = new URL(details.url);
     } catch {
-      return true;
+      return { cancel: true };
     }
-    if (url.protocol !== "http:" && url.protocol !== "ws:") return false;
+    if (url.protocol !== "http:" && url.protocol !== "ws:") return null;
     const host = url.hostname;
     const loopback = host === "localhost" || host.endsWith(".localhost") || host === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(host);
-    return !loopback;
+    if (loopback) return null;
+    if (url.protocol === "ws:") return { cancel: true };
+    url.protocol = "https:";
+    return { redirectUrl: url.href };
   }
 
   // src/site-policy.js
@@ -12936,7 +12939,8 @@ ${scripts.join("\n\n")}}
   });
   browser.webRequest.onBeforeRequest.addListener(
     async (details) => {
-      if (blocksPrivateTransport(details)) return { cancel: true };
+      const transport = privateTransport(details);
+      if (transport) return transport;
       const page = policy.observe(details);
       if (details.type === "main_frame") publish(page);
       let blocker;

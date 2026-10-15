@@ -54,9 +54,12 @@ What works on the phone (Pixel 9a, Android 17):
     for the browser process lifetime; closing a tab/backgrounding does not reset it.
     Other origins/ports still need consent; Shield stays active. Loaded HTTP shows
     **Not secure · HTTP connection is not encrypted**. Private tabs offer no HTTP
-    exception: Gecko shares this permission across modes, so a separate native and
-    request-level guard prevents private HTTP/WS from inheriting normal consent
-    (BUG-050). Existing loopback fixtures remain supported. The engine's anonymous
+    exception: Gecko shares this permission across modes, so Horizon Shield
+    redirects every private `http://` request to `https://` (and cancels `ws://`)
+    even when a normal tab allowed that origin (BUG-050). `http://` links to sites
+    with HTTPS therefore still open in private tabs (BUG-052); if HTTPS fails, the
+    tab explains that private tabs never fall back to HTTP. Without an active Shield,
+    private `http://` navigation is refused. Existing loopback fixtures remain supported. The engine's anonymous
     HTTP timeout probe is disabled; secure failures can take longer. Details:
     [`docs/HTTP-EXCEPTIONS.md`](docs/HTTP-EXCEPTIONS.md).
     Verified on the Pixel 9a: 122/122 full phone tests, all 14 fixture audits and
@@ -531,8 +534,8 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
   `usesCleartextTraffic` is off, but note it does not govern Gecko's own
   network stack — Gecko's HTTPS-only mode does. Normal HTTP origins can receive
   an explicit session exception after the warning above; no certificate bypass.
-  Private ordinary HTTP/WS is independently blocked even when an engine exception
-  exists. No anonymous HTTP timeout probe is enabled.
+  Private ordinary HTTP is upgraded to HTTPS (WS cancelled) even when an engine
+  exception exists. No anonymous HTTP timeout probe is enabled.
 
 ## Launcher icon
 

@@ -98,6 +98,14 @@ class HttpExceptionTest {
         instrumentation.sendPointerSync(MotionEvent.obtain(down, down + 50, MotionEvent.ACTION_UP, x, y, 0))
     }
 
+    /** BUG-052: a private http:// request first attempts HTTPS; report what the tab ended with. */
+    private fun privateRefused(tab: BrowserTab) {
+        runCatching { compose.waitUntil(30_000) { tab.notice != null && !tab.loading } }
+        compose.runOnIdle {
+            assertEquals("url=${tab.url} loading=${tab.loading}", TabNotice.PrivateHttpBlocked, tab.notice)
+        }
+    }
+
     private fun loaded(tab: BrowserTab, run: String) {
         compose.waitUntil(25_000) { !tab.loading && tab.title == "HTTP fixture $run" }
         assertEquals(address("one", run).substringBefore("/page"), tab.url.substringBefore("/page"))
@@ -130,13 +138,13 @@ class HttpExceptionTest {
 
         val private = tab(true)
         compose.runOnIdle { private.submit(address("one", "httpprivate")) }
-        compose.waitUntil(10_000) { private.notice == TabNotice.PrivateHttpBlocked }
+        privateRefused(private)
         checkpoint("httpprivate")
         assertFalse(private.httpWarning)
         compose.runOnIdle { app.tabs().close(private); owned.remove(private) }
         val fresh = tab(true)
         compose.runOnIdle { fresh.submit(address("one", "httpprivatefresh")) }
-        compose.waitUntil(10_000) { fresh.notice == TabNotice.PrivateHttpBlocked }
+        privateRefused(fresh)
         checkpoint("httpprivatefresh")
         compose.runOnIdle { fresh.submit("localhost:8716/private-subresources?run=httpprivateembedded") }
         compose.waitUntil(20_000) { fresh.title == "Private transport fixture" && !fresh.loading }

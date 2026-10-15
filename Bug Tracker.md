@@ -1,8 +1,12 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-052`
+**Next free ID:** `BUG-053`
 
 ## Open bugs
+
+- **BUG-052** Fixed — awaiting verification (device, medium, regression from `11d77db`):
+  private tabs refused every `http://` address/link, even for sites with HTTPS. Shield 0.5.1
+  upgrades them; focused phone tests and audits PASS, full suite not yet completed.
 
 - **BUG-051** Verified/Closed (device, HTTP feature): warning lifecycle and History
   title races fixed; only a successful HTTP page commits the buffered location.
@@ -71,6 +75,50 @@ awaits owner confirmation in everyday YouTube use.
 Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-052 — Private tabs block http:// links to HTTPS-capable sites
+- Severity: medium (private browsing loses HTTPS-only upgrades of ordinary http:// links).
+- Status: Fixed — awaiting verification (full connected suite + 14 audits still to run).
+- Found: 2026-10-15, Claude Code audit of Codex `11d77db` (BUG-050 private transport guard).
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; debug build
+  of `7840916`.
+- Reproduction: open a private tab, enter `http://example.com/` (or tap any `http://` link).
+- Expected: like normal tabs and private tabs before `11d77db`, HTTPS-only mode upgrades the
+  request and `https://example.com/` loads. Plaintext HTTP is still never sent from private tabs.
+- Actual: `PrivateTransport.blocked` denies every non-loopback `http://` top-level and frame
+  request before Gecko can upgrade it, and the Shield extension cancels such subresources; the tab
+  shows "HTTP exceptions are unavailable in private tabs".
+- Evidence: new opt-in `PrivateHttpUpgradeTest` (real `example.com`, `vhRealSites=true`) **FAIL**:
+  normal tab committed `https://example.com/`; private tab `notice expected null, but was
+  PrivateHttpBlocked`. HttpExceptionTest only used fixture hosts that have no HTTPS at all.
+- Root cause: BUG-050's guard treated "the URL is http://" as "plaintext will be sent". In
+  private mode HTTPS-only upgrades such requests unless an exception exists; denying the
+  http:// request (natively, before Gecko) and cancelling it (extension) removed the upgrade.
+- Fix (`tools/patches/BUG-052-private-http-upgrade.py`, `BUG-052-shield-version.py`, then
+  `npm run build`): the Shield extension **redirects** private non-loopback `http://` to
+  `https://` for every request type (HTTPS-only without exceptions, also when a normal tab
+  holds one) and still cancels `ws://`/unparsable URLs. Native top-level/frame navigation lets
+  private `http://` through only while Shield is Active, else denies as before. The tab keeps
+  the upgraded host:port so a failed HTTPS attempt shows the private-HTTP notice (reworded);
+  only a committed web page ends it. Shield 0.5.0 → 0.5.1 so `ensureBuiltIn` reinstalls.
+- Found during the fix (phone, temporary fixture-host-only trace, not committed): in a second
+  private session the new tab's late initial `about:blank` page-stop arrived between the
+  `http://` request and its `https://` redirect. Clearing the endpoint at any successful
+  page-stop lost it (LoadFailed INSECURE_CONNECTION, 3/3 runs); clearing on commit fixed it.
+- Files: `PrivateTransport.kt`, `BrowserTab.kt`, `strings.xml`, `tools/shield/src/private-transport.js`,
+  `tools/shield/src/background.js`, bundled `assets/shield/background.js`, both Shield
+  manifests; tests `PrivateTransportTest` (4), `private-transport.test.mjs` (3),
+  `HttpExceptionTest.privateRefused`, new `PrivateHttpUpgradeTest`.
+- Verification (2026-10-15, Pixel 9a): automated PASS — lint 0 errors, 64 JVM tests, debug
+  build, Node 30/30; patch scripts replayed on a clean `7840916` worktree reproduce all ten
+  source targets byte-for-byte and rerun as no-ops. Device PASS — `PrivateHttpUpgradeTest` 1/1
+  (normal **and** private commit `https://example.com/`); `HttpExceptionTest` 3 consecutive
+  runs 4/4 with `verify_http_exceptions.py` all PASS (private runs: zero plaintext documents,
+  frame/image/script/fetch/WS arrivals 0, on the final build); `PrivateTabsTest` 7/7 with
+  `verify_private_tabs.py` PASS. PrivateHttpUpgradeTest and PrivateTabsTest ran on the first
+  fix build (same transport change, before the failure-notice refinements). **NOT RUN:** full connected suite — the attempt was stopped by Claude Code for low PC
+  memory; no result exists. Owner session/bookmarks/downloads hashes unchanged after all runs.
+- Fixing commit: recorded in the next docs commit.
 
 ### BUG-051 — HTTPS warning state races page-start callbacks
 - Severity: medium (trusted warning lifecycle/history correctness).

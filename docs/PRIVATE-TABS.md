@@ -13,9 +13,11 @@ exceptions do not exempt private browsing; private site-mode changes remain unav
 
 **HTTP exceptions (2026-10-15, BUG-050):** the normal-tab HTTP action is not
 available in private tabs. Gecko deliberately shares that engine permission across
-private/container contexts. Native navigation plus the built-in request listener
-therefore deny ordinary private HTTP/WS independently of filter readiness and
-site-Off choices; secure HTTPS/WSS and existing loopback fixtures are unaffected.
+private/container contexts. The built-in request listener therefore upgrades every
+ordinary private `http://` request to `https://` and cancels `ws://`, independently
+of filter readiness and site-Off choices; native navigation refuses private `http://`
+whenever Shield is not active (BUG-052: `http://` links to HTTPS sites still open).
+Secure HTTPS/WSS and existing loopback fixtures are unaffected.
 Transport denials are not ad-filter counters, and no private request details are
 logged. Private cookies/storage still use the existing native private mode; no
 normal data is cleared. See [`HTTP-EXCEPTIONS.md`](HTTP-EXCEPTIONS.md).

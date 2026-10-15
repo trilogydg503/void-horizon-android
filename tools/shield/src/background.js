@@ -14,7 +14,7 @@
 // scripts registered from the bundled engine, never from downloaded code.
 
 import { parse } from "tldts-experimental";
-import { blocksPrivateTransport } from "./private-transport.js";
+import { privateTransport } from "./private-transport.js";
 import { SitePolicy, offMatchPatterns } from "./site-policy.js";
 import { ListUpdater, loadStartupEngine } from "./updates.js";
 
@@ -98,7 +98,8 @@ const ready = Promise.all([engineLoad, configuration]).then(([loaded]) => { curr
 browser.webRequest.onBeforeRequest.addListener(
   async (details) => {
     // Transport policy is independent of filters, initialization and site exceptions.
-    if (blocksPrivateTransport(details)) return { cancel: true };
+    const transport = privateTransport(details);
+    if (transport) return transport;
     const page = policy.observe(details);
     if (details.type === "main_frame") publish(page);
     let blocker;

@@ -24,11 +24,18 @@ private requests protected. Certificate errors still have no bypass.
   for a committed HTTP document. Consent applies to that origin in other normal
   tabs/reloads until the browser process restarts. Closing a tab or backgrounding
   the app is not a process restart. Other origins/ports do not inherit consent.
-- **Private transport boundary:** ordinary HTTP/WS top-level and frame loads are
-  denied natively. The built-in blocking extension also cancels ordinary private
-  HTTP/WS requests of every type before rule readiness and site-Off handling.
-  Secure HTTPS/WSS and existing loopback fixtures are unaffected. Transport denials
-  are not counted as ad-filter matches and private request details are not logged.
+- **Private transport boundary:** the built-in blocking extension redirects every
+  ordinary private `http://` request (all types) to `https://` and cancels `ws://`
+  and unparsable URLs, before rule readiness and site-Off handling. That is
+  HTTPS-only behaviour without exceptions, also for an origin a normal tab allowed.
+  Native navigation lets private `http://` top-level/frame loads reach that guard
+  only while Shield is active, and denies them otherwise. BUG-052 (2026-10-15): the
+  first version denied all private `http://` natively, so links to sites that do
+  support HTTPS stopped opening in private tabs; fixed in Shield 0.5.1. The tab keeps
+  the upgraded host/port until a web page commits, so a failed HTTPS attempt shows
+  the private HTTP notice rather than a certificate error. Secure HTTPS/WSS and
+  existing loopback fixtures are unaffected. Transport redirects/denials are not
+  counted as ad-filter matches and private request details are not logged.
 - `dom.security.https_only_mode_send_http_background_request=false` disables the
   anonymous HTTP timeout helper; normal HTTPS-only remains enabled. Slow failures
   can take longer. Release manifest cleartext remains false; Gecko has its own

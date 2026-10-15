@@ -278,9 +278,27 @@ class BrowserTab(
 
     private var warningLocation: String? = null
 
+    /** BUG-052: endpoint of the private http:// request Shield upgrades; null otherwise. */
+    private var privateHttpEndpoint: String? = null
+
+    private fun trackPrivateHttp(uri: String) {
+        // Engine-internal loads (a new tab's late initial about:blank) start no web request.
+        val endpoint = PrivateTransport.endpoint(uri) ?: return
+        if (PrivateTransport.insecure(uri, isPrivate)) privateHttpEndpoint = endpoint
+        else if (endpoint != privateHttpEndpoint) privateHttpEndpoint = null
+    }
+
+    /** A private load whose HTTPS-only upgrade failed: no HTTP fallback exists in private tabs. */
+    private fun privateHttpFailure(uri: String?, kind: LoadFailure): Boolean =
+        kind == LoadFailure.NO_SECURE_VERSION || (privateHttpEndpoint != null &&
+            PrivateTransport.endpoint(uri) == privateHttpEndpoint &&
+            kind in setOf(LoadFailure.CONNECTION, LoadFailure.INSECURE_CONNECTION, LoadFailure.OTHER))
+
     private fun commitLocation(location: String) {
         url = if (location == "about:blank") "" else location
         restoringAddress = null
+        // BUG-052: a committed web page ends any private HTTPS upgrade; about:blank does not.
+        if (location.startsWith("https://") || location.startsWith("http://")) privateHttpEndpoint = null
         committedUrl = url
         permissions.committed(committedUrl)
         if (!isPrivate && committedUrl.isNotEmpty() && committedUrl != lastHistoryUrl &&
@@ -329,7 +347,9 @@ class BrowserTab(
             if (!open || session !== this@BrowserTab.session) GeckoResult.deny() else
             when (val d = NavigationPolicy.decide(request.uri)) {
                 NavigationPolicy.Decision.Allow -> {
-                    if (PrivateTransport.blocked(request.uri, isPrivate)) {
+                    trackPrivateHttp(request.uri)
+                    if (PrivateTransport.blocked(request.uri, isPrivate,
+                            engine.shield is com.voidhorizon.browser.engine.ShieldStatus.Active)) {
                         notice = TabNotice.PrivateHttpBlocked
                         GeckoResult.deny()
                     } else null
@@ -346,7 +366,8 @@ class BrowserTab(
 
         override fun onSubframeLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? =
             if (!open || session !== this@BrowserTab.session ||
-                PrivateTransport.blocked(request.uri, isPrivate)) GeckoResult.deny() else null
+                PrivateTransport.blocked(request.uri, isPrivate,
+                    engine.shield is com.voidhorizon.browser.engine.ShieldStatus.Active)) GeckoResult.deny() else null
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             if (!open || session !== this@BrowserTab.session) return null
@@ -368,8 +389,9 @@ class BrowserTab(
             if (!open || session !== this@BrowserTab.session) return null
             loading = false
             failedUrl = uri
-            notice = if (isPrivate && error.code == WebRequestError.ERROR_HTTPS_ONLY) TabNotice.PrivateHttpBlocked
-                else TabNotice.LoadFailed(LoadFailure.from(error.code, error.category), error.code)
+            val kind = LoadFailure.from(error.code, error.category)
+            notice = if (isPrivate && privateHttpFailure(uri, kind)) TabNotice.PrivateHttpBlocked
+                else TabNotice.LoadFailed(kind, error.code)
             val page = if (engine.shield is com.voidhorizon.browser.engine.ShieldStatus.Active)
                 HttpErrorPage.forFailure(uri, error.code, isPrivate) else null
             httpWarning = page != null

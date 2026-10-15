@@ -144,7 +144,7 @@
     <string name="notice_load_insecure">This site\'s secure connection can\'t be trusted (certificate or encryption problem), so VOID HORIZON didn\'t load it. There is no option to continue anyway.</string>
     <string name="notice_load_no_https">The HTTPS connection failed. HTTP access requires the warning page and active Horizon Shield. Private tabs do not offer HTTP exceptions.</string>
     <string name="connection_http">Not secure · HTTP connection is not encrypted</string>
-    <string name="notice_private_http">HTTP exceptions are unavailable in private tabs. Use an HTTPS address.</string>
+    <string name="notice_private_http">This site\'s secure (HTTPS) connection failed. Private tabs never fall back to unencrypted HTTP; HTTP exceptions are available only in normal tabs.</string>
     <string name="notice_load_redirect_loop">This site keeps redirecting and never finishes loading.</string>
     <string name="notice_load_other">This page couldn\'t load (engine error %1$d).</string>
     <string name="version_label">Version %1$s</string>
