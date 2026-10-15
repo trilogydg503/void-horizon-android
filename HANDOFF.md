@@ -7,6 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-14 ~18:50 — Claude Code:** latest implementation commit **`1898ac1`** (find in
+  page). Working tree clean after the ensuing docs commit. Owner confirmed sharing from a
+  real app works (screenshot 18:33).
+
 - **2026-10-14 late night — Claude Code:** `main`; latest implementation commits
   **`de7576d`** (links and shared text from other apps, first Phase 3 slice) and **`f2d751d`**
   (BUG-037 patch tooling). Working tree clean after the ensuing docs commit.
@@ -77,6 +81,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-14 ~18:50:** Pixel 9a, Android 17 / SDK 37, USB 80 %. Debug build of `1898ac1`
+  (APK 211,304,136 bytes) installed over by connected tests. End: the owner is using another
+  app (not touched); VOID HORIZON backgrounded, nothing playing, 0 mappings, servers stopped.
+
 - **2026-10-14 late night:** same Pixel 9a, Android 17 / SDK 37, USB powered 80 %. Debug
   build of `de7576d` (APK 211,140,852 bytes) installed over by connected tests; no clears.
   End state: VOID HORIZON running with the owner's restored tabs (session.json hash
@@ -142,6 +150,16 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-14 ~18:50 — Claude Code (owner: "share works. Now lets continue!"):
+
+- **Find in page (`1898ac1`):** `browser/FindInPage` (Gecko `SessionFinder`, generation
+  guard against late results, 256-char bound, highlight-all + link outline) and `ui/FindBar`
+  (field, "n of m"/No matches with polite live region, ↑ ↓, Aa match case, ✕). Find button
+  beside Permissions. Closes on page start, reload, tab switch/new tab/page-opened tab, tab
+  close, crash, and Back (BackHandler before fullscreen's). Fixture `find_fixtures.py`
+  mounted in `shield_fixture_server.py`. Finding: Gecko 158 counts matches in same-origin
+  **and cross-origin** frames. Docs: `docs/FIND-IN-PAGE.md`.
 
 2026-10-14 late night — Claude Code (owner: "go ahead with share/VIEW intents"):
 
@@ -490,6 +508,18 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-14 ~18:50 — find in page, Pixel 9a / Android 17:
+
+| Check | Result |
+| --- | --- |
+| Lint / unit / build | automated PASS — 9 baseline lint findings; 56 units |
+| `find-in-page.py` run + rerun | automated PASS — applied, then "Already applied" |
+| FindInPageTest ×2 | device PASS (agent-observed) — 4/4 each: 7 matches (5 page + 2 frames), 6 with match case, next visits all and wraps, previous, No matches, 256 bound, private tab 7, Back/reload/tab switch close, late result ignored |
+| Full `connectedDebugAndroidTest` + eleven audits (`logs\find-full1-start.txt`) | device PASS (agent-observed) — 99/99, all PASS |
+| Owner: share from a real app → card → Open | owner-confirmed PASS (18:33 screenshot) |
+| Find bar look/feel on real sites | NOT RUN — optional owner check |
+| Saved-session hash across this run | not established — no pre-run hash recorded; it differs from the earlier value because of the owner's own share at 18:33 |
 
 2026-10-14 late night — Claude Code, Pixel 9a / Android 17, GeckoView 158.0.20261007201254:
 
@@ -866,7 +896,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **Optional: links from a real app.** In any app, Share a web page → pick VOID HORIZON
+- **Optional: find in page on a real site** — tap Find, type a word; check the count,
+  ↑/↓, Aa, and that ✕ or Back clears the highlights.
+- ~~Links from a real app~~ — share owner-confirmed 18:33; "Open with" still optional.
+- **Optional (historical): links from a real app.** In any app, Share a web page → pick VOID HORIZON
   (expect the "Link shared from another app" card; tap Open), and long-press a link →
   Open with → VOID HORIZON (expect a new tab that loads). Not a default-browser change.
 - **History cleanup (agent traces):** three manual fixture visits from the routing checks
@@ -944,6 +977,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-14 ~18:50:** find in page delivered. Next Phase 3 slice: **downloads list**
+(app-owned record of downloads this app saved: name, size, time, status; open the Download
+folder via the system Files app with `ACTION_VIEW` on the MediaStore URI only after a tap,
+never auto-open APKs; delete entry/file only for this app's own MediaStore entries; private
+downloads not listed). Alternatives: accessibility pass, measured performance.
 
 **2026-10-14 late night:** share/VIEW delivered. Next Phase 3 slice: **find in page**
 (GeckoView `SessionFinder`: bar with next/previous, match count, case option; closes on
