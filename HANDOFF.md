@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-15 afternoon — Claude Code catch-up + BUG-052** (owner: "Get caught up. Go over
+  Codex work. Track new bugs. Tell me what is left for manual checks. Lets continue on"):
+  clean `main` at `7840916` on entry; local identity verified. Audited Codex `7b9192f`
+  (BUG-049 tooling) and `11d77db` (HTTP exceptions). Found and fixed **BUG-052** (regression
+  in `11d77db`): implementation commit **`b785292`**. Working tree clean after the ensuing
+  docs commit (HANDOFF + Bug Tracker hash). Git-ignored local files only: `local.properties`,
+  `logs\`, `tools\shield\node_modules\`.
+
 - **2026-10-15 — Codex HTTP exception implementation** (owner: "approved lets continue"):
   clean `main` at `5756d5c` on entry; repository-local identity verified. Delivered
   normal-tab session HTTP warning/action, insecure indicator, disabled anonymous
@@ -137,6 +145,15 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-15 afternoon (Claude Code):** one authorized USB Pixel 9a / Android 17 / SDK 37,
+  USB powered 80%. Debug build of the `b785292` tree (Shield 0.5.1) installed over by connected
+  tests with `leaveApksInstalledAfterRun=true`; no clear/uninstall. A full connected run was
+  stopped on the PC side (Claude Code low-memory reaper); the phone's instrumentation ended on
+  its own and its guards restored session/bookmarks/downloads (hashes identical to entry, no
+  `cache/vh-owner-*` backups left). End: launcher in front, app process gone, an idle cached
+  `…debug.test` process; the only media session is **Amazon Music** (owner's, untouched).
+  All eight mappings 8711–8718 removed, five fixture servers stopped, Gradle daemons stopped.
+
 - **2026-10-15 HTTP implementation:** one authorized USB Pixel 9a / Android 17 /
   SDK 37, USB powered 80%. GeckoView 158.0.20261007201254. Debug APK
   **211,310,640 bytes**, installed over by connected tests with
@@ -253,6 +270,24 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-15 afternoon — Claude Code (audit + BUG-052, `b785292`):
+
+- **Audit of Codex work:** `11d77db` HTTP exceptions reviewed (trusted error page: hashed CSP,
+  `isTrusted` tap, exact-origin escape, no bridge; warning/History guards; debug-only `.invalid`
+  DNS). `7b9192f` OwnerSession.ps1 reviewed: rejected backups never restore, staged hash-checked
+  rename. One defect found: BUG-052.
+- **BUG-052 (medium, regression):** BUG-050's guard denied every non-loopback private
+  `http://` request natively and in the extension, before HTTPS-only could upgrade it, so
+  `http://` links to HTTPS sites no longer opened in private tabs ("HTTP exceptions are
+  unavailable"). Reproduced on the phone with a new opt-in real-site test. Fix: Shield 0.5.1
+  **redirects** private `http://` → `https://` for all request types (cancels `ws://`), also
+  when a normal tab holds an exception; native navigation refuses private `http://` only while
+  Shield is not Active. A failed upgrade still shows the (reworded) private HTTP notice: the tab
+  remembers the upgraded host:port until a web page commits. A phone trace showed a late
+  `about:blank` page-stop clearing it in a second private session; fixed before commit.
+  No new host, dependency, permission or engine pref. Docs: README, HTTP-EXCEPTIONS, PRIVATE-TABS.
+- New opt-in test argument `vhRealSites=true` (PrivateHttpUpgradeTest loads `example.com`, IANA).
 
 2026-10-15 — HTTP exceptions delivered:
 
@@ -745,6 +780,23 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-15 afternoon — Claude Code (JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1; Gecko checker:
+pinned = latest 158.0.20261007201254, no bump):
+
+- **automated PASS:** baseline `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug` at
+  `7840916`; after the fix lint 0 errors / 7 warnings, **64** JVM tests, debug + test APKs;
+  `npm test` in `tools\shield` 30/30. Patch scripts replayed in a clean `7840916` worktree
+  reproduce all ten source targets byte-for-byte; both rerun as verified no-ops.
+- **FAIL → device PASS:** `PrivateHttpUpgradeTest` (`-P…class=com.voidhorizon.browser.PrivateHttpUpgradeTest`
+  `-P…vhRealSites=true`) FAIL before (private: `PrivateHttpBlocked`), **1/1** after.
+- **device PASS:** `HttpExceptionTest` (`vhHttpFixtures=true`) three consecutive runs **4/4**,
+  each `python tools\fixtures\verify_http_exceptions.py --since-file logs\c52-httpC<n>-start.txt`
+  all PASS (private zero plaintext documents/arrivals). Before the endpoint refinement it was
+  3/4 three times (second private session showed INSECURE_CONNECTION). `PrivateTabsTest` **7/7**,
+  `verify_private_tabs.py` PASS (first fix build).
+- **NOT RUN:** full connected suite + 14 audits — `logs\c52-full-run.ps1` was stopped by Claude
+  Code for low PC memory; no XML/result exists. Restart-scope check, release/R8, owner sensory checks.
 
 2026-10-15 — HTTP implementation (PowerShell from project root):
 
@@ -1300,6 +1352,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-15 afternoon (Claude Code):** **BUG-052** Fixed — awaiting verification
+  (`b785292`; focused phone tests PASS, full suite pending). **Next free ID: BUG-053.**
+  BUG-035/045 Investigating (tooling); BUG-005/023/029 await owner checks.
+
 - **2026-10-15 HTTP implementation:** BUG-050 (cross-mode HTTP consent) and BUG-051
   (warning/location/title races) **Verified/Closed** after final 122/122 + 14 audits
   and restart 1/1; fixing commit **`11d77db`**. Next free **BUG-052**.
@@ -1367,6 +1423,15 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **New (2026-10-15) — HTTP feature on a real site (sensory, never owner-checked):** in a
+  normal tab open an HTTP-only site (e.g. `http://neverssl.com`): the warning page should show
+  only the origin and **Allow HTTP until browser restart (normal tabs)**; tap it → page loads
+  with **Not secure · HTTP connection is not encrypted**. Then open the same address in a
+  private tab → the private HTTP notice, no page. Finally in a private tab tap any ordinary
+  `http://` link to a normal HTTPS site (BUG-052) → it opens over HTTPS.
+- **Rerun request:** the full connected suite + 14 audits needs a PC with enough free memory
+  (close other heavy apps first); say "run the full suite" and the agent will run it.
 
 - **Resolved — HTTP exception scope (2026-10-15):** owner approved session-scoped
   origin consent ("approved lets continue"). Implemented/phone-verified normal-only
@@ -1473,6 +1538,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After BUG-052 (2026-10-15 afternoon): close BUG-052 with the full regression run.** Start
+the five fixture servers and eight mappings per `docs/HTTP-EXCEPTIONS.md`, then the full
+connected suite with `vhHttpFixtures=true` **and** `vhRealSites=true`, all 14 audits against
+one start timestamp, and the `restartScope` verify stage. Acceptance: all tests PASS, all audits
+PASS, owner profile hashes unchanged → BUG-052 Verified/Closed. Keep the run in the foreground
+or watch PC memory (the background attempt was reaped). Then resume the Phase 4 preflight below.
 
 **After verified HTTP exceptions (2026-10-15): Phase 4 preflight without signing.**
 One bounded slice: reconcile shipped dependencies/assets with `docs/THIRD-PARTY.md`,
@@ -1674,6 +1746,14 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-15 afternoon (Claude Code):** install-over only; no clears/uninstalls, settings,
+  other-app input or agent `input` events (instrumented tests only). A temporary fixture-host-only
+  trace (`VHDiag52`, synthetic `.vh-http.invalid` URLs) was added to the working tree for two
+  phone runs, then removed; never committed. Real site used by the opt-in test: `example.com`
+  in normal + private tabs (normal visit lands in History). A killed host-side run does **not**
+  stop the phone's instrumentation: wait for the app process to exit before judging profile
+  state. Synthetic `cache/vh-http-warning.png` removed. Amazon Music session left untouched.
 
 - **2026-10-15 HTTP implementation:** install-over only, no clears/uninstalls,
   phone settings/other-app input, signing/release APK, artwork or publishing.

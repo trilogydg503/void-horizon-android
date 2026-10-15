@@ -118,7 +118,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   `verify_private_tabs.py` PASS. PrivateHttpUpgradeTest and PrivateTabsTest ran on the first
   fix build (same transport change, before the failure-notice refinements). **NOT RUN:** full connected suite — the attempt was stopped by Claude Code for low PC
   memory; no result exists. Owner session/bookmarks/downloads hashes unchanged after all runs.
-- Fixing commit: recorded in the next docs commit.
+- Fixing commit: `b785292`.
 
 ### BUG-051 — HTTPS warning state races page-start callbacks
 - Severity: medium (trusted warning lifecycle/history correctness).
