@@ -50,6 +50,10 @@ What works on the phone (Pixel 9a, Android 17):
     and **Dismiss** (BUG-015). Certificate and HTTPS-only failures have **no**
     "continue anyway" option; insecure HTTP-only sites cannot be opened yet — a
     deliberate per-site "Open insecure site" button is planned (owner, 2026-10-12).
+    The API audit found Gecko's supported exception lasts for the engine session,
+    rather than one navigation; its scope needs an owner choice before implementation.
+    Source also shows conditional anonymous HTTP timeout probes (not device-verified).
+    Findings and test plan: [`docs/HTTP-EXCEPTIONS.md`](docs/HTTP-EXCEPTIONS.md).
 - **Horizon Shield** runs as a built-in Gecko extension and is attached
   **before the first page loads**. Engine: **Ghostery adblocker** (MPL-2.0)
   with bundled **EasyList + EasyPrivacy** (about 110,000 network and 24,000

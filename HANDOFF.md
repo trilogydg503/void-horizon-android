@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-15 — Codex HTTP exception API audit** (owner: "lets gooo"):
+  clean `main` at `3b9aaad` on entry; branch/local identity verified. Browser
+  implementation remains `5dcb198`, latest tooling fix `7b9192f`. Docs-only
+  findings: new `docs/HTTP-EXCEPTIONS.md`, GAP-GK-7/8, README/ARCHITECTURE and
+  this handoff. No application, test, prefs or build edits. Owner scope choice
+  pending; the button is not implemented. No owner edits on entry.
+
 - **2026-10-15 — Codex BUG-049 fix** (owner: "lets continue"):
   clean `main` at `87b34c7` on entry, local identity verified. Focused tooling
   implementation: `Measure-Performance.ps1`, new `OwnerSession.ps1`, two fake-ADB
@@ -120,6 +127,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-15 HTTP API audit:** one authorized USB Pixel 9a / Android 17 / SDK 37,
+  USB powered 80%, unlocked, launcher focused. Read-only checks only; no installs,
+  launches, stops, input, media/profile operations or mappings. Last successful
+  install/build remains the unchanged 211,514,622-byte debug APK from prior work.
+
 - **2026-10-15 BUG-049:** one authorized USB Pixel 9a / Android 17 / SDK 37,
   USB powered 80%. Existing debug APK (211,514,622 bytes, GeckoView
   158.0.20261007201254) reused; no install or APK change. Media stopped at entry.
@@ -223,6 +235,21 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-15 — HTTP exception preparation:
+
+- Pinned Gecko 158 source audit found no public one-navigation HTTPS-only flag.
+  The documented custom-error-page API adds a session-scoped exact-principal
+  permission; public ContentPermission mapping does not expose it for removal.
+  This does not meet the recorded one-navigation scope (GAP-GK-7).
+- Found conditional anonymous origin-root HTTP probes during slow HTTPS upgrade
+  failure, enabled by engine default (GAP-GK-8). Not phone-observed this session.
+  Zero-HTTP-before-consent acceptance needs the helper disabled and phone-tested.
+- Wrote evidence, supported alternatives and explicit normal/private/multi-tab/
+  restart/server-audit acceptance plan in `docs/HTTP-EXCEPTIONS.md`. Asked the
+  owner to choose native session-scoped origin exception (recommended, honest
+  warning), isolated temporary-tab prototype (separate cookies), or defer.
+  Existing authorization for an HTTP button remains; only broader scope is gated.
 
 2026-10-15 — BUG-049 performance backup safety:
 
@@ -673,6 +700,22 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-15 — HTTP exception API audit:
+
+- **automated PASS:** `.\gradlew.bat :app:lintDebug :app:testDebugUnitTest
+  :app:assembleDebug --console=plain` (existing results up-to-date, unchanged app).
+  Gecko release check pinned = latest 158.0.20261007201254 after network retry;
+  Mozilla security index checked, no newer engine bump indicated.
+- **Source findings:** downloaded/read `GeckoSession.java`, `StorageController.java`,
+  `WindowGlobalParent.cpp`, `nsHTTPSOnlyUtils.cpp`, `StaticPrefList.yaml` at
+  `FIREFOX_158_0_BUILD2`, as text only, under ignored `logs/https-api/`. Pinned
+  links and exact relevant lines in HTTP-EXCEPTIONS. Development Javadoc agrees
+  about the error-document method; conclusions use pinned source.
+- **device PASS (agent-observed, read-only):** ADB devices/model/release/sdk,
+  USB battery 80%, launcher/unlocked. **NOT RUN:** HTTP exception/probe runtime
+  fixtures, new connected suite or install; no implemented behavior to verify.
+  Source review is not upgraded to phone PASS; prior suites remain historical.
 
 2026-10-15 — BUG-049 fix:
 
@@ -1169,6 +1212,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-15 HTTP audit:** no new app defect confirmed; added upstream API gap
+  **GAP-GK-7** and conditional HTTP-probe finding **GAP-GK-8** (source only,
+  runtime NOT RUN). Next free **BUG-050**, BUG-049 stays Verified/Closed.
+
 - **2026-10-15 BUG-049:** Verified/Closed (25/25 automated failure paths plus
   successful phone restore/hash checks). No additional defect found. BUG-035/045
   remain Investigating; BUG-005/023/029 await owner checks. Next free **BUG-050**.
@@ -1224,6 +1271,16 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **HTTP exception scope — decision pending (2026-10-15):** supported Gecko 158
+  action grants an origin exception for the engine session, potentially shared
+  by same-context tabs. HANDOFF §7 required one navigation; AGENTS §8/§11 reserves
+  a changed scoped policy to the owner. Concrete ask: approve a clearly labelled
+  session-scoped site exception (recommended), choose an isolated temporary HTTP
+  tab prototype with separate cookies, or defer. Full evidence/recommendation/test
+  plan prepared in HTTP-EXCEPTIONS. Async choice sent; no response yet. No global
+  HTTPS-only disable, unsafe flag or profile clearing implemented. Other gates
+  below remain independent and are not re-requested.
 
 - **Phase 4 release plan (decision, AGENTS §8):** Phase 3's deliverables now all exist on the
   phone (owner sensory checks below still open). Phase 4 needs your go-ahead to create/use a
@@ -1325,6 +1382,18 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After HTTP API audit (2026-10-15):** consume the pending owner scope choice,
+then implement the chosen bounded flow with Python patches. Native session-scope
+choice: trusted local HTTPS-only error-page warning/action, exact origin displayed,
+truthful expiry wording after device verification, no certificate bypass, Shield
+still first, insecure indicator, normal/private/multi-tab/restart fixtures and full
+audits. Isolated choice: first prove context isolation/cleanup before promising the
+button. For zero HTTP before tap, verify the timeout-helper pref-off change against
+slow HTTPS fixtures. Use ordinary controlled test hosts; localhost's exemption is
+not a valid HTTPS-only failure fixture. No app change pending that choice.
+See HTTP-EXCEPTIONS for API limits and acceptance details; older one-navigation
+task below is historical pending the explicit decision, not silently broadened.
 
 **After BUG-049 verification (2026-10-15 Codex):** the performance script is usable
 again. Next coherent feature is the queued **"Open insecure site"** flow below:
@@ -1502,6 +1571,12 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-15 HTTP audit:** phone read-only; no exception, engine-pref, certificate,
+  cleartext or permissions change. Upstream sources downloaded as text to ignored
+  logs, never executed. No fixture servers/mappings, screenshots, profile writes,
+  signing/release builds, artwork or publishing. Findings are static API evidence,
+  not claims of runtime scope/expiration or observed HTTP leaks.
 
 - **2026-10-15 BUG-049:** fix supersedes the prior do-not-run warning. All failure
   injection used fake ADB; no corrupt backup was planted on the phone. The successful

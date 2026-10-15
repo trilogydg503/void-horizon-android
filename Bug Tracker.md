@@ -4,6 +4,10 @@
 
 ## Open bugs
 
+- **Engine findings 2026-10-15:** GAP-GK-7 (HTTP exception is origin/session-scoped,
+  not one navigation) and GAP-GK-8 (conditional anonymous HTTP timeout probe).
+  Source-audited, runtime checks NOT RUN; see `docs/HTTP-EXCEPTIONS.md`.
+
 - **BUG-049** Verified/Closed (test tooling): rejected performance backups never restore;
   native failures abort, and staged restores validate before replacement. 25/25 mock
   cases plus successful phone run with four profile hashes unchanged.
@@ -1222,6 +1226,24 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   Owner decision pending.
 
 ---
+
+- **GAP-GK-7 — GeckoView 158 exposes a session-scoped HTTP exception, not a
+  one-navigation exception.** Pinned source `FIREFOX_158_0_BUILD2`:
+  `GeckoSession` exposes `document.reloadWithHttpsOnlyException()` to custom error
+  documents. `WindowGlobalParent.cpp:1792–1795` adds an exact-principal
+  `https-only-load-insecure` permission with `LOAD_INSECURE_ALLOW_SESSION` /
+  `EXPIRE_SESSION`. Public LoadFlags has no HTTPS-only exemption and the public
+  ContentPermission converter omits that permission. Source indicates same-context
+  tabs can share it. Owner choice pending because HANDOFF required one navigation.
+  Runtime scope/expiry tests **NOT RUN**; no exception enabled in the browser.
+- **GAP-GK-8 — HTTPS-only timeout detection can issue an HTTP probe.** Source
+  `nsHTTPSOnlyUtils.cpp:1186–1283` creates a conditional anonymous root-origin HTTP
+  request to shorten HTTPS timeouts, bypassing HTTPS upgrade. The pinned
+  `StaticPrefList.yaml:5060–5070` defaults the helper on with a 2200 ms timer;
+  current app prefs do not override it. Requested path is omitted. No phone probe
+  was observed/tested this session. A strict zero-HTTP-before-tap feature requires
+  explicitly disabling and device-verifying the helper; not a claim HTTPS-only
+  guarantees zero cleartext traffic today. See `docs/HTTP-EXCEPTIONS.md`.
 
 ## Entry format
 

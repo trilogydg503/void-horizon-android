@@ -48,6 +48,13 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+2026-10-15 HTTP exception API audit: no implementation/pref change. GeckoView 158's
+error-document method grants a session-scoped origin permission, broader than the
+queued single-navigation requirement; public typed permission APIs do not expose
+its removal. Conditional anonymous HTTP timeout probes are also enabled by engine
+default. GAP-GK-7/8 are source findings, runtime NOT RUN. Owner choice, pinned
+sources and acceptance plan: [`HTTP-EXCEPTIONS.md`](HTTP-EXCEPTIONS.md).
+
 Single module `:app`, single activity, Jetpack Compose + Material 3.
 
 2026-10-15 accessibility layout slice: `ui/ResponsiveToolbar` measures five stable
