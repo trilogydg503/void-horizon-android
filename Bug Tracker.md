@@ -77,7 +77,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: patched auditor PASSes the failing run's log (2 documents). `PrivateTabsTest`
   3 consecutive phone runs 7/7, each audit `recover: documents=2 reports=2 cookie=empty` PASS.
   Patch rerun: idempotent no-op. (The 118/118 full run preceded this test-only change.)
-- Fixing commit: recorded in the next docs commit.
+- Fixing commit: `fe17fcf`.
 
 ### BUG-047 — Private download metadata outlives the private session and shows in normal tabs
 - Severity: medium (privacy: private-session data visible outside it; no disk persistence).
@@ -109,7 +109,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: `PrivateDownloadsTest` **device PASS 2/2** after the fix (0/2 before); no `report*`
   entry of this app left in MediaStore Downloads. Full suite **116/116** and all 13 server audits PASS;
   owner session/downloads/bookmarks SHA-256 unchanged across the run. Patch rerun: idempotent no-op.
-- Fixing commit: recorded in the next docs commit.
+- Fixing commit: `fd3b609`.
 
 ### BUG-046 — Touch-target test treats clipped viewport bounds as measured size
 - Severity: low (test tooling; genuine undersized product control not established).

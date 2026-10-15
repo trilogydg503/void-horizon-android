@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-15 — Claude Code (owner: "Get caught up. Audit Codex work. Track any new bugs
+  and then continue on to the next slice"):** clean `main` at `823f993` on entry; local
+  identity verified. Implementation commits **`fd3b609`** (BUG-047), **`fe17fcf`** (BUG-048,
+  test tooling) and **`5dcb198`** (measured performance baseline).
+  Working tree clean after the ensuing docs commit. Git-ignored local files only:
+  `local.properties`, `logs\`, `tools\shield\node_modules\`.
+
 - **2026-10-15 — Codex accessibility layout slice, verified:**
   clean `main` at `a8aa9b2` on entry; local identity verified. Latest implementation
   **`fb0a3d3`**: BrowserScreen/FindBar/TabsPanel, new ResponsiveToolbar, accessibility
@@ -99,6 +106,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-15 Claude Code:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
+  80 % throughout. adb/java are not on PATH in this shell: adb from
+  `%LOCALAPPDATA%\Android\Sdk\platform-tools`, `JAVA_HOME` = Android Studio's `jbr` (JBR 25.0.3).
+  Installed APK was byte-identical to the `823f993` build at entry. Debug builds installed over
+  by connected tests (leaveApksInstalledAfterRun); debug APK 211,514,622 bytes. No clear/uninstall.
+  End: app stopped (left so by the perf script), launcher in front, no app media session.
+
 - **2026-10-15 accessibility:** one authorized USB Pixel 9a, Android 17 / SDK 37,
   USB powered 80%. `fb0a3d3` debug APK 211,514,407 bytes installed over through connected tests
   with leaveApksInstalledAfterRun=true. App-level landscape exercised and original
@@ -183,6 +197,37 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-15 — Claude Code (audit + BUG-047 + performance baseline):
+
+- **Audit of Codex `effc7f1` (downloads list) and `fb0a3d3` (accessibility):** product code
+  reviewed (ledger bounds/atomic writes, exact MediaStore ownership checks, confirm-before-delete,
+  owner-journal guard drains writes before restoring, ResponsiveToolbar's five-child invariant holds).
+  **Patch-script provenance:** replaying each commit's scripts on its parent in a throwaway
+  worktree reproduces the committed source (only residue: hunks a later script made on a file
+  the commit created). At HEAD four scripts ABORT without writing (`downloads-list`,
+  `BUG-039-download-test-exact-cleanup`, `BUG-042-responsive-browser-controls`,
+  `BUG-045-layout-test-root-readiness`) because later scripts refined their output — expected,
+  safe, and disclosed by Codex for the accessibility ones. No Codex defect found.
+- **BUG-047 (`fd3b609`, found in the audit, predates the downloads list):** the normal-tab download
+  status card showed a private download's name, also after the last private tab closed (when
+  FLAG_SECURE lifts); a pending private offer outlived its session. Status card now filters by the
+  selected tab's mode; `TabManager.close` → `DownloadController.endPrivateSession()` declines a
+  pending private offer, drops finished private items, forgets running private ones when they end.
+  `PrivateDownloadsTest` (2). Docs: DOWNLOADS, PRIVATE-TABS, README.
+- **Performance baseline (Phase 3 "measured performance"):** `MainActivity` reports Fully drawn via
+  `ReportDrawnWhen { engine.navigationAllowed }` (patch `perf-report-fully-drawn.py`; no new
+  dependency). New `tools/perf/Measure-Performance.ps1` (cold/hot start, ready time, PSS, idle CPU;
+  sets the owner's `session.json` aside in cache, restores it SHA-256-identical, app left stopped;
+  refuses while media plays / another app is in front / a backup exists) and
+  `PerformanceBaselineTest` (tab-churn memory with per-process breakdown; media continuity
+  while address bar, Find, Shield, Downloads and tab switcher are used). Results in
+  `docs/PERFORMANCE.md`: cold first frame median 712 ms, ready 1685 ms, hot 34 ms; blank New Tab
+  658 MB PSS; ~100 MB per open tab (one Gecko content process each); churn −11 MB after warm-up;
+  idle CPU 0.28 s/min foreground, 0.38 s/min background.
+- **BUG-048 (`fe17fcf`, test tooling):** the final full run's private-tabs audit failed once
+  (`recover: documents=2`). Recovery reloads in a new session by design; the test raced it. Test now
+  waits for the reload; the auditor requires 2 documents, the second without the private cookie.
 
 2026-10-15 — Codex, `fb0a3d3` (owner: "lets continue"):
 
@@ -578,6 +623,28 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-15 — Claude Code (JBR 25.0.3, Gradle 9.6.1, Kotlin 2.3.21, ADB 37.0.1; Gecko checker:
+pinned = latest 158.0.20261007201254, no bump):
+
+- **automated PASS:** baseline `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+  :app:assembleDebugAndroidTest` at `823f993`, and again after each change.
+- **Audit:** every Codex patch script of `effc7f1`/`fb0a3d3` replayed on its parent in a throwaway
+  worktree reproduces the committed source (residue only where a later script patched a file the
+  commit created). At HEAD 9 report already-applied, 4 ABORT without writes (superseded); tree clean.
+- **BUG-047:** `PrivateDownloadsTest` **FAIL 0/2** before, **device PASS 2/2** after.
+- First full suite (`fd3b609` tree): **device PASS 116/116**; all 13 audits PASS.
+- `PerformanceBaselineTest` focused: **device PASS 2/2** (twice; churn −14 / −11 MB after warm-up).
+- `.\tools\perf\Measure-Performance.ps1 -ColdRuns 5 -HotRuns 5 -IdleSeconds 60`: **device PASS
+  (agent-observed)**, results in docs/PERFORMANCE.md (first attempt aborted on a logcat quoting
+  error and restored the session correctly; fixed before the real run).
+- Second full suite (lint/units/builds + connected, perf tree): **device PASS 118/118**; 12/13 audits
+  PASS, private_tabs **FAIL** (`recover: documents=2`) → BUG-048. After the fix: `PrivateTabsTest`
+  3 consecutive runs **7/7**, audits PASS (`recover documents=2 cookie=empty`). The full suite was
+  not repeated after this test-only change.
+- Owner `session.json`, `downloads.json`, `bookmarks.json` SHA-256 identical from session start
+  through every run and at the end.
+- NOT RUN: release/R8, battery drain, TalkBack, owner sensory checks.
 
 2026-10-15 — Codex accessibility:
 
@@ -1009,6 +1076,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-15 Claude Code:** BUG-047 (medium, privacy) found in the audit and Verified/Closed
+  (device, `fd3b609`); BUG-048 (low, test tooling) Verified/Closed (`fe17fcf`). No
+  Codex-introduced defect found. BUG-045 and BUG-035 remain Investigating (did not recur in this
+  session's two full runs). **Next free ID: BUG-049.**
+  Performance finding, not a bug: one Gecko content process (~100 MB) per open tab.
+
 - **2026-10-15 accessibility:** BUG-042/043 product fixes and BUG-044/046 test fixes
   Verified/Closed (device). BUG-045 Investigating (test root readiness; mitigation
   passes focused and final 114/114 runs, cause unknown). BUG-035 remains
@@ -1049,6 +1122,14 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Phase 4 release plan (decision, AGENTS §8):** Phase 3's deliverables now all exist on the
+  phone (owner sensory checks below still open). Phase 4 needs your go-ahead to create/use a
+  release signing key and build a release APK, so R8/shrinking, release startup/memory and the
+  merged release manifest can be tested on the phone. Proposed: a new keystore kept outside the
+  repo (never committed), `.\gradlew.bat assembleRelease` locally. The release build has its own
+  application ID (`com.voidhorizon.browser`), so it installs as a separate app with its own empty
+  profile next to the debug one; your debug profile is untouched. Reply "go" or your preference.
 
 - **Accessibility sensory/system check:** actual TalkBack traversal/speech,
   selected-tab announcement and separate Close action; optionally system large
@@ -1142,6 +1223,17 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After the performance baseline (2026-10-15 Claude Code):** if the owner answers the Phase 4
+release gate, start there. Otherwise the owner-requested **"Open insecure site"** button
+(decision 2026-10-12: HTTP-only sites get a deliberate button later; GeckoView reports
+`ERROR_HTTPS_ONLY` to the app instead of showing Gecko's interstitial). Scope: on that load error
+only, a clearly worded notice button that opens that one exact http origin for that one
+navigation (no global HTTPS-only change, no persistence, never in private tabs without the
+same explicit tap), with Shield still attached first. Acceptance: fixture with an HTTP-only
+origin (debug cleartext config already allows localhost), server audit that nothing is fetched
+over HTTP before the tap and that blocked requests still never arrive; full suite + audits.
+Re-run `Measure-Performance.ps1` after any engine/startup change and compare with PERFORMANCE.md.
 
 **After accessibility layout verification:** Phase 3 measured performance baseline:
   named device/build, controlled cold/warm startup, bounded memory before/after
@@ -1287,6 +1379,16 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-15 Claude Code:** install-over only; no clears, uninstalls, settings changes or
+  other-app input. Agent input: only `KEYCODE_HOME` key events from `Measure-Performance.ps1`,
+  each after confirming VOID HORIZON was the focused window; `am force-stop` of this app only.
+  The perf script set the owner's `session.json` aside (cache/vh-perf-session.json) and restored
+  it SHA-256-identical; no backup remains. Owner session/downloads/bookmarks hashes identical
+  before and after all runs. If a perf run is ever killed midway, recover with the app stopped:
+  `run-as com.voidhorizon.browser.debug cp cache/vh-perf-session.json files/profile/session.json`
+  (the script refuses to start while that backup exists). Fixture mappings 8711–8715 removed and
+  this session's four fixture servers stopped at session end. Audit worktrees removed.
 
 - **2026-10-15 accessibility:** install-over only, no clears or
   uninstalls; no system settings, other-app input, signing, release, artwork or
