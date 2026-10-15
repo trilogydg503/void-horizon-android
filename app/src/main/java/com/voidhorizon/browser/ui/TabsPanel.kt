@@ -1,7 +1,7 @@
 package com.voidhorizon.browser.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,7 +41,7 @@ fun TabsPanel(tabs: TabManager, dismiss: () -> Unit) {
                 Text(
                     stringResource(R.string.tabs_title, tabs.tabs.size),
                     style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 TextButton(
                     onClick = { if (tabs.newTab() != null) dismiss() },
@@ -79,7 +81,7 @@ private fun TabRow(index: Int, tab: BrowserTab, selected: Boolean, onSelect: () 
         modifier = Modifier
             .fillMaxWidth()
             .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onSelect)
+            .selectable(selected = selected, role = Role.Tab, onClick = onSelect)
             .padding(start = 12.dp, top = 6.dp, bottom = 6.dp)
             .testTag("tab_row_$index"),
     ) {

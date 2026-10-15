@@ -6,6 +6,13 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,6 +49,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -87,53 +95,56 @@ fun BrowserScreen(
     CapturePermissionPrompt(tab)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(
-            modifier = if (tab.fullScreen) {
-                Modifier.fillMaxSize()
-            } else {
-                Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding()
-                    .imePadding()
-            },
+        BoxWithConstraints(
+            modifier = if (tab.fullScreen) Modifier.fillMaxSize() else Modifier
+                .fillMaxSize().safeDrawingPadding().imePadding(),
         ) {
-            if (!tab.fullScreen) {
-                if (tab.isPrivate) PrivateTabNotice()
-                Toolbar(tab, tabs)
-                ShieldStrip(engine, tab)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.weight(1f)) { SearchOptions(tab.searchSettings) }
-                    BookmarkButtons(tab, tabs, bookmarks)
-                    HistoryButton(tabs, history)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SitePermissionsButton(tab)
-                    FindButton(tab)
-                    DownloadsButton(downloads)
-                }
-                if (tab.find.open) FindBar(tab.find)
-                if (tab.loading) {
-                    LinearProgressIndicator(
-                        progress = { tab.progress / 100f },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit) }
-                DownloadStatus(downloads)
-                SessionNotice(tabs.sessionStore)
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (tab.started) {
-                    GeckoHost(tab)
-                    if (tab.pendingUrl != null) {
-                        Text(
-                            text = stringResource(R.string.waiting_for_shield),
-                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            val chromeHeight = maxHeight * 0.65f
+            Column(Modifier.fillMaxSize()) {
+                if (!tab.fullScreen) {
+                    // Bound chrome in short/IME windows; every tool remains reachable by scrolling.
+                    Column(
+                        Modifier.fillMaxWidth().heightIn(max = chromeHeight)
+                            .verticalScroll(rememberScrollState()).testTag("browser_chrome"),
+                    ) {
+                        if (tab.isPrivate) PrivateTabNotice()
+                        Toolbar(tab, tabs)
+                        ShieldStrip(engine, tab)
+                        FlowRow(verticalArrangement = Arrangement.Center) {
+                            SearchOptions(tab.searchSettings)
+                            BookmarkButtons(tab, tabs, bookmarks)
+                            HistoryButton(tabs, history)
+                        }
+                        FlowRow(verticalArrangement = Arrangement.Center) {
+                            SitePermissionsButton(tab)
+                            FindButton(tab)
+                            DownloadsButton(downloads)
+                        }
+                        if (tab.find.open) FindBar(tab.find)
+                        if (tab.loading) {
+                            LinearProgressIndicator(
+                                progress = { tab.progress / 100f },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit) }
+                        DownloadStatus(downloads)
+                        SessionNotice(tabs.sessionStore)
                     }
-                } else {
-                    NewTabPanel(versionName)
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().testTag("browser_page")) {
+                    if (tab.started) {
+                        GeckoHost(tab)
+                        if (tab.pendingUrl != null) {
+                            Text(
+                                text = stringResource(R.string.waiting_for_shield),
+                                modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        NewTabPanel(versionName)
+                    }
                 }
             }
         }
@@ -152,11 +163,8 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager) {
     val keyboard = LocalSoftwareKeyboardController.current
     val addressLabel = stringResource(R.string.cd_address_bar)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    ResponsiveToolbar(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
     ) {
         NavButton("←", stringResource(R.string.cd_back), enabled = tab.canGoBack, onClick = tab::goBack)
         NavButton("→", stringResource(R.string.cd_forward), enabled = tab.canGoForward, onClick = tab::goForward)
@@ -171,7 +179,7 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager) {
                 keepSelectAll = false
             },
             singleLine = true,
-            placeholder = { Text(stringResource(R.string.address_hint)) },
+            placeholder = { Text(stringResource(R.string.address_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Go,
@@ -185,7 +193,6 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager) {
             }),
             textStyle = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
-                .weight(1f)
                 .testTag("address_bar")
                 .semantics { contentDescription = addressLabel }
                 .onFocusChanged { state ->
@@ -225,8 +232,9 @@ private fun BookmarkButtons(tab: BrowserTab, tabs: TabManager, store: BookmarkSt
             if (saved != null) store.remove(saved.id) else store.add(tab.url, if (tab.loading) null else tab.title)
         },
         enabled = !tab.isPrivate && tab.started && BookmarkRules.acceptableUrl(tab.url),
+        contentPadding = PaddingValues(0.dp),
         modifier = Modifier
-            .size(48.dp)
+            .width(48.dp).heightIn(min = 48.dp)
             .semantics { contentDescription = label }
             .testTag("bookmark_toggle"),
     ) { Text(if (saved != null) "★" else "☆", style = MaterialTheme.typography.titleLarge) }
@@ -250,8 +258,9 @@ private fun TabsButton(count: Int, onClick: () -> Unit) {
     val label = stringResource(R.string.cd_tabs, count)
     TextButton(
         onClick = onClick,
+        contentPadding = PaddingValues(0.dp),
         modifier = Modifier
-            .size(48.dp)
+            .width(48.dp).heightIn(min = 48.dp)
             .semantics { contentDescription = label }
             .testTag("tabs_open"),
     ) {
@@ -270,8 +279,9 @@ private fun NavButton(glyph: String, label: String, enabled: Boolean, onClick: (
     TextButton(
         onClick = onClick,
         enabled = enabled,
+        contentPadding = PaddingValues(0.dp),
         modifier = Modifier
-            .size(48.dp)
+            .width(48.dp).heightIn(min = 48.dp)
             .semantics { contentDescription = label },
     ) {
         Text(glyph, style = MaterialTheme.typography.titleLarge)
@@ -423,6 +433,7 @@ private fun NewTabPanel(versionName: String) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -447,6 +458,7 @@ private fun NewTabPanel(versionName: String) {
         )
         Text(
             text = stringResource(R.string.version_label, versionName),
+            modifier = Modifier.testTag("newtab_version"),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

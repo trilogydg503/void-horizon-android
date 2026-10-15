@@ -216,6 +216,21 @@ Not yet: background-safe/resumable long downloads, site notifications, picture-i
 bookmark import/export and folders. The media card's app icon is the VOID
 HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).
 
+**Responsive controls:** narrow windows and large text move address/tabs above
+navigation buttons; secondary tools wrap, and Find uses a full-width query field.
+When height is limited, scroll the controls area to reach more tools/notices;
+the page keeps at least 35% of usable height. Start-page text scrolls too.
+The tab switcher exposes selected state to accessibility services. App-only
+280dp/2x text and real landscape checks run on the Pixel 9a; actual TalkBack,
+switch access and system large-text/split-screen checks still need the owner.
+Details: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
+
+Accessibility-layout verification (2026-10-15): lint (baseline findings only),
+57 units and debug build PASS; six focused phone tests, final full suite
+**114/114**, and all **13 server audits PASS**. Saved tabs and download journal
+unchanged. BUG-042/043 fixed; test fixes BUG-044/046 verified. BUG-045 tracks an
+unconfirmed cold test-root timing issue with a passing readiness mitigation.
+
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,
 and monetized videos started without a pre-roll on the Pixel 9a (2/2 signed

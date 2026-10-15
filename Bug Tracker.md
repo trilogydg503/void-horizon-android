@@ -1,8 +1,14 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-042`
+**Next free ID:** `BUG-047`
 
 ## Open bugs
+
+- **BUG-042** Verified/Closed (device): responsive controls and bounded scrolling chrome.
+- **BUG-043** Verified/Closed (device): standard selected-tab semantics.
+- **BUG-044** Verified/Closed (device, test tooling): Activity orientation/configuration restored explicitly.
+- **BUG-045** Investigating (test tooling; product cause unconfirmed): first cold test queried a replacement composition before any semantics root was available.
+- **BUG-046** Verified/Closed (device, test tooling): touch-target assertions use measured size and separate visibility checks.
 
 - **BUG-041** Verified/Closed (device): fixture runs now restore the owner's exact download journal.
 
@@ -39,9 +45,82 @@ fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
 BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
 are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-042 (older counters below are historical).
+Next free ID: BUG-047 (older counters below are historical).
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-046 — Touch-target test treats clipped viewport bounds as measured size
+- Severity: low (test tooling; genuine undersized product control not established).
+- Status: Verified/Closed (device, agent-observed; test tooling).
+- Found: 2026-10-15 (Codex, full suite 113/114).
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; accessibility working tree.
+- Reproduction: short-window test scrolls to Find, then asserts boundsInRoot.height >=48dp.
+- Expected: verify the layout's measured target size and visibility as separate properties.
+- Actual: clipped visible height fails. Focused run passed; failure did not record unclipped size.
+- Root cause: AndroidX SemanticsNode defines boundsInRoot with clipping applied and size with no clipping. The assertion used the former for size. Exact clipped height/transitional state in the failed run was not recorded.
+- Files: AccessibilityLayoutTest.kt.
+- Patch: tools/patches/BUG-046-measure-unclipped-touch-targets.py.
+- Fix: assert node.size for measured dimensions, keep performScrollTo + displayed checks, include actual measured/visible values on failure; explicitly dismiss/wait out the old IME inset before synthetic geometry fixtures.
+- Verification: corrected isolated case 1/1 PASS, then final full suite 114/114 and all 13 server audits PASS. Measured tool targets meet 48dp; scroll/display checks and start-page reachability pass. Saved-tab and download-journal hashes unchanged across runs.
+
+### BUG-045 — Cold layout test sees no Compose hierarchy after replacing Activity content
+- Severity: low (verification reliability; product cause unconfirmed).
+- Status: Investigating.
+- Found: 2026-10-15 (Codex, corrected focused run 2: 5/6).
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; accessibility working tree.
+- Reproduction: first case `shortWindowRetainsPageSpaceAndEveryToolIsReachable` replaces the Activity content, waitForIdle returns, then the first browser_chrome query fails with No compose hierarchies found.
+- Expected: root exists before bounds assertions.
+- Actual: no registered root at the first query. Other five cases PASS, including the corrected landscape return. Phone is awake/unlocked; logs show app onResume during the case. No lock-screen blocker established.
+- Root cause: not conclusive. Replacement-composition registration timing on cold start is a hypothesis; waitForIdle alone demonstrably did not ensure a root in that run.
+- Files: AccessibilityLayoutTest.kt.
+- Patch: tools/patches/BUG-045-layout-test-root-readiness.py.
+- Fix attempt: wait up to 10s for browser_chrome semantics after setContent before checking geometry; no product change or arbitrary sleep.
+- Verification: readiness mitigation PASS in corrected class 6/6 and both full runs (113/114 with unrelated BUG-046, then 114/114). No missing-root recurrence. Keep Investigating: these results do not establish the underlying cold registration timing cause. If repeated, capture Activity/root/frame registration before further workaround changes.
+
+### BUG-044 — Landscape test cleanup assumes restoring a policy restores portrait
+- Severity: low (test tooling; leaves test app orientation until it finishes).
+- Status: Verified/Closed (device, agent-observed; test tooling).
+- Found: 2026-10-15 (Codex, accessibility focused run 1, 5/6).
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; accessibility working tree.
+- Reproduction: app-level landscape test passes layout/view/session checks, then restores requestedOrientation and waits for portrait.
+- Expected: test returns to its actual starting orientation and restores its policy.
+- Actual: cleanup times out. The launcher is portrait after the run; no system setting changed.
+- Root cause: test conflated orientation policy with actual configuration and hard-coded portrait. The first run did not record the exact prior policy, so its value is not established.
+- Files: AccessibilityLayoutTest.kt.
+- Patch: tools/patches/BUG-044-test-orientation-restore.py.
+- Fix: capture actual starting configuration, temporarily request that orientation, wait for it, then restore the previous app policy.
+- Verification: landscape/restore PASS in focused run 2 and run 3 (final class 6/6), and in first full 113/114 run (unrelated touch assertion failed). Original Activity orientation restored; no system setting changed.
+- Final verification: full suite 114/114 and all 13 server audits PASS.
+
+### BUG-042 — Browser and Find controls lose usable space with narrow windows and large text
+- Severity: medium (accessibility and split-screen usability).
+- Status: Verified/Closed (device, agent-observed).
+- Found: 2026-10-15 (Codex, next-slice source audit).
+- Device/build: Pixel 9a, Android 17 / SDK 37; GeckoView 158.0.20261007201254; `effc7f1`.
+- Reproduction: app-only 280dp width and 2x font override in AccessibilityLayoutTest; inspect address and find field bounds.
+- Expected: usable input fields and reachable 48dp controls; page retains space in short windows.
+- Actual: phone before-fix regressions measured address width 79.6dp and Find width 0dp at 280dp/2x text. Fixed rows also consume the page's available height in short windows.
+- Root cause: fixed single-row layouts and unbounded chrome height before the weighted page.
+- Files: ui/BrowserScreen.kt, FindBar.kt; new responsive layout and regressions planned.
+- Patch: tools/patches/BUG-042-responsive-browser-controls.py, BUG-042-layout-build-and-focus.py, BUG-042-start-page-scroll.py.
+- Fix: stable toolbar children remeasure into two rows in narrow/large-text layouts; secondary tools wrap; Find query gets its own full-width row and group is brought into view with the IME; chrome scrolls within 65% of available height; start-page text scrolls.
+- Verification: phone input regressions FAIL before → PASS after; corrected class 6/6 includes usable widths, start-page scrolling, nonzero page space, address edit/focus and identical GeckoSession/GeckoView across resize, plus real Activity landscape. Auditor: one document per resize/rotation scenario, allowed controls present, zero blocked arrivals. First full run 113/114 (test-only BUG-046). No system font/display settings changed; actual TalkBack remains unverified.
+- Final verification: full suite 114/114 and all 13 server audits PASS.
+
+### BUG-043 — Tab switcher omits selected state for accessibility services
+- Severity: low (screen-reader navigation).
+- Status: Verified/Closed (device, agent-observed; semantics).
+- Found: 2026-10-15 (Codex source audit).
+- Device/build: Pixel 9a, Android 17 / SDK 37; GeckoView 158.0.20261007201254; `effc7f1`.
+- Reproduction: open two tabs, show switcher, inspect Selected semantics on current row.
+- Expected: current tab exposes selected=true and the others selected=false.
+- Actual: row is only clickable with a different background color; Selected semantics is absent.
+- Root cause: visual state was not connected to selectable semantics.
+- Files: ui/TabsPanel.kt; AccessibilityLayoutTest.kt.
+- Patch: tools/patches/BUG-043-tab-selection-semantics.py.
+- Fix: selectable row with Role.Tab and current selected Boolean; panel title marked as a heading.
+- Verification: before-fix phone Selected assertion FAIL → PASS after, including changing the selected tab and verifying both true/false values. Corrected class 6/6 and first full run's tab semantics PASS. Actual TalkBack speech requires the owner (AGENTS §8); semantics results are not a sensory result.
+- Final verification: full suite 114/114 and all 13 server audits PASS.
 
 ### BUG-041 — Test downloads can evict the owner's oldest journal record
 - Severity: medium (new test tooling, before first implementation commit).

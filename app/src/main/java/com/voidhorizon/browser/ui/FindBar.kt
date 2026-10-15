@@ -1,6 +1,15 @@
 package com.voidhorizon.browser.ui
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -47,16 +57,16 @@ fun FindButton(tab: BrowserTab) {
 @Composable
 fun FindBar(find: FindInPage) {
     val focus = remember { FocusRequester() }
+    val visibleGroup = remember { BringIntoViewRequester() }
+    val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(imeBottom) { visibleGroup.bringIntoView() }
     val keyboard = LocalSoftwareKeyboardController.current
     var text by remember { mutableStateOf(find.query) }
     LaunchedEffect(Unit) { focus.requestFocus() }
     val fieldLabel = stringResource(R.string.find_hint)
     val count = find.matches?.let { if (it.total == 0) stringResource(R.string.find_none) else stringResource(R.string.find_count, it.current, it.total) }.orEmpty()
 
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).bringIntoViewRequester(visibleGroup)) {
         OutlinedTextField(
             value = text,
             onValueChange = { value ->
@@ -69,38 +79,41 @@ fun FindBar(find: FindInPage) {
             keyboardActions = KeyboardActions(onSearch = { find.next() }),
             textStyle = MaterialTheme.typography.bodyMedium,
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .focusRequester(focus)
                 .testTag("find_field")
                 .semantics { contentDescription = fieldLabel },
         )
-        Text(
-            count,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier
-                .padding(horizontal = 6.dp)
-                .testTag("find_count")
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        FindAction("↑", stringResource(R.string.cd_find_previous), "find_previous", find::previous)
-        FindAction("↓", stringResource(R.string.cd_find_next), "find_next", find::next)
-        val matchCase = stringResource(R.string.cd_find_match_case)
-        TextButton(
-            onClick = find::toggleMatchCase,
-            modifier = Modifier
-                .size(48.dp)
-                .testTag("find_match_case")
-                .semantics { contentDescription = matchCase; selected = find.matchCase },
-        ) {
+        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                "Aa",
-                fontWeight = if (find.matchCase) FontWeight.Bold else FontWeight.Normal,
-                color = if (find.matchCase) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                count,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .testTag("find_count")
+                    .semantics { liveRegion = LiveRegionMode.Polite },
             )
-        }
-        FindAction("✕", stringResource(R.string.cd_find_close), "find_close") {
-            keyboard?.hide()
-            find.close()
+            FindAction("↑", stringResource(R.string.cd_find_previous), "find_previous", find::previous)
+            FindAction("↓", stringResource(R.string.cd_find_next), "find_next", find::next)
+            val matchCase = stringResource(R.string.cd_find_match_case)
+            TextButton(
+                onClick = find::toggleMatchCase,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier
+                    .width(48.dp).heightIn(min = 48.dp)
+                    .testTag("find_match_case")
+                    .semantics { contentDescription = matchCase; selected = find.matchCase },
+            ) {
+                Text(
+                    "Aa",
+                    fontWeight = if (find.matchCase) FontWeight.Bold else FontWeight.Normal,
+                    color = if (find.matchCase) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            FindAction("✕", stringResource(R.string.cd_find_close), "find_close") {
+                keyboard?.hide()
+                find.close()
+            }
         }
     }
 }
@@ -109,8 +122,9 @@ fun FindBar(find: FindInPage) {
 private fun FindAction(glyph: String, label: String, tag: String, onClick: () -> Unit) {
     TextButton(
         onClick = onClick,
+        contentPadding = PaddingValues(0.dp),
         modifier = Modifier
-            .size(48.dp)
+            .width(48.dp).heightIn(min = 48.dp)
             .testTag(tag)
             .semantics { contentDescription = label },
     ) { Text(glyph, style = MaterialTheme.typography.titleLarge) }

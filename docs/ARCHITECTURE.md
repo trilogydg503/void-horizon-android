@@ -50,6 +50,14 @@ were rechecked; no toolchain bump this session.
 
 Single module `:app`, single activity, Jetpack Compose + Material 3.
 
+2026-10-15 accessibility layout slice: `ui/ResponsiveToolbar` measures five stable
+children into one or two rows without replacing the editor or engine view. Tool
+rows use FlowRow; Find gets a full-width input and IME-aware bring-into-view group.
+Browser chrome scrolls within 65% of inset/IME-adjusted height, preserving page
+space; start-page text scrolls. Tabs expose `Role.Tab`/selected semantics and a
+panel heading. No engine, media architecture, profile or network-policy change.
+Device tests/audit and outstanding TalkBack checks: [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
+
 2026-10-14 downloads-list slice: `download/DownloadLedger` persists only terminal
 normal-transfer metadata (schema v1, 100 rows / 256 KiB, serialized/fsynced atomic
 writes, damaged copies retained and newer versions protected). No source URLs or
