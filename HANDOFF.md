@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-15 — Codex catch-up** (owner: "Get caught up. Track any new bugs. What is next"):
+  clean `main` at `82b2ca1` on entry; local identity verified. Latest implementation
+  remains `5dcb198`; latest test fix `fe17fcf`. Tracking/docs only: BUG-049 added,
+  README/PERFORMANCE safety note and current next task updated. These four docs
+  are committed in the ensuing docs commit; no application/tool implementation changed.
+
 - **2026-10-15 — Claude Code (owner: "Get caught up. Audit Codex work. Track any new bugs
   and then continue on to the next slice"):** clean `main` at `823f993` on entry; local
   identity verified. Implementation commits **`fd3b609`** (BUG-047), **`fe17fcf`** (BUG-048,
@@ -106,6 +112,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-15 Codex catch-up:** one authorized USB Pixel 9a, Android 17 / SDK 37,
+  USB powered, battery 80%, USB connected/configured. App process present; no
+  launch/install/input/media or profile operation performed. No ADB reverse mappings
+  listed. Last successful install remains the previous session's debug performance build.
+
 - **2026-10-15 Claude Code:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
   80 % throughout. adb/java are not on PATH in this shell: adb from
   `%LOCALAPPDATA%\Android\Sdk\platform-tools`, `JAVA_HOME` = Android Studio's `jbr` (JBR 25.0.3).
@@ -197,6 +208,15 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-15 — Codex catch-up:
+
+- Reviewed current docs/Git, recent private-download fix and performance code/tests.
+  Found BUG-049 in performance backup rejection: cleanup restores even an unvalidated
+  backup. Reproduced by running the actual script against an isolated fake ADB with
+  synthetic in-memory files; no real device commands. Logged Open, high/tooling.
+- Documented the script's current failure-path risk. No browser fix/new feature,
+  dependency, network policy, artwork or release change this session.
 
 2026-10-15 — Claude Code (audit + BUG-047 + performance baseline):
 
@@ -623,6 +643,24 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-15 — Codex catch-up:
+
+- **automated PASS:** clean Git/branch/history/local identity and tracked icon/source
+  inspection. JBR 25.0.3 via session-local JAVA_HOME; `.\gradlew.bat --version`
+  reports Gradle 9.6.1, embedded Kotlin 2.3.21 (app compiler catalog is 2.4.21).
+  Initial wrapper-cache access was sandbox-blocked; approved retry passed.
+- `.\tools\gecko\Get-GeckoRelease.ps1`: **automated PASS**, pinned = latest
+  158.0.20261007201254 (initial sandbox network failure; approved retry passed).
+  Mozilla advisory index and primary AGP/Compose setup pages checked; no bump.
+- **device PASS (agent-observed, read-only):** `adb devices -l`, targeted getprop
+  model/release/sdk, `dumpsys battery`, USB connected/configured and reverse-list checks.
+- `.\logs\catchup-perf-backup-repro.ps1`: **automated PASS (BUG-049 reproduced)**
+  using synthetic state and a fake ADB shim. Copy trace: original → corrupt backup,
+  then rejected backup → original. No real ADB invocation in harness.
+- **NOT RUN:** lint/unit/build/connected suites or new app smoke (no implementation
+  changed); historical 118/118 and BUG-048's subsequent focused runs remain previous
+  evidence, not a new full-suite result. No owner sensory result upgraded.
 
 2026-10-15 — Claude Code (JBR 25.0.3, Gradle 9.6.1, Kotlin 2.3.21, ADB 37.0.1; Gecko checker:
 pinned = latest 158.0.20261007201254, no bump):
@@ -1076,6 +1114,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-15 Codex catch-up:** new **BUG-049 Open**, high test-tooling/profile
+  safety, isolated mock reproduction. No new runtime browser defect confirmed.
+  BUG-035/045 Investigating; BUG-005/023/029 owner verification pending.
+  **Next free ID: BUG-050.**
+
 - **2026-10-15 Claude Code:** BUG-047 (medium, privacy) found in the audit and Verified/Closed
   (device, `fd3b609`); BUG-048 (low, test tooling) Verified/Closed (`fe17fcf`). No
   Codex-introduced defect found. BUG-045 and BUG-035 remain Investigating (did not recur in this
@@ -1223,6 +1266,18 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After catch-up (2026-10-15 Codex): fix BUG-049 before any further performance
+run.** Use a committed Python patch for `tools/perf/Measure-Performance.ps1`;
+track validated backup/set-aside state and check native-command failures. Add
+isolated failure-injection regressions for backup mismatch/copy/probe/removal and
+restore errors. Acceptance: rejected backup never replaces intact original, failed
+restore retains valid recovery bytes and reports failure, success restores exact
+bytes, absent-original state is preserved. Use fake ADB first; never inject a
+corrupt backup into the owner's profile. Only then consider a guarded successful
+phone measurement, with device/media checks and before/after session hashes.
+After that, resume the queued deliberate HTTP navigation feature below; Phase 4
+signing/release generation remains an owner gate under AGENTS §8.
 
 **After the performance baseline (2026-10-15 Claude Code):** if the owner answers the Phase 4
 release gate, start there. Otherwise the owner-requested **"Open insecure site"** button
@@ -1379,6 +1434,13 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-15 Codex catch-up:** BUG-049 supersedes unconditional trust in the
+  performance tool/manual backup-restoration advice below: verify a backup before
+  copying it, and do not run the current performance script. No real profile was
+  touched in this session. Mock harness/shim and synthetic reports are local under
+  ignored `logs/`; do not treat their fixture values as phone performance evidence.
+  No installs, app stops, input, data clears, new mappings, signing or publishing.
 
 - **2026-10-15 Claude Code:** install-over only; no clears, uninstalls, settings changes or
   other-app input. Agent input: only `KEYCODE_HOME` key events from `Measure-Performance.ps1`,

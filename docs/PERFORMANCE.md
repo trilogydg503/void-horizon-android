@@ -1,5 +1,13 @@
 # Performance baseline
 
+**2026-10-15 — BUG-049 (Open, test tooling): do not run
+`Measure-Performance.ps1` until its backup-failure cleanup is fixed.** An isolated
+mock-ADB run of the actual script shows that a rejected backup is still copied
+over the intact original in `finally`, before restoration validation fails.
+No real phone/profile operation was used or data loss observed. The successful
+measurements below remain historical evidence; they do not verify failure safety.
+See [`Bug Tracker.md`](../Bug%20Tracker.md) for reproduction and the next fix.
+
 Phase 3 "measured performance". These are **samples on one named phone and a debug
 build**, not a benchmark: debug builds are not R8-optimised, the owner's phone is
 in normal daily use, and battery drain is not measured (the phone was on USB power,

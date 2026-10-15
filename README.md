@@ -241,8 +241,11 @@ levels off (no per-round growth); idle CPU is under 1 % of one core in the
 foreground and background. Media keeps playing while the address bar, Find,
 Shield, Downloads and the tab switcher are used. Measure with
 `.\tools\perf\Measure-Performance.ps1` (sets your saved tabs aside and restores
-them byte-for-byte) and `PerformanceBaselineTest`. Release/R8 and battery drain are
-not measured yet. Details: [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
+them byte-for-byte) and `PerformanceBaselineTest`. **2026-10-15 safety finding:
+do not run the performance script until BUG-049 is fixed**: its error cleanup can
+restore a rejected backup over intact saved tabs. Reproduced with mock ADB only;
+no phone data loss observed. Release/R8 and battery drain are not measured yet.
+Details: [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
 
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,

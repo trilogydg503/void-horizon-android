@@ -1,8 +1,12 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-049`
+**Next free ID:** `BUG-050`
 
 ## Open bugs
+
+- **BUG-049** Open (high, test tooling/profile safety): performance-run cleanup can overwrite
+  the intact saved session with a backup it just rejected. Mock-ADB reproduction only;
+  no phone data loss observed. Do not run the performance script until fixed.
 
 - **BUG-048** Verified/Closed (device, low, test tooling): the private recovery test now waits for
   the recovery reload, and the audit requires it to arrive in a fresh private context.
@@ -51,9 +55,38 @@ fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
 BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
 are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-048 (older counters below are historical).
+Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-049 — Performance cleanup restores a backup rejected by its own integrity check
+- Severity: high (test tooling; saved normal-tab data can be overwritten on a failed backup).
+- Status: Open.
+- Found: 2026-10-15 (Codex catch-up, source review and isolated mock-ADB reproduction).
+- Device/build: source at `82b2ca1` (tool introduced in `5dcb198`); Windows PowerShell,
+  mock transport only. Connected Pixel 9a / Android 17 SDK 37, GeckoView
+  158.0.20261007201254 was not used for this reproduction.
+- Reproduction: run the actual `tools/perf/Measure-Performance.ps1` with a fake ADB that
+  starts with an original session, makes the backup copy report success but contain a
+  different hash, and emulates only the script's preflight/copy/hash operations.
+  Local harness: `.\logs\catchup-perf-backup-repro.ps1`; shim:
+  `logs/catchup-perf-fake-adb.ps1`. No real ADB process is invoked.
+- Expected: backup mismatch aborts while leaving the original untouched, as the script's
+  "Session backup does not match; nothing removed" error promises.
+- Actual: `finally` sees the backup exists, copies it over `files/profile/session.json`,
+  then detects the mismatch. The original is already overwritten; the final exception
+  also masks the initial rejection. Mock copy trace proves backup-to-original occurred
+  before any measurement or removal of the original session.
+- Root cause: cleanup treats existence as sufficient to restore; it does not track whether
+  the backup was validated or whether the original session was actually set aside.
+- Affected file: `tools/perf/Measure-Performance.ps1` (backup-validation and finally blocks).
+- Patch/fix/commit: none; tracking-only session. Next: Python patch with explicit validated
+  backup/removal state, checked native-command exit codes, and failure-injection coverage.
+  Never overwrite an intact original with a rejected backup; retain recovery evidence.
+- Verification: **automated PASS (defect reproduced)** with synthetic in-memory files;
+  original becomes `corrupted-backup-hash` and the script throws "Restored session does
+  not match". **NOT RUN:** device failure injection (would risk the owner's profile),
+  fix verification. No real profile change or data loss observed.
 
 ### BUG-048 — Private recovery audit depends on whether the recovery reload beat the tab close
 - Severity: low (test tooling; product behaviour correct).
