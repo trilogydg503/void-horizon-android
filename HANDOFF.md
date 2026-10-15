@@ -67,8 +67,10 @@ Previous snapshot (2026-10-13, evening, Codex):
   over using connected tests with leaveApksInstalledAfterRun=true. No data clear.
   Final current debug APK installed; native Permissions panel captured and inspected
   at the phone's current font scale (logs/permissions-panel.png). Original saved
-  normal tab restored on launch; no actual capture authorized. Final: app in front
-  on that normal page, panel closed, no app media session, USB powered 80%.
+  normal tab restored on launch; no actual capture authorized. Panel closed,
+  no app media session, USB powered 80%. At the final read-only focus check,
+  Android's screensaver (`com.android.dreams.basic`, DreamActivity) was in front;
+  the app's normal page is behind it. No input was sent to the screensaver.
   All project mappings/fixture listeners removed; no screenshot/UI temp files remain.
 
 - **2026-10-14 (Claude Code):** one authorized USB Pixel 9a, Android 17 / SDK 37; USB powered,
@@ -810,8 +812,8 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**Codex continuation:** finish the camera/microphone phone regression and owner
-grant/revocation check (agent regression is complete: 84/84 + nine audits).
+**Codex continuation:** owner-assisted camera/microphone grant/revocation check
+(agent regression is complete: 84/84 + nine audits).
 Restart the local capture server and targeted 8715 mapping per SITE-PERMISSIONS;
 owner then answers Android prompts and verifies Block-and-reload ends capture.
 Once that gate is satisfied, prepare location consent as
