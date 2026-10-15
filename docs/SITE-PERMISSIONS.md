@@ -93,6 +93,14 @@ indicators. Block and reload must remove those indicators; another request must
 be denied until Ask is enabled again. Check normal/private modes, reload and tab
 close. Do not claim successful grant/revocation until those checks are observed.
 
-Current grant/revocation status: **BLOCKED on owner** for Android system prompts
-under AGENTS.md §8. Automated denial/lifecycle and full regression results are
-recorded in HANDOFF; no owner-confirmed capture result is inferred from them.
+Grant/revocation status (2026-10-14, 17:08–17:10, build `57ecb10`, Pixel 9a /
+Android 17): **owner-confirmed PASS**. The owner answered Android's camera and
+microphone prompts (both now granted to the app) and approved the site prompt,
+once in a normal tab and once in a private tab. In both cases the capture
+indicator disappeared after Block and reload. Device evidence (agent-observed):
+the fixture logged `granted` twice. Android's camera service logged CONNECT then
+DISCONNECT for this app, 17:08:48 → 17:09:27 and 17:10:19 → 17:10:42, and appops
+logged camera/microphone access of matching length (≈39 s and ≈23 s). All 33
+later requests were `denied-NotAllowedError` with no further grant, and camera
+and microphone were closed afterwards. A page whose document is reloaded cannot
+report `ended`, so the camera service log is the release evidence.

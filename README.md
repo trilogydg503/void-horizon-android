@@ -157,8 +157,8 @@ including debug builds; use the UID socket checker for engine traffic.
   navigation and restart reset the page choice; tab switches/backgrounding cancel
   pending requests. **Block and reload** explicitly stops authorized captures and
   that page's media. Location and site notifications remain blocked.
-  Android grant/revocation checks await owner participation; automated denial
-  checks are separate. Details: [`docs/SITE-PERMISSIONS.md`](docs/SITE-PERMISSIONS.md).
+  Android grant and Block-and-reload revocation are **owner-confirmed** in a
+  normal and a private tab (2026-10-14). Details: [`docs/SITE-PERMISSIONS.md`](docs/SITE-PERMISSIONS.md).
 
 Permission-slice verification (2026-10-14): lint/build PASS, 52/52 unit tests,
 final full phone suite 84/84 and nine server audits PASS. BUG-032/033/034 fixed

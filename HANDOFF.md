@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-14 evening — Claude Code:** clean `main` at `5b7ed79` on entry; identity
+  verified; installed APK byte-identical to the HEAD build (SHA-256). Owner gate for
+  camera/microphone grant/revocation answered ("go") → **owner-confirmed PASS**
+  (normal + private). Docs-only commit; latest implementation commit still `57ecb10`.
+
 - **2026-10-14 afternoon — Codex continuation:** clean `main` at `13c1ee7` on
   entry; local identity verified. Camera/microphone permission slice verified and
   committed as **`57ecb10`**. Working tree clean after the ensuing docs commit
@@ -441,10 +446,16 @@ GeckoView 158.0.20261007201254, Pixel 9a / Android 17 SDK 37:
   Exact test command: `:app:connectedDebugAndroidTest
   -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain`.
   All six new Python patch scripts rerun: verified Already applied/no writes.
-- Actual Android consent/grant/capture-revocation: **BLOCKED on owner**; no
-  automated system-dialog approval, no actual capture granted by the agent.
-  Availability asked through the async question; no answer received during this
-  session. This does not count as approval or an owner-confirmed result.
+- Actual Android consent/grant/capture-revocation: ~~BLOCKED on owner~~ →
+  **owner-confirmed PASS (2026-10-14 evening, Claude Code session)**: the owner
+  granted Android CAMERA/RECORD_AUDIO and the site prompt, once in a normal and
+  once in a private tab; the indicator went away after Block and reload both times.
+  Device evidence (agent-observed): fixture `granted` ×2, then 33 requests
+  `denied-NotAllowedError`; camera service CONNECT/DISCONNECT 17:08:48→17:09:27 and
+  17:10:19→17:10:42; appops durations match; camera/mic closed afterwards; no crash
+  entries. Commands: `capture_permission_server.py` + `adb reverse tcp:8715`
+  (removed after), `dumpsys media.camera`, `dumpsys appops --package`. Details in
+  docs/SITE-PERMISSIONS.md.
 - Agent UI check: package-scoped MainActivity launch, focus-guarded Permissions
   tap, screenshot pulled/inspected. Panel readable, exact origin, Blocked state,
   Ask/Block/Close visible. Screenshot/UI phone temp files removed. PowerShell's
@@ -745,10 +756,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **New permission slice:** Android camera/microphone system prompts and actual
-  grant/revocation need the owner (AGENTS.md §8). Concrete local fixture and
-  step-by-step check: docs/SITE-PERMISSIONS.md. Agent-only default-denial and
-  synthetic callback tests cannot close this device-dependent grant milestone.
+- ~~Camera/microphone grant/revocation~~ — **owner-confirmed 2026-10-14 evening** (§4).
+  Android now holds CAMERA/RECORD_AUDIO for the debug app (owner's choice); site
+  consent still resets per document.
 
 - ~~2026-10-14 remaining device checks~~ — done after the owner's "go" (12:34–12:38); see §4.
   The owner's paused Dailymotion session was released with a media Stop before the process-death test. The agent will then (1) rerun the BUG-031 socket check while tapping
@@ -812,7 +822,12 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**Codex continuation:** owner-assisted camera/microphone grant/revocation check
+**2026-10-14 evening:** camera/microphone gate done (owner-confirmed). Next: the
+location consent slice described below. First establish whether GeckoView's
+geolocation uses only Android's LocationManager or also a network geolocation
+service (`geo.provider.*` prefs); a new self-initiated host is an owner gate.
+
+**Codex continuation (historical):** owner-assisted camera/microphone grant/revocation check
 (agent regression is complete: 84/84 + nine audits).
 Restart the local capture server and targeted 8715 mapping per SITE-PERMISSIONS;
 owner then answers Android prompts and verifies Block-and-reload ends capture.
