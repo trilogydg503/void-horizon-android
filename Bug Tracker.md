@@ -4,9 +4,9 @@
 
 ## Open bugs
 
-- **BUG-049** Open (high, test tooling/profile safety): performance-run cleanup can overwrite
-  the intact saved session with a backup it just rejected. Mock-ADB reproduction only;
-  no phone data loss observed. Do not run the performance script until fixed.
+- **BUG-049** Verified/Closed (test tooling): rejected performance backups never restore;
+  native failures abort, and staged restores validate before replacement. 25/25 mock
+  cases plus successful phone run with four profile hashes unchanged.
 
 - **BUG-048** Verified/Closed (device, low, test tooling): the private recovery test now waits for
   the recovery reload, and the audit requires it to arrive in a fresh private context.
@@ -61,7 +61,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 
 ### BUG-049 — Performance cleanup restores a backup rejected by its own integrity check
 - Severity: high (test tooling; saved normal-tab data can be overwritten on a failed backup).
-- Status: Open.
+- Status: Verified/Closed (automated failure paths + device successful restore, agent-observed).
 - Found: 2026-10-15 (Codex catch-up, source review and isolated mock-ADB reproduction).
 - Device/build: source at `82b2ca1` (tool introduced in `5dcb198`); Windows PowerShell,
   mock transport only. Connected Pixel 9a / Android 17 SDK 37, GeckoView
@@ -80,13 +80,27 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Root cause: cleanup treats existence as sufficient to restore; it does not track whether
   the backup was validated or whether the original session was actually set aside.
 - Affected file: `tools/perf/Measure-Performance.ps1` (backup-validation and finally blocks).
-- Patch/fix/commit: none; tracking-only session. Next: Python patch with explicit validated
-  backup/removal state, checked native-command exit codes, and failure-injection coverage.
-  Never overwrite an intact original with a rejected backup; retain recovery evidence.
-- Verification: **automated PASS (defect reproduced)** with synthetic in-memory files;
+- Patch: `tools/patches/BUG-049-performance-session-safety.py` (verified idempotent).
+- Fix: new `tools/perf/OwnerSession.ps1` tracks validated backup/original absence and removal
+  attempts. No restoration after backup rejection; all ADB exits checked; explicit file-probe
+  answers distinguish absence from transport failure. Restore validates the backup again,
+  stages beside the destination, validates that copy, renames, checks final hash, then removes
+  the backup. Failed recovery retains evidence and reports both original and recovery errors.
+  Recovery requires an authorized target but no unlocked screen; it refuses to interrupt media.
+- Original verification: **automated PASS (defect reproduced)** with synthetic in-memory files;
   original becomes `corrupted-backup-hash` and the script throws "Restored session does
-  not match". **NOT RUN:** device failure injection (would risk the owner's profile),
-  fix verification. No real profile change or data loss observed.
+  not match". No real profile change or data loss observed in the reproduction.
+- Fix verification: `.\tools\perf\tests\Test-PerformanceSafety.ps1` **automated PASS 25/25**
+  (actual measurement script, fake ADB/in-memory bytes, no sleeps/phone operations): corrupt/
+  partial backups, hash/probe errors, stale recovery files, removal failures before/after
+  taking effect, failed/corrupt staged copies, rename/hash/cleanup failures, simultaneous
+  measurement/recovery errors, changed backup, absent original and screen lock during run.
+- **device PASS (agent-observed):** Pixel 9a / Android 17 SDK 37, USB 80%, existing debug
+  build/GeckoView unchanged. `Measure-Performance.ps1 -ColdRuns 1 -HotRuns 1 -IdleSeconds 1`
+  completed and restored saved tabs SHA-256-identically; bookmarks/downloads/history hashes
+  also unchanged, no recovery files remain. App left stopped. Cold 950 ms, ready 2135 ms,
+  hot 42 ms (single smoke sample, not a new benchmark). No corrupt backup injected on phone.
+- Fixing commit: recorded in the ensuing handoff docs commit.
 
 ### BUG-048 — Private recovery audit depends on whether the recovery reload beat the tab close
 - Severity: low (test tooling; product behaviour correct).

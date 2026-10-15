@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-15 — Codex BUG-049 fix** (owner: "lets continue"):
+  clean `main` at `87b34c7` on entry, local identity verified. Focused tooling
+  implementation: `Measure-Performance.ps1`, new `OwnerSession.ps1`, two fake-ADB
+  test scripts, Python patch, README/PERFORMANCE/Bug Tracker and this handoff.
+  No browser/engine/build changes; latest browser implementation remains `5dcb198`.
+  Fixing hash is recorded in the ensuing docs commit; no owner edits on entry.
+
 - **2026-10-15 — Codex catch-up** (owner: "Get caught up. Track any new bugs. What is next"):
   clean `main` at `82b2ca1` on entry; local identity verified. Latest implementation
   remains `5dcb198`; latest test fix `fe17fcf`. Tracking/docs only: BUG-049 added,
@@ -112,6 +119,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-15 BUG-049:** one authorized USB Pixel 9a / Android 17 / SDK 37,
+  USB powered 80%. Existing debug APK (211,514,622 bytes, GeckoView
+  158.0.20261007201254) reused; no install or APK change. Media stopped at entry.
+  Successful short performance run restored saved tabs, with all four profile-file
+  hashes unchanged. End: app stopped, launcher focused, unlocked, USB 80%, no
+  reverse mappings or performance recovery files. No settings/other-app input.
+
 - **2026-10-15 Codex catch-up:** one authorized USB Pixel 9a, Android 17 / SDK 37,
   USB powered, battery 80%, USB connected/configured. App process present; no
   launch/install/input/media or profile operation performed. No ADB reverse mappings
@@ -208,6 +222,21 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-15 — BUG-049 performance backup safety:
+
+- `OwnerSession.ps1` owns explicit validated-backup/absent-original/removal state.
+  Rejected backups never restore; failure before removal leaves the original intact.
+  Recovery revalidates the backup and a same-directory staged copy before rename,
+  checks the final hash, then removes the backup. Failed recovery keeps evidence.
+- Every ADB call now uses a captured explicit target and checked native exit status.
+  File probes return explicit PRESENT/ABSENT, never treating transport failure as
+  absence. Primary and recovery errors are reported together. Restore does not need
+  the screen unlocked and will not stop owner-started media. Package input restricted
+  to this project's app IDs. No engine/profile-format/network-policy change.
+- `tools/perf/tests/Test-PerformanceSafety.ps1` runs the actual script with fake ADB
+  and synthetic bytes: no sleeps, reports or device operations. 25 failure/success
+  scenarios PASS. Python patch reruns as a verified no-op.
 
 2026-10-15 — Codex catch-up:
 
@@ -643,6 +672,31 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-15 — BUG-049 fix:
+
+- **automated PASS:** pre-edit `.\gradlew.bat :app:lintDebug :app:testDebugUnitTest
+  :app:assembleDebug --console=plain` (JBR 25.0.3, Gradle 9.6.1; Android inputs
+  unchanged, existing results up-to-date). Required cache-access escalation approved.
+  Gecko checker pinned = latest 158.0.20261007201254 after network-access retry.
+- `python tools/patches/BUG-049-performance-session-safety.py`: **automated PASS**,
+  then verified already-applied no-op. First patch preflight refused an overlapping
+  indentation anchor without writes; corrected before application.
+- `.\tools\perf\tests\Test-PerformanceSafety.ps1`: **automated PASS 25/25**.
+  Includes rejected/partial/changed backups, probe/hash errors, pre-existing recovery
+  files, original-removal failure with/without taking effect, staged-copy/rename/hash/
+  cleanup failures, combined failures, absent original and lock during measurement.
+- PowerShell parser check on all four perf scripts and `git diff --check`:
+  **automated PASS**. No extra dependency or process/device required for fake suite.
+- **device PASS (agent-observed):** device/media/focus check immediately before
+  `.\tools\perf\Measure-Performance.ps1 -ColdRuns 1 -HotRuns 1 -IdleSeconds 1`
+  (`logs/verify-bug049-phone.ps1` wrapper). Report `logs/perf-20261015-114048.txt`:
+  cold 950 ms, ready 2135 ms, hot 42 ms, foreground/background PSS
+  696,129/551,780 KB. One smoke sample with 1-second idle windows, not a benchmark.
+  Session/bookmarks/downloads/history SHA-256 unchanged; no backup/marker/staged copy.
+- **NOT RUN:** corrupt/failing phone writes (fake transport only), new connected
+  suite (app/test APK unchanged), release/R8, owner sensory checks. No app install,
+  data clear or uninstall. Existing 118/118 history is not a new full-suite result.
 
 2026-10-15 — Codex catch-up:
 
@@ -1114,6 +1168,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-15 BUG-049:** Verified/Closed (25/25 automated failure paths plus
+  successful phone restore/hash checks). No additional defect found. BUG-035/045
+  remain Investigating; BUG-005/023/029 await owner checks. Next free **BUG-050**.
+
 - **2026-10-15 Codex catch-up:** new **BUG-049 Open**, high test-tooling/profile
   safety, isolated mock reproduction. No new runtime browser defect confirmed.
   BUG-035/045 Investigating; BUG-005/023/029 owner verification pending.
@@ -1266,6 +1324,15 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After BUG-049 verification (2026-10-15 Codex):** the performance script is usable
+again. Next coherent feature is the queued **"Open insecure site"** flow below:
+first verify GeckoView 158's supported per-navigation HTTPS-only exception API,
+then scope the warning/action to the exact failed origin/navigation, retain Shield
+and private-session boundaries, and prove no HTTP before the tap using server logs.
+Do not weaken the global HTTPS-only setting. If the API cannot provide the agreed
+scope, document findings before changing the design. Release signing/builds remain
+reserved to the owner under AGENTS §8. Earlier BUG-049 task/warnings are historical.
 
 **After catch-up (2026-10-15 Codex): fix BUG-049 before any further performance
 run.** Use a committed Python patch for `tools/perf/Measure-Performance.ps1`;
@@ -1434,6 +1501,15 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-15 BUG-049:** fix supersedes the prior do-not-run warning. All failure
+  injection used fake ADB; no corrupt backup was planted on the phone. The successful
+  phone run only used this app's private files and focus-guarded Home events, with
+  no playing media. Owner session/downloads/bookmarks/history hashes match before/
+  after. App stopped, no recovery files, mappings or fixture servers created. No
+  install, settings, other-app input, release signing/build, artwork or publishing.
+  If interrupted later, validate retained bytes before manual recovery; the older
+  unconditional `cp` recovery example below is not sufficient validation.
 
 - **2026-10-15 Codex catch-up:** BUG-049 supersedes unconditional trust in the
   performance tool/manual backup-restoration advice below: verify a backup before

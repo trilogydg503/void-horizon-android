@@ -1,12 +1,12 @@
 # Performance baseline
 
-**2026-10-15 — BUG-049 (Open, test tooling): do not run
-`Measure-Performance.ps1` until its backup-failure cleanup is fixed.** An isolated
-mock-ADB run of the actual script shows that a rejected backup is still copied
-over the intact original in `finally`, before restoration validation fails.
-No real phone/profile operation was used or data loss observed. The successful
-measurements below remain historical evidence; they do not verify failure safety.
-See [`Bug Tracker.md`](../Bug%20Tracker.md) for reproduction and the next fix.
+**2026-10-15 — BUG-049 fixed and verified:** the original performance script's
+cleanup could restore a rejected backup over intact saved tabs (reproduced only
+with fake ADB; no phone data loss observed). The updated script tracks validation
+and removal state, checks native exit codes, validates a staged restore before
+replacement and retains recovery evidence on failure. Verification below and in
+[`Bug Tracker.md`](../Bug%20Tracker.md). Earlier warnings against the unfixed
+script are superseded by this verified fix.
 
 Phase 3 "measured performance". These are **samples on one named phone and a debug
 build**, not a benchmark: debug builds are not R8-optimised, the owner's phone is
@@ -31,6 +31,32 @@ New Tab, and restores it byte-for-byte with the app stopped. It refuses to run w
 this app's media is playing (Audio is King), while another app is in front, or while
 an earlier backup exists. Cookies, bookmarks, history, downloads and settings are not
 touched; no data clear, uninstall or setting change. The app is left stopped.
+
+`OwnerSession.ps1` owns the backup state. A failed backup leaves the original
+untouched. A valid backup is rechecked before copying to
+`files/profile/vh-perf-session.restore`; that file is checked before same-directory
+rename, then the restored hash is checked before backup deletion. ADB/probe errors
+never count as absence or success. Restore errors retain the backup/staging file
+or absent-original marker; another run refuses these files. Recovery does not need
+an unlocked screen and sends no input; if media starts, it retains recovery files
+instead of stopping playback. After interruption, stop the app only when media is
+idle, inspect and verify retained bytes before any manual recovery, then recheck
+the restored hash. Do not blindly copy a rejected backup.
+
+The deterministic failure suite needs no device or extra test dependency:
+
+```powershell
+.\tools\perf\tests\Test-PerformanceSafety.ps1
+```
+
+BUG-049 verification: **automated PASS 25/25**, plus **device PASS
+(agent-observed)** on Pixel 9a / Android 17 SDK 37, USB powered 80%:
+`.\tools\perf\Measure-Performance.ps1 -ColdRuns 1 -HotRuns 1 -IdleSeconds 1`.
+Run `20261015-114048`: cold first frame 950 ms, ready 2135 ms, hot 42 ms;
+696,129 KB PSS foreground, 551,780 KB background. This one-run smoke check and
+1-second idle windows do not replace the baseline below. Saved normal tabs,
+bookmarks, downloads and history were SHA-256-identical before/after; no recovery
+files remain, app left stopped. Failure injection stays on fake ADB only.
 
 ```powershell
 $env:ANDROID_SERIAL = '<serial of the authorized USB phone>'
