@@ -421,6 +421,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
             if p.startswith("/history/"):
                 status, ctype, body, extra = history_response(p, run, FIRST)
                 return self.send(status, ctype, body, extra)
+            from find_fixtures import response as find_response
+            found = find_response(p, run, THIRD)
+            if found is not None:
+                return self.send(*found)
             if p == "/newtab.html":
                 return self.send(200, "text/html; charset=utf-8", newtab_page(run).encode())
             if p == "/fullscreen.html":
@@ -461,6 +465,10 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if p.endswith(".json"):
             return self.send(200, "application/json", b'{"ok":true}\n',
                              {"Access-Control-Allow-Origin": "*"})
+        from find_fixtures import third_party_response as find_third_party
+        found = find_third_party(p)
+        if found is not None:
+            return self.send(*found)
         if p == "/ok/frame.html":
             body = (f"<!doctype html><title>allowed frame</title><p>allowed frame</p>"
                     f"<img alt='' src='{THIRD}/ads/frame-inner.gif?{parts.query}'>"

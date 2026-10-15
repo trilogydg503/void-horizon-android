@@ -65,6 +65,14 @@
     <string name="notice_no_search">Search is disabled, so nothing was sent. Enter a web address such as example.com.</string>
     <string name="notice_crashed">This page stopped working. Nothing will reload or play until you tap Reload.</string>
     <string name="notice_dismiss">Dismiss</string>
+    <string name="find_open">Find</string>
+    <string name="find_hint">Find in page</string>
+    <string name="find_count">%1$d of %2$d</string>
+    <string name="find_none">No matches</string>
+    <string name="cd_find_previous">Previous match</string>
+    <string name="cd_find_next">Next match</string>
+    <string name="cd_find_match_case">Match case</string>
+    <string name="cd_find_close">Close find</string>
     <string name="notice_retry">Retry</string>
     <string name="media_channel">Media playback</string>
     <string name="cd_tabs">Open tabs: %1$d</string>

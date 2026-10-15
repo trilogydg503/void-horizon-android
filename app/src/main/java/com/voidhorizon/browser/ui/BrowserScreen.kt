@@ -77,6 +77,8 @@ fun BrowserScreen(
     BackHandler(enabled = tab.canGoBack) { tab.goBack() }
     // A tab a page opened returns to its opener once it has no history left.
     BackHandler(enabled = !tab.canGoBack && tab.opener != null) { tabs.close(tab) }
+    // Back closes the find bar before it leaves the page.
+    BackHandler(enabled = tab.find.open) { tab.find.close() }
     // BUG-017: declared later, so it takes Back first while the page is fullscreen.
     BackHandler(enabled = tab.fullScreen) { tab.exitFullScreen() }
     FullScreenWindow(tab.fullScreen, tab.fullScreenLandscape)
@@ -104,7 +106,11 @@ fun BrowserScreen(
                     BookmarkButtons(tab, tabs, bookmarks)
                     HistoryButton(tabs, history)
                 }
-                SitePermissionsButton(tab)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SitePermissionsButton(tab)
+                    FindButton(tab)
+                }
+                if (tab.find.open) FindBar(tab.find)
                 if (tab.loading) {
                     LinearProgressIndicator(
                         progress = { tab.progress / 100f },

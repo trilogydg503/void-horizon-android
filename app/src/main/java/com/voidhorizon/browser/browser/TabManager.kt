@@ -73,6 +73,7 @@ class TabManager(
         val tab = create(opener = null, fromPage = false, privateMode = privateMode)
         tabs += tab
         selected.permissions.invalidate()
+        selected.find.close()
         selected = tab
         saveSession()
         return tab
@@ -95,7 +96,10 @@ class TabManager(
 
     fun select(tab: BrowserTab) {
         if (tab in tabs) {
-            if (selected !== tab) selected.permissions.invalidate()
+            if (selected !== tab) {
+                selected.permissions.invalidate()
+                selected.find.close()
+            }
             selected = tab
             tab.activateRestored()
             saveSession()
@@ -138,6 +142,7 @@ class TabManager(
         val tab = create(opener = opener, fromPage = true, privateMode = opener.isPrivate)
         tabs.add(tabs.indexOf(opener) + 1, tab)
         selected.permissions.invalidate()
+        selected.find.close()
         selected = tab
         saveSession()
         return tab.session

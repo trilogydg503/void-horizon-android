@@ -64,6 +64,9 @@ class BrowserTab(
         controller.sessionIsCurrent = { requested -> open && requested === session }
     }
 
+    /** Find in page; closes (and clears highlights) on navigation, tab switch, close and crash. */
+    val find = FindInPage { session.takeIf { open } }
+
     var session: GeckoSession by mutableStateOf(newSession())
         private set
 
@@ -134,6 +137,7 @@ class BrowserTab(
         if (!open) return
         open = false
         permissions.invalidate()
+        find.close()
         fullScreen = false
         engine.removeNavigationListener(onShieldReady)
         media.release(session)
@@ -242,6 +246,7 @@ class BrowserTab(
         val again = lastRequestedUrl
         fullScreen = false
         permissions.navigate("")
+        find.close()
         media.release(session)
         engine.protection.unbind(session)
         session.close() // BUG-030: no retained engine/private context after replacement.
@@ -342,6 +347,7 @@ class BrowserTab(
         override fun onPageStart(session: GeckoSession, url: String) {
             if (session === this@BrowserTab.session) {
                 permissions.navigate("") // No consent for an uncommitted target or a previous document.
+                find.close() // A new document: old matches and highlights are gone.
                 loading = true
                 progress = 0
             }
@@ -406,6 +412,7 @@ class BrowserTab(
                 loading = false
                 fullScreen = false
                 permissions.navigate("")
+                find.close()
                 notice = TabNotice.Crashed
             }
         }

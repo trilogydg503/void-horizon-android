@@ -190,6 +190,14 @@ server audits PASS; real `adb shell am start` VIEW/SEND warm, after `am kill` an
 fresh task. Opened links: 0 ad/tracker arrivals, one document. Shared links: never
 requested before Open. Self-traffic 1 approved endpoint, 0 unapproved.
 
+Sharing a link from a real app (the shared-link card) is **owner-confirmed**
+(2026-10-14).
+
+- **Find in page:** **Find** next to Permissions. As-you-type search with a match count,
+  previous/next (wraps), match case and close; matches in frames count too. Local only,
+  never stored; closes on navigation, tab switch and Back. Details:
+  [`docs/FIND-IN-PAGE.md`](docs/FIND-IN-PAGE.md).
+
 Not yet: a downloads manager, site notifications, picture-in-picture,
 bookmark import/export and folders. The media card's app icon is the VOID
 HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).
