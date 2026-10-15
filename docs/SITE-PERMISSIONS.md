@@ -141,6 +141,16 @@ Get-Date -Format o | Set-Content -Encoding utf8 "logs\location-start.txt"
 python tools\fixtures\verify_location_permissions.py --since-file logs\location-start.txt
 ```
 
+Location grant/revocation status (2026-10-14, 17:49–17:51, build `656aebc`, Pixel 9a /
+Android 17): **owner-confirmed PASS**, normal and private tab. The owner chose Precise in
+Android's dialog (both location permissions now granted to the app). After each Block and
+reload, the indicator disappeared and later requests were denied. Device evidence
+(agent-observed): fixture `location-granted` at 17:49:31 and 17:50:30, `location-denied-1`
+before and after each. Android's fused-provider log shows registrations for this app at
+17:49:32 → 17:49:44 and 17:50:31 → 17:50:43, one fix each, and nothing after. The owner
+used the one-shot button on the `kind=both` page. Revoking a continuous `watchPosition`
+(`kind=location`) has automated coverage only for the denial path.
+
 For an owner-assisted grant check, open `localhost:8715/?run=ownercapture&kind=both`,
 tap Permissions → Ask for this page, then Request capture. Follow the native app
 explanation, answer Android's camera/microphone prompts, and approve the final

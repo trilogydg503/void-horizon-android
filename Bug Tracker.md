@@ -66,7 +66,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   including normal + private denials leaving no record and a planted stored ALLOW
   removed by the startup check and by page commit. Full suite 90/90 + ten audits PASS
   (`logs/loc-full2/`).
-- Commit: recorded in the next docs commit.
+- Commit: `656aebc`.
 
 ### BUG-035 — Full-suite search fixture occasionally fails to reach its ready state
 - Severity: low (verification reliability; product cause unconfirmed)

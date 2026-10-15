@@ -173,8 +173,9 @@ tracked as BUG-035 (cause unconfirmed; isolated and final rerun passed).
 Location-slice verification (2026-10-14): lint (baseline findings only), unit tests
 and build PASS; LocationPermissionsTest 6/6 twice; full phone suite 90/90 and ten
 server audits PASS (incl. `verify_location_permissions.py`); self-traffic 1 approved
-endpoint, 0 unapproved; `check_gecko_prefs.py` 23/23. A real Android location grant
-needs the owner (see `docs/SITE-PERMISSIONS.md`).
+endpoint, 0 unapproved; `check_gecko_prefs.py` 23/23. Real Android location grant and
+Block-and-reload revocation **owner-confirmed** in a normal and a private tab
+(see `docs/SITE-PERMISSIONS.md`).
 
 Not yet: a downloads manager, site notifications, picture-in-picture,
 bookmark import/export and folders. The media card's app icon is the VOID

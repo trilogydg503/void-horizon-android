@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-14 night — Claude Code (session end):** branch `main`; latest implementation
+  commit **`656aebc`** (location consent + BUG-036). Working tree clean after the ensuing
+  docs commit (README, Bug Tracker, SITE-PERMISSIONS, HANDOFF). Git-ignored local files
+  only: `local.properties`, `logs\`, `tools\shield\node_modules\`. **Phase 2 deliverables
+  are now all on the phone** (private tabs, permissions, bookmarks/history/restore,
+  filter updates); site notifications stay blocked by design.
+
 - **2026-10-14 evening — Claude Code:** clean `main` at `5b7ed79` on entry; identity
   verified; installed APK byte-identical to the HEAD build (SHA-256). Owner gate for
   camera/microphone grant/revocation answered ("go") → **owner-confirmed PASS**
@@ -66,6 +73,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-14 night (Claude Code):** one authorized USB Pixel 9a, Android 17 / SDK 37,
+  USB powered, 80 % throughout. Debug build of `656aebc` (APK 211,138,612 bytes) installed
+  over by connected tests with leaveApksInstalledAfterRun; no uninstall or data clear.
+  **End state:** VOID HORIZON in front, nothing playing (media session inactive), 0 reverse
+  mappings, all fixture servers stopped, no phone temp files. The owner granted the debug
+  app CAMERA, RECORD_AUDIO and location (Precise) in Android during the gates.
+
 - **Codex afternoon:** one authorized USB Pixel 9a, Android 17 / SDK 37, battery
   80%. USB data `connected=true/configured=true`; initially battery USB power was
   false, then USB powered true during the phone suite. Existing debug app installed
@@ -119,6 +133,33 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-14 night — Claude Code (owner: "Get caught up. Lets continue"; "go" on both gates):
+
+- **Camera/mic gate closed** (docs `9c01f33`): owner-confirmed grant + Block-and-reload in
+  normal and private tabs; camera service CONNECT/DISCONNECT and appops logs match.
+- **Location consent (`656aebc`):** same per-document model as capture. Gecko asks the site
+  permission first (with the top-level URI); the app validates the requester's origin
+  (`thirdPartyOrigin`, private `^…` suffix stripped) against the tab's exact origin, prompts
+  "Allow location?", then opens Android's dialog (FINE+COARSE requested together; either is
+  enough). Gecko's following `onAndroidPermissionsRequest([FINE])` is granted once, via a
+  per-document token. Research: GeckoView 158 uses only `AndroidLocationProvider` →
+  `LocationManager`; network provider only with `geo.provider.use_mls/testing` (now pinned
+  false in engine-prefs.json). **No new self-initiated host**, so no network gate was needed.
+- **BUG-036 (found during research, fixed in `656aebc`):** GeckoView stores every
+  content-permission answer (`EXPIRE_NEVER`) and honours a stored ALLOW without asking.
+  New `permissions/StoredSitePermissions` removes app-answered records at startup
+  (navigation now also waits for this, bounded 5 s), after each answer and on page
+  commit. Removal uses value 0 (UNKNOWN_ACTION); GeckoView's documented `VALUE_PROMPT` re-adds
+  a record (found on the phone in the first fixed run). This relies on Gecko internals;
+  `LocationPermissionsTest` guards it at every bump. Storage-access/autoplay/DRM/tracking
+  records untouched.
+- Files: `permissions/{CapturePermissions,CaptureRuntime,StoredSitePermissions}.kt`,
+  `engine/BrowserEngine.kt`, `browser/BrowserTab.kt`, `ui/SitePermissions.kt`,
+  `MainActivity.kt`, manifest (+2 permissions, hardware features not required),
+  `engine-prefs.json`, fixture `kind=location`, `verify_location_permissions.py`,
+  `LocationPermissionsTest` (6 tests), FoundationLaunchTest reviewed set. Three patch
+  scripts: `location-permissions.py`, `-uri-nonnull.py`, `-reviewed-set.py`.
 
 2026-10-14 afternoon — Codex:
 
@@ -419,6 +460,24 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-14 night — Claude Code. JBR 25.0.3, Gradle 9.6.1, GeckoView 158.0.20261007201254
+(`Get-GeckoRelease.ps1`: pinned = latest), Pixel 9a / Android 17 SDK 37:
+
+| Check | Result |
+| --- | --- |
+| Baseline `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`; installed APK SHA-256 = HEAD build | automated PASS |
+| BUG-036 regression on unchanged app code | FAIL as expected — records `[1, 0]` kept (`logs/loc-bug036-before/`) |
+| Patch scripts (3), run + rerun | automated PASS — applied, then "Already applied" |
+| Final Gradle build | automated PASS — lint 9 baseline findings (7 warnings / 2 hints), none in new code |
+| `LocationPermissionsTest` run 1 | FAIL 3/6 — VALUE_PROMPT re-adds records (fixed: value 0); test called `storageController` off the UI thread (test bug) |
+| Runs 2–4 | FAIL 5/6 — private-tab tap at 420 dp landed outside the app window (test geometry; private iteration now uses the top button) |
+| Runs 5 and 6 | device PASS (agent-observed) — 6/6 each |
+| Full `connectedDebugAndroidTest` run 1 | FAIL 89/90 — FoundationLaunchTest caught the new permissions (intended; reviewed set patched) |
+| Full run 2 + ten `verify_*.py --since-file logs\loc-full2-start.txt` (incl. capture + new location audit) | device PASS (agent-observed) — 90/90; all audits PASS (`logs/loc-full2/`) |
+| `python tools\gecko\check_gecko_prefs.py` | automated PASS — 23/23 incl. both geo prefs |
+| `Watch-UidSockets.ps1 -Launch -Seconds 30` | device PASS (agent-observed) — 1 approved Mozilla endpoint, 0 unapproved |
+| Owner location gate (17:49–17:51): normal + private, Precise | owner-confirmed PASS — fixture `location-granted` ×2, denials before/after; fused provider registrations 12 s each, 1 fix each, none after. Owner used the one-shot button on the `kind=both` page; continuous-watch revocation is not owner-tested |
 
 Codex continuation — 2026-10-14, JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1,
 GeckoView 158.0.20261007201254, Pixel 9a / Android 17 SDK 37:
@@ -731,6 +790,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-14 night:** BUG-036 Verified/Closed (`656aebc`). BUG-035 still Investigating
+  (did not recur in the two full runs). **Next free ID: BUG-037.** Upstream note (not a bug):
+  GeckoView's `setPermission(VALUE_PROMPT)` stores a prompt record instead of unsetting.
+
 - **Codex continuation:** BUG-032/033/034 Verified/Closed with device regression
   evidence; BUG-035 Investigating, test-ready timeout with product cause unknown.
   Next free ID **BUG-036**.
@@ -755,6 +818,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- ~~Location grant/revocation~~ — **owner-confirmed 2026-10-14 night** (§4). Optional
+  extra: on `localhost:8715/?run=ownerloc&kind=location` (continuous watch), confirm the
+  location indicator stays while watching and goes away on Block and reload.
+- If you no longer want the debug app to hold camera/mic/location in Android, revoke them
+  in Settings → Apps → VOID HORIZON → Permissions; site consent never persists anyway.
 
 - ~~Camera/microphone grant/revocation~~ — **owner-confirmed 2026-10-14 evening** (§4).
   Android now holds CAMERA/RECORD_AUDIO for the debug app (owner's choice); site
@@ -821,6 +890,16 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-14 night:** Phase 2 is delivered. Recommended first Phase 3 slice: **incoming
+share/`VIEW` intents** (open links from other apps). Scope: export only http/https `VIEW`
++ `SEND` text; parse every intent as hostile (strip component/selector/extras, size bounds,
+`.onion`/`.i2p` notice, no `intent://`, no auto-launch); open in a new normal tab that waits
+for Shield and the stored-permission check; never in a private tab; no autoplay. Acceptance:
+instrumented tests firing hostile/valid intents (`adb shell am start -a VIEW -d …`),
+server audit that the first request is Shield-protected, FoundationLaunchTest/exported
+components reviewed, owner check from a real app (e.g. Messages link). Alternatives: find
+in page, downloads list.
 
 **2026-10-14 evening:** camera/microphone gate done (owner-confirmed). Next: the
 location consent slice described below. First establish whether GeckoView's
@@ -928,6 +1007,15 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-14 night (Claude Code):** installed over; no clears, uninstalls, settings
+  changes or other-app input. The agent sent no `adb shell input` events; only instrumented
+  tests inside the app. A camera app was briefly in front mid-session (owner's use); the
+  agent did not interact. Startup now removes Gecko's stored site-permission records of the
+  app-answered types from the owner's profile (intended; they were only denials, and
+  fixture/test records). Port **8715** now also serves `kind=location`. All mappings removed,
+  servers stopped. A test that fails midway in `storedAllowIsRemovedBy…` could leave a
+  planted ALLOW for `http://localhost:8715`; the next app start removes it.
 
 - **Codex continuation:** no owner edits, profile clearing, uninstall, signing
   work, release build, artwork regeneration, other-app input or publishing.
