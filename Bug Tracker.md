@@ -100,7 +100,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   completed and restored saved tabs SHA-256-identically; bookmarks/downloads/history hashes
   also unchanged, no recovery files remain. App left stopped. Cold 950 ms, ready 2135 ms,
   hot 42 ms (single smoke sample, not a new benchmark). No corrupt backup injected on phone.
-- Fixing commit: recorded in the ensuing handoff docs commit.
+- Fixing commit: `7b9192f`.
 
 ### BUG-048 — Private recovery audit depends on whether the recovery reload beat the tab close
 - Severity: low (test tooling; product behaviour correct).

@@ -12,7 +12,8 @@ milestone; commit it in a docs commit.
   implementation: `Measure-Performance.ps1`, new `OwnerSession.ps1`, two fake-ADB
   test scripts, Python patch, README/PERFORMANCE/Bug Tracker and this handoff.
   No browser/engine/build changes; latest browser implementation remains `5dcb198`.
-  Fixing hash is recorded in the ensuing docs commit; no owner edits on entry.
+  Fixing commit **`7b9192f`**; tree clean after the ensuing docs commit records
+  this hash. No owner edits on entry.
 
 - **2026-10-15 — Codex catch-up** (owner: "Get caught up. Track any new bugs. What is next"):
   clean `main` at `82b2ca1` on entry; local identity verified. Latest implementation
