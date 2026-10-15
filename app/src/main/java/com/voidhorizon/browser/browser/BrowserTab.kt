@@ -33,6 +33,7 @@ sealed interface TabNotice {
 
     /** Another app asked to open a link while every tab slot is in use. */
     data object TabLimit : TabNotice
+    data object PrivateHttpBlocked : TabNotice
 }
 
 /**
@@ -120,6 +121,13 @@ class BrowserTab(
     /** The top-level address whose load failed (BUG-015); Retry requests it again through [load]. */
     private var failedUrl: String? = null
 
+    val httpConnection: Boolean get() = committedUrl.startsWith("http://") &&
+        !httpWarning && notice !is TabNotice.LoadFailed && notice != TabNotice.PrivateHttpBlocked
+
+    /** Trusted HTTPS-only warning document; never a normal history visit. */
+    var httpWarning: Boolean by mutableStateOf(false)
+        private set
+
     private val onShieldReady: () -> Unit = { pendingUrl?.let { load(it) } }
 
     /** False once [close] ran; a closed tab never loads or plays again. */
@@ -187,6 +195,8 @@ class BrowserTab(
 
     fun load(target: String) {
         if (!open) return
+        httpWarning = false
+        notice = null
         permissions.navigate("") // BUG-032: reject old-document consent synchronously.
         restoreUrl = null
         if (restoringAddress != target) restoringAddress = null
@@ -201,8 +211,8 @@ class BrowserTab(
         session.loadUri(target)
     }
 
-    fun goBack() { permissions.navigate(""); session.goBack() }
-    fun goForward() { permissions.navigate(""); session.goForward() }
+    fun goBack() { httpWarning = false; permissions.navigate(""); session.goBack() }
+    fun goForward() { httpWarning = false; permissions.navigate(""); session.goForward() }
     fun reload() {
         permissions.navigate("") // BUG-032: a queued reload cannot retain a consent prompt.
         when {
@@ -255,13 +265,33 @@ class BrowserTab(
     }
 
     private fun newSession(): GeckoSession {
-        val s = GeckoSession(GeckoSessionSettings.Builder().usePrivateMode(isPrivate).build())
+        val s = GeckoSession(
+            GeckoSessionSettings.Builder().usePrivateMode(isPrivate).build(),
+        )
         s.navigationDelegate = Navigation()
         s.progressDelegate = Progress()
         s.contentDelegate = Content()
         s.mediaSessionDelegate = media.delegate
         s.permissionDelegate = permissions
         return s
+    }
+
+    private var warningLocation: String? = null
+
+    private fun commitLocation(location: String) {
+        url = if (location == "about:blank") "" else location
+        restoringAddress = null
+        committedUrl = url
+        permissions.committed(committedUrl)
+        if (!isPrivate && committedUrl.isNotEmpty() && committedUrl != lastHistoryUrl &&
+            history?.recordVisit(committedUrl) == true) lastHistoryUrl = committedUrl
+        onChanged()
+    }
+
+    /** Synthetic fixture diagnostics only; never emits origins, paths or private data. */
+    private fun traceHttp(event: String) {
+        if (BrowserEngine.httpFixturesForTesting && failedUrl?.contains(".vh-http.invalid:") == true)
+            android.util.Log.d("VHHttp", "$event warning=$httpWarning")
     }
 
     private inner class Navigation : GeckoSession.NavigationDelegate {
@@ -274,22 +304,16 @@ class BrowserTab(
             // BUG-036: a stored site-permission answer must not decide a later request for this page.
             engine.storedPermissions.forget(perms)
             if (session === this@BrowserTab.session && url != null) {
+                if (httpWarning) {
+                    if (url.startsWith("http://") || url.startsWith("https://")) warningLocation = url
+                    traceHttp("location http=${url.startsWith("http://")} sameFailed=${url == failedUrl}")
+                    return
+                }
+                if (url.startsWith("data:")) return
                 // BUG-022: initial about:blank can arrive after the selected restore is queued.
                 // It does not replace either a selected or background tab's saved address.
                 if (restoringAddress != null && url == "about:blank") return
-                this@BrowserTab.url = if (url == "about:blank") "" else url
-                restoringAddress = null
-                committedUrl = this@BrowserTab.url
-                permissions.committed(committedUrl)
-                // BUG-024: the committed top-level address is the visit (Gecko's onVisited was missing for
-                // some navigations). Failed loads, downloads, redirect hops and subframes never commit here.
-                // No HistoryDelegate/getVisited, so pages cannot probe history through :visited.
-                if (!session.settings.usePrivateMode && committedUrl.isNotEmpty() && committedUrl != lastHistoryUrl &&
-                    history?.recordVisit(committedUrl) == true
-                ) {
-                    lastHistoryUrl = committedUrl
-                }
-                onChanged()
+                commitLocation(url)
             }
         }
 
@@ -304,7 +328,12 @@ class BrowserTab(
         override fun onLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? =
             if (!open || session !== this@BrowserTab.session) GeckoResult.deny() else
             when (val d = NavigationPolicy.decide(request.uri)) {
-                NavigationPolicy.Decision.Allow -> null
+                NavigationPolicy.Decision.Allow -> {
+                    if (PrivateTransport.blocked(request.uri, isPrivate)) {
+                        notice = TabNotice.PrivateHttpBlocked
+                        GeckoResult.deny()
+                    } else null
+                }
                 is NavigationPolicy.Decision.DenySeparateNetwork -> {
                     notice = TabNotice.SeparateNetwork(d.network)
                     GeckoResult.deny()
@@ -314,6 +343,10 @@ class BrowserTab(
                     GeckoResult.deny()
                 }
             }
+
+        override fun onSubframeLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? =
+            if (!open || session !== this@BrowserTab.session ||
+                PrivateTransport.blocked(request.uri, isPrivate)) GeckoResult.deny() else null
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             if (!open || session !== this@BrowserTab.session) return null
@@ -332,12 +365,22 @@ class BrowserTab(
         }
 
         override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
-            if (session === this@BrowserTab.session) {
-                loading = false
-                failedUrl = uri
-                notice = TabNotice.LoadFailed(LoadFailure.from(error.code, error.category), error.code)
+            if (!open || session !== this@BrowserTab.session) return null
+            loading = false
+            failedUrl = uri
+            notice = if (isPrivate && error.code == WebRequestError.ERROR_HTTPS_ONLY) TabNotice.PrivateHttpBlocked
+                else TabNotice.LoadFailed(LoadFailure.from(error.code, error.category), error.code)
+            val page = if (engine.shield is com.voidhorizon.browser.engine.ShieldStatus.Active)
+                HttpErrorPage.forFailure(uri, error.code, isPrivate) else null
+            httpWarning = page != null
+            warningLocation = null
+            traceHttp("error page=${page != null}")
+            if (page != null) {
+                // The engine owns the capability and applies its origin/session permission only
+                // after a real tap in this local error document. No native bridge or TLS bypass.
+                url = uri.orEmpty()
+                return GeckoResult.fromValue(page)
             }
-            // BUG-015: halt and explain in trusted UI; no engine error page, no certificate/HTTPS-only bypass.
             return null
         }
     }
@@ -357,7 +400,13 @@ class BrowserTab(
             if (session === this@BrowserTab.session) {
                 loading = false
                 progress = 100
-                if (success && notice is TabNotice.LoadFailed) notice = null
+                traceHttp("stop success=$success candidateHttp=${warningLocation?.startsWith("http://") == true}")
+                if (httpWarning && success && warningLocation?.startsWith("http://") == true) {
+                    httpWarning = false
+                    commitLocation(warningLocation!!)
+                    warningLocation = null
+                }
+                if (success && !httpWarning && notice is TabNotice.LoadFailed) notice = null
             }
         }
 
@@ -370,10 +419,11 @@ class BrowserTab(
         override fun onTitleChange(session: GeckoSession, title: String?) {
             if (session === this@BrowserTab.session &&
                 !(restoringAddress != null && title.isNullOrEmpty())) {
+                if (title == HttpErrorPage.TITLE) return
                 this@BrowserTab.title = title.orEmpty()
                 onChanged()
                 // Only names an entry the engine already reported as a visit; blank titles never erase one.
-                if (!session.settings.usePrivateMode) history?.updateTitle(committedUrl, title)
+                if (!session.settings.usePrivateMode && !httpWarning) history?.updateTitle(committedUrl, title)
             }
         }
 

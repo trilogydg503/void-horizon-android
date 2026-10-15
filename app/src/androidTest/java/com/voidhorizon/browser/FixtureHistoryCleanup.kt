@@ -24,6 +24,8 @@ class FixtureHistoryCleanup : RunListener() {
         started = System.currentTimeMillis()
         // Before any activity starts: the run never triggers an automatic easylist.to check.
         FilterUpdater.automaticSuspended = true
+        com.voidhorizon.browser.engine.BrowserEngine.httpFixturesForTesting =
+            InstrumentationRegistry.getArguments().getString("vhHttpFixtures") == "true"
         OwnerSessionGuard.snapshot()
         OwnerDownloadGuard.snapshot()
     }
@@ -35,7 +37,9 @@ class FixtureHistoryCleanup : RunListener() {
     }
 
     companion object {
-        private val fixtureHosts = setOf("localhost", "127.0.0.1", "a.example.com")
+        private val fixtureHosts = setOf("localhost", "127.0.0.1", "a.example.com",
+            "one.vh-http.invalid", "two.vh-http.invalid", "stale.vh-http.invalid",
+            "restart.vh-http.invalid", "slow.vh-http.invalid")
         private const val SEARCH_TEST_QUERY = "void horizon browser"
 
         fun isTestVisit(url: String): Boolean {

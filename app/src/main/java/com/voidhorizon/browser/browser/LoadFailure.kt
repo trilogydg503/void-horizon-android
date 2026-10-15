@@ -5,7 +5,7 @@ import org.mozilla.geckoview.WebRequestError
 /**
  * Why a top-level page load failed, in the user's terms (BUG-015). Mapped from
  * GeckoView's WebRequestError; the page itself never supplies this text.
- * No variant offers a way past a certificate or HTTPS-only failure.
+ * Certificates never offer a bypass. HTTPS-only errors may show a trusted local HTTP warning.
  */
 enum class LoadFailure {
     OFFLINE,

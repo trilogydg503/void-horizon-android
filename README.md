@@ -47,13 +47,21 @@ What works on the phone (Pixel 9a, Android 17):
   - **Failed loads** show a notice instead of a blank page: no connection,
     address not found, site not responding, untrusted certificate, no secure
     (HTTPS) version, redirect loop, or an engine error number — with **Retry**
-    and **Dismiss** (BUG-015). Certificate and HTTPS-only failures have **no**
-    "continue anyway" option; insecure HTTP-only sites cannot be opened yet — a
-    deliberate per-site "Open insecure site" button is planned (owner, 2026-10-12).
-    The API audit found Gecko's supported exception lasts for the engine session,
-    rather than one navigation; its scope needs an owner choice before implementation.
-    Source also shows conditional anonymous HTTP timeout probes (not device-verified).
-    Findings and test plan: [`docs/HTTP-EXCEPTIONS.md`](docs/HTTP-EXCEPTIONS.md).
+    and **Dismiss** (BUG-015). Certificate errors have no bypass.
+    **HTTP-only sites (owner-approved 2026-10-15):** a normal tab's HTTPS-only
+    failure shows a local warning with the origin and **Allow HTTP until browser
+    restart (normal tabs)**. A tap allows that origin in other normal tabs/reloads
+    for the browser process lifetime; closing a tab/backgrounding does not reset it.
+    Other origins/ports still need consent; Shield stays active. Loaded HTTP shows
+    **Not secure · HTTP connection is not encrypted**. Private tabs offer no HTTP
+    exception: Gecko shares this permission across modes, so a separate native and
+    request-level guard prevents private HTTP/WS from inheriting normal consent
+    (BUG-050). Existing loopback fixtures remain supported. The engine's anonymous
+    HTTP timeout probe is disabled; secure failures can take longer. Details:
+    [`docs/HTTP-EXCEPTIONS.md`](docs/HTTP-EXCEPTIONS.md).
+    Verified on the Pixel 9a: 122/122 full phone tests, all 14 fixture audits and
+    a separate restart-expiry check PASS; BUG-050/051 closed. No release/R8 or
+    new owner sensory result is claimed.
 - **Horizon Shield** runs as a built-in Gecko extension and is attached
   **before the first page loads**. Engine: **Ghostery adblocker** (MPL-2.0)
   with bundled **EasyList + EasyPrivacy** (about 110,000 network and 24,000
@@ -521,7 +529,10 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
 - Cloud backup and device-to-device transfer exclude all app data.
 - HTTPS-first: Gecko HTTPS-only mode (local addresses excepted). Android's
   `usesCleartextTraffic` is off, but note it does not govern Gecko's own
-  network stack — Gecko's HTTPS-only mode does.
+  network stack — Gecko's HTTPS-only mode does. Normal HTTP origins can receive
+  an explicit session exception after the warning above; no certificate bypass.
+  Private ordinary HTTP/WS is independently blocked even when an engine exception
+  exists. No anonymous HTTP timeout probe is enabled.
 
 ## Launcher icon
 

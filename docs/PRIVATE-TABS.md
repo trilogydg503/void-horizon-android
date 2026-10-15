@@ -11,6 +11,15 @@ including recovery after an engine failure. Shield binds before the session open
 its runtime-wide filter and the first-navigation readiness gate apply. Normal site
 exceptions do not exempt private browsing; private site-mode changes remain unavailable.
 
+**HTTP exceptions (2026-10-15, BUG-050):** the normal-tab HTTP action is not
+available in private tabs. Gecko deliberately shares that engine permission across
+private/container contexts. Native navigation plus the built-in request listener
+therefore deny ordinary private HTTP/WS independently of filter readiness and
+site-Off choices; secure HTTPS/WSS and existing loopback fixtures are unaffected.
+Transport denials are not ad-filter counters, and no private request details are
+logged. Private cookies/storage still use the existing native private mode; no
+normal data is cleared. See [`HTTP-EXCEPTIONS.md`](HTTP-EXCEPTIONS.md).
+
 Private tabs share a temporary private cookie/site-storage context, separate from
 normal browsing. Closing the last private tab ends that context. No normal cookies
 or storage are cleared. Addresses, titles and private selection are excluded from

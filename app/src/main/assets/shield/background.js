@@ -752,6 +752,21 @@
     return parseImpl(url, 5, suffixLookup, options, getEmptyResult());
   }
 
+  // src/private-transport.js
+  function blocksPrivateTransport(details) {
+    if (!details.incognito) return false;
+    let url;
+    try {
+      url = new URL(details.url);
+    } catch {
+      return true;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "ws:") return false;
+    const host = url.hostname;
+    const loopback = host === "localhost" || host.endsWith(".localhost") || host === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(host);
+    return !loopback;
+  }
+
   // src/site-policy.js
   function siteKey(input) {
     try {
@@ -12921,6 +12936,7 @@ ${scripts.join("\n\n")}}
   });
   browser.webRequest.onBeforeRequest.addListener(
     async (details) => {
+      if (blocksPrivateTransport(details)) return { cancel: true };
       const page = policy.observe(details);
       if (details.type === "main_frame") publish(page);
       let blocker;

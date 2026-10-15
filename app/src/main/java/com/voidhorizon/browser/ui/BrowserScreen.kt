@@ -109,6 +109,10 @@ fun BrowserScreen(
                     ) {
                         if (tab.isPrivate) PrivateTabNotice()
                         Toolbar(tab, tabs)
+                        if (tab.httpConnection) {
+                            Text(stringResource(R.string.connection_http), Modifier.padding(horizontal = 12.dp).testTag("connection_http"),
+                                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        }
                         ShieldStrip(engine, tab)
                         FlowRow(verticalArrangement = Arrangement.Center) {
                             SearchOptions(tab.searchSettings)
@@ -127,7 +131,9 @@ fun BrowserScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit) }
+                        if (!tab.httpWarning) {
+                            tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit) }
+                        }
                         DownloadStatus(downloads, tab.isPrivate)
                         SessionNotice(tabs.sessionStore)
                     }
@@ -348,6 +354,7 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
         TabNotice.InvalidAddress -> stringResource(R.string.notice_invalid_address)
         is TabNotice.Shared -> stringResource(if (notice.isLink) R.string.notice_shared_link else R.string.notice_shared_text, notice.text)
         TabNotice.TabLimit -> stringResource(R.string.notice_tab_limit, TabManager.MAX_TABS)
+        TabNotice.PrivateHttpBlocked -> stringResource(R.string.notice_private_http)
         TabNotice.Crashed -> stringResource(R.string.notice_crashed)
         is TabNotice.LoadFailed -> when (notice.kind) {
             LoadFailure.OFFLINE -> stringResource(R.string.notice_load_offline)

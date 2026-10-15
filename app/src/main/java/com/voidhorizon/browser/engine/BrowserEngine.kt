@@ -215,12 +215,19 @@ class BrowserEngine private constructor(
          * network logging is disabled, including debug builds: private URLs must
          * never reach disk. UID socket sampling remains available for self-traffic.
          */
+        /** Set by the test run listener before runtime creation; never enabled by production UI. */
+        @Volatile var httpFixturesForTesting = false
+
         private fun writeConfig(context: Context): String {
             val dir = File(context.filesDir, "gecko").apply { mkdirs() }
             // Remove only the project's previous debug network logs.
             dir.listFiles { f -> f.name.startsWith("net.log") }?.forEach { it.delete() }
             val file = File(dir, "engine-config.yaml")
-            file.writeText(EngineConfig.render(EnginePrefsAsset.load(context), emptyMap()))
+            val prefs = EnginePrefsAsset.load(context).toMutableList()
+            if (httpFixturesForTesting && context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+                prefs += EnginePref("network.dns.localDomains", "one.vh-http.invalid,two.vh-http.invalid,stale.vh-http.invalid,restart.vh-http.invalid,slow.vh-http.invalid")
+            }
+            file.writeText(EngineConfig.render(prefs, emptyMap()))
             return file.absolutePath
         }
     }

@@ -2,6 +2,12 @@
   "_comment": "VOID HORIZON engine (GeckoView) prefs. Single source of truth: read by the app at startup and by tools/gecko/check_gecko_prefs.py on every Gecko bump. Every entry must name where Gecko defines or reads it, so a renamed pref is caught instead of failing silently. Policy: docs/ARCHITECTURE.md section 7.1.",
   "prefs": [
     {
+      "name": "dom.security.https_only_mode_send_http_background_request",
+      "value": false,
+      "why": "No anonymous HTTP timeout probe before explicit HTTP consent. HTTPS failure may take longer; owner-approved HTTP exception scope 2026-10-15.",
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
+    },
+    {
       "name": "geo.provider.use_mls",
       "value": false,
       "why": "Location comes only from Android's LocationManager (GeckoView AndroidLocationProvider). Keeps Gecko's network geolocation provider (a remote location service) off. Default false; pinned so a rename is caught.",

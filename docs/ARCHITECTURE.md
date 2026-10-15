@@ -48,12 +48,18 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
-2026-10-15 HTTP exception API audit: no implementation/pref change. GeckoView 158's
-error-document method grants a session-scoped origin permission, broader than the
-queued single-navigation requirement; public typed permission APIs do not expose
-its removal. Conditional anonymous HTTP timeout probes are also enabled by engine
-default. GAP-GK-7/8 are source findings, runtime NOT RUN. Owner choice, pinned
-sources and acceptance plan: [`HTTP-EXCEPTIONS.md`](HTTP-EXCEPTIONS.md).
+2026-10-15 HTTP exceptions: owner approved session-scoped normal-origin consent.
+`browser/HttpErrorPage` returns a self-contained CSP-restricted local error document
+only for HTTPS-only failures with active Shield. Its trusted button calls Gecko's
+supported API; certificate errors never get it. BrowserTab tracks the warning as
+an error, not a History commit (BUG-051), and shows a committed HTTP indicator.
+Gecko force-strips private/container IDs for this permission; a container attempt
+failed on the phone. Private exceptions are unavailable. `PrivateTransport` plus
+the extension's pre-readiness/pre-Off guard deny private ordinary HTTP/WS across
+all request types (BUG-050), preserving HTTPS/WSS and loopback behavior. Native
+private storage/lifecycle architecture is unchanged. The HTTP timeout probe is now
+explicitly off in engine-prefs. API findings, limits and fixtures:
+[`HTTP-EXCEPTIONS.md`](HTTP-EXCEPTIONS.md).
 
 Single module `:app`, single activity, Jetpack Compose + Material 3.
 

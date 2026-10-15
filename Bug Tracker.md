@@ -1,12 +1,21 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-050`
+**Next free ID:** `BUG-052`
 
 ## Open bugs
 
+- **BUG-051** Verified/Closed (device, HTTP feature): warning lifecycle and History
+  title races fixed; only a successful HTTP page commits the buffered location.
+
+- **BUG-050** Verified/Closed (device, high, privacy): Gecko's
+  default-context HTTP exception also allowed the origin in private tabs without
+  private consent. Context workaround failed; private HTTP exceptions disabled with
+  native/request guards. Full suite and zero-arrival private transport audit PASS.
+
 - **Engine findings 2026-10-15:** GAP-GK-7 (HTTP exception is origin/session-scoped,
   not one navigation) and GAP-GK-8 (conditional anonymous HTTP timeout probe).
-  Source-audited, runtime checks NOT RUN; see `docs/HTTP-EXCEPTIONS.md`.
+  Source-audited and phone-verified; session expiry and zero timeout probes PASS.
+  See `docs/HTTP-EXCEPTIONS.md` for the remaining engine limitations.
 
 - **BUG-049** Verified/Closed (test tooling): rejected performance backups never restore;
   native failures abort, and staged restores validate before replacement. 25/25 mock
@@ -62,6 +71,64 @@ awaits owner confirmation in everyday YouTube use.
 Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-051 — HTTPS warning state races page-start callbacks
+- Severity: medium (trusted warning lifecycle/history correctness).
+- Status: Verified/Closed (device, 2026-10-15).
+- Found: 2026-10-15, focused HTTP phone run, two cases fail "no trusted error document".
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254;
+  uncommitted HTTP feature working tree.
+- Reproduction: load an HTTP-only fixture after another tab/case; observe NO_SECURE_VERSION
+  notice while httpWarning is false. The warning still renders in Gecko, but native chrome
+  duplicates it and its committed-location guard is no longer reliable.
+- Expected: warning state lasts until a real navigation replaces the error document.
+- Actual/root cause: onPageStart clears the flag for any non-data URL. Error-document
+  callback ordering/URL reuse makes this too broad; the ordinary failed URI can arrive late.
+- Files: BrowserTab.kt, regression HttpExceptionTest.warning (also checks no History visit).
+- Patch: tools/patches/BUG-051-http-warning-lifecycle.py.
+- Fix: keep warning state through page-start/load-request notifications; clear at a
+  successful engine page-stop after buffering the HTTP location, or trusted app
+  navigation. Location alone is insufficient: the error document can report the
+  original HTTP location. Earlier page-start/request/location mitigations raced.
+  Final patch `BUG-051-http-warning-success.py` uses engine success, with bounded
+  URL-free synthetic-fixture diagnostics. `BUG-051-http-history-title.py` also prevents
+  the deferred new title from renaming the preceding real History entry.
+  Verification: focused class 4/4 and HTTP server audit PASS. An earlier full run
+  was 121/122 and exposed the location-only mitigation; final full run 122/122,
+  all 14 server audits PASS. Warning adds no visit and leaves the preceding entry's
+  title intact. Restart check 1/1 plus zero-arrival audit PASS. Fixing hash follows
+  in the ensuing documentation commit.
+
+### BUG-050 — Normal HTTP exception also applies to default-context private tabs
+- Severity: high (transport consent crosses browsing modes; feature not yet shipped).
+- Status: Verified/Closed (device, 2026-10-15).
+- Found: 2026-10-15, HTTP exception focused device run.
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254;
+  owner-approved HTTP feature working tree on `5756d5c`.
+- Reproduction: allow HTTP on one controlled origin in a normal tab; open the same
+  origin in a new private tab without tapping its HTTP action.
+- Expected: private mode needs its own explicit HTTP consent.
+- Actual: private document arrived at the fixture server immediately, with no warning.
+- Evidence: focused run case `normalScopeAndPrivateIsolation` times out at the private
+  warning (`HttpExceptionTest.kt:115`); server log has `/page?run=httpprivate` before
+  any private consent checkpoint. Normal consent/reload/second tab and other-origin
+  warning already worked. No real HTTP site was used.
+- Root cause: Gecko PermissionManager's `kStripOAPermissions` deliberately includes
+  `https-only-load-insecure` and strips BOTH privateBrowsingId and userContextId.
+  A separate private session context was tried and failed on the phone; removed.
+- Affected files: BrowserTab.kt, PrivateTransport.kt, Shield background and guard;
+  new HttpExceptionTest regression. TabManager's attempted context change was removed.
+- Fix: HTTP exception action is normal-only. Native private top/frame navigation denies
+  ordinary HTTP/WS; the built-in extension also denies every private unencrypted
+  request type before filter readiness/site-Off handling. Secure protocols and existing
+  loopback fixtures remain supported. These transport denials are not ad-filter counts.
+- Patches: `BUG-050-private-http-context.py` (failed approach, safely superseded),
+  `BUG-050-private-http-transport.py` (final boundary), under tools/patches.
+- Verification: focused normal/private case PASS; final full suite 122/122 and all
+  14 server audits PASS, including native private cookie/storage lifecycle tests.
+  Private frame/image/script/fetch/WS arrivals all zero. Normal consent stays scoped
+  to origin/port, and restart check 1/1 plus server audit PASS. Fixing hash follows
+  in the ensuing documentation commit.
 
 ### BUG-049 — Performance cleanup restores a backup rejected by its own integrity check
 - Severity: high (test tooling; saved normal-tab data can be overwritten on a failed backup).
@@ -1233,17 +1300,17 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   documents. `WindowGlobalParent.cpp:1792–1795` adds an exact-principal
   `https-only-load-insecure` permission with `LOAD_INSECURE_ALLOW_SESSION` /
   `EXPIRE_SESSION`. Public LoadFlags has no HTTPS-only exemption and the public
-  ContentPermission converter omits that permission. Source indicates same-context
-  tabs can share it. Owner choice pending because HANDOFF required one navigation.
-  Runtime scope/expiry tests **NOT RUN**; no exception enabled in the browser.
+  ContentPermission converter omits that permission. Owner approved session scope
+  2026-10-15. The phone and PermissionManager source additionally show forced sharing
+  across private/container contexts. Normal-only action plus independent private
+  transport guard is the implemented boundary (BUG-050). See HTTP-EXCEPTIONS.
 - **GAP-GK-8 — HTTPS-only timeout detection can issue an HTTP probe.** Source
   `nsHTTPSOnlyUtils.cpp:1186–1283` creates a conditional anonymous root-origin HTTP
   request to shorten HTTPS timeouts, bypassing HTTPS upgrade. The pinned
   `StaticPrefList.yaml:5060–5070` defaults the helper on with a 2200 ms timer;
-  current app prefs do not override it. Requested path is omitted. No phone probe
-  was observed/tested this session. A strict zero-HTTP-before-tap feature requires
-  explicitly disabling and device-verifying the helper; not a claim HTTPS-only
-  guarantees zero cleartext traffic today. See `docs/HTTP-EXCEPTIONS.md`.
+  original app prefs did not override it. Requested path is omitted. The HTTP slice
+  now pins the helper false (24/24 prefs source-verified); delayed-TLS fixture audits
+  observe zero root probes. No global HTTPS-only disable. See HTTP-EXCEPTIONS.
 
 ## Entry format
 

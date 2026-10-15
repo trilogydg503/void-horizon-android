@@ -70,6 +70,14 @@ The report is written to `logs\perf-<timestamp>.txt` (git-ignored).
 
 ## Baseline — 2026-10-15
 
+HTTP-slice startup smoke, `20261015-124359` (same Pixel 9a/engine, debug APK
+211,310,640 bytes): `-ColdRuns 1 -HotRuns 1 -IdleSeconds 1`, cold first frame
+655 ms / ready 1680 ms / hot 43 ms; PSS 678,385 KB foreground and 538,337 KB
+background. Both 1-second idle samples read 0.00 CPU-seconds. This single sample
+does not replace the five-run/60-second baseline below or establish battery cost.
+Saved tabs/bookmarks/downloads/history hashes unchanged, no recovery files left.
+Full phone suite's tab churn and media-through-chrome tests also PASS (122/122).
+
 Pixel 9a, Android 17 / SDK 37 (DP11.260918.006 beta), USB powered, battery 80 %.
 `com.voidhorizon.browser.debug` 0.1.0-debug, GeckoView 158.0.20261007201254,
 debug APK 211,514,622 bytes. Run `20261015-063123` (script) and two

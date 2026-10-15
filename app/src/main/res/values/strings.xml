@@ -142,7 +142,9 @@
     <string name="notice_load_unknown_host">This site\'s address couldn\'t be found. Check the spelling, then tap Retry.</string>
     <string name="notice_load_connection">The site didn\'t respond or refused the connection. Tap Retry to try again.</string>
     <string name="notice_load_insecure">This site\'s secure connection can\'t be trusted (certificate or encryption problem), so VOID HORIZON didn\'t load it. There is no option to continue anyway.</string>
-    <string name="notice_load_no_https">This site doesn\'t offer a secure (HTTPS) connection, so VOID HORIZON didn\'t load it. Opening insecure HTTP sites isn\'t available.</string>
+    <string name="notice_load_no_https">The HTTPS connection failed. HTTP access requires the warning page and active Horizon Shield. Private tabs do not offer HTTP exceptions.</string>
+    <string name="connection_http">Not secure · HTTP connection is not encrypted</string>
+    <string name="notice_private_http">HTTP exceptions are unavailable in private tabs. Use an HTTPS address.</string>
     <string name="notice_load_redirect_loop">This site keeps redirecting and never finishes loading.</string>
     <string name="notice_load_other">This page couldn\'t load (engine error %1$d).</string>
     <string name="version_label">Version %1$s</string>
