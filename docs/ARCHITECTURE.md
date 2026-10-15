@@ -57,10 +57,19 @@ owns its ActivityResult launcher. Pending requests are invalidated on navigation
 selection/lifecycle changes and close (BUG-032 synchronizes trusted UI navigation).
 `ui/SitePermissions` adds Blocked / Ask for this page and explicit Block-and-reload
 revocation. No permission grants or private origins are persisted by the app.
-Location/site notifications remain denied; autoplay/DRM retain engine policy.
-CAMERA/RECORD_AUDIO are the only added Android permissions. No dependency, engine
-prefs, Shield assets, artwork or endpoint change. See `SITE-PERMISSIONS.md`;
-Android grant/revocation needs the owner, and the Phase 2 permission gate remains open.
+Site notifications remain denied; autoplay/DRM retain engine policy.
+Android grant/revocation owner-confirmed 2026-10-14 (normal + private).
+
+2026-10-14 location slice: the same controller answers `PERMISSION_GEOLOCATION`
+for the top-level origin only (site consent first, then Android's dialog; Precise or
+Approximate). Gecko's following Android-permission step is granted once, for that
+document. `permissions/StoredSitePermissions` (BUG-036) removes GeckoView's stored
+answers for app-answered types at startup (navigation waits, bounded 5 s), after
+each answer and on page commit, using `setPermission(…, 0)` (UNKNOWN_ACTION =
+removal; documented `VALUE_PROMPT` would store a new record). Location source:
+Android `LocationManager` only; `geo.provider.use_mls`/`geo.provider.testing`
+pinned false in `engine-prefs.json`. No dependency or endpoint change. See
+`SITE-PERMISSIONS.md`.
 
 | Boundary | Current state |
 | --- | --- |
@@ -81,8 +90,11 @@ Android grant/revocation needs the owner, and the Phase 2 permission gate remain
 **Permissions (merged manifest):** `INTERNET`, `FOREGROUND_SERVICE`,
 `FOREGROUND_SERVICE_MEDIA_PLAYBACK` (ours) plus three normal, install-time
 permissions merged from GeckoView: `ACCESS_NETWORK_STATE`, `WAKE_LOCK`,
-`MODIFY_AUDIO_SETTINGS`. No runtime/dangerous permissions; the media
-notification is exempt from `POST_NOTIFICATIONS`. Pinned by `FoundationLaunchTest`.
+`MODIFY_AUDIO_SETTINGS`. Runtime (dangerous) permissions, requested only after
+explicit per-page consent: `CAMERA`, `RECORD_AUDIO` (2026-10-14) and
+`ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` (2026-10-14, location slice;
+hardware location features `required="false"`). The media notification is exempt
+from `POST_NOTIFICATIONS`. Pinned by `FoundationLaunchTest`.
 Only `MainActivity` is exported; `MediaPlaybackService` and all GeckoView
 services are `exported="false"`.
 

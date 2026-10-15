@@ -151,12 +151,17 @@ checks private storage is gone and no private tabs/media return. Owner-confirmed
 audible private playback is pending. Gecko network file logging is now disabled,
 including debug builds; use the UID socket checker for engine traffic.
 
-- **Camera/microphone permission controls:** **Permissions** below the search row.
-  Blocked by default; **Ask for this page** enables one-use consent prompts for
-  that tab's exact secure origin. Android app permission is required too. Reload,
-  navigation and restart reset the page choice; tab switches/backgrounding cancel
-  pending requests. **Block and reload** explicitly stops authorized captures and
-  that page's media. Location and site notifications remain blocked.
+- **Camera, microphone and location permission controls:** **Permissions** below
+  the search row. Blocked by default; **Ask for this page** enables one-use consent
+  prompts for that tab's exact secure origin. Android app permission is required too
+  (for location, Approximate is enough). Reload, navigation and restart reset the
+  page choice; tab switches/backgrounding cancel pending requests; frames from other
+  origins never ask. **Block and reload** explicitly stops authorized captures, a
+  page's position watch and that page's media. Nothing is remembered for a site:
+  Gecko's stored answers are removed at startup (before the first page loads), after
+  each answer and on page commit (BUG-036). Location comes only from Android's
+  LocationManager; the app contacts no location service. Site notifications remain
+  blocked.
   Android grant and Block-and-reload revocation are **owner-confirmed** in a
   normal and a private tab (2026-10-14). Details: [`docs/SITE-PERMISSIONS.md`](docs/SITE-PERMISSIONS.md).
 
@@ -165,7 +170,13 @@ final full phone suite 84/84 and nine server audits PASS. BUG-032/033/034 fixed
 and device regressions verified. One earlier shared search-fixture timeout is
 tracked as BUG-035 (cause unconfirmed; isolated and final rerun passed).
 
-Not yet: a downloads manager, location/notification consent, picture-in-picture,
+Location-slice verification (2026-10-14): lint (baseline findings only), unit tests
+and build PASS; LocationPermissionsTest 6/6 twice; full phone suite 90/90 and ten
+server audits PASS (incl. `verify_location_permissions.py`); self-traffic 1 approved
+endpoint, 0 unapproved; `check_gecko_prefs.py` 23/23. A real Android location grant
+needs the owner (see `docs/SITE-PERMISSIONS.md`).
+
+Not yet: a downloads manager, site notifications, picture-in-picture,
 bookmark import/export and folders. The media card's app icon is the VOID
 HORIZON horizon glyph (BUG-023, `tools\make_notification_icon.py`).
 

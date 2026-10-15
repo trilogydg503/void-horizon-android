@@ -1,5 +1,6 @@
 package com.voidhorizon.browser.permissions
 
+import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -10,8 +11,10 @@ class CaptureRuntime(private val context: Context) {
     var foreground = false
     private var pending: ((Boolean) -> Unit)? = null
 
-    fun granted(names: Set<String>): Boolean = names.all {
-        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    /** Capture needs every named permission; location needs either precise or approximate. */
+    fun granted(names: Set<String>): Boolean {
+        val held = { name: String -> ContextCompat.checkSelfPermission(context, name) == PackageManager.PERMISSION_GRANTED }
+        return if (names.isNotEmpty() && names.all { it in LOCATION_PERMISSIONS }) names.any(held) else names.all(held)
     }
 
     fun request(names: Set<String>, complete: (Boolean) -> Unit) {
@@ -25,5 +28,10 @@ class CaptureRuntime(private val context: Context) {
         val callback = pending
         pending = null
         callback?.invoke(accepted)
+    }
+
+    companion object {
+        /** Requested together so Android 12+ can offer Approximate. */
+        val LOCATION_PERMISSIONS = setOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
     }
 }

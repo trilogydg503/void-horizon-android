@@ -1,8 +1,11 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-036`
+**Next free ID:** `BUG-037`
 
 ## Open bugs
+
+- **BUG-036** Verified/Closed (device, 2026-10-14) — Gecko kept a permanent record of every
+  site-permission answer; the app now removes them at startup, after answers and on commit.
 
 - **BUG-032/033/034** Verified/Closed (device) — queued-navigation consent,
   fixture acknowledgement and Android-stage callback lifetime fixed in the new slice.
@@ -26,9 +29,44 @@ fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
 BUG-026 are Verified/Closed (owner-confirmed, 2026-10-13); BUG-027 and BUG-028
 are Verified/Closed (device, 2026-10-13). BUG-005 still
 awaits owner confirmation in everyday YouTube use.
-Next free ID: BUG-036.
+Next free ID: BUG-037.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-036 — Site-permission answers are stored permanently by the engine
+- Severity: low today (only denials are stored; records outlive Clear history). Would be
+  high once any site permission can be allowed: a stored ALLOW is honoured by Gecko
+  without asking the app again, in any tab, after restart.
+- Status: Verified/Closed (device, agent-observed)
+- Found: 2026-10-14 (Claude Code, location-slice research)
+- Device/build: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254,
+  0.1.0-debug / `9c01f33`.
+- Reproduction: `LocationPermissionsTest.bug036DeniedRequestsLeaveNoStoredSitePermission`:
+  open `localhost:8715/?run=…`, tap "Request location and notification" (both denied by
+  the app), then `runtime.storageController.getPermissions("http://localhost:8715/", false)`.
+- Expected: no record of geolocation/notification (consent is per document).
+- Actual: records `[1, 0]` (desktop-notification, geolocation) remain after 5 s.
+- Evidence: device FAIL `logs/loc-bug036-before/` (XML local only).
+- Root cause: GeckoView 158 `GeckoViewPermission.sys.mjs` `promptPermission()` calls
+  `Services.perms.addFromPrincipal(…, EXPIRE_NEVER)` with the app's answer for every
+  content permission (documented: "GeckoView will persist it across sessions"). Private
+  principals are forced to session lifetime (`PermissionManager.cpp`) and dropped when the
+  last private context closes, so private browsing does not leak to disk.
+- Files: permissions/CapturePermissions.kt, new permissions/StoredSitePermissions.kt,
+  engine/BrowserEngine.kt, browser/BrowserTab.kt; LocationPermissionsTest.kt.
+- Patch: tools/patches/location-permissions.py (with the location slice).
+- Fix: `StoredSitePermissions` removes records of app-answered types (geolocation,
+  notifications, persistent storage, XR, local device/network access) at startup —
+  navigation waits for it, bounded 5 s — after each answer (rechecks 30 ms … 4 s) and
+  on page commit. First attempt used GeckoView's documented `setPermission(…,
+  VALUE_PROMPT)`; on the phone the records stayed (run `logs/loc-run1/`), because
+  GeckoView re-adds the record with value PROMPT. `PermissionManager::AddInternal`
+  removes an entry only for UNKNOWN_ACTION (0), which the app now passes.
+- Verification: LocationPermissionsTest 6/6 twice (`logs/loc-run5/`, `loc-run6/`),
+  including normal + private denials leaving no record and a planted stored ALLOW
+  removed by the startup check and by page commit. Full suite 90/90 + ten audits PASS
+  (`logs/loc-full2/`).
+- Commit: recorded in the next docs commit.
 
 ### BUG-035 — Full-suite search fixture occasionally fails to reach its ready state
 - Severity: low (verification reliability; product cause unconfirmed)

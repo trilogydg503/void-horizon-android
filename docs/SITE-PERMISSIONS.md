@@ -1,15 +1,15 @@
-# Site permissions — camera and microphone
+# Site permissions — camera, microphone and location
 
-This Phase 2 slice adds explicit camera/microphone consent. Location, site
-notifications, screen/system-audio capture and other privileged content requests
-remain denied. Location consent and notification delivery are separate future
-slices; Phase 2 permission controls are not complete yet.
+Phase 2 permission controls: explicit camera/microphone consent (2026-10-14,
+`57ecb10`) and location consent (2026-10-14, this slice). Site notifications,
+screen/system-audio capture and other privileged content requests remain denied.
+Notification delivery would need a push service and stays out of scope.
 
 ## Controls
 
-Open **Permissions** below the search/bookmarks row. Camera and microphone start
-**Blocked** on every document. **Ask for this page** enables native prompts for
-the selected secure origin only. This does not grant camera/microphone access.
+Open **Permissions** below the search/bookmarks row. Camera, microphone and
+location start **Blocked** on every document. **Ask for this page** enables native
+prompts for the selected secure origin only. This does not grant anything by itself.
 The setting lives in memory in that tab, including private tabs, and resets on
 navigation, reload, recovery or process restart. It is not a domain-wide rule.
 
@@ -30,9 +30,53 @@ BUG-034 rejects the engine callback immediately even while Android's own dialog
 is outstanding; its 60-second deadline covers both stages.
 Already authorized capture is not a promise of background capture support.
 
-**Block** revokes eligibility. After a capture has been authorized, it becomes
-**Block and reload (stops this page's media)**: an explicit reload ends that
-document's streams. It never reloads unrelated tabs. Switching the control on or
+### Location
+
+Gecko's order is the reverse of capture: the site request comes first, with the
+top-level page address. With Ask enabled, the app asks **Allow location? → Allow
+once** for that exact origin. Only after that does it open Android's location dialog,
+if the app does not hold location yet. Android 12+ offers Precise or Approximate,
+and either one is enough. Gecko then asks the app for `ACCESS_FINE_LOCATION`. The app
+grants that step only once, for the same live document whose site consent was just
+given, and only if Android holds either location permission. Requests from frames of
+other origins, other tabs, closed or stale sessions, and the background are denied
+without a prompt. A page that keeps watching (`watchPosition`) can continue until
+it is left or until **Block and reload**.
+
+Where location comes from: GeckoView 158 creates only `AndroidLocationProvider`,
+which reads Android's `LocationManager` (`toolkit/components/geolocation/
+GeolocationService.cpp`; `GeckoAppShell.updateLocationListeners`). Gecko's network
+geolocation provider is used only if `geo.provider.use_mls` or `geo.provider.testing`
+is true. Both are pinned false in `engine-prefs.json`, and Android builds do not
+define the network URL. The app adds **no self-initiated location host**. Android's
+own location services (for example Google's network location, a phone setting)
+belong to the OS, not to this app's network traffic.
+
+### Nothing is remembered for a site (BUG-036)
+
+GeckoView stores every content-permission answer with
+`Services.perms.addFromPrincipal(…, EXPIRE_NEVER)` (normal mode; private principals
+are session-only and dropped when the last private context ends). Gecko then answers
+later requests itself, in any tab and after restart, without asking the app. The
+app therefore removes the records of every type it answers (location, notifications,
+persistent storage, XR, local device/network access):
+
+- **At startup, before the first navigation:** navigation waits until stored
+  records are gone (bounded at 5 s), so a stale ALLOW can never grant silently.
+- **After each answer:** Gecko writes its record asynchronously; the app looks again
+  at 30 ms … 4 s and removes it.
+- **When a page commits:** records reported for the new page are removed.
+
+GeckoView's documented `setPermission(…, VALUE_PROMPT)` stores a new "prompt" record
+for the origin. The app passes `UNKNOWN_ACTION` (0) instead, which
+`PermissionManager::AddInternal` treats as removal from memory and the database.
+This relies on Gecko internals; `LocationPermissionsTest` catches a change at every
+Gecko bump. Autoplay, DRM, tracking-protection and storage-access records (Gecko's
+own policy and login heuristics) are left alone.
+
+**Block** revokes eligibility. After a capture or location has been authorized, it
+becomes **Block and reload (stops this page's media and location)**: an explicit
+reload ends that document's streams and position watch. It never reloads unrelated tabs. Switching the control on or
 opening the panel does not reload a page or stop user-started playback.
 
 ## Boundary
@@ -50,8 +94,10 @@ opening the panel does not reload a page or stop user-started playback.
   completion. No app bridge is exposed to page scripts and no new network service
   or third-party dependency is added.
 - Gecko's existing autoplay and DRM policy is preserved; unknown privileged
-  content permissions default to deny. No location/notification Android permission
-  is added, and the existing push-disabled engine policy stays unchanged.
+  content permissions default to deny. `ACCESS_COARSE_LOCATION` and
+  `ACCESS_FINE_LOCATION` are declared and requested together, only after site
+  consent; no notification permission is added, and the existing push-disabled
+  engine policy stays unchanged.
 - `CapturePermissions.kt` owns per-document consent; `CaptureRuntime.kt` owns one
   app-system-dialog callback; MainActivity owns the ActivityResult launcher.
   BUG-032 rejects consent synchronously before trusted UI navigation queues Gecko
@@ -84,6 +130,16 @@ Check each exit status; the full suite also requires fixture ports 8711–8714.
 The existing run listener preserves saved normal tabs and removes test History.
 Tests never approve Android permission dialogs. Synthetic callbacks test pending
 consent races; real page APIs test default capture/location/notification denial.
+
+Location: `kind=location` makes the first button **Request location**
+(`watchPosition`); the page reports only `location-granted` / `location-denied-N`,
+never coordinates. Automated check, same server and mapping:
+
+```powershell
+Get-Date -Format o | Set-Content -Encoding utf8 "logs\location-start.txt"
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.LocationPermissionsTest"
+python tools\fixtures\verify_location_permissions.py --since-file logs\location-start.txt
+```
 
 For an owner-assisted grant check, open `localhost:8715/?run=ownercapture&kind=both`,
 tap Permissions → Ask for this page, then Request capture. Follow the native app

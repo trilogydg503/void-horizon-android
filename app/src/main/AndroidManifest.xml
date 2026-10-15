@@ -10,6 +10,15 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!--
+        Only explicit, page-scoped location consent can request these. Both are requested
+        together so Android 12+ can offer Approximate; either one is enough. Gecko reads
+        Android's LocationManager only (no network geolocation service).
+    -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!--
         BUG-016: a mediaPlayback foreground service runs only while page media
         is active, so Android does not freeze the app mid-song. Both are normal
         install-time permissions. Media-session notifications are exempt from

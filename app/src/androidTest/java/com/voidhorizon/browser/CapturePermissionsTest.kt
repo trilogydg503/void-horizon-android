@@ -157,6 +157,8 @@ class CapturePermissionsTest {
             try { tab.permissions.answer(true) } finally { runtime.foreground = true }
         }
         assertEquals(listOf(false), calls)
+        // Location follows the page's Ask setting now; with Ask off it and notifications stay denied.
+        compose.runOnIdle { tab.permissions.block() }
         tap(420)
         compose.waitUntil(15_000) { tab.title.endsWith(": location-denied-1") }
     }

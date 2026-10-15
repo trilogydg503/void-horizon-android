@@ -51,7 +51,7 @@ class BrowserTab(
     private val history: HistoryStore? = null,
 ) {
 
-    val permissions = com.voidhorizon.browser.permissions.CapturePermissions(engine.captureRuntime).also { controller ->
+    val permissions = com.voidhorizon.browser.permissions.CapturePermissions(engine.captureRuntime, engine.storedPermissions).also { controller ->
         controller.sessionIsCurrent = { requested -> open && requested === session }
     }
 
@@ -248,6 +248,8 @@ class BrowserTab(
             perms: MutableList<ContentPermission>,
             hasUserGesture: Boolean,
         ) {
+            // BUG-036: a stored site-permission answer must not decide a later request for this page.
+            engine.storedPermissions.forget(perms)
             if (session === this@BrowserTab.session && url != null) {
                 // BUG-022: initial about:blank can arrive after the selected restore is queued.
                 // It does not replace either a selected or background tab's saved address.

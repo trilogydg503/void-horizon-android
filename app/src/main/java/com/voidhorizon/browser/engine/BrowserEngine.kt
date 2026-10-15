@@ -41,6 +41,13 @@ class BrowserEngine private constructor(
 ) {
     val captureRuntime = com.voidhorizon.browser.permissions.CaptureRuntime(context.applicationContext)
 
+    /** BUG-036: removes Gecko's stored answers to site-permission requests (see StoredSitePermissions). */
+    val storedPermissions = com.voidhorizon.browser.permissions.StoredSitePermissions(runtime.storageController)
+
+    /** False until stored site-permission answers were removed at startup; navigation waits for it. */
+    var storedPermissionsCleared: Boolean by mutableStateOf(false)
+        private set
+
     val protection = ShieldController(context)
 
     /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */
@@ -57,9 +64,12 @@ class BrowserEngine private constructor(
     private val readyListeners = mutableListOf<() -> Unit>()
     private var attempt = 0
 
-    /** Navigation may start: Shield is attached, or the user explicitly chose to continue without it. */
+    /**
+     * Navigation may start: Shield is attached, or the user explicitly chose to continue without it,
+     * and no stored site-permission answer from an earlier run can grant anything (BUG-036).
+     */
     val navigationAllowed: Boolean
-        get() = shield is ShieldStatus.Active || continueWithoutShield
+        get() = (shield is ShieldStatus.Active || continueWithoutShield) && storedPermissionsCleared
 
     fun onNavigationAllowed(listener: () -> Unit) {
         readyListeners += listener
@@ -79,6 +89,13 @@ class BrowserEngine private constructor(
         if (shield is ShieldStatus.Failed) {
             continueWithoutShield = true
             notifyReady()
+        }
+    }
+
+    private fun clearStoredPermissions() {
+        storedPermissions.clearAll {
+            storedPermissionsCleared = true
+            if (navigationAllowed) notifyReady()
         }
     }
 
@@ -186,7 +203,10 @@ class BrowserEngine private constructor(
                 )
                 .build()
             val runtime = GeckoRuntime.create(app, settings)
-            return BrowserEngine(runtime, debuggable, app, connectControlsForTesting).also { it.installShield() }
+            return BrowserEngine(runtime, debuggable, app, connectControlsForTesting).also {
+                it.installShield()
+                it.clearStoredPermissions()
+            }
         }
 
         /**

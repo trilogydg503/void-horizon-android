@@ -14,7 +14,8 @@ class MainActivity : ComponentActivity() {
     private val captureLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
     ) { granted ->
-        (application as VoidHorizonApp).engine().captureRuntime.finish(granted.isNotEmpty() && granted.values.all { it })
+        // The runtime rechecks exactly what the request needs (location: precise or approximate).
+        (application as VoidHorizonApp).engine().captureRuntime.finish(granted.values.any { it })
     }
     override fun onStart() {
         super.onStart()

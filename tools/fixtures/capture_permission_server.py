@@ -11,6 +11,10 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 PORT = 8715
+# kind=location watches the position like a map page and reports only that a fix arrived, never coordinates.
+LOCATION_JS = ("function capture(){let first=true;watch=navigator.geolocation.watchPosition("
+               "()=>{if(first){first=false;report('location-granted');}},"
+               "e=>report('location-denied-'+e.code));}")
 ROOT = Path(__file__).resolve().parents[2]
 LOG = ROOT / "logs/fixtures/capture-permissions.jsonl"
 LOCK = threading.Lock()
@@ -26,16 +30,18 @@ def page(run, kind, frame=False):
             "<style>body{margin:0;background:#05080b;color:white;font:20px sans-serif}"
             "button{display:block;width:100%;height:180px;background:#0b3d2e;color:white;font-size:24px}"
             "iframe{width:90%;height:200px}</style></head><body>"
-            "<button id='go'>Request capture</button><button id='stop'>Stop capture</button>"
+            f"<button id='go'>{'Request location' if kind == 'location' else 'Request capture'}</button><button id='stop'>Stop capture</button>"
             "<button id='location'>Request location and notification</button>" + frame_html + "<script>"
-            f"const run={json.dumps(run)};let stream=null;"
+            f"const run={json.dumps(run)};let stream=null;let watch=null;"
             "async function report(event){await fetch('/report?run='+run+'&event='+encodeURIComponent(event));"
             "document.title='capture '+run+': '+event;}"
-            "async function capture(){try{"
-            f"stream=await navigator.mediaDevices.getUserMedia({request});"
-            "report('granted');stream.getTracks().forEach(t=>t.onended=()=>report('ended'));"
-            "}catch(e){report('denied-'+e.name);}}"
-            "go.onclick=capture;stop.onclick=()=>{stream?.getTracks().forEach(t=>t.stop());report('stopped');};"
+            + (LOCATION_JS if kind == "location" else
+               "async function capture(){try{"
+               f"stream=await navigator.mediaDevices.getUserMedia({request});"
+               "report('granted');stream.getTracks().forEach(t=>t.onended=()=>report('ended'));"
+               "}catch(e){report('denied-'+e.name);}}") +
+            "go.onclick=capture;stop.onclick=()=>{stream?.getTracks().forEach(t=>t.stop());"
+            "if(watch!==null)navigator.geolocation.clearWatch(watch);report('stopped');};"
             "document.getElementById('location').onclick=async()=>{"
             "const geo=new Promise(resolve=>navigator.geolocation.getCurrentPosition(()=>resolve('location-granted'),"
             "e=>resolve('location-denied-'+e.code)));"

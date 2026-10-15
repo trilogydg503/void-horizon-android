@@ -2,6 +2,18 @@
   "_comment": "VOID HORIZON engine (GeckoView) prefs. Single source of truth: read by the app at startup and by tools/gecko/check_gecko_prefs.py on every Gecko bump. Every entry must name where Gecko defines or reads it, so a renamed pref is caught instead of failing silently. Policy: docs/ARCHITECTURE.md section 7.1.",
   "prefs": [
     {
+      "name": "geo.provider.use_mls",
+      "value": false,
+      "why": "Location comes only from Android's LocationManager (GeckoView AndroidLocationProvider). Keeps Gecko's network geolocation provider (a remote location service) off. Default false; pinned so a rename is caught.",
+      "defined_in": ["toolkit/components/geolocation/GeolocationService.cpp"]
+    },
+    {
+      "name": "geo.provider.testing",
+      "value": false,
+      "why": "Test-only switch that replaces the Android provider with Gecko's network provider. Default false; pinned.",
+      "defined_in": ["toolkit/components/geolocation/GeolocationService.cpp"]
+    },
+    {
       "name": "browser.safebrowsing.provider.google5.enabled",
       "value": false,
       "why": "Safe Browsing off by default (owner policy). SafeBrowsing.NONE alone still fetched v5 lists from Google (GAP-GK-2).",
