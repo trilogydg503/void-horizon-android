@@ -12,9 +12,10 @@ milestone; commit it in a docs commit.
   normal-tab session HTTP warning/action, insecure indicator, disabled anonymous
   HTTP timeout probes, private transport guard, BUG-050/051 fixes and regressions.
   Source/assets/tests, 14 Python patch scripts, fixture/auditor and current docs
-  form this milestone. Latest implementation hash is recorded in the ensuing
-  docs commit. No owner edits were present at entry; all current changes are this
-  milestone's intended files. Earlier snapshots below are historical.
+  form this milestone, committed as **`11d77db`**. Tree clean after implementation;
+  only HANDOFF/Bug Tracker are updated by the ensuing docs commit to record that
+  hash, leaving a clean tree. No owner edits were present at entry.
+  Earlier snapshots below are historical.
 
 - **2026-10-15 — Codex HTTP exception API audit** (owner: "lets gooo"):
   clean `main` at `3b9aaad` on entry; branch/local identity verified. Browser
@@ -1301,7 +1302,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 - **2026-10-15 HTTP implementation:** BUG-050 (cross-mode HTTP consent) and BUG-051
   (warning/location/title races) **Verified/Closed** after final 122/122 + 14 audits
-  and restart 1/1. Next free **BUG-052**. GAP-GK-7 remains the engine/API limitation
+  and restart 1/1; fixing commit **`11d77db`**. Next free **BUG-052**.
+  GAP-GK-7 remains the engine/API limitation
   with normal-only guarded scope; GAP-GK-8 helper disabled and zero-probe verified.
   BUG-035/045 tooling investigations and BUG-005/023/029 owner checks remain open;
   no recurrence of the two tooling flakes in the final full suite.

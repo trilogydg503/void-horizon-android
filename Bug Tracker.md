@@ -96,8 +96,8 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   Verification: focused class 4/4 and HTTP server audit PASS. An earlier full run
   was 121/122 and exposed the location-only mitigation; final full run 122/122,
   all 14 server audits PASS. Warning adds no visit and leaves the preceding entry's
-  title intact. Restart check 1/1 plus zero-arrival audit PASS. Fixing hash follows
-  in the ensuing documentation commit.
+  title intact. Restart check 1/1 plus zero-arrival audit PASS.
+- Fixing commit: `11d77db`.
 
 ### BUG-050 — Normal HTTP exception also applies to default-context private tabs
 - Severity: high (transport consent crosses browsing modes; feature not yet shipped).
@@ -127,8 +127,8 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: focused normal/private case PASS; final full suite 122/122 and all
   14 server audits PASS, including native private cookie/storage lifecycle tests.
   Private frame/image/script/fetch/WS arrivals all zero. Normal consent stays scoped
-  to origin/port, and restart check 1/1 plus server audit PASS. Fixing hash follows
-  in the ensuing documentation commit.
+  to origin/port, and restart check 1/1 plus server audit PASS.
+- Fixing commit: `11d77db`.
 
 ### BUG-049 — Performance cleanup restores a backup rejected by its own integrity check
 - Severity: high (test tooling; saved normal-tab data can be overwritten on a failed backup).
