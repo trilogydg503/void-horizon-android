@@ -7,6 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-14 late night — Claude Code:** `main`; latest implementation commits
+  **`de7576d`** (links and shared text from other apps, first Phase 3 slice) and **`f2d751d`**
+  (BUG-037 patch tooling). Working tree clean after the ensuing docs commit.
+
 - **2026-10-14 night — Claude Code (session end):** branch `main`; latest implementation
   commit **`656aebc`** (location consent + BUG-036). Working tree clean after the ensuing
   docs commit (README, Bug Tracker, SITE-PERMISSIONS, HANDOFF). Git-ignored local files
@@ -73,6 +77,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-14 late night:** same Pixel 9a, Android 17 / SDK 37, USB powered 80 %. Debug
+  build of `de7576d` (APK 211,140,852 bytes) installed over by connected tests; no clears.
+  End state: VOID HORIZON running with the owner's restored tabs (session.json hash
+  unchanged before/after), nothing playing, 0 mappings, servers stopped, no phone temp files.
+
 - **2026-10-14 night (Claude Code):** one authorized USB Pixel 9a, Android 17 / SDK 37,
   USB powered, 80 % throughout. Debug build of `656aebc` (APK 211,138,612 bytes) installed
   over by connected tests with leaveApksInstalledAfterRun; no uninstall or data clear.
@@ -133,6 +142,27 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-14 late night — Claude Code (owner: "go ahead with share/VIEW intents"):
+
+- **Incoming links (`de7576d`):** `VIEW` http/https + `SEND` text/plain filters on
+  `MainActivity`. New `browser/IncomingLinks` (pure parser + Intent adapter) re-validates
+  everything (explicit intents bypass filters), ignores extras/clip data/component/selector,
+  Recents relaunches and recreated activities. `TabManager.openIncoming`: links → new normal
+  tab via `submit()` (address rules, waits for Shield + stored-permission check); shared text
+  → `TabNotice.Shared` card with Open/Search, nothing sent until tapped; tab limit →
+  `TabNotice.TabLimit` on the current tab. Never private, never replaces the current page.
+  Docs: `docs/INCOMING-LINKS.md`. Patch scripts: `incoming-links.py`, `-tab-limit-wording.py`
+  (lint PluralsCandidate), `-no-setintent.py` (setIntent removed: unused, and it broke
+  ActivityScenario teardown).
+- **BUG-037 (`f2d751d`):** `patch_support.apply` reported a pending deletion as applied
+  (silent no-op). Fixed detection; read-only harness showed no other script's state changed.
+  **Caution:** while building that harness, executing the old *non*-`patch_support` spike
+  scripts appended duplicates to two files; restored to HEAD. Never run old patch scripts in
+  bulk.
+- Finding (tests): `startActivity` from an instrumentation test creates a second
+  `MainActivity` (the rule's instance lives in the test package's task). Tests deliver via
+  `callActivityOnNewIntent`; real routing is checked with `adb shell am start`.
 
 2026-10-14 night — Claude Code (owner: "Get caught up. Lets continue"; "go" on both gates):
 
@@ -460,6 +490,20 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-14 late night — Claude Code, Pixel 9a / Android 17, GeckoView 158.0.20261007201254:
+
+| Check | Result |
+| --- | --- |
+| Lint / unit / build | automated PASS — 9 baseline lint findings; 56 units (IncomingLinksTest 4 new) |
+| IncomingLinksTest runs 1–5 | FAIL (teardown only) — second instance via startActivity, then setIntent vs ActivityScenario; runs 4–5 retested unchanged code (BUG-037). Server audits PASS in every run |
+| IncomingLinksTest runs 6, 7 + `verify_incoming_links.py` | device PASS (agent-observed) — 5/5 each; opened runs 0 leaks / 1 document; shared-unopened and tab-limit runs 0 requests |
+| `am start` VIEW + SEND warm | device PASS (agent-observed) — delivered to the running instance; link 0 leaks, shared link never requested; card screenshot `logs/incoming-shared-card.png` |
+| Home → `am kill` → `am start` VIEW (task reused) and with `-f 0x10008000` (new task) | device PASS (agent-observed) — COLD launches; 0 leaks, 1 document each; no crash entries |
+| Full `connectedDebugAndroidTest` + eleven audits (`--since-file logs\incoming-full1-start.txt`) | device PASS (agent-observed) — 95/95, all PASS |
+| Owner session hash before/after manual checks and full run | device PASS — identical (backup/restore via `run-as`, backup removed) |
+| `Watch-UidSockets.ps1 -Launch -Seconds 30` | device PASS — 1 approved, 0 unapproved |
+| Sharing/opening from a real app (owner) | NOT RUN — optional owner check (§6) |
 
 2026-10-14 night — Claude Code. JBR 25.0.3, Gradle 9.6.1, GeckoView 158.0.20261007201254
 (`Get-GeckoRelease.ps1`: pinned = latest), Pixel 9a / Android 17 SDK 37:
@@ -790,6 +834,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-14 late night:** BUG-037 (tooling) Verified/Closed (`f2d751d`). BUG-035 still
+  Investigating (not seen in this session's full runs). **Next free ID: BUG-038.**
+
 - **2026-10-14 night:** BUG-036 Verified/Closed (`656aebc`). BUG-035 still Investigating
   (did not recur in the two full runs). **Next free ID: BUG-037.** Upstream note (not a bug):
   GeckoView's `setPermission(VALUE_PROMPT)` stores a prompt record instead of unsetting.
@@ -818,6 +865,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Optional: links from a real app.** In any app, Share a web page → pick VOID HORIZON
+  (expect the "Link shared from another app" card; tap Open), and long-press a link →
+  Open with → VOID HORIZON (expect a new tab that loads). Not a default-browser change.
+- **History cleanup (agent traces):** three manual fixture visits from the routing checks
+  (`localhost:8711/cold.html?run=incomingwarm`, `incomingcold`, `incomingcold2`) are in
+  History; ✕ them in the History panel or ask the agent.
 
 - ~~Location grant/revocation~~ — **owner-confirmed 2026-10-14 night** (§4). Optional
   extra: on `localhost:8715/?run=ownerloc&kind=location` (continuous watch), confirm the
@@ -890,6 +944,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-14 late night:** share/VIEW delivered. Next Phase 3 slice: **find in page**
+(GeckoView `SessionFinder`: bar with next/previous, match count, case option; closes on
+navigation/tab switch; no page reload; private tabs fine). Acceptance: fixture page with
+known matches across frames, instrumented test for counts/wrap/close-on-navigate, full suite.
+Alternatives: downloads list, accessibility pass (TalkBack labels, font scaling).
 
 **2026-10-14 night:** Phase 2 is delivered. Recommended first Phase 3 slice: **incoming
 share/`VIEW` intents** (open links from other apps). Scope: export only http/https `VIEW`
@@ -1007,6 +1067,12 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-14 late night:** manual `am start` intents add real tabs/History to the owner's
+  profile. Back up `files/profile/session.json` with `run-as … cp` first and restore it with
+  the app killed (done; hash verified, backup removed). Agent sent no `input` events. Old
+  spike patch scripts are **not idempotent** and write without `patch_support`; never run
+  them in bulk (two files were restored to HEAD this session).
 
 - **2026-10-14 night (Claude Code):** installed over; no clears, uninstalls, settings
   changes or other-app input. The agent sent no `adb shell input` events; only instrumented
