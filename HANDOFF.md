@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-15 — Codex accessibility layout slice, verified:**
+  clean `main` at `a8aa9b2` on entry; local identity verified. Latest implementation
+  **`fb0a3d3`**: BrowserScreen/FindBar/TabsPanel, new ResponsiveToolbar, accessibility
+  tests/auditor, BUG-042..046 Python patches and documentation. After implementation
+  commit only HANDOFF was dirty; the ensuing docs commit adds handoff/bug hashes,
+  leaving a clean tree.
+  No owner edits existed at entry. Focused run 6/6; final full suite 114/114 plus
+  all 13 server audits PASS.
+
 - **2026-10-14 — Codex, downloads-list milestone verified:** entered on clean
   `main` at `e7c17ed`; repository-local identity verified. Latest implementation
   commit **`effc7f1`** (download journal/file actions/panel, test cleanup and owner
@@ -90,6 +99,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-15 accessibility:** one authorized USB Pixel 9a, Android 17 / SDK 37,
+  USB powered 80%. `fb0a3d3` debug APK 211,514,407 bytes installed over through connected tests
+  with leaveApksInstalledAfterRun=true. App-level landscape exercised and original
+  Activity orientation restored. Phone display/font/accessibility settings untouched.
+  End: launcher in front, USB powered 80%, no app media session; all five fixture
+  mappings removed, four verified fixture server children/launchers stopped.
+
 - **2026-10-14 — Codex downloads list:** one authorized USB Pixel 9a,
   Android 17 / SDK 37, USB powered 80%. Install-over focused tests ran with
   `leaveApksInstalledAfterRun=true`; no profile clear or uninstall. Initial
@@ -167,6 +183,22 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-15 — Codex, `fb0a3d3` (owner: "lets continue"):
+
+- Responsive browser controls: stable five-child toolbar measurement switches
+  between one/two rows; secondary tools wrap; glyph padding no longer squeezes
+  scaled text. Find query is full width; count/actions wrap and IME brings the
+  group into view. Chrome scrolls within 65% of usable height; page keeps 35%.
+  New-tab explanation/version scrolls. Tab switcher exposes Role.Tab/Selected and
+  a heading. No engine/media/profile/network/artwork/dependency change.
+- BUG-042 (narrow/large-text input clipping) and BUG-043 (missing tab selection)
+  reproduced on phone before fixes; corrected regressions PASS. BUG-044 fixes test
+  orientation restoration. BUG-045 tracks a cold replacement-composition root
+  registration failure; bounded readiness mitigation added, cause unconfirmed.
+  BUG-046 fixes the test's confusion between clipped visible bounds and measured
+  touch-target size; IME insets are explicitly dismissed before geometry fixtures.
+  See docs/ACCESSIBILITY.md. Actual TalkBack speech is still owner-dependent.
 
 2026-10-14 — Codex, `effc7f1` (owner: "Get caught up. Track any new bugs. Lets continue to the next slice"):
 
@@ -546,6 +578,45 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-15 — Codex accessibility:
+
+- **automated PASS:** Git/identity/assets/source baseline; JBR 25.0.3, ADB 37.0.1,
+  Gradle 9.6.1. Gecko checker pinned = latest 158.0.20261007201254; Mozilla advisories
+  and primary AGP/Compose/accessibility/layout references checked; no bump needed.
+- Baseline and modified `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug
+  :app:assembleDebugAndroidTest --console=plain`: **automated PASS**, 57 JVM units,
+  0 lint errors / 7 baseline warnings / 2 hints. Two initial compile errors corrected
+  (explicit BoxWithConstraints scope, constrainHeight extension import).
+- `:app:connectedDebugAndroidTest
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+  -Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.AccessibilityLayoutTest
+  --console=plain`: before-fix 3/3 **FAIL** (79.6dp address, 0dp Find, missing Selected);
+  corrected run1 5/6 (BUG-044 cleanup), run2 5/6 (BUG-045 no root on first cold case),
+  final run 3 **device PASS (agent-observed), 6/6**. `verify_accessibility.py
+  --since-file logs/a11y-focused3-start.txt`: both resize/rotation **PASS**, one
+  document, allowed controls present, zero blocked arrivals. Same GeckoSession/
+  GeckoView and address edit/focus retained on resize, real landscape page space
+  measured, Activity orientation restored. Local XML in logs/a11y-before/ and
+  logs/a11y-focused1..3/. Narrow screenshot inspected; landscape screenshot caught
+  rotation animation and is not treated as final settled visual evidence.
+- Actual TalkBack speech/traversal, switch access, real split screen, system-font
+  changes and release/R8: **NOT RUN**. No sensory/audio result upgraded.
+- First full suite: **113/114**, all 13 audits PASS; only the touch-size test's
+  clipped-bounds assertion failed (BUG-046). Corrected isolated case **1/1 PASS**.
+  Final `:app:connectedDebugAndroidTest
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain`:
+  **device PASS (agent-observed), 114/114**, all 13 audits
+  `python tools/fixtures/verify_<shield_panel|scriptlets|tabs|downloads|
+  session_restore|youtube_controls|private_tabs|filter_updates|capture_permissions|
+  location_permissions|incoming_links|download_manager|accessibility>.py
+  --since-file logs/a11y-final-start.txt` PASS. XML/audit results in logs/a11y-final/.
+- Saved normal-session and download-journal SHA-256 unchanged from session entry
+  through both full runs. Final APK 211,514,407 bytes. Lint remains 0 errors / 7
+  baseline warnings / 2 hints; 57 JVM units. Current supplemental patches rerun
+  as verified no-ops; initial responsive/root-readiness hunks were subsequently
+  refined and may now safely ABORT as superseded. No bulk historical-script run.
+  `git diff --check` PASS. No new product regression; BUG-035 did not recur.
 
 2026-10-14 — Codex downloads list:
 
@@ -938,6 +1009,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-15 accessibility:** BUG-042/043 product fixes and BUG-044/046 test fixes
+  Verified/Closed (device). BUG-045 Investigating (test root readiness; mitigation
+  passes focused and final 114/114 runs, cause unknown). BUG-035 remains
+  Investigating. **Next free ID: BUG-047.**
+
 - **2026-10-14 — Codex downloads list:** BUG-038/039/040/041 Verified/Closed with
   final 108/108 phone evidence. **Next free ID BUG-042.** BUG-035 remains Investigating;
   older BUG-005/023/029 sensory checks and engine gaps unchanged.
@@ -973,6 +1049,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Accessibility sensory/system check:** actual TalkBack traversal/speech,
+  selected-tab announcement and separate Close action; optionally system large
+  text and real split screen. AGENTS §8 reserves system setting/other-app changes
+  to the owner. Automation used app-only font/size overrides and Activity rotation.
+  This does not block the verified responsive-layout slice or independent work.
 
 - **Downloads Open viewer (optional check):** download an ordinary text/image file,
   tap Downloads → Open, choose a viewer. Agent verified only the prepared intent,
@@ -1060,6 +1142,14 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After accessibility layout verification:** Phase 3 measured performance baseline:
+  named device/build, controlled cold/warm startup, bounded memory before/after
+  repeated tab open/close, media-state continuity while using chrome, and a short
+  power/CPU observation. Use existing fixture hosts/ports; preserve saved tabs,
+  cookies and downloads; keep raw logs local. Do not force Doze/change settings
+  or claim a battery benchmark from one sample. If BUG-045 recurs, capture root/
+  Activity/frame registration evidence before attempting another test workaround.
 
 **After the downloads-list milestone:** Phase 3 accessibility/compact-chrome pass.
 Review TalkBack semantics, 48dp targets, keyboard/Back behavior, narrow/landscape
@@ -1197,6 +1287,16 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-15 accessibility:** install-over only, no clears or
+  uninstalls; no system settings, other-app input, signing, release, artwork or
+  publishing. App-only 280dp / 2x overrides and Activity landscape test restored.
+  Existing session/download run guards active. Project fixture servers listed
+  in ignored logs/a11y-helper-pids.txt; all four verified server children and their
+  launchers stopped, zero listeners on 8711–8715. Five targeted mappings removed.
+  Phone screenshots a11y-narrow-tools/a11y-landscape removed from app external
+  test-failures; local copies/XML stay ignored. Session/journal guards restored
+  owner bytes; no owner file/profile/sign-in was cleared.
 
 - **2026-10-14 — Codex downloads list:** profile retained; no clear,
   uninstall, system settings, other-app input, signing, release build, artwork
