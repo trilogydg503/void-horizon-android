@@ -138,7 +138,12 @@ class PrivateTabsTest {
             old.contentDelegate!!.onCrash(old)
             private.reload()
         }
-        compose.waitUntil(20_000) { private.session !== old && !private.loading }
+        // BUG-048: recovery reloads in a new session; wait until that page has committed there
+        // (a fresh Shield binding), not just for !loading before the reload starts.
+        compose.waitUntil(20_000) {
+            private.session !== old && !private.loading &&
+                private.protection.state?.url?.contains("run=${run}recover") == true
+        }
         assertTrue(private.session.settings.usePrivateMode)
         compose.runOnIdle { assertFalse("Recovery must close the replaced session", old.isOpen) }
         compose.runOnIdle { tabs.close(private) }

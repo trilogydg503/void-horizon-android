@@ -1,8 +1,11 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-048`
+**Next free ID:** `BUG-049`
 
 ## Open bugs
+
+- **BUG-048** Verified/Closed (device, low, test tooling): the private recovery test now waits for
+  the recovery reload, and the audit requires it to arrive in a fresh private context.
 
 - **BUG-047** Verified/Closed (device, medium, privacy): private download names show only in
   private tabs and end with the private session; a pending private offer is declined at last close.
@@ -51,6 +54,30 @@ awaits owner confirmation in everyday YouTube use.
 Next free ID: BUG-048 (older counters below are historical).
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-048 — Private recovery audit depends on whether the recovery reload beat the tab close
+- Severity: low (test tooling; product behaviour correct).
+- Status: Verified/Closed (device, agent-observed; test tooling).
+- Found: 2026-10-15 (Claude Code, full suite 118/118 for the performance slice; audit FAIL).
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; `fd3b609` + perf working tree.
+- Reproduction: full connected suite, then `python tools\fixtures\verify_private_tabs.py --since-file …`.
+- Expected: deterministic audit of `PrivateTabsTest#privateRecoveryPreservesModeAndReleasesTheReplacedSession`.
+- Actual: `FAIL priv…recover: documents=2 reports=1`. The same audit passed (1 document) in this
+  session's earlier full run and in Codex's runs. Server log: the second `/private/storage.html`
+  request is the recovery reload in the replacement session, with `private_cookie=empty`.
+- Root cause: `recoverFromCrash()` always reloads the last address in a new session (intended). The
+  test waits only for `!loading`, which can hold before the replacement starts loading, then closes
+  the tab; whether the reload reaches the server first is a race. The auditor hard-codes 1 document.
+- Files: PrivateTabsTest.kt, tools/fixtures/verify_private_tabs.py.
+- Patch: tools/patches/BUG-048-private-recovery-waits-for-reload.py.
+- Fix: the test also waits until the replacement session's fresh Shield binding reports the
+  reloaded page. The auditor requires exactly 2 documents for `recover` (1–2 page reports), the
+  second without the private cookie the first load set — proving recovery used a new private
+  context — and now lists `recover` among the required scenarios.
+- Verification: patched auditor PASSes the failing run's log (2 documents). `PrivateTabsTest`
+  3 consecutive phone runs 7/7, each audit `recover: documents=2 reports=2 cookie=empty` PASS.
+  Patch rerun: idempotent no-op. (The 118/118 full run preceded this test-only change.)
+- Fixing commit: recorded in the next docs commit.
 
 ### BUG-047 — Private download metadata outlives the private session and shows in normal tabs
 - Severity: medium (privacy: private-session data visible outside it; no disk persistence).
