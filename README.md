@@ -233,6 +233,17 @@ Accessibility-layout verification (2026-10-15): lint (baseline findings only),
 unchanged. BUG-042/043 fixed; test fixes BUG-044/046 verified. BUG-045 tracks an
 unconfirmed cold test-root timing issue with a passing readiness mitigation.
 
+**Performance baseline (2026-10-15, Pixel 9a, debug build):** cold start shows
+the first frame in ~0.7 s and is ready to browse (Shield attached) in ~1.7 s;
+hot start ~35 ms. A blank New Tab uses ~660 MB PSS across the app's processes;
+each open tab adds a Gecko content process (~100 MB). Repeated tab open/close
+levels off (no per-round growth); idle CPU is under 1 % of one core in the
+foreground and background. Media keeps playing while the address bar, Find,
+Shield, Downloads and the tab switcher are used. Measure with
+`.\tools\perf\Measure-Performance.ps1` (sets your saved tabs aside and restores
+them byte-for-byte) and `PerformanceBaselineTest`. Release/R8 and battery drain are
+not measured yet. Details: [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md).
+
 **YouTube ads (BUG-005, fixed — awaiting your confirmation):** a CSP-faithful
 fixture proves the ad fields are stripped before YouTube's own script runs,
 and monetized videos started without a pre-roll on the Pixel 9a (2/2 signed

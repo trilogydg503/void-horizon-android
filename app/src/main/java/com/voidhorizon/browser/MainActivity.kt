@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.graphics.toArgb
@@ -61,6 +62,8 @@ class MainActivity : ComponentActivity() {
         // A recreated Activity (savedInstanceState) already handled its launch intent.
         if (savedInstanceState == null) IncomingLinks.from(intent)?.let { tabs.openIncoming(it) }
         setContent {
+            // Startup metric (platform "Fully drawn"): navigation may start. No page load is awaited.
+            ReportDrawnWhen { engine.navigationAllowed }
             VoidHorizonTheme {
                 BrowserScreen(engine = engine, tabs = tabs, bookmarks = app.bookmarks(), history = app.history(), downloads = app.downloads(), versionName = versionName)
             }

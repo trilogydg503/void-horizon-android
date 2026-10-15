@@ -58,6 +58,15 @@ space; start-page text scrolls. Tabs expose `Role.Tab`/selected semantics and a
 panel heading. No engine, media architecture, profile or network-policy change.
 Device tests/audit and outstanding TalkBack checks: [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
 
+2026-10-15 performance baseline: `MainActivity` reports the platform's Fully drawn
+via `ReportDrawnWhen { engine.navigationAllowed }` (activity-compose, no new
+dependency), so startup "ready" means Shield attached and BUG-036 cleanup done.
+`tools/perf/Measure-Performance.ps1` (cold/hot start, PSS, idle CPU; owner session
+set aside and restored) and `PerformanceBaselineTest` (tab-churn memory, media while
+using chrome). Measured process model: one Gecko content process per open tab
+(~100 MB each), plus main, GPU and crash-helper processes. Results and limits:
+[`PERFORMANCE.md`](PERFORMANCE.md).
+
 2026-10-14 downloads-list slice: `download/DownloadLedger` persists only terminal
 normal-transfer metadata (schema v1, 100 rows / 256 KiB, serialized/fsynced atomic
 writes, damaged copies retained and newer versions protected). No source URLs or
