@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-15 night — Claude Code catch-up, BUG-052 closed, BUG-053** (owner: "Get caught up.
+  Track any new bugs. lets continue"): clean `main` at `b4b4675` on entry; local identity verified.
+  Implementation commit **`cef2e84`** (BUG-053 test-guard fix). Working tree clean after the ensuing
+  docs commit (HANDOFF + Bug Tracker hash). Git-ignored local files only: `local.properties`,
+  `logs\`, `tools\shield\node_modules\`.
+
 - **2026-10-15 afternoon — Claude Code catch-up + BUG-052** (owner: "Get caught up. Go over
   Codex work. Track new bugs. Tell me what is left for manual checks. Lets continue on"):
   clean `main` at `7840916` on entry; local identity verified. Audited Codex `7b9192f`
@@ -145,6 +151,15 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-15 night (Claude Code):** one authorized USB Pixel 9a / Android 17 / SDK 37, USB powered
+  75 % → 80 %, awake/unlocked throughout. Installed APK was byte-identical to the `b4b4675` build at
+  entry; `cef2e84` debug build installed over by connected tests (leaveApksInstalledAfterRun), no
+  clear/uninstall. Entry observation (not a bug): Android's low-memory killer ended Gecko child
+  processes (media/tab/crash helper 18:27, GPU 20:26) while the main process lived; the audio
+  service shows no app playback then, crash buffer has no app entries. End: launcher in front, app
+  process gone, no app media session, 0 reverse mappings, 0 listeners on 8711–8718, no `vh-` files
+  in the app cache.
+
 - **2026-10-15 afternoon (Claude Code):** one authorized USB Pixel 9a / Android 17 / SDK 37,
   USB powered 80%. Debug build of the `b785292` tree (Shield 0.5.1) installed over by connected
   tests with `leaveApksInstalledAfterRun=true`; no clear/uninstall. A full connected run was
@@ -270,6 +285,19 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-15 night — Claude Code (BUG-052 closed, BUG-053 `cef2e84`):
+
+- **BUG-052 Verified/Closed:** the pending full regression run completed (see §4).
+- **BUG-053 (low, test tooling, found by the post-run profile hash check):** every connected run's
+  first Activity restored the owner's saved tabs, so the selected real tab (signed-in
+  `m.youtube.com`) loaded with the owner's cookies and gained a History visit; the opt-in real-site
+  test's `example.com` visits were never cleaned. `OwnerSessionGuard` now writes a synced, verified
+  cache copy and removes `session.json` for the run (tests start on a blank tab), restoring exact
+  bytes at the end without creating the engine (`VoidHorizonApp.tabsOrNull()`, `mediaOrNull()`).
+  `FixtureHistoryCleanup` also removes run-time `example.com` visits. Patch
+  `tools/patches/BUG-053-owner-tabs-set-aside.py`. README test-run notes updated. No product
+  behavior, dependency, network policy or engine pref changed (`tabsOrNull` is unused by the app).
 
 2026-10-15 afternoon — Claude Code (audit + BUG-052, `b785292`):
 
@@ -780,6 +808,27 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-15 night — Claude Code (JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1; `Get-GeckoRelease.ps1`:
+pinned = latest 158.0.20261007201254, no bump):
+
+- **automated PASS:** baseline `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug` at
+  `b4b4675`; after the BUG-053 patch lint 0 errors / 7 warnings / 2 hints, **64** JVM tests, debug +
+  test APKs. Patch rerun: verified no-op.
+- **device PASS (BUG-052 close, `b4b4675` build):** session-local `logs\c53-full-run.ps1` (eight
+  targeted mappings, one start timestamp) → `:app:connectedDebugAndroidTest` with
+  `leaveApksInstalledAfterRun=true`, `vhHttpFixtures=true`, `vhRealSites=true`: **123/123**
+  (incl. `PrivateHttpUpgradeTest`, four `HttpExceptionTest` cases); all 14 `verify_*.py` audits PASS.
+  Fresh-process `HttpExceptionTest#restartScope` + `vhHttpRestartStage=verify` 1/1,
+  `verify_http_exceptions.py --restart-verify` PASS (root probes 0).
+- **FAIL → device PASS (BUG-053):** the restart run above changed `history.json` (owner's
+  `m.youtube.com` visit at 21:34:07). After the fix the same lone run (`logs\c53-bug053-focused.ps1`)
+  1/1 + audit PASS with session/bookmarks/downloads/history hashes all unchanged; guard log
+  `snapshot: 143 bytes` / `written back (143 bytes)`. Full suite again (`c53b`): **123/123**, 14 audits
+  PASS, session/bookmarks/downloads unchanged, History 0 entries touched since run start (only the
+  stale test `example.com` entry removed, 41 → 40).
+- **NOT RUN:** release/R8, owner sensory checks (§6), killed-run recovery of the new set-aside step
+  (behavior matches the documented killed-run case: next completed run restores the cache copy).
 
 2026-10-15 afternoon — Claude Code (JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1; Gecko checker:
 pinned = latest 158.0.20261007201254, no bump):
@@ -1352,6 +1401,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-15 night (Claude Code):** **BUG-052** and **BUG-053** Verified/Closed (device).
+  **Next free ID: BUG-054.** BUG-035/045 Investigating (tooling; no recurrence in two full runs);
+  BUG-005/023/029 await owner checks. GAP-GK-1..8 unchanged.
+
 - **2026-10-15 afternoon (Claude Code):** **BUG-052** Fixed — awaiting verification
   (`b785292`; focused phone tests PASS, full suite pending). **Next free ID: BUG-053.**
   BUG-035/045 Investigating (tooling); BUG-005/023/029 await owner checks.
@@ -1430,8 +1483,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
   with **Not secure · HTTP connection is not encrypted**. Then open the same address in a
   private tab → the private HTTP notice, no page. Finally in a private tab tap any ordinary
   `http://` link to a normal HTTPS site (BUG-052) → it opens over HTTPS.
-- **Rerun request:** the full connected suite + 14 audits needs a PC with enough free memory
-  (close other heavy apps first); say "run the full suite" and the agent will run it.
+- ~~Rerun request (full suite)~~ — done 2026-10-15 night, twice, 123/123 (§4).
+- **Optional (2026-10-15 night):** around 18:28 this evening Android closed some of the app's
+  engine helper processes for low memory. If a tab looked broken, reloaded by itself or showed a
+  crash notice then, tell the agent; otherwise nothing to do.
 
 - **Resolved — HTTP exception scope (2026-10-15):** owner approved session-scoped
   origin consent ("approved lets continue"). Implemented/phone-verified normal-only
@@ -1538,6 +1593,15 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After BUG-052/053 (2026-10-15 night): Phase 4 preflight without signing** — the paragraph
+"After verified HTTP exceptions" below is now current. First sub-slice: reconcile the shipped
+runtime classpath (`.\gradlew.bat :app:dependencies --configuration debugRuntimeClasspath`, incl.
+GeckoView's transitive AndroidX) and bundled Shield assets with `docs/THIRD-PARTY.md`; then an
+offline in-app licence/notices screen (MPL-2.0 source locations, Apache-2.0/MIT texts, EasyList
+CC BY-SA attribution, GPL-3.0 text + corresponding-source pointer for the uBO parts). No new
+network request or dependency; release signing/APK stays an owner gate. Fixture runs now start on
+a blank tab (BUG-053), so tests must not assume the owner's tabs exist.
 
 **After BUG-052 (2026-10-15 afternoon): close BUG-052 with the full regression run.** Start
 the five fixture servers and eight mappings per `docs/HTTP-EXCEPTIONS.md`, then the full
@@ -1746,6 +1810,16 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-15 night (Claude Code):** install-over only; no clears/uninstalls, settings, other-app
+  input or agent `input` events. **New with BUG-053:** during a connected run `files/profile/session.json`
+  is absent and the owner's tabs live only in `cache/vh-owner-session.json`. If a run is killed,
+  the app opens on a blank tab; the next **completed** run restores the copy (or, with the app
+  stopped and after checking the copy is valid JSON: `run-as com.voidhorizon.browser.debug cp
+  cache/vh-owner-session.json files/profile/session.json`). Never delete that cache file by hand.
+  The pre-fix restart run added one visit to the owner's real `m.youtube.com` History entry
+  (left untouched). `HttpExceptionTest` leaves `cache/vh-http-warning.png` (synthetic); removed again.
+  Five verified fixture servers stopped, mappings 8711–8718 removed with `--remove`.
 
 - **2026-10-15 afternoon (Claude Code):** install-over only; no clears/uninstalls, settings,
   other-app input or agent `input` events (instrumented tests only). A temporary fixture-host-only

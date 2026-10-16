@@ -114,6 +114,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   entries touched since the run start, the stale test `example.com` entry removed (41 → 40). The one
   `m.youtube.com` visit added by the pre-fix run is left as is (owner's real entry).
 - Status: **Verified/Closed** (device, 2026-10-15).
+- Fixing commit: `cef2e84`.
 
 ### BUG-052 — Private tabs block http:// links to HTTPS-capable sites
 - Severity: medium (private browsing loses HTTPS-only upgrades of ordinary http:// links).
