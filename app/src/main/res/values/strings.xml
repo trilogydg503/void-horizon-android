@@ -158,5 +158,12 @@
     <string name="search_duckduckgo" translatable="false">DuckDuckGo</string>
     <string name="search_disabled">Disabled</string>
     <string name="search_current">Search: %1$s</string>
+    <string name="licences_open">Licences &amp; notices</string>
+    <string name="licences_title">Licences and notices</string>
+    <string name="licences_intro">Third-party components in VOID HORIZON: %1$d. Each is listed by licence with its version and source. The licence texts are stored in the app; nothing here is loaded from the network.</string>
+    <string name="licences_show_text">Licence text</string>
+    <string name="licences_terms_at">Terms: %1$s (not included in the app)</string>
+    <string name="licences_source">Source: %1$s</string>
+    <string name="licences_close">Close</string>
     <string name="search_disclosure">Search terms are sent to DuckDuckGo over HTTPS only when you press Go. Suggestions are off. Changing this setting does not reload the page.</string>
 </resources>

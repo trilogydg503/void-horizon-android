@@ -1,0 +1,764 @@
+{
+  "schema": 1,
+  "licences": {
+    "MPL-2.0": {
+      "title": "Mozilla Public License 2.0",
+      "text": "licenses/MPL-2.0.txt",
+      "url": "https://www.mozilla.org/MPL/2.0/"
+    },
+    "Apache-2.0": {
+      "title": "Apache License 2.0",
+      "text": "licenses/Apache-2.0.txt",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    "MIT": {
+      "title": "MIT License",
+      "text": "licenses/MIT-tldts.txt",
+      "url": "https://opensource.org/license/mit"
+    },
+    "GPL-3.0": {
+      "title": "GNU General Public License v3.0",
+      "text": "licenses/GPL-3.0.txt",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.html"
+    },
+    "CC-BY-SA-3.0": {
+      "title": "Creative Commons Attribution-ShareAlike 3.0",
+      "text": "licenses/CC-BY-SA-3.0.txt",
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+    },
+    "Android-SDK": {
+      "title": "Android Software Development Kit License (Google, proprietary)",
+      "text": null,
+      "url": "https://developer.android.com/studio/terms"
+    }
+  },
+  "components": [
+    {
+      "name": "@ghostery/adblocker",
+      "version": "2.20.1",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker/v/2.20.1",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@ghostery/adblocker-content",
+      "version": "2.20.1",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-content/v/2.20.1",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@ghostery/adblocker-extended-selectors",
+      "version": "2.20.1",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-extended-selectors/v/2.20.1",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@ghostery/adblocker-webextension",
+      "version": "2.20.1",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-webextension/v/2.20.1",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@ghostery/adblocker-webextension-cosmetics",
+      "version": "2.20.1",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-webextension-cosmetics/v/2.20.1",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@ghostery/url-parser",
+      "version": "1.3.1",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@ghostery/url-parser/v/1.3.1",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@remusao/guess-url-type",
+      "version": "2.1.0",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@remusao/guess-url-type/v/2.1.0",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@remusao/small",
+      "version": "2.1.0",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@remusao/small/v/2.1.0",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@remusao/smaz",
+      "version": "2.2.0",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@remusao/smaz/v/2.2.0",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@remusao/smaz-compress",
+      "version": "2.2.0",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@remusao/smaz-compress/v/2.2.0",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@remusao/smaz-decompress",
+      "version": "2.2.0",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@remusao/smaz-decompress/v/2.2.0",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "@remusao/trie",
+      "version": "2.1.0",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/@remusao/trie/v/2.1.0",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "org.mozilla.geckoview:geckoview-arm64-v8a",
+      "version": "158.0.20261007201254",
+      "licence": "MPL-2.0",
+      "source": "https://github.com/mozilla-firefox/firefox/tree/FIREFOX_158_0_BUILD2/mobile/android/geckoview",
+      "note": "Browser engine, unmodified binary from maven.mozilla.org"
+    },
+    {
+      "name": "webextension-polyfill",
+      "version": "0.12.0",
+      "licence": "MPL-2.0",
+      "source": "https://www.npmjs.com/package/webextension-polyfill/v/0.12.0",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "androidx.activity:activity",
+      "version": "1.13.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.activity:activity-compose",
+      "version": "1.13.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.activity:activity-ktx",
+      "version": "1.13.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.annotation:annotation",
+      "version": "1.10.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.annotation:annotation-experimental",
+      "version": "1.6.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.annotation:annotation-jvm",
+      "version": "1.10.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.arch.core:core-common",
+      "version": "2.2.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.arch.core:core-runtime",
+      "version": "2.2.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.autofill:autofill",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.collection:collection",
+      "version": "1.6.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.collection:collection-jvm",
+      "version": "1.6.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.collection:collection-ktx",
+      "version": "1.6.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.animation:animation",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.animation:animation-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.animation:animation-core",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.animation:animation-core-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.foundation:foundation",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.foundation:foundation-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.foundation:foundation-layout",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.foundation:foundation-layout-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.material3:material3",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.material3:material3-android",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.material:material-ripple",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.material:material-ripple-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime-annotation",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime-annotation-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime-retain",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime-retain-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime-saveable",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.runtime:runtime-saveable-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-geometry",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-geometry-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-graphics",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-graphics-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-text",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-text-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-tooling-preview",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-tooling-preview-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-unit",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-unit-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-util",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.compose.ui:ui-util-android",
+      "version": "1.12.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.concurrent:concurrent-futures",
+      "version": "1.2.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.core:core",
+      "version": "1.19.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.core:core-ktx",
+      "version": "1.19.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.core:core-viewtree",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.customview:customview",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.customview:customview-poolingcontainer",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.emoji2:emoji2",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.exifinterface:exifinterface",
+      "version": "1.3.6",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.fragment:fragment",
+      "version": "1.1.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.graphics:graphics-path",
+      "version": "1.0.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.interpolator:interpolator",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-common",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-common-java8",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-common-jvm",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-livedata",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-livedata-core",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-livedata-core-ktx",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-process",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-runtime",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-runtime-android",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-runtime-compose",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-runtime-compose-android",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-runtime-ktx",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-runtime-ktx-android",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-viewmodel",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-viewmodel-android",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate-android",
+      "version": "2.11.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.loader:loader",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-common",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-container",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-database",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-datasource",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-decoder",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-exoplayer",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-exoplayer-hls",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.media3:media3-extractor",
+      "version": "1.11.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.navigationevent:navigationevent",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.navigationevent:navigationevent-android",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.navigationevent:navigationevent-compose",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.navigationevent:navigationevent-compose-android",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.profileinstaller:profileinstaller",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.savedstate:savedstate",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.savedstate:savedstate-android",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.savedstate:savedstate-compose",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.savedstate:savedstate-compose-android",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.savedstate:savedstate-ktx",
+      "version": "1.4.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.startup:startup-runtime",
+      "version": "1.1.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.tracing:tracing",
+      "version": "1.2.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.versionedparcelable:versionedparcelable",
+      "version": "1.1.1",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.viewpager:viewpager",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.window:window",
+      "version": "1.5.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.window:window-core",
+      "version": "1.5.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "androidx.window:window-core-android",
+      "version": "1.5.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "com.google.guava:failureaccess",
+      "version": "1.0.2",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "com.google.guava:guava",
+      "version": "33.3.1-android",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "com.google.guava:listenablefuture",
+      "version": "9999.0-empty-to-avoid-conflict-with-guava",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains.kotlin:kotlin-stdlib",
+      "version": "2.4.21",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+      "version": "1.9.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+      "version": "1.9.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+      "version": "1.9.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+      "version": "1.9.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-core",
+      "version": "1.7.3",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm",
+      "version": "1.7.3",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jetbrains:annotations",
+      "version": "23.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.jspecify:jspecify",
+      "version": "1.0.0",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "org.yaml:snakeyaml",
+      "version": "2.2",
+      "licence": "Apache-2.0"
+    },
+    {
+      "name": "tldts-core",
+      "version": "7.4.18",
+      "licence": "MIT",
+      "source": "https://www.npmjs.com/package/tldts-core/v/7.4.18",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "tldts-experimental",
+      "version": "7.4.18",
+      "licence": "MIT",
+      "source": "https://www.npmjs.com/package/tldts-experimental/v/7.4.18",
+      "note": "Bundled unmodified into Horizon Shield"
+    },
+    {
+      "name": "uBlock Origin scriptlets, redirect resources and YouTube filter subset",
+      "version": "v2.20.1 · c18718adc33e",
+      "licence": "GPL-3.0",
+      "source": "https://github.com/ghostery/adblocker/tree/c18718adc33e82a086d996d0b0f75deb3d01745a/packages/adblocker/assets/ublock-origin",
+      "note": "Data in Horizon Shield, run as page scripts on YouTube. Upstream: https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters). Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
+    },
+    {
+      "name": "EasyList",
+      "version": "202610121919",
+      "licence": "CC-BY-SA-3.0",
+      "source": "https://easylist.to/easylist/easylist.txt",
+      "note": "Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with GPL-3.0-or-later). Attribution: The EasyList authors (https://easylist.to/). Newer versions are downloaded from easylist.to while the app is open."
+    },
+    {
+      "name": "EasyPrivacy",
+      "version": "202610121919",
+      "licence": "CC-BY-SA-3.0",
+      "source": "https://easylist.to/easylist/easyprivacy.txt",
+      "note": "Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with GPL-3.0-or-later). Attribution: The EasyList authors (https://easylist.to/). Newer versions are downloaded from easylist.to while the app is open."
+    },
+    {
+      "name": "com.google.android.gms:play-services-base",
+      "version": "18.7.2",
+      "licence": "Android-SDK",
+      "note": "Required by GeckoView for WebAuthn; talks to the phone's Google Play services app"
+    },
+    {
+      "name": "com.google.android.gms:play-services-basement",
+      "version": "18.9.0",
+      "licence": "Android-SDK",
+      "note": "Required by GeckoView for WebAuthn; talks to the phone's Google Play services app"
+    },
+    {
+      "name": "com.google.android.gms:play-services-fido",
+      "version": "21.3.1",
+      "licence": "Android-SDK",
+      "note": "Required by GeckoView for WebAuthn; talks to the phone's Google Play services app"
+    },
+    {
+      "name": "com.google.android.gms:play-services-tasks",
+      "version": "18.3.2",
+      "licence": "Android-SDK",
+      "note": "Required by GeckoView for WebAuthn; talks to the phone's Google Play services app"
+    }
+  ]
+}

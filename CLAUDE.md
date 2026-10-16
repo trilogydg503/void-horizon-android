@@ -299,7 +299,11 @@ GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
    unset `extensions.blocklist.enabled`, and the rest) against the release
    tag. Any `MISSING` blocks the bump until the replacement pref is found and
    device-verified.
-5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`.
+5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`. Regenerate the offline
+   notices (the generator refuses a GeckoView version that differs from the catalog):
+   save `releaseRuntimeClasspath` to `logs\release-deps.txt`, then
+   `python tools\licenses\make_notices.py logs\release-deps.txt --gecko-tag <FIREFOX_…_BUILDn>`;
+   a new licence or module in the output is reviewed like any new dependency.
 6. **Device test** (Device Check first; install over, never wipe):
    - Shield fixture suite: every case 0 LEAKs, every `/ok/` request arrives
      (`tools\spike\Invoke-SpikeCase.ps1` until the app has its own suite),

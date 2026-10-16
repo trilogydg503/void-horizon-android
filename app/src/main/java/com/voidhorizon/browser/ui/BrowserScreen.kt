@@ -469,5 +469,10 @@ private fun NewTabPanel(versionName: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        var licences by remember { mutableStateOf(false) }
+        if (licences) LicencesPanel { licences = false }
+        TextButton(onClick = { licences = true }, modifier = Modifier.testTag("licences_open")) {
+            Text(stringResource(R.string.licences_open))
+        }
     }
 }
