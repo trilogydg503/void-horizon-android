@@ -385,7 +385,13 @@ Set-Location ..\..
 Then run the phone suite: start the fixture servers, map the ports, and run
 `.\tools\spike\Invoke-AppCase.ps1 -Case <cold|redirect|redirect-nav|ws|sw|media|engine> -Run <id>`
 plus `.\tools\spike\Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch`.
-Licences: [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md).
+Licences: [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md). To list the licence each shipped Maven
+module declares (offline, from the Gradle cache), save
+`.\gradlew.bat :app:dependencies --configuration releaseRuntimeClasspath --console=plain` to
+`logs\release-deps.txt` with `Set-Content -Encoding utf8`, then run
+`python tools\licenses\list_runtime_licenses.py logs\release-deps.txt`. GeckoView's POM brings
+Media3, SnakeYAML and four Google Play services client libraries (WebAuthn; proprietary Android
+SDK License) — a Phase 4 distribution question for the owner.
 
 **Engine network policy:** certificate-revocation data and Gecko's tracker
 lists are kept (Mozilla Remote Settings); Google Safe Browsing is **off by
