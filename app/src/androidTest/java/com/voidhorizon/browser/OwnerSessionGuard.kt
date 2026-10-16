@@ -14,12 +14,14 @@ import java.nio.file.StandardCopyOption
  * and land in History after FixtureHistoryCleanup had run.
  *
  * [snapshot] copies the saved session file's bytes when the run starts, without creating
- * the app's TabManager (which would start loading the owner's page). [restore] stops all
- * session saving in this process (SessionStore.stopSaving), drains queued writes and
- * writes the copy back atomically, so the next launch restores the owner's own tabs.
+ * the app's TabManager, then sets the file aside (BUG-053): otherwise the run's first
+ * Activity restored the owner's tabs and loaded the selected page for real, with the
+ * owner's cookies and a History visit. [restore] stops all session saving in this process
+ * (SessionStore.stopSaving), drains queued writes and writes the copy back atomically, so
+ * the next launch restores the owner's own tabs. It never creates the engine.
  * The tests run inside the app process, which ends with the run. A run killed midway
- * leaves the tests' tabs; its copy stays in `cache/vh-owner-session.json` and the next
- * completed run restores that copy.
+ * leaves the tests' tabs (or none); its copy stays in `cache/vh-owner-session.json` and
+ * the next completed run restores that copy.
  *
  * Called by FixtureHistoryCleanup, the one registered run listener: in this setup a
  * comma-separated runner argument keeps only its first entry (seen with `class=` and
@@ -37,11 +39,23 @@ object OwnerSessionGuard {
             // The previous run never finished: its start copy is the owner's, not the current file.
             original = backup.readBytes()
             Log.w(TAG, "snapshot: previous run did not finish; keeping its copy (${original?.size} bytes)")
-            return
+        } else {
+            original = if (sessionFile.isFile) sessionFile.readBytes() else null
+            original?.let { bytes ->
+                backup.outputStream().use { output ->
+                    output.write(bytes)
+                    output.fd.sync()
+                }
+            }
+            Log.i(TAG, "snapshot: ${original?.size ?: "no"} bytes")
         }
-        original = if (sessionFile.isFile) sessionFile.readBytes() else null
-        original?.let { bytes -> backup.writeBytes(bytes) }
-        Log.i(TAG, "snapshot: ${original?.size ?: "no"} bytes")
+        // BUG-053: set the owner's tabs aside only once the copy is verified on disk.
+        val kept = original?.let { bytes -> backup.isFile && backup.readBytes().contentEquals(bytes) } ?: true
+        if (!kept) {
+            Log.e(TAG, "snapshot: copy not verified; owner's saved tabs left in place")
+        } else if (sessionFile.isFile && !sessionFile.delete()) {
+            Log.e(TAG, "snapshot: could not set the owner's saved tabs aside")
+        }
     }
 
     fun restore() {
@@ -56,9 +70,9 @@ object OwnerSessionGuard {
         val app = context.applicationContext as VoidHorizonApp
         var store: SessionStore? = null
         instrumentation.runOnMainSync {
-            app.media().stop()
+            app.mediaOrNull()?.stop()
             // Late tab callbacks must not save the tests' tabs over the owner's (seen on the phone).
-            store = app.tabs().sessionStore?.also { it.stopSaving() }
+            store = app.tabsOrNull()?.sessionStore?.also { it.stopSaving() }
         }
         store?.awaitWrites()
         if (bytes == null) {

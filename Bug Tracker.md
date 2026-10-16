@@ -1,12 +1,15 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-053`
+**Next free ID:** `BUG-054`
 
 ## Open bugs
 
-- **BUG-052** Fixed — awaiting verification (device, medium, regression from `11d77db`):
-  private tabs refused every `http://` address/link, even for sites with HTTPS. Shield 0.5.1
-  upgrades them; focused phone tests and audits PASS, full suite not yet completed.
+- **BUG-053** Verified/Closed (device, low, test tooling): connected runs restored and loaded the
+  owner's saved selected tab (a real History visit, the owner's cookies on the wire) and left
+  `example.com` visits. The guard now sets saved tabs aside for the run; full suite 123/123.
+
+- **BUG-052** Verified/Closed (device, medium, regression from `11d77db`): private tabs refused
+  every `http://` address/link; Shield 0.5.1 upgrades them. Full suite 123/123 + 14 audits PASS.
 
 - **BUG-051** Verified/Closed (device, HTTP feature): warning lifecycle and History
   title races fixed; only a successful HTTP page commits the buffered location.
@@ -76,9 +79,45 @@ Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
 
+### BUG-053 — Connected test runs load the owner's saved tabs and leave real-site History visits
+- Severity: low (test tooling; touches the owner's real profile and signed-in session).
+- Status: Verified/Closed (see below).
+- Found: 2026-10-15 night, Claude Code, profile hash check after the BUG-052 closing runs.
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254, debug build of
+  `b4b4675`.
+- Reproduction: owner's saved session has a real selected tab (here `m.youtube.com`, signed in).
+  Record `files/profile/history.json` hash, run any connected test that starts `MainActivity`
+  (seen with `HttpExceptionTest#restartScope` alone), compare.
+- Expected: a test run leaves the owner's History as it was and never loads the owner's own pages.
+- Actual: the run's first `MainActivity` restores the owner's tabs; the selected one loads for real
+  (network request with the owner's cookies) and its History entry gains a visit (`m.youtube.com`
+  lastVisited 21:34:07, inside the restart run started 21:33:48). Opt-in `vhRealSites` runs also add
+  `example.com` visits that are never cleaned (entry now at 6 visits). No audio started (audio
+  service history has no app player in that window); session/bookmarks/downloads bytes unchanged.
+- Evidence: `logs/c53-profile-before.txt` vs. post-run hashes; History inspected by host and
+  timestamp only.
+- Root cause: `OwnerSessionGuard.snapshot` only copies `session.json`; it leaves the file in place,
+  so the app restores it. `FixtureHistoryCleanup.isTestVisit` covers `a.example.com` but not
+  `example.com`.
+- Files: `app/src/androidTest/.../OwnerSessionGuard.kt`, `FixtureHistoryCleanup.kt`,
+  `VoidHorizonApp.kt` (`tabsOrNull()`).
+- Patch script: `tools/patches/BUG-053-owner-tabs-set-aside.py` (rerun: verified no-op).
+- Fix: at run start the guard writes its cache copy with `fsync`, verifies it byte-for-byte and only
+  then removes `session.json`, so the run's first Activity starts on a blank tab. Restore is
+  unchanged (exact bytes, atomic) but uses `tabsOrNull()`/`mediaOrNull()` so it never creates the
+  engine in runs without an Activity. Cleanup also removes `example.com` visits made during the run.
+- Verification (2026-10-15 night, Pixel 9a): automated PASS — lint 0 errors / 7 warnings, 64 JVM
+  tests, debug + test APKs. Device PASS — repro run alone (`HttpExceptionTest#restartScope` verify)
+  1/1 + audit PASS with **all four** profile hashes unchanged (History changed before the fix); guard
+  logged `snapshot: 143 bytes` / `written back (143 bytes)`. Full suite (`vhHttpFixtures` +
+  `vhRealSites`) **123/123**, 14 audits PASS; session/bookmarks/downloads unchanged; History: 0
+  entries touched since the run start, the stale test `example.com` entry removed (41 → 40). The one
+  `m.youtube.com` visit added by the pre-fix run is left as is (owner's real entry).
+- Status: **Verified/Closed** (device, 2026-10-15).
+
 ### BUG-052 — Private tabs block http:// links to HTTPS-capable sites
 - Severity: medium (private browsing loses HTTPS-only upgrades of ordinary http:// links).
-- Status: Fixed — awaiting verification (full connected suite + 14 audits still to run).
+- Status: Verified/Closed (device, 2026-10-15; see closing verification below).
 - Found: 2026-10-15, Claude Code audit of Codex `11d77db` (BUG-050 private transport guard).
 - Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; debug build
   of `7840916`.
@@ -116,8 +155,16 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   runs 4/4 with `verify_http_exceptions.py` all PASS (private runs: zero plaintext documents,
   frame/image/script/fetch/WS arrivals 0, on the final build); `PrivateTabsTest` 7/7 with
   `verify_private_tabs.py` PASS. PrivateHttpUpgradeTest and PrivateTabsTest ran on the first
-  fix build (same transport change, before the failure-notice refinements). **NOT RUN:** full connected suite — the attempt was stopped by Claude Code for low PC
-  memory; no result exists. Owner session/bookmarks/downloads hashes unchanged after all runs.
+  fix build (same transport change, before the failure-notice refinements). The first full-suite
+  attempt was stopped by Claude Code for low PC memory (no result).
+- Closing verification (2026-10-15 night, Pixel 9a / Android 17, debug build of `b4b4675`, APK
+  byte-identical to the installed one): device PASS — full `connectedDebugAndroidTest` with
+  `vhHttpFixtures=true` + `vhRealSites=true` **123/123** (includes `PrivateHttpUpgradeTest` and all
+  four `HttpExceptionTest` cases); all 14 `verify_*.py` audits against one start time PASS (private
+  HTTP arrivals 0); fresh-process `HttpExceptionTest#restartScope` verify stage 1/1 and
+  `--restart-verify` audit PASS (anonymous root probes 0). Owner session/bookmarks/downloads
+  hashes unchanged; History changed (BUG-053).
+- Status: **Verified/Closed** (device, 2026-10-15).
 - Fixing commit: `b785292`.
 
 ### BUG-051 — HTTPS warning state races page-start callbacks

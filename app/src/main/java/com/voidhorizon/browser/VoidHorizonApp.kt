@@ -29,6 +29,10 @@ class VoidHorizonApp : Application() {
     @MainThread
     fun engine(): BrowserEngine = engine ?: BrowserEngine.create(this).also { engine = it }
 
+    /** For test tooling: never creates the tab manager (or the engine). */
+    @MainThread
+    fun tabsOrNull(): TabManager? = tabs
+
     @MainThread
     fun tabs(): TabManager = tabs ?: TabManager(engine(), SearchSettings(this), media(), downloads(), SessionStore(File(filesDir, "profile")), history()).also { tabs = it }
 

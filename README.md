@@ -495,12 +495,15 @@ on the phone.
 
 Connected tests run in the phone's real profile. The run listener
 `FixtureHistoryCleanup` (registered in `app/build.gradle.kts`) cleans up after a
-**completed** run: it removes the run's fixture visits from History and has
+**completed** run: it removes the run's fixture visits from History (fixture hosts,
+`a.example.com`, and `example.com` from the opt-in `vhRealSites=true` test) and has
 `OwnerSessionGuard` (BUG-028) put the saved tabs back exactly as they were before
-the run. Keep it a single listener: in this setup a comma-separated runner
+the run. At run start the guard sets the saved tabs aside (BUG-053), so tests start
+on a blank tab and never load your own pages or add visits to them. Keep it a single
+listener: in this setup a comma-separated runner
 argument keeps only its first entry (also true for `class=` lists). A run that is killed
-midway leaves the tests' tabs; the next completed run restores the copy it kept
-in the app's cache. Intermittent UI failures save evidence through
+midway leaves the tests' tabs (or none); the next completed run restores the copy it
+kept in the app's cache (`cache/vh-owner-session.json`). Intermittent UI failures save evidence through
 `FailureCapture` (`adb pull /sdcard/Android/data/com.voidhorizon.browser.debug/files/test-failures`).
 
 With exactly one phone connected, `installDebug` installs over the existing

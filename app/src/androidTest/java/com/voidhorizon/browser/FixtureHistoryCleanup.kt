@@ -12,7 +12,7 @@ import org.junit.runner.notification.RunListener
  * Instrumented tests run in the owner's real profile, and every fixture page they open
  * is a real visit. At the end of a run this removes only entries that the run itself
  * could have created: visited since the run started AND on a test-only address
- * (fixture hosts, the reserved example host, the search test's fixed query).
+ * (fixture hosts, the reserved example hosts, the search test's fixed query).
  * It also has OwnerSessionGuard put the owner's saved tabs back (BUG-028).
  * Registered for every run in app/build.gradle.kts. A run killed midway leaves its
  * fixture entries; the owner can delete them in the History panel.
@@ -37,7 +37,8 @@ class FixtureHistoryCleanup : RunListener() {
     }
 
     companion object {
-        private val fixtureHosts = setOf("localhost", "127.0.0.1", "a.example.com",
+        // example.com: the opt-in vhRealSites test's normal tab (BUG-053).
+        private val fixtureHosts = setOf("localhost", "127.0.0.1", "a.example.com", "example.com",
             "one.vh-http.invalid", "two.vh-http.invalid", "stale.vh-http.invalid",
             "restart.vh-http.invalid", "slow.vh-http.invalid")
         private const val SEARCH_TEST_QUERY = "void horizon browser"
