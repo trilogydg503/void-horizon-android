@@ -112,5 +112,13 @@ An offline rebuild of the `25db62f` prototype reproduced all **15** Shield files
 byte-for-byte; **17** engine checks and **30** Node tests PASS, Node **v24.19.0**,
 npm **11.17.0**. The initial sandbox run was **BLOCKED/environment** (`EPERM`
 creating npm directories); the same offline commands in a new host-side scratch
-folder passed. No product defect or new dependency was identified. Final committed
-artifact details are recorded in HANDOFF after generation.
+folder passed. No product defect or new dependency was identified.
+
+Final artifact: `logs/source-inputs/void-horizon-build-inputs-dd948ee-win32-x64.zip`
+from implementation commit `dd948ee16774544e97a0bf40648d1e5f0e6e3888`,
+27,223,523 bytes, 464 indexed files plus the index. Trusted SHA-256:
+`85574566c3b8ae9c6e1e48439f5f506969624f091a0ea243549cf4b596f95f44`.
+Repeated generation was identical; against-Git verification and a separate offline
+rebuild passed with the same **15/15** file matches, **17** engine checks and
+**30** Node tests. The exact commands/report path are retained in HANDOFF §4.
+This final result record is a later docs commit, outside the archived snapshot.

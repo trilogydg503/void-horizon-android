@@ -12,8 +12,9 @@ milestone; commit it in a docs commit.
   `rebuild_source_bundle.py`, 17 tooling regressions and `docs/SOURCE-BUNDLE.md`;
   README/THIRD-PARTY/RELEASE-PLAN/Bug Tracker/HANDOFF updated. No app/build/engine/
   Shield input change. Host tests 24/24 (17 new + 7 release policy); prototype
-  archive/offline rebuild PASS. Final committed-snapshot artifact follows the
-  implementation commit; tree currently contains only these intended changes.
+  archive/offline rebuild PASS. Implementation commit **`dd948ee`**; final archive
+  from that commit verified/rebuilt offline (details in §4). The ensuing docs
+  commit records results; the tree is clean after that commit. No app change.
 
 - **2026-10-18 — Codex full audit and continuation:** clean `main` at `2830ecb` on
   entry, local identity verified. BUG-054 startup permission failure fix plus four
@@ -907,6 +908,22 @@ Previous milestones retained:
 - **BLOCKED/environment → PASS:** initial restricted replay hit npm `EPERM`
   creating scoped package directories. Unmodified offline commands in a new
   host-side scratch folder passed; no dependency or application workaround.
+- **automated PASS (final committed artifact):**
+  `logs/source-inputs/void-horizon-build-inputs-dd948ee-win32-x64.zip`,
+  **27,223,523 bytes**, commit `dd948ee16774544e97a0bf40648d1e5f0e6e3888`;
+  **445** project files + **17** npm tarballs + **2** Gecko metadata files
+  (**464** indexed files plus `SOURCE-INDEX.json`). SHA-256:
+  `85574566c3b8ae9c6e1e48439f5f506969624f091a0ea243549cf4b596f95f44`.
+  Exact commands (project root; Python resolved from the configured runtime):
+  `python tools/release/source_bundle.py build --ref dd948ee --output logs/source-inputs/void-horizon-build-inputs-dd948ee-win32-x64.zip`
+  ran twice: created, then already-identical no-op;
+  `python tools/release/source_bundle.py verify logs/source-inputs/void-horizon-build-inputs-dd948ee-win32-x64.zip --against-git`
+  PASS. Offline replay:
+  `python tools/release/rebuild_source_bundle.py logs/source-inputs/void-horizon-build-inputs-dd948ee-win32-x64.zip --sha256 85574566c3b8ae9c6e1e48439f5f506969624f091a0ea243549cf4b596f95f44 --work logs/source-inputs/final-dd948ee-rebuild`
+  PASS: **15/15** byte-identical files, **17** engine checks, **30** Node tests;
+  report `logs/source-inputs/final-dd948ee-rebuild/rebuild-result.json`.
+  The archive intentionally contains the implementation commit's docs, before
+  this final verification record; it is not a snapshot of the ensuing docs commit.
 - **NOT RUN/not applicable to host-only change:** new phone tests, release APK/AAB,
   signing, R8, upstream-source completeness and distribution/legal acceptance.
 
