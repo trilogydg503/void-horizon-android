@@ -57,6 +57,7 @@
     <string name="shield_retry">Retry Shield</string>
     <string name="shield_continue">Browse without Shield</string>
     <string name="shield_unprotected">Browsing without Horizon Shield — your choice. Retry to turn protection back on.</string>
+    <string name="waiting_for_permissions">Waiting for the site permission check before loading the page…</string>
     <string name="waiting_for_shield">Waiting for Horizon Shield before loading the page…</string>
     <string name="notice_onion">.onion addresses are on the Tor network. VOID HORIZON is a clear-web browser — open this in a Tor browser.</string>
     <string name="notice_i2p">.i2p addresses are on the I2P network. VOID HORIZON is a clear-web browser — open this in an I2P browser.</string>
@@ -158,6 +159,9 @@
     <string name="search_duckduckgo" translatable="false">DuckDuckGo</string>
     <string name="search_disabled">Disabled</string>
     <string name="search_current">Search: %1$s</string>
+    <string name="permissions_startup_checking">Checking saved site permissions before browsing…</string>
+    <string name="permissions_startup_failed">Saved site permissions could not be reset. Browsing is paused to keep page consent private.</string>
+    <string name="permissions_startup_retry">Retry permission check</string>
     <string name="licences_open">Licences &amp; notices</string>
     <string name="licences_title">Licences and notices</string>
     <string name="licences_intro">Third-party components in VOID HORIZON: %1$d. Each is listed by licence with its version and source. The licence texts are stored in the app; nothing here is loaded from the network.</string>

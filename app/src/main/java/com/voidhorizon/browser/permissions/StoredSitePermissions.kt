@@ -7,6 +7,7 @@ import android.util.Log
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.StorageController
+import org.mozilla.geckoview.GeckoResult
 
 /**
  * BUG-036: GeckoView stores every site-permission answer (forever in normal mode, until the last
@@ -18,18 +19,37 @@ import org.mozilla.geckoview.StorageController
 class StoredSitePermissions(private val storage: StorageController) {
     private val main = Handler(Looper.getMainLooper())
 
-    /** Removes every stored app-answered record; [done] runs once, at the latest after a bounded wait. */
-    fun clearAll(done: () -> Unit) {
+    /** A bounded attempt. Only a successful enumeration/removal reports true; late results are ignored. */
+    fun clearAll(
+        readPermissions: () -> GeckoResult<List<ContentPermission>> = { storage.allPermissions },
+        timeoutMs: Long = CLEAR_TIMEOUT_MS,
+        done: (Boolean) -> Unit,
+    ) {
         var finished = false
-        val finish = { if (!finished) { finished = true; done() } }
-        main.postDelayed({ if (!finished) Log.w(TAG, "Stored permission check timed out"); finish() }, CLEAR_TIMEOUT_MS)
-        storage.allPermissions.accept({ list ->
-            forget(list.orEmpty())
-            finish()
-        }, { error ->
-            Log.w(TAG, "Stored permission check failed: ${error?.javaClass?.simpleName ?: "unknown"}")
-            finish()
-        })
+        val finish = { success: Boolean -> if (!finished) { finished = true; done(success) } }
+        main.postDelayed({
+            if (!finished) {
+                Log.w(TAG, "Stored permission check timed out")
+                finish(false)
+            }
+        }, timeoutMs)
+        try {
+            readPermissions().accept({ list ->
+                if (!finished) {
+                    val success = runCatching { requireNotNull(list); forget(list) }.isSuccess
+                    if (!success) Log.w(TAG, "Stored permission removal failed")
+                    finish(success)
+                }
+            }, { error ->
+                if (!finished) {
+                    Log.w(TAG, "Stored permission check failed: ${error?.javaClass?.simpleName ?: "unknown"}")
+                    finish(false)
+                }
+            })
+        } catch (_: Exception) {
+            Log.w(TAG, "Stored permission query failed")
+            finish(false)
+        }
     }
 
     /**

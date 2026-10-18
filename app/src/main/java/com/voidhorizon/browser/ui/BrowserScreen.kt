@@ -143,7 +143,7 @@ fun BrowserScreen(
                         GeckoHost(tab)
                         if (tab.pendingUrl != null) {
                             Text(
-                                text = stringResource(R.string.waiting_for_shield),
+                                text = stringResource(if (!engine.storedPermissionsCleared) R.string.waiting_for_permissions else R.string.waiting_for_shield),
                                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -326,6 +326,19 @@ private fun ShieldStrip(engine: BrowserEngine, tab: BrowserTab) {
             color = color,
             modifier = Modifier.testTag("shield_status"),
         )
+        if (!engine.storedPermissionsCleared) {
+            Text(
+                stringResource(if (engine.storedPermissionsFailed) R.string.permissions_startup_failed else R.string.permissions_startup_checking),
+                color = if (engine.storedPermissionsFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("permissions_startup_status"),
+            )
+            if (engine.storedPermissionsFailed) {
+                TextButton(onClick = engine::retryStoredPermissions, modifier = Modifier.testTag("permissions_startup_retry")) {
+                    Text(stringResource(R.string.permissions_startup_retry))
+                }
+            }
+        }
         TextButton(onClick = { keyboard?.hide(); focus.clearFocus(force = true); panel = true },
             modifier = Modifier.testTag("shield_panel_open")) { Text(stringResource(R.string.shield_details)) }
         if (status is ShieldStatus.Failed) {

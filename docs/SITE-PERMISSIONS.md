@@ -61,8 +61,13 @@ later requests itself, in any tab and after restart, without asking the app. The
 app therefore removes the records of every type it answers (location, notifications,
 persistent storage, XR, local device/network access):
 
-- **At startup, before the first navigation:** navigation waits until stored
-  records are gone (bounded at 5 s), so a stale ALLOW can never grant silently.
+- **At startup, before the first navigation:** a cleanup attempt is bounded at
+  5 s. BUG-054 (2026-10-18) fixes the old timeout/error path that incorrectly
+  marked cleanup successful. A query error, null result, synchronous failure or
+  timeout now leaves navigation blocked and shows **Retry permission check**.
+  Retry uses the real engine query; only success releases pending pages. A late
+  result from a timed-out attempt is ignored. The Shield bypass does not bypass
+  this separate gate. No permission or origin is added to diagnostics.
 - **After each answer:** Gecko writes its record asynchronously; the app looks again
   at 30 ms … 4 s and removes it.
 - **When a page commits:** records reported for the new page are removed.

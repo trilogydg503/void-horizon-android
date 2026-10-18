@@ -1,8 +1,14 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-054`
+**Next free ID:** `BUG-056`
 
 ## Open bugs
+
+- **BUG-055** Verified/Closed (device, low, address UI): initial `about:blank`
+  preserves a submitted address queued at startup; before/after regression and final 130/130 PASS.
+
+- **BUG-054** Verified/Closed (device, high, privacy): startup permission failures
+  keep navigation blocked with Retry; focused 4/4, final 130/130 + 15 audits PASS.
 
 - **BUG-053** Verified/Closed (device, low, test tooling): connected runs restored and loaded the
   owner's saved selected tab (a real History visit, the owner's cookies on the wire) and left
@@ -78,6 +84,63 @@ awaits owner confirmation in everyday YouTube use.
 Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-055 — Initial blank callback clears a queued navigation's visible address
+- Severity: low (address UI; pending destination remains queued internally).
+- Status: Verified/Closed (device, 2026-10-18).
+- Found: 2026-10-18, Codex synthetic BUG-054 screenshot and source audit.
+- Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254,
+  working debug audit build based on `2830ecb`.
+- Reproduction: open a new tab, submit a URL while startup navigation is blocked,
+  deliver the new session's initial `about:blank` location callback.
+- Expected: keep showing the submitted address until the queued page can load.
+- Actual: `commitLocation(about:blank)` clears the visible address despite `pendingUrl`.
+- Root cause: BUG-022's initial-blank guard covers restored addresses only.
+- Affected: `browser/BrowserTab.kt`; regression `QueuedAddressTest`.
+- Patch: `tools/patches/BUG-055-queued-address.py` (rerun is a verified no-op).
+- Fix: extend the initial-blank guard to pending submitted URLs as well as restored URLs.
+- Verification: QueuedAddressTest 1/1 FAIL before fix on the phone (visible target
+  becomes empty), then 1/1 PASS after fix; all four protected profile hashes unchanged
+  in both runs. Final unfiltered suite 130/130 and all 15 server audits PASS;
+  final screenshot retains the queued address. The earlier comma-separated class selector
+  ran only PermissionStartupTest (4 tests); it is not claimed as BUG-055 evidence.
+- Commits: pending.
+
+### BUG-054 — Failed startup permission cleanup releases navigation
+- Severity: high (privacy; conditional on a stale engine permission and a failed startup query).
+- Status: Verified/Closed (device, 2026-10-18).
+- Found: 2026-10-18, Codex full audit of `2830ecb`.
+- Device/build: Pixel 9a / Android 17 / SDK 37; GeckoView 158.0.20261007201254;
+  source finding in the debug/release shared code. No owner capability grant used.
+- Reproduction: fail or stall `StorageController.allPermissions` at startup. Both its
+  failure callback and the 5-second timeout invoke `done()`; BrowserEngine then sets
+  `storedPermissionsCleared=true` and releases pending navigation.
+- Expected: browsing stays blocked until stored app-answered permissions have been reset;
+  show a bounded failure with a retry action. Shield bypass must not bypass this gate.
+- Actual: failure is only logged and is indistinguishable from successful cleanup.
+  A surviving ALLOW may therefore be answered inside Gecko without new page consent.
+- Evidence: `StoredSitePermissions.clearAll` and `BrowserEngine.clearStoredPermissions`;
+  deterministic phone fault-injection verification below. No real-site leak claimed.
+- Affected: StoredSitePermissions, BrowserEngine, BrowserScreen, strings; regression tests.
+- Root cause: completion callback carries no outcome; timeout/error call the success path.
+- Patch: `tools/patches/BUG-054-permission-startup-fail-closed.py`.
+- Fix: explicit Boolean outcome; query errors/null/synchronous failures/timeouts are
+  failures, and timed-out callbacks cannot later succeed. BrowserEngine keeps its
+  independent navigation gate shut and UI offers a real-query retry. No bypass via Shield.
+- Verification: lint (0 errors, 7 warnings, 2 hints), 64 JVM tests and debug/test
+  builds PASS. Focused phone regressions 4/4 and server audit PASS: each document
+  arrives only after retry checkpoint, allowed controls present, blocked requests absent.
+  Four owner profile hashes unchanged. Initial test run 0/4 was a new fixture checkpoint
+  sent to the wrong port (404); corrected to existing third-party `/ok/` handler, then 4/4.
+  Full suite 129/129 + 15 audits PASS before the final waiting-label/address follow-up;
+  final unfiltered suite **130/130, 0 skipped**, all **15 server audits PASS**, plus
+  restartScope **1/1** and expiry audit PASS. Four profile hashes unchanged across the
+  full/restart batch. Final synthetic failure UI inspected: readable retry/status,
+  truthful queued address and permission-wait placeholder. Corrected the earlier placeholder
+  that blamed a ready Shield; the four focused permission tests passed the final wording.
+  Consolidated source patch replay produces all four targets byte-identically;
+  rerun no-op; mixed/missing anchors reject without writes. New tests are new files.
+- Commits: pending.
 
 ### BUG-053 — Connected test runs load the owner's saved tabs and leave real-site History visits
 - Severity: low (test tooling; touches the owner's real profile and signed-in session).

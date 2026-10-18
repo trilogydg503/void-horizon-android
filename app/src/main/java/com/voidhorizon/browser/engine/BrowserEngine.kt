@@ -48,6 +48,10 @@ class BrowserEngine private constructor(
     var storedPermissionsCleared: Boolean by mutableStateOf(false)
         private set
 
+    /** BUG-054: a failed check keeps navigation blocked and offers an explicit retry. */
+    var storedPermissionsFailed: Boolean by mutableStateOf(false)
+        private set
+
     val protection = ShieldController(context)
 
     /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */
@@ -92,11 +96,31 @@ class BrowserEngine private constructor(
         }
     }
 
-    private fun clearStoredPermissions() {
-        storedPermissions.clearAll {
-            storedPermissionsCleared = true
+    fun retryStoredPermissions() {
+        if (storedPermissionsFailed) clearStoredPermissions()
+    }
+
+    private fun clearStoredPermissions(
+        readPermissions: () -> GeckoResult<List<org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission>> =
+            { runtime.storageController.allPermissions },
+        timeoutMs: Long = 5_000L,
+    ) {
+        storedPermissionsCleared = false
+        storedPermissionsFailed = false
+        storedPermissions.clearAll(readPermissions, timeoutMs) { success ->
+            storedPermissionsCleared = success
+            storedPermissionsFailed = !success
             if (navigationAllowed) notifyReady()
         }
+    }
+
+    /** Instrumentation fault injection; production callers cannot supply a fake permission result. */
+    fun checkStoredPermissionsForTesting(
+        readPermissions: () -> GeckoResult<List<org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission>>,
+        timeoutMs: Long = 5_000L,
+    ) {
+        require(debuggable) { "Permission fault injection is debug-only" }
+        clearStoredPermissions(readPermissions, timeoutMs)
     }
 
     private fun installShield() {
