@@ -14,6 +14,12 @@ file). Licence texts: Apache/GPL from apache.org/gnu.org (canonical SHA-256 `cfc
 npm packages. The Play services terms are referenced by URL only. Still open for Phase 4 (owner):
 the corresponding-source offer wording for the GPL-3.0 data and the Play services question below.
 
+**Local preparation (2026-10-18):** [`SOURCE-BUNDLE.md`](SOURCE-BUNDLE.md) documents
+the committed-input archive and offline Shield rebuild. It verifies actual filter
+inputs, published npm tarballs and Gecko artifact/SCM metadata against pinned records.
+Full upstream sources are not all included, so the pending distribution/source-offer
+decision and the in-app notices remain unchanged.
+
 ## Shipped in the app
 
 | Component | Version | Licence | Where / notes |

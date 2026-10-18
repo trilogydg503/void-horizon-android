@@ -23,6 +23,13 @@ policy tests PASS. Phone: **130/130**, all **15 server audits**, and a separate
 HTTP restart-expiry **1/1** PASS. Saved tabs/bookmarks/downloads/history hashes
 unchanged. BUG-054/055 closed; release/R8 and new owner sensory checks remain open.
 
+**Local build-input bundle:** [`docs/SOURCE-BUNDLE.md`](docs/SOURCE-BUNDLE.md)
+describes a deterministic archive of an explicit committed snapshot, hash-verified
+filter/npm inputs and Gecko provenance. Its offline Windows x64 Shield rebuild
+checks byte-identical assets in a disposable copy. This is host tooling, with no
+app/network/profile change; full upstream sources and release distribution remain
+separate work.
+
 - **GeckoView engine** (owner decision 2026-10-12; evidence in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7), one `GeckoRuntime`
   owned by the app.

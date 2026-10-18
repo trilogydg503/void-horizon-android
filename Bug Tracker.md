@@ -4,6 +4,11 @@
 
 ## Open bugs
 
+- **2026-10-18 source-bundle preparation:** no new product defect found; next free
+  ID remains BUG-056. Archive/rebuild tooling verifies pinned inputs and records
+  missing upstream sources explicitly (`docs/SOURCE-BUNDLE.md`). Initial npm
+  `EPERM` was a restricted-host environment failure; offline host validation passed.
+
 - **BUG-055** Verified/Closed (device, low, address UI): initial `about:blank`
   preserves a submitted address queued at startup; before/after regression and final 130/130 PASS.
 

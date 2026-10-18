@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-18 later — Codex local build-input/source bundle:** clean `main` at
+  `25db62f` on entry; local identity verified. New `source_bundle.py`,
+  `rebuild_source_bundle.py`, 17 tooling regressions and `docs/SOURCE-BUNDLE.md`;
+  README/THIRD-PARTY/RELEASE-PLAN/Bug Tracker/HANDOFF updated. No app/build/engine/
+  Shield input change. Host tests 24/24 (17 new + 7 release policy); prototype
+  archive/offline rebuild PASS. Final committed-snapshot artifact follows the
+  implementation commit; tree currently contains only these intended changes.
+
 - **2026-10-18 — Codex full audit and continuation:** clean `main` at `2830ecb` on
   entry, local identity verified. BUG-054 startup permission failure fix plus four
   phone regressions/fixture auditor, and BUG-055 queued-address fix with a fifth
@@ -164,6 +172,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-18 source-bundle slice:** one authorized USB-powered Pixel 9a /
+  Android 17 / SDK 37, battery 74% at read-only check. ADB 37.0.1. No install,
+  launch, stop, input, instrumentation, profile access, fixture server or mapping.
+  Last installed app remains `3099e4a`; this slice builds debug locally only.
+
 - **2026-10-18:** one authorized USB-powered Pixel 9a, Android 17 / SDK 37,
   battery 100%. ADB 37.0.1, JBR 25.0.3. Debug update installed over through
   connected tests with leave-APKs-installed; no clear/uninstall. Debug APK
@@ -306,6 +319,20 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-18 later — Codex source-bundle preparation:
+- Deterministic ZIP from an explicit Git commit's blob objects, never working
+  files. Safe-path/private-file policy, per-file SHA-256, no-overwrite/idempotent
+  publication under ignored logs. Internal hashes are not authenticity proof;
+  optional against-Git validation and a trusted whole-ZIP hash bind provenance.
+- Filter/uBO input hashes, 17 npm tarball SHA-512/name/version records, offline
+  notices and Gecko catalog/POM/module/AAR reconciled. Exact POM SCM revision
+  retained; friendly notice tag-to-SCM mapping explicitly unverified. Full upstream
+  sources/toolchains/Maven binaries are not bundled; distribution gates unchanged.
+- Offline replay extracts into a new scratch directory, uses fresh npm cache and
+  empty npm config, suppresses lifecycle scripts/audit/funding/update checks,
+  rebuilds Shield and compares every output before engine/Node tests. No Gradle
+  or phone command is present in the replay tool. Original source/assets untouched.
 
 2026-10-18 — Codex:
 - BUG-054: startup permission errors/timeouts previously called the success-only
@@ -864,6 +891,24 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-18 later — Codex source-bundle preparation:
+- **automated PASS:** baseline `lintDebug testDebugUnitTest assembleDebug` (14s,
+  64 app JVM tests, existing lint findings); JBR 25.0.3 / Gradle 9.6.1.
+  `Get-GeckoRelease.ps1`: pinned=current; Mozilla advisory index checked, no bump.
+- **automated PASS:** `python -m unittest discover -s tools/release -p "test_*.py"`:
+  **24/24** (17 source-bundle + 7 release policy). Synthetic corruption/path/private
+  file/overwrite/dirty-worktree cases; all temporary test repositories are owned
+  scratch copies, never the live phone/profile or main Git history.
+- **automated PASS (prototype):** build + identical no-op repeat of commit
+  `25db62f`, 441 project files + 17 npm tarballs + two Gecko metadata files;
+  verify with `--against-git`. Offline rebuild: all **15** Shield files identical,
+  **17** engine checks + **30** Node tests PASS; Node v24.19.0, npm 11.17.0.
+- **BLOCKED/environment → PASS:** initial restricted replay hit npm `EPERM`
+  creating scoped package directories. Unmodified offline commands in a new
+  host-side scratch folder passed; no dependency or application workaround.
+- **NOT RUN/not applicable to host-only change:** new phone tests, release APK/AAB,
+  signing, R8, upstream-source completeness and distribution/legal acceptance.
 
 2026-10-18 — Codex (final verification):
 - **automated PASS:** `Get-GeckoRelease.ps1` pinned=current; advisory index checked.
@@ -1500,6 +1545,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-18 source-bundle slice:** no new product bug; next free **BUG-056**.
+  Missing original upstream/Maven sources and source-offer decisions remain
+  explicit release-preparation gaps, not fabricated verification failures or fixes.
+
 - **2026-10-18:** BUG-054 and BUG-055 Verified/Closed (130/130 + 15 audits,
   focused and screenshot evidence). **Next free ID: BUG-056.** BUG-035/045 remain
   Investigating (tooling); BUG-005/023/029 owner-only confirmations remain as recorded.
@@ -1712,6 +1761,15 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After the local source-bundle slice (2026-10-18):** inspect the missing-source
+index and prepare the remaining upstream source acquisition plan (exact Gecko SCM
+revision and original npm repository commits), without changing the source-offer
+wording or distributing anything. The proven bundle covers Shield rebuild inputs;
+it does not finish corresponding-source coverage. Signing/Play-services/GPL gates
+in §6 remain independent; proceed to actual release/R8 only after those decisions.
+
+The exact-input archive task below is now delivered; retained for context.
 
 **After the 2026-10-18 audit:** next independent slice is an exact-input source
 archive/index prepared locally, without publishing or changing dependency/licence
@@ -1957,6 +2015,13 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-18 source-bundle slice:** phone read-only. No app/profile/engine/list/
+  artwork, permission, settings, signing or publishing change. Artifacts, fresh npm
+  caches and replay copies are under ignored `logs/source-inputs/`; tools refuse
+  existing replay directories and differing existing archives. No background
+  helper/server or ADB reverse mapping was created. Only disposable test-owned
+  directories are cleaned by tests; replay evidence is retained for inspection.
 
 - **2026-10-18:** all installs are over the existing debug identity with
   `leaveApksInstalledAfterRun=true`; no wipes/uninstalls, signing changes, system

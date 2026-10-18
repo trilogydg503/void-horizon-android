@@ -124,6 +124,11 @@ for GPL uBO inputs. Recommendation: prepare an archive of the exact committed
 source inputs/build scripts alongside the candidate, and resolve terms before
 distribution. This is a pending distribution decision, not a legal conclusion.
 
+Local preparation is now implemented by [`SOURCE-BUNDLE.md`](SOURCE-BUNDLE.md):
+a deterministic committed-input bundle with an offline Shield rebuild and explicit
+missing-source index. It is not a complete source offer; original upstream/Maven
+sources and the owner's distribution choices remain pending.
+
 After explicit approval, select an owner-controlled key location outside the
 repo, offline encrypted recovery copies, alias, validity and secure password
 entry. Never commit a key/password, put a password in command history, or reuse
