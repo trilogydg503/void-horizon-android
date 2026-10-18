@@ -104,7 +104,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   in both runs. Final unfiltered suite 130/130 and all 15 server audits PASS;
   final screenshot retains the queued address. The earlier comma-separated class selector
   ran only PermissionStartupTest (4 tests); it is not claimed as BUG-055 evidence.
-- Commits: pending.
+- Commits: `3099e4a`.
 
 ### BUG-054 — Failed startup permission cleanup releases navigation
 - Severity: high (privacy; conditional on a stale engine permission and a failed startup query).
@@ -140,7 +140,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   that blamed a ready Shield; the four focused permission tests passed the final wording.
   Consolidated source patch replay produces all four targets byte-identically;
   rerun no-op; mixed/missing anchors reject without writes. New tests are new files.
-- Commits: pending.
+- Commits: `3099e4a`.
 
 ### BUG-053 — Connected test runs load the owner's saved tabs and leave real-site History visits
 - Severity: low (test tooling; touches the owner's real profile and signed-in session).

@@ -48,6 +48,13 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+2026-10-18 audit: BUG-054 makes startup permission cleanup fail closed. Errors,
+null lists and a 5-second timeout keep navigation blocked, show a retry action,
+and ignore late timed-out results. A successful real query releases queued pages;
+the explicit Shield bypass does not override this privacy gate. Release manifest,
+backup-resource/asset audit, R8 consumer rules and pending signing/device gates:
+[`RELEASE-PLAN.md`](RELEASE-PLAN.md). No release APK/R8 runtime evidence is claimed.
+
 2026-10-15 HTTP exceptions: owner approved session-scoped normal-origin consent.
 `browser/HttpErrorPage` returns a self-contained CSP-restricted local error document
 only for HTTPS-only failures with active Shield. Its trusted button calls Gecko's
@@ -137,8 +144,10 @@ explicit per-page consent: `CAMERA`, `RECORD_AUDIO` (2026-10-14) and
 `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` (2026-10-14, location slice;
 hardware location features `required="false"`). The media notification is exempt
 from `POST_NOTIFICATIONS`. Pinned by `FoundationLaunchTest`.
-Only `MainActivity` is exported; `MediaPlaybackService` and all GeckoView
-services are `exported="false"`. Since 2026-10-14 `MainActivity` also declares `VIEW`
+`MainActivity` is exported; the merged release manifest also exports AndroidX's
+`ProfileInstallReceiver`, guarded by the privileged `android.permission.DUMP`
+(corrected by the 2026-10-18 release audit). `MediaPlaybackService`, all GeckoView
+services and the Startup provider are `exported="false"`. Since 2026-10-14 `MainActivity` also declares `VIEW`
 (http/https, DEFAULT + BROWSABLE) and `SEND` (`text/plain`) filters. `browser/IncomingLinks`
 re-validates every incoming intent, because explicit intents bypass filters, and
 `TabManager.openIncoming` opens a new normal tab (link) or a shared-text card that waits

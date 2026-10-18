@@ -7,9 +7,21 @@ VOID HORIZON is a clear-web browser with built-in ad and tracker blocking,
 the desktop edition and from the I2P-only Void Browser (Android): no shared
 application IDs, profiles, signing keys or network settings.
 
-## Current state — browser shell and Phase 2 privacy/persistence slices
+## Current state — browser and release preflight
 
 What works on the phone (Pixel 9a, Android 17):
+
+**2026-10-18 audit:** release metadata/privacy preflight and a concrete signing,
+phone-verification and rollback plan are in [`docs/RELEASE-PLAN.md`](docs/RELEASE-PLAN.md).
+This audit created no release key or APK/AAB. The merged release manifest, backup
+resource selection and Shield assets can be checked without packaging a release:
+`python tools\release\audit_release.py` after the metadata tasks listed in that plan.
+
+Verification: lint (0 errors; 7 existing warnings, 2 hints), 64 JVM tests, debug build,
+17 Shield engine checks + 30 Node tests, release metadata audit and seven negative
+policy tests PASS. Phone: **130/130**, all **15 server audits**, and a separate
+HTTP restart-expiry **1/1** PASS. Saved tabs/bookmarks/downloads/history hashes
+unchanged. BUG-054/055 closed; release/R8 and new owner sensory checks remain open.
 
 - **GeckoView engine** (owner decision 2026-10-12; evidence in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7), one `GeckoRuntime`
@@ -198,6 +210,12 @@ including debug builds; use the UID socket checker for engine traffic.
   blocked.
   Android grant and Block-and-reload revocation are **owner-confirmed** in a
   normal and a private tab (2026-10-14). Details: [`docs/SITE-PERMISSIONS.md`](docs/SITE-PERMISSIONS.md).
+  **BUG-054 (2026-10-18):** if the startup permission check fails, returns no
+  result or times out after 5 seconds, browsing stays paused with **Retry permission
+  check**. Retry releases queued pages only on success; a late timed-out result
+  cannot release them. Choosing to browse without Shield cannot bypass this check.
+  An initial blank-page callback also preserves an address queued behind these
+  checks (BUG-055).
 
 Permission-slice verification (2026-10-14): lint/build PASS, 52/52 unit tests,
 final full phone suite 84/84 and nine server audits PASS. BUG-032/033/034 fixed
@@ -598,3 +616,15 @@ storage also now refuses malformed/encoded separate-network addresses.
 - `SDK location not found` → do Setup step 3, or open the project in Android Studio once.
 - `JAVA_HOME is not set` / wrong Java → do Setup step 2 in the same PowerShell window.
 - `adb devices` shows `unauthorized` → unlock the phone and tap **Allow** on the USB debugging prompt.
+- JBR reports `Unable to establish loopback connection` with a Windows Unix-domain
+  socket error → a long sandbox temporary path can trigger it. A short project-local
+  temporary directory worked in the 2026-10-18 audit (session-local settings only):
+
+  ```powershell
+  $vhTemp = Join-Path (Get-Location) "logs\java-tmp"
+  New-Item -ItemType Directory -Force $vhTemp | Out-Null
+  $env:TEMP = $vhTemp
+  $env:TMP = $vhTemp
+  $env:JDK_JAVA_OPTIONS = '-Djava.io.tmpdir="' + $vhTemp + '"'
+  .\gradlew.bat --no-daemon lintDebug testDebugUnitTest assembleDebug
+  ```

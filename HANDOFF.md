@@ -7,6 +7,18 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-18 — Codex full audit and continuation:** clean `main` at `2830ecb` on
+  entry, local identity verified. BUG-054 startup permission failure fix plus four
+  phone regressions/fixture auditor, and BUG-055 queued-address fix with a fifth
+  regression. Two source Python patches; intermediate untracked test-edit scripts
+  consolidated before commit (the new test files need no baseline patch).
+  Focused runs 4/4 and 1/1 PASS. Release metadata auditor/tests and `docs/RELEASE-PLAN.md` prepared.
+  No owner edits at entry. Latest implementation **`3099e4a`** (BUG-054/055).
+  Final verification: **130/130 + 15 audits**, restart **1/1** and audit PASS,
+  four profile hashes unchanged. This handoff, README/ARCHITECTURE, tracker hash
+  references and release plan/auditor form the ensuing documentation/tooling commit;
+  working tree clean after that commit. No other edits or publishing.
+
 - **2026-10-15 night — Claude Code catch-up, BUG-052 closed, BUG-053** (owner: "Get caught up.
   Track any new bugs. lets continue"): clean `main` at `b4b4675` on entry; local identity verified.
   Implementation commits **`cef2e84`** (BUG-053 test-guard fix), **`f64f2a0`** (runtime licence
@@ -152,6 +164,14 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-18:** one authorized USB-powered Pixel 9a, Android 17 / SDK 37,
+  battery 100%. ADB 37.0.1, JBR 25.0.3. Debug update installed over through
+  connected tests with leave-APKs-installed; no clear/uninstall. Debug APK
+  **211,517,740 bytes** installed. Every completed run restored session/bookmarks/
+  downloads/history byte-for-byte. No app playback was active before the first install.
+  End: USB connected/configured, powered, battery 89%; app process gone, no recovery
+  copies/test captures, no mappings/listeners on 8711–8718; all five helpers stopped.
+
 - **2026-10-15 night (Claude Code):** one authorized USB Pixel 9a / Android 17 / SDK 37, USB powered
   75 % → 80 %, awake/unlocked throughout. Installed APK was byte-identical to the `b4b4675` build at
   entry; the `2cd5e3a` debug build (**211,314,268 bytes**, +3,628) is installed, over the old one by
@@ -286,6 +306,23 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-18 — Codex:
+- BUG-054: startup permission errors/timeouts previously called the success-only
+  completion callback. Now fail closed, show a bounded failure/retry, ignore late
+  results, and release queued pages only after a successful real query. No new
+  endpoint, dependency, permission or engine change. Four fault-injection cases
+  use synthetic pages, never grant owner capabilities, and prove server ordering.
+- BUG-055: the real initial-blank callback erased a queued submission's address.
+  Reproduced 1/1 on the phone, then fixed by extending BUG-022's restored-address
+  guard to pending submissions. Focused rerun 1/1 PASS. Screenshot QA also corrected
+  the permission-wait placeholder so it does not blame a ready Shield.
+- Release preflight: fresh merged manifest/resources/assets audited; Gecko AAR's
+  consumer R8 rules inspected. Corrected the old "only MainActivity exported"
+  claim: AndroidX ProfileInstallReceiver is exported with privileged DUMP permission.
+  New `docs/RELEASE-PLAN.md` and read-only `tools/release/audit_release.py` cover
+  backup/profile paths, fixture isolation, signing, release acceptance and rollback.
+  Release packaging and R8/runtime testing still require owner decisions.
 
 2026-10-15 night — Claude Code, Phase 4 preflight (`f64f2a0`, `2cd5e3a`; no signing/release build):
 
@@ -827,6 +864,40 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-18 — Codex (final verification):
+- **automated PASS:** `Get-GeckoRelease.ps1` pinned=current; advisory index checked.
+  `check_gecko_prefs.py --ref FIREFOX_158_0_BUILD2`: 24/24;
+  `make_notices.py logs/audit-baseline-20261018.txt --gecko-tag FIREFOX_158_0_BUILD2 --check`:
+  current; runtime licence inventory has 0 undeclared modules. Shield `npm.cmd test`:
+  17 engine checks and 30 Node tests. Performance safety harness: 25/25 fake-ADB cases.
+- **automated PASS:** baseline and fixed-tree `lintDebug testDebugUnitTest assembleDebug`,
+  test APK assembly, `:app:processReleaseManifest :app:mergeReleaseResources :app:mergeReleaseAssets`.
+  Lint 0 errors / 7 warnings / 2 hints; JVM 64/64. Release auditor PASS;
+  seven negative release-policy tests PASS. No release APK generated.
+- Initial Gradle attempts: **BLOCKED/environment**, JBR Windows Unix-domain temporary
+  socket path; fixed for this session with short ignored `logs/java-tmp` for TEMP,
+  TMP and JDK_JAVA_OPTIONS (README). No project toolchain change.
+- **device PASS (agent-observed):** focused PermissionStartupTest 4/4 and
+  verify_permission_startup.py PASS; four protected profile hashes unchanged.
+  First attempt failed at a test checkpoint's 404, corrected before committing the new test file.
+- **FAIL → device PASS (BUG-055):** QueuedAddressTest alone 1/1 FAIL before fix
+  (expected submitted URL, actual empty), 1/1 PASS after. A comma-separated selector
+  initially ran only the other class; XML counts caught it, so it is not BUG-055 evidence.
+- **device PASS:** unfiltered `:app:connectedDebugAndroidTest` with
+  `-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true`,
+  `-Pandroid.testInstrumentationRunnerArguments.vhHttpFixtures=true`,
+  `-Pandroid.testInstrumentationRunnerArguments.vhRealSites=true`: **130/130**, no
+  failures/errors/skips (6m24s). All 15 fixture audits against
+  `logs/audit054-full-start.txt` PASS. Separate `HttpExceptionTest#restartScope`,
+  `vhHttpRestartStage=verify`, same leave-installed/fixture flags: **1/1**;
+  `verify_http_exceptions.py --restart-verify` PASS, 0 anonymous root probes and
+  0 unapproved HTTP documents. Four profile hashes unchanged across both batches.
+  Final synthetic failure screenshot inspected; copy removed from phone.
+- **automated PASS:** both final source patch scripts replay to five byte-identical
+  files; reruns are no-ops, mixed/missing anchors abort without writes. Final
+  `lintDebug testDebugUnitTest assembleDebug` + release metadata tasks PASS.
+- **NOT RUN:** signed release/R8, actual OEM backup/transfer, new owner sensory checks.
 
 2026-10-15 night — Claude Code (JBR 25.0.3, Gradle 9.6.1, ADB 37.0.1; `Get-GeckoRelease.ps1`:
 pinned = latest 158.0.20261007201254, no bump):
@@ -1429,6 +1500,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-18:** BUG-054 and BUG-055 Verified/Closed (130/130 + 15 audits,
+  focused and screenshot evidence). **Next free ID: BUG-056.** BUG-035/045 remain
+  Investigating (tooling); BUG-005/023/029 owner-only confirmations remain as recorded.
+
 - **2026-10-15 night (Claude Code):** **BUG-052** and **BUG-053** Verified/Closed (device).
   **Next free ID: BUG-054.** BUG-035/045 Investigating (tooling; no recurrence in two full runs);
   BUG-005/023/029 await owner checks. GAP-GK-1..8 unchanged.
@@ -1504,6 +1579,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-18 release preflight prepared:** see `docs/RELEASE-PLAN.md` for the
+  concrete local arm64 candidate, separate release profile, signing-key handling,
+  R8/device checklist and forward rollback. AGENTS §8 still requires explicit
+  approval before release-key creation/use and release APK/AAB generation. No key,
+  release package or publishing occurred. The existing Play-services retention and
+  GPL corresponding-source distribution decisions below remain unanswered.
 
 - **New (2026-10-15) — HTTP feature on a real site (sensory, never owner-checked):** in a
   normal tab open an HTTP-only site (e.g. `http://neverssl.com`): the warning page should show
@@ -1630,6 +1712,22 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After the 2026-10-18 audit:** next independent slice is an exact-input source
+archive/index prepared locally, without publishing or changing dependency/licence
+policy; validate hashes against committed list/npm/Gecko provenance and reconcile
+source pointers with offline notices. Keep release signing/licence gates in §6
+pending against `docs/RELEASE-PLAN.md`. Once approved, prepare a release-specific
+fixture/performance harness (current tools assume debug/run-as), build the local
+signed arm64 candidate beside debug, and verify actual R8/startup/Shield/privacy/
+media behavior on the phone. Acceptance requires server prevention evidence,
+unchanged debug profile, reviewed self-traffic, real release mapping/configuration,
+and separately recorded owner sensory checks. Do not represent debug-suite PASS
+or merged release metadata as release runtime acceptance. Independent work while
+answers are pending: prepare an exact-input source archive/index without publishing
+or changing dependency/licence policy.
+
+The following preflight task is now delivered; retained as historical context.
 
 **After the licences screen (2026-10-15 night): finish the Phase 4 preflight without signing.**
 Inspect the merged **release** manifest/backup rules/network security config and R8 keep needs
@@ -1859,6 +1957,18 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-18:** all installs are over the existing debug identity with
+  `leaveApksInstalledAfterRun=true`; no wipes/uninstalls, signing changes, system
+  settings, account actions, other-app UI input, artwork or publishing. Test
+  capability queries are synthetic; no owner grants are requested. Each completed
+  run compares saved-tab/bookmark/download/history SHA-256 before/after. The final
+  connected script owned only loopback ports/reverse mappings 8711–8718 and its five
+  verified Python server PIDs; all cleaned in `finally` and verified absent.
+  `vh-permission-startup.png`, `vh-http-warning.png`, `vh-licences.png` and
+  `vh-licence-text.png` synthetic cache captures removed. No owner recovery copy remains.
+  Comma-separated class selection executed only the first class in the observed
+  run; use one explicit class and inspect XML counts, or run the unfiltered suite.
 
 - **2026-10-15 night (Claude Code):** install-over only; no clears/uninstalls, settings, other-app
   input or agent `input` events. **New with BUG-053:** during a connected run `files/profile/session.json`

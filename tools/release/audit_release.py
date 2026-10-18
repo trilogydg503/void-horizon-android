@@ -1,0 +1,123 @@
+"""Read-only release metadata preflight. Run after processReleaseManifest/mergeReleaseResources/mergeReleaseAssets.
+
+This does not run R8, sign, build an APK, install, or prove runtime network/backup behavior.
+"""
+import hashlib
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[2]
+A = "{http://schemas.android.com/apk/res/android}"
+PACKAGE = "com.voidhorizon.browser"
+DOMAINS = {"root", "file", "database", "sharedpref", "external"}
+PERMISSIONS = {
+    "INTERNET", "CAMERA", "RECORD_AUDIO", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION",
+    "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "ACCESS_NETWORK_STATE",
+    "WAKE_LOCK", "MODIFY_AUDIO_SETTINGS",
+}
+INITIALIZERS = {
+    "androidx.emoji2.text.EmojiCompatInitializer", "androidx.lifecycle.ProcessLifecycleInitializer",
+    "androidx.profileinstaller.ProfileInstallerInitializer",
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def check_manifest(manifest):
+    require(manifest.get("package") == PACKAGE, "Wrong release package")
+    require(manifest.find("instrumentation") is None, "Instrumentation leaked into release")
+    app = manifest.find("application")
+    require(app is not None, "Missing application")
+    for name, value in {"allowBackup": "false", "usesCleartextTraffic": "false",
+                        "fullBackupContent": "@xml/backup_rules",
+                        "dataExtractionRules": "@xml/data_extraction_rules"}.items():
+        require(app.get(A + name) == value, f"Unexpected application {name}")
+    require(app.get(A + "debuggable", "false") == "false", "Release is debuggable")
+    require(app.get(A + "testOnly", "false") == "false", "Release is test-only")
+    require(app.get(A + "networkSecurityConfig") is None, "Unreviewed network security override")
+    actual = {node.get(A + "name") for node in manifest.findall("uses-permission")}
+    expected = {"android.permission." + p for p in PERMISSIONS} | {PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
+    require(actual == expected, "Release permission set changed")
+    exports = []
+    for node in app:
+        if node.tag not in {"activity", "activity-alias", "service", "receiver", "provider"}:
+            continue
+        name = node.get(A + "name")
+        # Missing exported is accepted only when no intent filter can change its default.
+        exported = node.get(A + "exported")
+        require(exported is not None or node.find("intent-filter") is None,
+                f"Ambiguous component export: {name}")
+        if exported == "true":
+            exports.append(name)
+            if name == PACKAGE + ".MainActivity":
+                require(node.tag == "activity", "Wrong launcher component type")
+            else:
+                require(name == "androidx.profileinstaller.ProfileInstallReceiver" and node.tag == "receiver" and
+                        node.get(A + "permission") == "android.permission.DUMP", f"Unreviewed exported component: {name}")
+    require(set(exports) == {PACKAGE + ".MainActivity", "androidx.profileinstaller.ProfileInstallReceiver"},
+            "Reviewed export set changed")
+    provider = next((p for p in app.findall("provider") if p.get(A + "name") == "androidx.startup.InitializationProvider"), None)
+    require(provider is not None, "Missing reviewed Startup provider")
+    require({p.get(A + "name") for p in app.findall("provider")} ==
+            {"androidx.startup.InitializationProvider", "org.mozilla.gecko.GeckoClipboardContentProvider"},
+            "Unreviewed provider may initialize itself at startup")
+    actual_initializers = {n.get(A + "name") for n in provider.findall("meta-data")}
+    require(actual_initializers == INITIALIZERS, "Startup initializer set changed")
+    print(f"PASS release manifest: {len(actual)} permissions, reviewed exports and initializers")
+
+
+def check_backup(section):
+    require(not section.findall("include"), "Backup include overrides exclusion-only policy")
+    excluded = {n.get("domain") for n in section.findall("exclude") if n.get("path") == "."}
+    require(DOMAINS <= excluded, "Current credential-protected storage domains are not all excluded")
+
+
+def main():
+    manifest = ROOT / "app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml"
+    check_manifest(ET.parse(manifest).getroot())
+    merger = ET.parse(ROOT / "app/build/intermediates/incremental/release/mergeReleaseResources/merger.xml").getroot()
+    for name in ("backup_rules", "data_extraction_rules"):
+        files = merger.findall(f".//file[@name='{name}'][@type='xml']")
+        require(len(files) == 1 and files[0].get("qualifiers", "") == "", f"Review qualified/overlaid {name} resources")
+        path = Path(files[0].get("path"))
+        require(path.resolve().is_relative_to(ROOT), "Backup rules must be project-owned")
+        rules = ET.parse(path).getroot()
+        if name == "backup_rules":
+            require(rules.tag == "full-backup-content", "Wrong legacy backup schema")
+            check_backup(rules)
+        else:
+            require(rules.tag == "data-extraction-rules", "Wrong modern backup schema")
+            for mode in ("cloud-backup", "device-transfer"):
+                section = rules.find(mode)
+                require(section is not None, f"Missing {mode} rules")
+                check_backup(section)
+        print(f"PASS merged resource selection: {path.relative_to(ROOT)}")
+    assets = ROOT / "app/build/intermediates/assets/release/mergeReleaseAssets"
+    shield = assets / "shield"
+    info = json.loads((shield / "engine-info.json").read_text(encoding="utf-8"))
+    require(hashlib.sha256((shield / "engine.bin").read_bytes()).hexdigest() == info["engineSha256"], "Shield engine hash mismatch")
+    require(not info["update"].get("fixtureSources") and info["update"]["inputs"].get("extra") is None,
+            "Debug fixture input leaked into release")
+    require(not (shield / "update/extra.txt").exists(), "Debug fixture asset leaked into release")
+    require(all(urlsplit(s["url"]).scheme == "https" and urlsplit(s["url"]).hostname == "easylist.to"
+                for s in info["update"]["sources"]) and len(info["update"]["sources"]) == 2, "Unreviewed list update sources")
+    for relative in ("gecko/engine-prefs.json", "notices/notices.json", "shield/manifest.json",
+                     "shield/engine-info.json", "shield/engine.bin"):
+        require((assets / relative).read_bytes() == (ROOT / "app/src/main/assets" / relative).read_bytes(),
+                f"Release asset overlay changed {relative}")
+    print("PASS merged release assets: engine hash, live list sources, offline notices/prefs, no fixture inputs")
+    print("LIMIT: device-protected storage is unused; adding it requires new device_* exclusions.")
+    print("NOT RUN: R8 output, signed APK, OEM backup/transfer, release device/network/media checks.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except (OSError, ValueError, KeyError, ET.ParseError) as error:
+        raise SystemExit(f"FAIL release preflight: {error}")
