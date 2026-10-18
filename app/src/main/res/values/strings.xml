@@ -10,6 +10,8 @@
     <string name="cd_reload">Reload</string>
     <string name="cd_stop">Stop loading</string>
     <string name="shield_details">Shield details</string>
+    <string name="browser_tools_show">Tools ▾</string>
+    <string name="browser_tools_hide">Hide tools ▴</string>
     <string name="shield_ready_strip">Horizon Shield is ready · site status pending</string>
     <string name="shield_on_strip">Horizon Shield is on</string>
     <string name="shield_site_off_strip">Horizon Shield is off for this site</string>

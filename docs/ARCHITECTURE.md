@@ -48,6 +48,14 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+2026-10-18 landscape layout, BUG-056: short, wide available windows (at least
+480dp wide, under 480dp high) collapse
+secondary tool rows behind Tools. Shield state/details remain in a compact row;
+startup/privacy errors and normal warnings remain visible. The address editor
+and GeckoHost retain their composition positions across expansion/rotation.
+No engine, media, profile, dependency or network-policy change. Tests and layout
+limits: [`ACCESSIBILITY.md`](ACCESSIBILITY.md).
+
 2026-10-18 audit: BUG-054 makes startup permission cleanup fail closed. Errors,
 null lists and a 5-second timeout keep navigation blocked, show a retry action,
 and ignore late timed-out results. A successful real query releases queued pages;

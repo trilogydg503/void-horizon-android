@@ -99,6 +99,12 @@ fun BrowserScreen(
             modifier = if (tab.fullScreen) Modifier.fillMaxSize() else Modifier
                 .fillMaxSize().safeDrawingPadding().imePadding(),
         ) {
+            // Short, wide windows need reading space, including resizable landscape windows.
+            val compactChrome = maxWidth >= 480.dp && maxWidth > maxHeight && maxHeight < 480.dp
+            var toolsExpanded by remember(compactChrome) { mutableStateOf(false) }
+            BackHandler(enabled = !tab.fullScreen && !tab.find.open && compactChrome && toolsExpanded) {
+                toolsExpanded = false
+            }
             val chromeHeight = maxHeight * 0.65f
             Column(Modifier.fillMaxSize()) {
                 if (!tab.fullScreen) {
@@ -113,16 +119,18 @@ fun BrowserScreen(
                             Text(stringResource(R.string.connection_http), Modifier.padding(horizontal = 12.dp).testTag("connection_http"),
                                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         }
-                        ShieldStrip(engine, tab)
-                        FlowRow(verticalArrangement = Arrangement.Center) {
-                            SearchOptions(tab.searchSettings)
-                            BookmarkButtons(tab, tabs, bookmarks)
-                            HistoryButton(tabs, history)
-                        }
-                        FlowRow(verticalArrangement = Arrangement.Center) {
-                            SitePermissionsButton(tab)
-                            FindButton(tab)
-                            DownloadsButton(downloads)
+                        ShieldStrip(engine, tab, compactChrome, toolsExpanded) { toolsExpanded = !toolsExpanded }
+                        if (!compactChrome || toolsExpanded) {
+                            FlowRow(verticalArrangement = Arrangement.Center) {
+                                SearchOptions(tab.searchSettings)
+                                BookmarkButtons(tab, tabs, bookmarks)
+                                HistoryButton(tabs, history)
+                            }
+                            FlowRow(verticalArrangement = Arrangement.Center) {
+                                SitePermissionsButton(tab)
+                                FindButton(tab)
+                                DownloadsButton(downloads)
+                            }
                         }
                         if (tab.find.open) FindBar(tab.find)
                         if (tab.loading) {
@@ -295,7 +303,13 @@ private fun NavButton(glyph: String, label: String, enabled: Boolean, onClick: (
 }
 
 @Composable
-private fun ShieldStrip(engine: BrowserEngine, tab: BrowserTab) {
+private fun ShieldStrip(
+    engine: BrowserEngine,
+    tab: BrowserTab,
+    compact: Boolean,
+    toolsExpanded: Boolean,
+    onToggleTools: () -> Unit,
+) {
     var panel by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -318,14 +332,30 @@ private fun ShieldStrip(engine: BrowserEngine, tab: BrowserTab) {
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = if (compact) 4.dp else 16.dp, vertical = if (compact) 0.dp else 8.dp),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = color,
-            modifier = Modifier.testTag("shield_status"),
-        )
+        if (compact) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { keyboard?.hide(); focus.clearFocus(force = true); panel = true },
+                    modifier = Modifier.weight(1f).testTag("shield_panel_open"),
+                ) {
+                    Text(text, color = color, style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("shield_status"))
+                }
+                TextButton(onClick = onToggleTools, modifier = Modifier.testTag("landscape_tools_toggle")) {
+                    Text(stringResource(if (toolsExpanded) R.string.browser_tools_hide else R.string.browser_tools_show))
+                }
+            }
+        } else {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = color,
+                modifier = Modifier.testTag("shield_status"),
+            )
+        }
         if (!engine.storedPermissionsCleared) {
             Text(
                 stringResource(if (engine.storedPermissionsFailed) R.string.permissions_startup_failed else R.string.permissions_startup_checking),
@@ -339,8 +369,10 @@ private fun ShieldStrip(engine: BrowserEngine, tab: BrowserTab) {
                 }
             }
         }
-        TextButton(onClick = { keyboard?.hide(); focus.clearFocus(force = true); panel = true },
-            modifier = Modifier.testTag("shield_panel_open")) { Text(stringResource(R.string.shield_details)) }
+        if (!compact) {
+            TextButton(onClick = { keyboard?.hide(); focus.clearFocus(force = true); panel = true },
+                modifier = Modifier.testTag("shield_panel_open")) { Text(stringResource(R.string.shield_details)) }
+        }
         if (status is ShieldStatus.Failed) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = engine::retryShield) { Text(stringResource(R.string.shield_retry)) }

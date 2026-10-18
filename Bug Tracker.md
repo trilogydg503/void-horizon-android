@@ -1,8 +1,14 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-056`
+**Next free ID:** `BUG-058`
 
 ## Open bugs
+
+- **BUG-057** Verified/Closed (low, test tooling): fullscreen fixture waits for
+  focus, IME dismissal, painted content and target bounds; phone 1/1 PASS.
+
+- **BUG-056** Verified/Closed (medium, landscape layout): compact controls;
+  20/20 related phone regressions, two server audits and unchanged profile hashes.
 
 - **2026-10-18 source-bundle preparation:** no new product defect found; next free
   ID remains BUG-056. Archive/rebuild tooling verifies pinned inputs and records
@@ -89,6 +95,58 @@ awaits owner confirmation in everyday YouTube use.
 Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-057 — Fullscreen test injects before the fixture window is ready
+- Severity: low (test tooling / input safety; no product failure established)
+- Status: Verified/Closed (device, agent-observed; test tooling)
+- Found: 2026-10-18
+- Device/build: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254;
+  BUG-056 working tree.
+- Repro: Run FullscreenTest after accessibility keyboard/rotation scenarios.
+- Expected: Wait for this Activity's focused, keyboard-free, painted viewport;
+  verify the target point lies inside it before injecting a user gesture.
+- Actual: `IllegalArgumentException: Targeted input event injection ... was not
+  directed at a window owned by ...`; Android rejected the event. No successful
+  input into another app is established.
+- Root cause: tapStage samples coordinates immediately after a title callback;
+  no focus, IME, paint or target-bounds readiness check. The precise transient
+  window receiving the rejected point is unconfirmed.
+- Evidence: `logs/landscape/FullscreenTest.txt`, ignored device XML.
+- Files/patch: FullscreenTest.kt; `tools/patches/bug-057-fullscreen-input-readiness.py`.
+- Fix: Dismiss the app's IME; wait for its focused window and painted fixture;
+  refresh coordinates and refuse an out-of-viewport target before injecting.
+- Verification: device PASS (agent-observed), FullscreenTest **1/1**, including
+  >98% viewport coverage and Back exiting fullscreen without navigation.
+- Commits: pending focused implementation commit.
+
+### BUG-056 — Landscape browser chrome leaves too little viewing and scrolling space
+- Severity: medium
+- Status: Verified/Closed (device, agent-observed)
+- Found: 2026-10-18 (owner screenshots)
+- Device: Pixel 9a, Android 17 / SDK 37; GeckoView 158.0.20261007201254;
+  installed debug implementation 3099e4a, repository e34ad87.
+- Repro: Open an ordinary page and rotate the browser Activity to landscape.
+- Expected: The page occupies most of the usable height, with secondary tools reachable on demand.
+- Actual: Address row, expanded Shield strip and two secondary tool rows consume
+  most of the short window, leaving a narrow scrolling viewport.
+- Evidence: Owner-supplied landscape screenshots (2026-10-18); private images remain untracked.
+- Files: `ui/BrowserScreen.kt`; regression `LandscapeLayoutTest.kt`.
+- Root cause: Portrait tool rows remain permanently expanded; the 65% chrome cap
+  prevents complete starvation but still permits most page space to be consumed.
+  During this fix, a narrow-window keyboard/inset transition could also satisfy a
+  height-only compact heuristic. A 480dp minimum width now keeps those controls expanded.
+- Patch script: `tools/patches/bug-056-landscape-chrome.py`.
+- Fix: Collapse secondary actions in short, wide windows behind Tools; compact
+  Shield status opens details. Hide tools/Back restores page space. Keep the editor
+  and GeckoHost in place; fullscreen/Find retain Back priority and safety errors remain.
+- Verification: automated lint/64 JVM tests/debug build PASS; final phone 5/5 PASS,
+  including real scrolling/rotation, engine/editor retention, local 2x text, and
+  established quiet-tone media state/stop. Existing accessibility 6/6, fullscreen
+  1/1, Find 4/4 and address 4/4 PASS: **20/20** total. Both accessibility server
+  audits PASS (one document each, all allowed controls, zero leaks). Final fixture
+  screenshots inspected. All four saved-profile hashes unchanged. Audible playback
+  remains owner-only; it is not inferred from the media-state assertions.
+- Commits: pending focused implementation commit.
 
 ### BUG-055 — Initial blank callback clears a queued navigation's visible address
 - Severity: low (address UI; pending destination remains queued internally).
@@ -421,6 +479,14 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Patch: tools/patches/BUG-045-layout-test-root-readiness.py.
 - Mitigation commit: `fb0a3d3`; remains Investigating.
 - Fix attempt: wait up to 10s for browser_chrome semantics after setContent before checking geometry; no product change or arbitrary sleep.
+- 2026-10-18 refinement: `bug-056-accessibility-fixture-readiness.py` waits for an
+  `a11y_fixture` tag unique to the replacement tree instead of the browser_chrome
+  tag also present before replacement. Find geometry now loads a page first,
+  matching the real control's started-page requirement. The first broad run was
+  4/6, then 5/6 after fixture corrections; the remaining narrow-window tool failure
+  exposed BUG-056's in-flight compact heuristic, fixed with a minimum width.
+  Current accessibility class **6/6 PASS**. Keep BUG-045 Investigating: these
+  checks still do not establish the historical missing-root cause.
 - Verification: readiness mitigation PASS in corrected class 6/6 and both full runs (113/114 with unrelated BUG-046, then 114/114). No missing-root recurrence. Keep Investigating: these results do not establish the underlying cold registration timing cause. If repeated, capture Activity/root/frame registration before further workaround changes.
 
 ### BUG-044 — Landscape test cleanup assumes restoring a policy restores portrait

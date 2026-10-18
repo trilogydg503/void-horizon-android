@@ -5,6 +5,19 @@ short window/keyboard heights. It is not a full TalkBack certification.
 
 ## Behavior
 
+2026-10-18, BUG-056: when the available window is at least 480dp wide, wider than
+it is tall and under 480dp high, secondary tool rows start collapsed. Narrow
+windows retain their expanded controls during keyboard/inset transitions. The navigation/address row stays
+in place; the next row shows the actual Shield status (tap for details) and
+**Tools ▾**. Expanding exposes the existing labeled controls; **Hide tools ▴** or
+Back collapses them. Find/fullscreen retain priority for Back. Startup permission
+failures/retry, Shield failures/explicit bypass, connection warnings and download
+notices remain available. Narrow portrait windows keep their expanded controls. The
+engine view/session is not moved into either branch. No system bars or phone
+rotation settings are changed. The 65% cap below still bounds expanded controls
+and unusually large text; ordinary collapsed landscape aims to leave at least
+65% of usable height for the page.
+
 - At less than 360dp available toolbar width, or above 1.3x text, address and
   tabs occupy the first row; Back/Forward/Reload or Stop move to the second.
   `ui/ResponsiveToolbar` measures the same five composed children, preserving
@@ -28,6 +41,46 @@ network policy, profiles, permissions, artwork and media architecture are unchan
 No dependency, endpoint or service is added.
 
 ## Verification
+
+BUG-056 adds `LandscapeLayoutTest` (five scenarios) and the loopback-only
+`tools/fixtures/landscape_server.py` on port 8719. It checks actual Activity
+landscape geometry, reachable labeled tools/Back, scrolling observed by the fixture,
+retained GeckoView/session and address edits through rotation, and user-started
+quiet-tone fixture media state/stop (the established media fixture on 8711/8712).
+Media state proves callbacks/lifecycle only; audible continuity still requires
+the owner. Large text is app-local at 2x.
+The test listener preserves saved tabs/downloads and removes only fixture visits;
+four protected profile files are hashed before/after. Final **device PASS
+(agent-observed): 20/20** (Landscape 5, accessibility 6, fullscreen 1, Find 4,
+address bar 4). Both resize/rotation server audits PASS: one document each, all
+allowed controls arrived, zero blocked arrivals. Lint, 64 app JVM tests and debug
+build PASS. Four profile hashes unchanged. Final screenshots reviewed; fixture
+processes and this session's three mappings removed. HANDOFF §4 records commands
+and evidence; the earlier runs below are historical.
+
+Related test safety, BUG-057: FullscreenTest now dismisses the app's IME and waits
+for Activity focus and the painted fixture, then refreshes/validates target bounds
+before native input. Android rejected the earlier off-window event. The corrected
+phone scenario passes **1/1**; this fixes test readiness, not fullscreen app logic.
+
+For this focused suite, start this fixture and the existing Shield/media fixture
+server (8711/8712), map only those targeted ports, then run:
+
+```powershell
+python tools\fixtures\landscape_server.py
+# In another PowerShell: python tools\fixtures\shield_fixture_server.py
+# In a second PowerShell with the selected ANDROID_SERIAL:
+adb -s $env:ANDROID_SERIAL reverse tcp:8711 tcp:8711
+adb -s $env:ANDROID_SERIAL reverse tcp:8712 tcp:8712
+adb -s $env:ANDROID_SERIAL reverse tcp:8719 tcp:8719
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.LandscapeLayoutTest" "-Pandroid.testInstrumentationRunnerArguments.vhHttpFixtures=true"
+adb -s $env:ANDROID_SERIAL reverse --remove tcp:8719
+adb -s $env:ANDROID_SERIAL reverse --remove tcp:8711
+adb -s $env:ANDROID_SERIAL reverse --remove tcp:8712
+```
+
+Check each exit status and inspect the XML count (expected five). Stop only this
+fixture process after the run; do not remove other projects' mappings.
 
 Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254.
 Toolchain: JBR 25.0.3, Gradle 9.6.1, AGP 9.4.1, Kotlin/Compose compiler 2.4.21,

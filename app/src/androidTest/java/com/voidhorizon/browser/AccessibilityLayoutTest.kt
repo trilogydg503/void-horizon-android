@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
@@ -65,7 +66,7 @@ class AccessibilityLayoutTest {
                 val physical = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(physical.density, fontScale)) {
                     VoidHorizonTheme {
-                        Box(Modifier.requiredSize(width, height)) {
+                        Box(Modifier.requiredSize(width, height).testTag("a11y_fixture")) {
                             BrowserScreen(app.engine(), app.tabs(), app.bookmarks(), app.history(), app.downloads(), "test")
                         }
                     }
@@ -74,7 +75,7 @@ class AccessibilityLayoutTest {
         }
         // setContent replaces an existing tree; idle alone can finish before the new root registers.
         compose.waitUntil(10_000) {
-            runCatching { compose.onNodeWithTag("browser_chrome").fetchSemanticsNode() }.isSuccess
+            runCatching { compose.onNodeWithTag("a11y_fixture").fetchSemanticsNode() }.isSuccess
         }
         compose.waitForIdle()
         // Geometry fixtures start without the previous Activity's keyboard transition.
@@ -97,6 +98,8 @@ class AccessibilityLayoutTest {
     }
 
     @Test fun bug042FindQueryKeepsUsableWidthWithNarrowLargeText() {
+        // Find's UI is enabled only for a started page, not a session's initial blank callback.
+        load("a11yfindgeometry")
         render(280, 700, 2f)
         compose.runOnIdle { app.tab().find.show() }
         compose.waitForIdle()

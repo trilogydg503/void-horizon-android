@@ -23,6 +23,18 @@ policy tests PASS. Phone: **130/130**, all **15 server audits**, and a separate
 HTTP restart-expiry **1/1** PASS. Saved tabs/bookmarks/downloads/history hashes
 unchanged. BUG-054/055 closed; release/R8 and new owner sensory checks remain open.
 
+**Landscape viewing (BUG-056):** short, wide windows use a compact Shield status
+row and a **Tools ▾** button. Tap the status for Shield details; expand Tools for
+Search, Bookmarks, History, Permissions, Find and Downloads. **Hide tools ▴** or
+Back restores page space. Address/navigation controls stay available; page sessions
+stay attached during reflow. Large text and expanded tools remain scrollable.
+Device verification and sensory limits are recorded in
+[`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
+
+Pixel 9a / Android 17: **20/20** related phone tests, both rotation/resize server
+audits and **64** app JVM tests PASS; lint/debug build PASS. Four saved-profile
+hashes unchanged. BUG-056 and fullscreen-test readiness BUG-057 closed.
+
 **Local build-input bundle:** [`docs/SOURCE-BUNDLE.md`](docs/SOURCE-BUNDLE.md)
 describes a deterministic archive of an explicit committed snapshot, hash-verified
 filter/npm inputs and Gecko provenance. Its offline Windows x64 Shield rebuild

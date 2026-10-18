@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-18 landscape fix — BUG-056:** user supplied two landscape screenshots
+  showing oversized chrome. Clean `main` at `e34ad87` on entry; identity verified.
+  Changes: BrowserScreen/strings, exact-anchor Python patch, five landscape phone
+  regressions, local scroll fixture, README/accessibility/architecture/tracker and
+  this handoff. No engine/build/dependency/profile/artwork change. Related fullscreen
+  fixture safety defect BUG-057 also fixed. Final phone **20/20**, two server audits,
+  lint/64 JVM tests/debug build PASS; four profile hashes unchanged. Implementation
+  hash is recorded by the ensuing docs commit; only these intended files are dirty.
+
 - **2026-10-18 later — Codex local build-input/source bundle:** clean `main` at
   `25db62f` on entry; local identity verified. New `source_bundle.py`,
   `rebuild_source_bundle.py`, 17 tooling regressions and `docs/SOURCE-BUNDLE.md`;
@@ -173,6 +182,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **Landscape slice:** authorized USB Pixel 9a, Android 17 / SDK 37, battery 80%
+  at startup; ADB 37.0.1, JBR 25.0.3. Debug update installed over, preserving APKs
+  and saved profile. Tests request/restore only this Activity's orientation policy;
+  no Android rotation/display/font settings changed. Sensory checks remain owner-only.
+
 - **2026-10-18 source-bundle slice:** one authorized USB-powered Pixel 9a /
   Android 17 / SDK 37, battery 74% at read-only check. ADB 37.0.1. No install,
   launch, stop, input, instrumentation, profile access, fixture server or mapping.
@@ -320,6 +334,17 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-18 — BUG-056 landscape viewing:
+- Available windows at least 480dp wide, wider than tall and under 480dp high start with secondary
+  tools collapsed. Address/navigation stays; compact Shield status opens details,
+  Tools expands the existing labeled actions. Hide tools/Back restores page space.
+- Fullscreen/Find retain Back priority. Expanded tools/large text keep the existing
+  scroll cap; startup permission failures, Shield errors and HTTP warnings remain.
+  The same address editor and GeckoHost stay in place across reflow/rotation.
+- New `LandscapeLayoutTest` covers geometry, tools, scrolling, engine retention,
+  local 2x text/address edits and media state/stop. Dedicated loopback scroll fixture
+  uses port 8719; media uses the established 8711/8712 quiet-tone fixture.
 
 2026-10-18 later — Codex source-bundle preparation:
 - Deterministic ZIP from an explicit Git commit's blob objects, never working
@@ -892,6 +917,53 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-18 — BUG-056 landscape slice:
+- Baseline **automated PASS**: root `lintDebug testDebugUnitTest assembleDebug`,
+  12s, existing 64 app JVM tests. Pinned Gecko still current; Mozilla advisory index
+  checked. Toolchain versions unchanged (Gradle 9.6.1 / JBR 25.0.3).
+- Initial restricted wrapper invocation was **BLOCKED/environment** by the existing
+  cache lock permission; host-side invocation passed. First new-test compile had
+  two invalid imports, corrected before device tests; final compile/build PASS.
+- Initial device runs: 1/5, then 4/5, then 4/5. Tool visual-size assertion was
+  replaced by visible/clickable semantics (touch target and visual size differ);
+  Activity setup now reapplies test orientation after replacing the composition.
+  HTTP fixture geometry explicitly includes its required insecure-connection row.
+  Media paint timing/probe corrected; final media scenario uses the established
+  quiet-tone fixture/native focused input rather than the new silent sample.
+  These were new-test issues; the compact geometry and scrolling/session checks
+  passed. Final suite counts, profile hashes and screenshot review follow below.
+- Related accessibility checks initially 4/6, then 5/6. The replacement-tree wait
+  now uses a fixture-only tag; Find geometry loads a page first. The remaining
+  narrow-window tool failure revealed an in-flight compact-mode edge case during
+  keyboard/inset transitions. Minimum width 480dp prevents narrow-window collapse;
+  corrected existing accessibility class **6/6 PASS**. BUG-045 remains Investigating.
+- **BUG-057:** related FullscreenTest initially rejected by Android's targeted
+  input guard (off-window event; no successful other-app input established).
+  It now waits for focus, IME dismissal, painted fixture and valid target bounds.
+  Corrected phone scenario **1/1 PASS**, >98% fullscreen coverage/Back exit.
+- **Final automated PASS:** `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug`
+  (33s); XML confirms **64** JVM tests, zero failures. Debug APK
+  `app/build/outputs/apk/debug/app-debug.apk`: **211,728,316 bytes**.
+- **Final device PASS (agent-observed): 20/20**, exact XML counts: LandscapeLayoutTest
+  5, AccessibilityLayoutTest 6, FullscreenTest 1, FindInPageTest 4, AddressBarTest 4;
+  zero failures/skips. Each class ran separately via
+  `.\gradlew.bat --no-daemon "-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.<ClassName>" "-Pandroid.testInstrumentationRunnerArguments.vhHttpFixtures=true"`
+  with one authorized device explicitly selected in ANDROID_SERIAL before each run.
+  Count summaries and raw logs/XML are local under `logs/landscape/`; raw XML stays
+  untracked because Gradle includes transport identifiers.
+- **Server audit PASS:**
+  `python tools/fixtures/verify_accessibility.py --since-file logs/landscape/a11y-start.txt`:
+  a11yresize/a11yrotate each one document, allowed controls present, zero leaks.
+  Landscape fixture observed `/scrolled`, retained the title/engine view across
+  rotation and did not reload. Captures `logs/landscape-page-final.png` and
+  `logs/landscape-collapsed-final.png` inspected; stable screenshots after animation.
+- **Profile PASS:** targeted run-as SHA-256 before/after for saved session,
+  bookmarks, download ledger and History: **4/4 unchanged**. Text hash records
+  `logs/landscape-profile-before.txt` / `logs/landscape-profile-after.txt`.
+- **NOT RUN/owner-only:** audible playback, TalkBack speech and actual system
+  large-text/split-screen changes. This layout fix does not close those broader
+  acceptance gates; no release/signing action occurred.
 
 2026-10-18 later — Codex source-bundle preparation:
 - **automated PASS:** baseline `lintDebug testDebugUnitTest assembleDebug` (14s,
@@ -1562,6 +1634,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Landscape:** BUG-056 Verified/Closed (20/20 phone tests, two audits and reviewed
+  screenshots). BUG-057 is a
+  separate fullscreen-fixture input-readiness defect, Verified/Closed (phone 1/1).
+  Next free **BUG-058**. Test corrections are separate from application verification;
+  BUG-045 remains Investigating with a stronger replacement-tree readiness check.
+
 - **2026-10-18 source-bundle slice:** no new product bug; next free **BUG-056**.
   Missing original upstream/Maven sources and source-offer decisions remain
   explicit release-preparation gaps, not fabricated verification failures or fixes.
@@ -1778,6 +1856,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**Landscape follow-up:** owner tries ordinary landscape reading/scrolling and the
+Tools expander at their normal text size; audible continuity remains an owner
+sensory check. Automated phone geometry/state results do not substitute for that.
+Then resume the independent source-preparation task below unless reprioritized.
 
 **After the local source-bundle slice (2026-10-18):** inspect the missing-source
 index and prepare the remaining upstream source acquisition plan (exact Gecko SCM
@@ -2032,6 +2115,14 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Landscape:** install-over only, no wipe/uninstall/signing/release or profile
+  edits. Existing run guards preserve the owner session/download ledger and remove
+  test-owned History visits. Four protected files hashed before/after. Scratch
+  evidence remains ignored under logs. Ports 8711/8712/8719 and the two fixture
+  processes were project-owned for this slice. Final cleanup: all three mappings
+  removed on the selected device; both verified fixture processes stopped; no
+  listener remains on those ports. Evidence files retained, no background helper.
 
 - **2026-10-18 source-bundle slice:** phone read-only. No app/profile/engine/list/
   artwork, permission, settings, signing or publishing change. Artifacts, fresh npm
