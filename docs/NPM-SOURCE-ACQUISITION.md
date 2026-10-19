@@ -19,6 +19,9 @@ SHA-256 is `a7cc6f539b3366172db067b4f7f602b55ed9631ca6e67c78e353243ec8b4ce0e`.
 It records every regular file's path, size and hash; licence/build-input files;
 unfollowed links; package manifests/build recipes; source comparisons and gaps.
 An offline repeat with the trusted index hash reproduced the full index exactly.
+Collector/tests/documentation: `56fc5dd`; BUG-059 validation correction: `e6fd6e6`.
+The index binds dependency inputs at `4d59f85`; these later tooling commits are
+recorded here separately and do not change the retained archive/index bytes.
 
 The six archives total **17,438,699 bytes** and contain **1,030 regular files**,
 including **36 licence files** and **172 selected build-input records**. Those

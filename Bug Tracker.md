@@ -129,7 +129,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
                 75/75 host tests pass after, including two new link regressions.
                 Patch already-applied no-op verified; six archive inspections and full
                 trusted index remain byte-identical offline. No device scenario applies.
-- Commits:      introduced `56fc5dd`; fixing hash recorded after verification
+- Commits:      introduced `56fc5dd`; fixed `e6fd6e6`
 
 ### BUG-058 — Licence documentation miscounts Maven licences and version platforms
 - Severity: low (documentation; shipped notices and dependency versions are unchanged)

@@ -15,8 +15,9 @@ milestone; commit it in a docs commit.
   **75/75 PASS**, debug baseline PASS. App/build/dependencies/notices/profile
   unchanged; no install, launch, source execution, signing or publishing.
   Acquisition implementation **`56fc5dd`**; final review found host-tooling
-  BUG-059 (hard-link normalization), reproduced and fixed with a Python patch.
-  The ensuing docs commit records its fixing hash and clean final tree.
+  BUG-059 (hard-link normalization), reproduced and fixed with a Python patch in
+  **`e6fd6e6`**. Tree clean after that fix; this ensuing docs commit records its
+  hash and leaves a clean final tree.
 
 - **2026-10-18 source provenance / candidate preflight:** clean `main` at `5cbddb9`
   on entry; repository-local identity verified. New dependency inventory, explicit
