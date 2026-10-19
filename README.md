@@ -34,6 +34,8 @@ Device verification and sensory limits are recorded in
 Pixel 9a / Android 17: **20/20** related phone tests, both rotation/resize server
 audits and **64** app JVM tests PASS; lint/debug build PASS. Four saved-profile
 hashes unchanged. BUG-056 and fullscreen-test readiness BUG-057 closed.
+**Owner-confirmed (2026-10-18):** audio continues through portrait → landscape →
+portrait on the landscape fix.
 
 **Local build-input bundle:** [`docs/SOURCE-BUNDLE.md`](docs/SOURCE-BUNDLE.md)
 describes a deterministic archive of an explicit committed snapshot, hash-verified

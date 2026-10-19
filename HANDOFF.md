@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-18 owner confirmation:** on installed `6436554`, audible playback
+  continues through portrait → landscape → portrait: **owner-confirmed PASS**.
+  This docs-only milestone records that exact scope; no new test/install or app
+  change. Broader private/screen-off/interruption checks are not upgraded.
+
 - **2026-10-18 landscape fix — BUG-056:** user supplied two landscape screenshots
   showing oversized chrome. Clean `main` at `e34ad87` on entry; identity verified.
   Changes: BrowserScreen/strings, exact-anchor Python patch, five landscape phone
@@ -962,7 +967,10 @@ Previous milestones retained:
 - **Profile PASS:** targeted run-as SHA-256 before/after for saved session,
   bookmarks, download ledger and History: **4/4 unchanged**. Text hash records
   `logs/landscape-profile-before.txt` / `logs/landscape-profile-after.txt`.
-- **NOT RUN/owner-only:** audible playback, TalkBack speech and actual system
+- **owner-confirmed PASS (2026-10-18):** user reports audio continues through
+  portrait → landscape → portrait on the landscape fix. This closes rotation
+  audibility for this slice, separately from the automated media-state checks.
+- **NOT RUN/owner-only:** further audio scenarios, TalkBack speech and actual system
   large-text/split-screen changes. This layout fix does not close those broader
   acceptance gates; no release/signing action occurred.
 
@@ -1858,10 +1866,10 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**Landscape follow-up:** owner tries ordinary landscape reading/scrolling and the
-Tools expander at their normal text size; audible continuity remains an owner
-sensory check. Automated phone geometry/state results do not substitute for that.
-Then resume the independent source-preparation task below unless reprioritized.
+**Landscape follow-up:** audio through portrait → landscape → portrait is now
+owner-confirmed PASS (2026-10-18). Everyday reading/Tools feedback remains welcome;
+other audio scenarios and accessibility checks keep their own recorded scope.
+Next independent engineering slice: the source-preparation task below.
 
 **After the local source-bundle slice (2026-10-18):** inspect the missing-source
 index and prepare the remaining upstream source acquisition plan (exact Gecko SCM

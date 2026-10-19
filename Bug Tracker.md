@@ -144,8 +144,9 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   established quiet-tone media state/stop. Existing accessibility 6/6, fullscreen
   1/1, Find 4/4 and address 4/4 PASS: **20/20** total. Both accessibility server
   audits PASS (one document each, all allowed controls, zero leaks). Final fixture
-  screenshots inspected. All four saved-profile hashes unchanged. Audible playback
-  remains owner-only; it is not inferred from the media-state assertions.
+  screenshots inspected. All four saved-profile hashes unchanged. Separately,
+  **owner-confirmed PASS (2026-10-18):** audible playback continues through
+  portrait → landscape → portrait. Other audio scenarios are not upgraded.
 - Commits: `6436554` (compact layout, regressions, fixture and verified docs).
 
 ### BUG-055 — Initial blank callback clears a queued navigation's visible address

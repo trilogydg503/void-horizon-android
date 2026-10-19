@@ -47,8 +47,11 @@ BUG-056 adds `LandscapeLayoutTest` (five scenarios) and the loopback-only
 landscape geometry, reachable labeled tools/Back, scrolling observed by the fixture,
 retained GeckoView/session and address edits through rotation, and user-started
 quiet-tone fixture media state/stop (the established media fixture on 8711/8712).
-Media state proves callbacks/lifecycle only; audible continuity still requires
-the owner. Large text is app-local at 2x.
+Media state proves callbacks/lifecycle only. On 2026-10-18 the owner separately
+confirmed audible playback continues through portrait → landscape → portrait
+on `6436554`: **owner-confirmed PASS** for that rotation scenario. This does not
+confirm private playback, screen-off, interruptions or headphones. Large text is
+app-local at 2x.
 The test listener preserves saved tabs/downloads and removes only fixture visits;
 four protected profile files are hashed before/after. Final **device PASS
 (agent-observed): 20/20** (Landscape 5, accessibility 6, fullscreen 1, Find 4,
