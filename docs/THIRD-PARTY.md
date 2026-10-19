@@ -43,9 +43,14 @@ decision and the in-app notices remain unchanged.
 | Guava (`guava` 33.3.1-android, `failureaccess`, `listenablefuture`), `org.jspecify:jspecify` 1.0.0, `org.jetbrains:annotations`, kotlinx-coroutines | see report | Apache-2.0 | via Media3 / AndroidX |
 | **Google Play services client libraries** `play-services-fido` 21.3.1 → `-base` 18.7.2, `-basement` 18.9.0, `-tasks` 18.3.2 | see left | **Android Software Development Kit License (proprietary)** | Pulled by GeckoView for WebAuthn/passkeys. Merged release manifest adds only a non-exported `GoogleApiActivity` and the `com.google.android.gms.version` meta-data: no provider/service/receiver that starts on its own. Calls go to the phone's Play services app over IPC when a page uses WebAuthn |
 
-**Full runtime check (2026-10-15 night):** `releaseRuntimeClasspath` resolves **122** Maven
-modules; every POM declares a licence — 116 Apache-2.0, 1 MPL-2.0 (GeckoView), 4 Android SDK
-License (Play services above). Reproduce offline from the Gradle cache:
+**Full runtime check (rechecked 2026-10-18, BUG-058):** `releaseRuntimeClasspath`
+resolves **122** Maven modules; every POM declares a licence — **117 Apache-2.0,
+1 MPL-2.0** (GeckoView), **4 Android SDK License** (Play services above). Three
+Apache version platforms/BOMs carry no shipped code and are excluded from notices:
+**119 Maven notice components = 114 Apache + 1 MPL + 4 proprietary**. The previous
+2026-10-15 prose counted 116 Apache and did not reconcile the BOMs correctly;
+the generated in-app notices were already consistent and are unchanged.
+Reproduce offline from the Gradle cache:
 
 ```powershell
 .\gradlew.bat :app:dependencies --configuration releaseRuntimeClasspath --console=plain | Set-Content -Encoding utf8 logs\release-deps.txt

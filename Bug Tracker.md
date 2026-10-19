@@ -1,8 +1,11 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-058`
+**Next free ID:** `BUG-059`
 
 ## Open bugs
+
+- **BUG-058** Verified/Closed (low, documentation): Maven licence
+  totals conflated shipped components and version platforms; source inventory reconciles them.
 
 - **BUG-057** Verified/Closed (low, test tooling): fullscreen fixture waits for
   focus, IME dismissal, painted content and target bounds; phone 1/1 PASS.
@@ -95,6 +98,29 @@ awaits owner confirmation in everyday YouTube use.
 Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-058 — Licence documentation miscounts Maven licences and version platforms
+- Severity: low (documentation; shipped notices and dependency versions are unchanged)
+- Status: Verified/Closed (automated host evidence; documentation only)
+- Found: 2026-10-18, source-provenance preparation
+- Build/device: committed app snapshot 5cbddb9 / GeckoView 158.0.20261007201254;
+  host-only finding, no phone action required.
+- Repro: Resolve releaseRuntimeClasspath and compare its POM licence inventory
+  with THIRD-PARTY.md's 116 Apache / 1 MPL / 4 proprietary count.
+- Expected: Module totals, metadata-only platforms and shipped notice counts reconcile.
+- Actual: 122 modules = 117 Apache + 1 MPL + 4 proprietary. Three Apache version
+  platforms are excluded from notices, leaving 119 Maven notice components
+  (114 Apache + 1 MPL + 4 proprietary). The old prose's Apache count was wrong.
+- Evidence: `logs/provenance-release-deps.txt`, `logs/source-provenance/5cbddb9-registry.json`;
+  current notice identities reconcile without changing app assets.
+- Root cause/fix: Handwritten historical tally did not separate all three BOMs;
+  corrected prose and added an inventory derived from the exact resolved modules.
+- Files: docs/THIRD-PARTY.md; new tools/release/dependency_sources.py.
+- Patch script: not required (documentation edit and new tooling files only).
+- Verification: fresh release report/licence audit and source inventory reconcile;
+  notices generator --check says current. 46/46 release-tool tests PASS. No app
+  change or new device milestone; phone tests not applicable to this prose fix.
+- Commit: pending focused local tooling/docs commit.
 
 ### BUG-057 — Fullscreen test injects before the fixture window is ready
 - Severity: low (test tooling / input safety; no product failure established)

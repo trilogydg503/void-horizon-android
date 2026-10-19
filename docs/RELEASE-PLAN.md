@@ -129,6 +129,13 @@ a deterministic committed-input bundle with an offline Shield rebuild and explic
 missing-source index. It is not a complete source offer; original upstream/Maven
 sources and the owner's distribution choices remain pending.
 
+Further preparation: [`RELEASE-PREPARATION.md`](RELEASE-PREPARATION.md) records the
+exact npm/Maven/Gecko source-acquisition inventory and the read-only candidate APK
+preflight. Run that against the approved APK/hash/certificate and matching R8
+outputs before the release phone acceptance below. A preflight pass does not
+establish runtime behavior or approve signing/distribution. The full release
+fixture/performance harness is still pending; existing debug tools cannot certify it.
+
 After explicit approval, select an owner-controlled key location outside the
 repo, offline encrypted recovery copies, alias, validity and secure password
 entry. Never commit a key/password, put a password in command history, or reuse

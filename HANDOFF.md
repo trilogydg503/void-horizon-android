@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-18 source provenance / candidate preflight:** clean `main` at `5cbddb9`
+  on entry; repository-local identity verified. New dependency inventory, explicit
+  npm metadata collector, read-only candidate preflight and 22 tests; new release
+  preparation guide and README/release/source/third-party/tracker/handoff updates.
+  BUG-058 fixes a documentation-only module/licence tally. App/build/dependency/
+  notices assets/profile unchanged. Host tests 46/46, debug baseline, metadata audit,
+  notice check and real-debug negative integration PASS. Final committed-ref
+  inventory and implementation hash follow the focused commit.
+
 - **2026-10-18 owner confirmation:** on installed `6436554`, audible playback
   continues through portrait → landscape → portrait: **owner-confirmed PASS**.
   This docs-only milestone records that exact scope; no new test/install or app
@@ -188,6 +197,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **Source/provenance slice:** one authorized USB-powered Pixel 9a / Android 17 /
+  SDK 37, battery 80%, charging at read-only startup check. ADB 37.0.1, JBR 25.0.3,
+  Gradle 9.6.1; pinned Gecko still current. Last installed app remains `6436554`.
+  No install/launch/input/instrumentation, profile access, fixture or mapping.
+
 - **Landscape slice:** authorized USB Pixel 9a, Android 17 / SDK 37, battery 80%
   at startup; ADB 37.0.1, JBR 25.0.3. Debug update (`6436554`) installed over, preserving APKs
   and saved profile. Tests request/restore only this Activity's orientation policy;
@@ -340,6 +354,23 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+2026-10-18 — release source/candidate preparation:
+- Inventory derives 122 Maven modules, three metadata-only BOMs, 119 Maven notice
+  components and 17 npm inputs from committed files and verified caches. Preserves
+  exact Gecko POM SCM and cached artifact checks; full source/friendly-tag mapping
+  remain unverified. Maven source-JAR candidates are explicitly unverified; none cached.
+- Thirteen npm tarballs include gitHead. Explicit host-only metadata collection
+  on registry.npmjs.org resolves the other four after exact lock identity/URL/SHA-512
+  reconciliation: 17/17 declared commits, six repositories. No repository code
+  downloaded/executed. Original source/build correspondence remains pending.
+- Candidate preflight uses the existing SDK/JBR, trusted APK and certificate hashes,
+  actual binary manifest/resources, committed main assets/pinned Gecko omni.ja,
+  ABI/DEX and R8 evidence files. Debug certificate/fixture assets fail closed.
+  `PREFLIGHT_PASS_DEVICE_NOT_RUN` is intentionally separate from runtime acceptance.
+- BUG-058: corrected historical prose tally to 117 Apache + 1 MPL + 4 proprietary
+  modules, including three Apache metadata platforms; 119 notice components are
+  114 Apache + 1 MPL + 4 proprietary. Generated in-app notices already match.
 
 2026-10-18 — BUG-056 landscape viewing:
 - Available windows at least 480dp wide, wider than tall and under 480dp high start with secondary
@@ -923,6 +954,31 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-18 — source/candidate preparation:
+- **automated PASS:** baseline `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug`
+  (8s), 64 app JVM tests, no app change. `Get-GeckoRelease.ps1` pinned=current;
+  Mozilla advisory index checked. Fresh releaseRuntimeClasspath report (6s),
+  all 122 cached POM licences declared; `make_notices.py ... --check` current.
+- **automated PASS:** `python -m unittest discover -s tools/release -p "test_*.py"`:
+  **46/46** (22 new + 24 existing). Covers registry identity/hash/commit conflicts,
+  redirect/output refusal, POM inheritance/report drift, binary XML/resource
+  selection, trusted hashes/certificate/debug/asset/ABI/version policies and R8 records.
+- **automated PASS:** `python tools/release/audit_release.py`: merged release
+  manifest/resources/assets unchanged and valid. This runs metadata checks only.
+- **Negative integration PASS:** actual installed-build debug APK inspected with
+  SDK Build Tools 36.0.0/JBR. Android Debug certificate refused even with its correct
+  supplied fingerprint; no PASS report created. Actual binary XML/resource parsing
+  and three backup/transfer exclusions pass; debug fixture assets also rejected.
+  Evidence `logs/source-provenance/debug-rejection.txt`; local binary-policy probe
+  `logs/source-provenance/check-debug-policy.py`. No key/release generation occurred.
+- Prototype inventory for `5cbddb9`: offline cache-only 13/17 commit declarations;
+  after validated pinned registry metadata, **17/17**, six repos, 122 Maven modules,
+  119 notice components, four proprietary, zero cached source JARs. Full source
+  verification NOT COMPLETE. Final committed-ref path/hash recorded after commit.
+- **NOT RUN / no candidate yet:** genuine signed-release positive preflight,
+  R8 execution, release phone/traffic/media/performance/backup acceptance. Broader
+  owner gates remain. New phone tests not applicable to host-only tooling.
 
 2026-10-18 — BUG-056 landscape slice:
 - Baseline **automated PASS**: root `lintDebug testDebugUnitTest assembleDebug`,
@@ -1643,6 +1699,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Source/provenance slice:** BUG-058 Verified/Closed (documentation tally;
+  automated evidence, no app defect). Next free **BUG-059**. No new product bug.
+  Signing, source-offer/Play-services decisions and source acquisition remain gaps.
+
 - **Landscape:** BUG-056 Verified/Closed (20/20 phone tests, two audits and reviewed
   screenshots). BUG-057 is a
   separate fullscreen-fixture input-readiness defect, Verified/Closed (phone 1/1).
@@ -1865,6 +1925,14 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After source/candidate preparation (2026-10-18):** acquire and inspect the six
+exact npm repository trees from the inventory, preserving hashes/licences and
+checking original sources/build inputs against the published tarballs. Continue
+bounded Maven/Gecko source acquisition; no source-completeness or distribution
+claim yet. After owner signing/dependency/distribution decisions, extend this
+preflight into the release-specific phone fixture/performance harness and test
+the actual signed/R8 candidate. See `docs/RELEASE-PREPARATION.md`.
 
 **Landscape follow-up:** audio through portrait → landscape → portrait is now
 owner-confirmed PASS (2026-10-18). Everyday reading/Tools feedback remains welcome;
@@ -2124,6 +2192,14 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Source/provenance slice:** phone read-only, no profile data read or changed.
+  No app endpoints/dependencies, signing key, release package or publishing. Only
+  host registry version metadata fetched explicitly: HTTPS, no cookies/auth/proxy/
+  redirects, 2 MiB/20s bounds. Original source was not fetched/executed. Scratch
+  metadata/inventories/reports stay ignored under logs; output is no-overwrite.
+  No helper/server/ADB mapping created. Disposable synthetic test folders are
+  checked within project logs before cleanup. Owner rotation-audio PASS retained.
 
 - **Landscape:** install-over only, no wipe/uninstall/signing/release or profile
   edits. Existing run guards preserve the owner session/download ledger and remove

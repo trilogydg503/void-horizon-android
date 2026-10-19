@@ -40,6 +40,11 @@ Profiles, signing keys, APKs, local configuration, logs and npm credentials are
 excluded. No change to licence policy or the in-app source-offer wording is implied.
 The existing GPL/source-offer and Play-services decisions remain open before distribution.
 
+[`RELEASE-PREPARATION.md`](RELEASE-PREPARATION.md) now expands the acquisition plan
+to 17 exact npm commit declarations and every resolved Maven component, with
+integrity-reconciled registry metadata and explicit remaining source gaps. It
+does not turn this build-input bundle into a complete corresponding-source offer.
+
 ## Build and verify (PowerShell, project root)
 
 First resolve ordinary project dependencies with the existing setup/build workflow;
