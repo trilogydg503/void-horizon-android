@@ -120,7 +120,11 @@ are not real release packages or signing evidence. Phone was checked read-only
 (Pixel 9a / Android 17 / SDK 37, USB powered, battery 80%); no install/test/profile
 access, fixture process or mapping was needed for this host-only slice.
 
-Final inventory commit/path/hash are retained in HANDOFF §4.
+Final inventory: `logs/source-provenance/4d59f85-inventory.json`, 121,314 bytes,
+selected commit `4d59f85`, SHA-256
+`d935b0b55d4ecd2807cf7cf37707fa5d3fec2d6c1257007bc26005f75b07f133`.
+Repeated offline generation was identical. Metadata completion index/raw documents
+and exact commands are retained under ignored logs and recorded in HANDOFF §4.
 
 Primary SDK references: [AAPT2 inspection](https://developer.android.com/tools/aapt2)
 and [apksigner verification](https://developer.android.com/tools/apksigner).

@@ -13,8 +13,9 @@ milestone; commit it in a docs commit.
   preparation guide and README/release/source/third-party/tracker/handoff updates.
   BUG-058 fixes a documentation-only module/licence tally. App/build/dependency/
   notices assets/profile unchanged. Host tests 46/46, debug baseline, metadata audit,
-  notice check and real-debug negative integration PASS. Final committed-ref
-  inventory and implementation hash follow the focused commit.
+  notice check and real-debug negative integration PASS. Implementation **`4d59f85`**;
+  final inventory binds that exact commit (details in §4). Tree clean after the
+  implementation commit; ensuing docs commit records the final evidence/hash.
 
 - **2026-10-18 owner confirmation:** on installed `6436554`, audible playback
   continues through portrait → landscape → portrait: **owner-confirmed PASS**.
@@ -976,6 +977,18 @@ Previous milestones retained:
   after validated pinned registry metadata, **17/17**, six repos, 122 Maven modules,
   119 notice components, four proprietary, zero cached source JARs. Full source
   verification NOT COMPLETE. Final committed-ref path/hash recorded after commit.
+- **Final committed inventory PASS:**
+  `logs/source-provenance/4d59f85-inventory.json`, **121,314 bytes**, source/tooling
+  ref `4d59f85`; SHA-256
+  `d935b0b55d4ecd2807cf7cf37707fa5d3fec2d6c1257007bc26005f75b07f133`.
+  Commands: `python tools/release/collect_npm_metadata.py --ref 4d59f85 --output-directory logs/source-provenance/npm-registry-4d59f85`;
+  `python tools/release/dependency_sources.py logs/provenance-release-deps.txt --ref 4d59f85 --registry-metadata logs/source-provenance/npm-registry-4d59f85 --output logs/source-provenance/4d59f85-inventory.json`.
+  Inventory ran twice: created, then already-identical no-op. Summary: 17/17 npm
+  declared commits, 122 Maven modules, 119 notice components, four proprietary,
+  zero cached source JARs. Metadata completion index SHA-256:
+  `8a2cfaa6398ed49864cbb3f764b7390ca2eb135a980511e8de1df077676df875`.
+  Raw version metadata retained in that ignored folder; final result record is
+  a later docs commit outside the inventory's selected snapshot.
 - **NOT RUN / no candidate yet:** genuine signed-release positive preflight,
   R8 execution, release phone/traffic/media/performance/backup acceptance. Broader
   owner gates remain. New phone tests not applicable to host-only tooling.

@@ -120,7 +120,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: fresh release report/licence audit and source inventory reconcile;
   notices generator --check says current. 46/46 release-tool tests PASS. No app
   change or new device milestone; phone tests not applicable to this prose fix.
-- Commit: pending focused local tooling/docs commit.
+- Commit: `4d59f85` (corrected tally and verified provenance/preflight tooling).
 
 ### BUG-057 — Fullscreen test injects before the fixture window is ready
 - Severity: low (test tooling / input safety; no product failure established)
