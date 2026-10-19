@@ -2145,6 +2145,30 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
+**Release harness — research done 2026-10-19, NOT implemented (usage limit):**
+- Already release-compatible (no `run-as`): `tools\spike\Watch-UidSockets.ps1`,
+  `Get-UidTraffic.ps1`, `am start -W` and the ActivityTaskManager "Fully drawn" log for
+  readiness, `dumpsys meminfo` for PSS. Debug-only: `tools\perf\OwnerSession.ps1`
+  (session set-aside), profile hashing, instrumentation guards.
+- Shield prevention without fixture rules: the shipped release `engine.bin` (queried
+  on the host with `tools\shield\node_modules`, the same way `test.mjs` does) blocks the
+  generic EasyPrivacy paths `/beacon.js`, `/fbevents.js` and `/matomo.js` for script,
+  image, xhr, sub_frame and websocket on `http://127.0.0.1:8722` from a
+  `http://localhost:8721` page (`/piwik.js` script+image, `/prebid.js` script only);
+  `/ok/...` stays allowed. Plan: a fixture server on 8721/8722 (8719 stays unused),
+  expectations checked against the candidate APK's own `assets/shield/engine.bin`
+  before the phone run, server logs as evidence.
+- **Cosmetics can't be tested on loopback in release:** EasyList has
+  `@@://127.0.0.1$generichide` and `@@://localhost/$generichide`, so the release engine
+  returns no generic cosmetic rules there. That becomes an owner real-site check.
+- Navigation: shell `am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d <url> <pkg>`
+  opens a new normal tab (docs/INCOMING-LINKS.md). That writes a session/History entry,
+  so the dry mode against the debug app must not launch or navigate. Dry mode =
+  device/package/cert checks, fixture plus `adb reverse` setup, engine-expectation
+  check, an idle UID-socket sample and before/after profile hashes. Release mode
+  refuses without a preflight `PREFLIGHT_PASS_DEVICE_NOT_RUN` report, a matching
+  installed APK/cert, and an explicit test-profile acknowledgement.
+
 **After Maven/Gecko provenance (2026-10-19):** source acquisition is now as complete as
 it can be without rebuilds or owner decisions. The release path is gated on §6:
 signing key/release build approval, Play-services retention, and the GPL/source-offer
