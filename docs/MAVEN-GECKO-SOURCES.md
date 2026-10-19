@@ -116,6 +116,8 @@ tar members are streamed, root- and path-checked, links recorded but never follo
 All evidence is checked before output is created and the completion index is written
 last. This is host research traffic only; the browser gains no endpoint.
 
+Tools, tests and this guide: `ed78a41`.
+
 **automated PASS:** 22 new regressions (`test_maven_gecko_sources.py`), 98/98 release
 tooling tests overall, including a real-crypto check with Mozilla's signed GeckoView
 POM (valid passes, one flipped byte fails; skipped after the subkey's 2028-08-05

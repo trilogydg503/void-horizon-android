@@ -13,8 +13,8 @@ milestone; commit it in a docs commit.
   tools `upstream_fetch.py`, `acquire_maven_sources.py`, `gecko_provenance.py`, 22 tests,
   three public Mozilla fixtures (+ `.gitattributes` binary rule via Python patch) and
   `docs/MAVEN-GECKO-SOURCES.md`; README/RELEASE-PREPARATION/THIRD-PARTY/tracker updated.
-  No app/build/dependency/notice/profile change. Implementation is the ensuing commit;
-  tree clean after it.
+  No app/build/dependency/notice/profile change. Implementation **`ed78a41`**; this
+  ensuing docs commit records the hash and leaves a clean tree.
 
 - **2026-10-19 later — Claude Code full-suite proof of BUG-061** (owner: "Do this task
   here: Full connected suite run proving BUG-061 end-to-end"): clean `main` at `de840b3`
