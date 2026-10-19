@@ -12,7 +12,8 @@ milestone; commit it in a docs commit.
   `1c9ab78`. New `release_acceptance.py`, `release_fixture_server.py`,
   `release_shield_controls.mjs`, 14 tests and `docs/RELEASE-ACCEPTANCE.md`; README/
   RELEASE-PLAN/tracker updated. No app/build/dependency/profile change; no key or release
-  build. Implementation is the ensuing commit; tree clean after it.
+  build. Implementation **`bdb41cc`**; this ensuing docs commit records the hash and
+  leaves a clean tree.
 
 - **2026-10-19 — Claude Code Maven/Gecko source provenance** (owner: "Continue with the
   next slice: bounded Maven source-artifact acquisition and mapping the pinned Gecko SCM
