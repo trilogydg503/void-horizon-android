@@ -16,6 +16,11 @@ from pathlib import Path
 from audit_release import A, PACKAGE, check_backup, check_manifest
 from source_bundle import ROOT, cached_file, digest, document, gecko_inputs, json_bytes, publish, require, safe_name, snapshot, validate_inputs
 
+# BUG-060: with minified release builds AGP compiles the libraries' baseline profiles
+# (Compose ships one) into this exact pair. Generated, so bounded and magic-checked only.
+ART_PROFILES = {"assets/dexopt/baseline.prof": b"pro\0", "assets/dexopt/baseline.profm": b"prm\0"}
+ART_PROFILE_LIMIT = 4 * 1024 * 1024
+
 
 def command(args):
     result = subprocess.run([str(a) for a in args], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -118,15 +123,21 @@ def apk_assets(data, files, omni):
         require(len(names) == len({n.casefold() for n in names}), "Duplicate/case-colliding APK members")
         for name in names:
             safe_name(name.rstrip("/"))
-        require({n for n in names if n.startswith("assets/") and not n.endswith("/")} == set(expected),
-                "APK asset set differs from reviewed main assets and pinned Gecko omni.ja")
+        packaged = {n for n in names if n.startswith("assets/") and not n.endswith("/")}
+        profiles = packaged & set(ART_PROFILES)
+        require(profiles in (set(), set(ART_PROFILES)), "Incomplete AGP ART profile pair")
+        for name in profiles:
+            require(0 < archive.getinfo(name).file_size <= ART_PROFILE_LIMIT and
+                    archive.read(name)[:4] == ART_PROFILES[name], "Unexpected ART profile asset: " + name)
+        require(packaged - profiles == set(expected),
+                "APK asset set differs from reviewed main assets, pinned Gecko omni.ja and AGP ART profiles")
         for name, value in expected.items():
             require(archive.getinfo(name).file_size == len(value) and digest(archive.read(name)) == digest(value),
                     "Packaged asset differs from committed release input: " + name)
         native = {name.split("/")[1] for name in names if name.startswith("lib/") and name.endswith(".so")}
         require(native == {"arm64-v8a"}, "Review changed native ABI set")
         require("classes.dex" in names, "Missing app dex")
-    return len(expected)
+    return len(expected) + len(profiles)
 
 
 def r8_records(folder):
@@ -179,6 +190,7 @@ def inspect(apk, apk_hash, signer_hash, ref, sdk_tools, java, mapping, gradle_ca
             "version_code": manifest.get(A + "versionCode"), "version_name": manifest.get(A + "versionName"),
             "limits": ["Source commit binds reviewed assets, not a reproducible APK/code-build proof",
                        "R8 files must be retained from this exact trusted build; hashes alone do not prove build linkage",
+                       "AGP ART baseline profiles are generated: only name, pair, size bound and magic are checked",
                        "No install/runtime/network/media/accessibility or OEM backup/transfer acceptance",
                        "No signing/distribution approval implied"]}
 

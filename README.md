@@ -50,9 +50,15 @@ adds a source-acquisition inventory (122 Maven modules, 119 Maven notice compone
 The existing debug APK is correctly refused as a release candidate. The next
 [npm source acquisition](docs/NPM-SOURCE-ACQUISITION.md) retains six pinned upstream
 archives: 17 manifests and 16 published licence files match; 25 TypeScript content
-checks match. Host tests **75/75 PASS**, including archive-checker BUG-059.
-Compiled-output correspondence, Maven/Gecko
-source acquisition and release phone acceptance remain open.
+checks match. Host tests **76/76 PASS**, including archive-checker BUG-059 and
+BUG-060 (the preflight now accepts AGP's generated `assets/dexopt/baseline.prof`
+pair that every minified release APK carries). Compiled-output correspondence,
+Maven/Gecko source acquisition and release phone acceptance remain open.
+
+**2026-10-19 audit (Claude Code):** Codex's BUG-054/055/056 app changes re-verified
+on the phone, 12/12 + permission-startup server audit 5/5. The landscape fixture now
+listens on **8720** (BUG-061); **8719 must stay unused** because LoadErrorTest and
+HistoryTest need a refused connection there.
 
 - **GeckoView engine** (owner decision 2026-10-12; evidence in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7), one `GeckoRuntime`

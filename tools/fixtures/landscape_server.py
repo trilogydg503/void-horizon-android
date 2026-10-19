@@ -1,4 +1,7 @@
-"""Loopback-only scroll fixture on 8719; requests stay in ignored local logs."""
+"""Loopback-only scroll fixture on 8720; requests stay in ignored local logs.
+
+BUG-061: 8719 is reserved as never-listened (LoadErrorTest, HistoryTest refused connections).
+"""
 import json
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -43,5 +46,5 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("Landscape fixture: loopback port 8719", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", 8719), Handler).serve_forever()
+    print("Landscape fixture: loopback port 8720", flush=True)
+    ThreadingHTTPServer(("127.0.0.1", 8720), Handler).serve_forever()

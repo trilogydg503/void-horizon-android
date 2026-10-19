@@ -1,8 +1,15 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-060`
+**Next free ID:** `BUG-062`
 
 ## Open bugs
+
+- **BUG-061** Verified/Closed (low, test tooling): landscape fixture moved 8719 → 8720;
+  8719 stays never-listened so LoadErrorTest/HistoryTest and LandscapeLayoutTest can share a run.
+- **BUG-060** Verified/Closed (low, host release tooling): candidate preflight accepts
+  AGP's generated ART baseline-profile pair; any other unexpected asset still fails. 76/76.
+- **2026-10-19 Claude Code audit** of Codex `3099e4a`…`8ee19c6`: app changes (BUG-054/055/056)
+  re-verified on the phone, 12/12 + server audit 5/5; two tooling defects above. No open product bug.
 
 - **BUG-059** Verified/Closed (low, host release tooling): hard-link targets now
   receive POSIX normalization before the commit-root containment check; 75/75 PASS.
@@ -108,6 +115,60 @@ awaits owner confirmation in everyday YouTube use.
 Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-061 — Landscape fixture listens on 8719, the port refused-connection tests need closed
+- Severity:     low (test tooling; app behavior unaffected)
+- Status:       Verified/Closed (device, test tooling)
+- Found:        2026-10-19, Claude Code audit of Codex `6436554` (BUG-056 slice)
+- Device:       Pixel 9a / Android 17 (SDK 37) / debug build of `8ee19c6` app code
+- Repro:        Follow docs/ACCESSIBILITY.md (start `landscape_server.py`, map 8719), then
+                run the full connected suite, or `LoadErrorTest` / `HistoryTest` with it.
+- Expected:     One full connected run can pass every class.
+- Actual:       `LoadErrorTest` and `HistoryTest` require `localhost:8719` to refuse the
+                connection (HANDOFF §8 reserves 8719 as never-listened); the landscape
+                fixture answers there, so those checks fail while `LandscapeLayoutTest`
+                fails without it. Codex ran only focused 20/20, so this never surfaced.
+- Evidence:     `LoadErrorTest.kt` header comment; `HistoryTest.kt` refused-visit step;
+                `landscape_server.py` bound 127.0.0.1:8719.
+- Files:        `tools/fixtures/landscape_server.py`, `LandscapeLayoutTest.kt`,
+                `docs/ACCESSIBILITY.md`
+- Root cause:   New fixture took the reserved port without checking the port registry.
+- Patch script: `tools/patches/BUG-061-landscape-fixture-port.py`
+- Fix:          Landscape fixture and test move to 8720; 8719 stays never-listened.
+- Verification: device PASS (agent-observed, 2026-10-19). Before: with a loopback
+                listener mapped on 8719 (the old setup), `LoadErrorTest` FAILED (20 s
+                timeout, no refused-connection notice). After, with the landscape fixture
+                on 8720 and 8719 closed: LandscapeLayoutTest 5/5, LoadErrorTest 1/1,
+                PermissionStartupTest 4/4, QueuedAddressTest 1/1, FullscreenTest 1/1;
+                landscape server saw one document + scroll on 8720. Patch re-run no-op.
+                Four profile hashes unchanged; all mappings/listeners removed.
+- Commits:      introduced `6436554`; fix in the ensuing commit.
+
+### BUG-060 — Candidate preflight rejects AGP's generated ART baseline profile assets
+- Severity:     low (host release tooling; fails closed, would block a real candidate)
+- Status:       Verified/Closed (host tooling, automated evidence)
+- Found:        2026-10-19, Claude Code audit of Codex `4d59f85`
+- Device:       Windows 11 / Python host tool; phone/app/engine not involved
+- Repro:        `apk_assets()` on a release-shaped APK containing
+                `assets/dexopt/baseline.prof` + `baseline.profm`.
+- Expected:     A legitimate minified release candidate's asset set is accepted.
+- Actual:       `APK asset set differs from reviewed main assets and pinned Gecko omni.ja`.
+- Evidence:     `:app:mergeReleaseArtProfile` (text merge only; no dex, R8, signing or
+                APK) produced 3,007 library profile rules, so AGP packages the pair in
+                release. The debug APK's only non-app asset is `omni.ja` (debug has no
+                profile), which is why the mock-only tests and debug check missed it.
+- Files:        `tools/release/candidate_preflight.py`, `test_release_preparation.py`,
+                `docs/RELEASE-PREPARATION.md`
+- Root cause:   Asset allow-set modelled from debug output and mocks only.
+- Patch script: `tools/patches/BUG-060-release-art-profile-assets.py`
+- Fix:          Accept exactly that pair (both or neither, ≤ 4 MiB each, `pro\0` /
+                `prm\0` magic); every other unexpected asset still fails. Report limit
+                notes that generated profile content is not source-bound.
+- Verification: automated PASS — scratch repro rejected before, accepted after; new
+                regression (pair accepted; lone file, bad magic, empty, extra name
+                rejected); host tests 76/76; patch re-run is a verified no-op. Real
+                aapt2/apksigner parsing re-checked on the debug APK. No device scenario.
+- Commits:      introduced `4d59f85`; fix in the ensuing commit.
 
 ### BUG-059 — Source archive hard-link validation accepts a lexical root escape
 - Severity:     low (host release tooling; archive inspection only)

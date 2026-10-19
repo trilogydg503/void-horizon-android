@@ -43,7 +43,8 @@ No dependency, endpoint or service is added.
 ## Verification
 
 BUG-056 adds `LandscapeLayoutTest` (five scenarios) and the loopback-only
-`tools/fixtures/landscape_server.py` on port 8719. It checks actual Activity
+`tools/fixtures/landscape_server.py` on port **8720** (BUG-061 moved it off 8719,
+which stays never-listened for LoadErrorTest/HistoryTest). It checks actual Activity
 landscape geometry, reachable labeled tools/Back, scrolling observed by the fixture,
 retained GeckoView/session and address edits through rotation, and user-started
 quiet-tone fixture media state/stop (the established media fixture on 8711/8712).
@@ -75,9 +76,9 @@ python tools\fixtures\landscape_server.py
 # In a second PowerShell with the selected ANDROID_SERIAL:
 adb -s $env:ANDROID_SERIAL reverse tcp:8711 tcp:8711
 adb -s $env:ANDROID_SERIAL reverse tcp:8712 tcp:8712
-adb -s $env:ANDROID_SERIAL reverse tcp:8719 tcp:8719
+adb -s $env:ANDROID_SERIAL reverse tcp:8720 tcp:8720
 .\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true" "-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.LandscapeLayoutTest" "-Pandroid.testInstrumentationRunnerArguments.vhHttpFixtures=true"
-adb -s $env:ANDROID_SERIAL reverse --remove tcp:8719
+adb -s $env:ANDROID_SERIAL reverse --remove tcp:8720
 adb -s $env:ANDROID_SERIAL reverse --remove tcp:8711
 adb -s $env:ANDROID_SERIAL reverse --remove tcp:8712
 ```

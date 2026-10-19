@@ -212,6 +212,17 @@ class PreparationTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 apk_assets(self.archive(**changes), files, b"engine")
 
+    def test_bug060_generated_art_profile_pair_only(self):
+        files = {"app/src/main/assets/fixture.txt": b"baseline"}
+        pair = {"assets/dexopt/baseline.prof": b"pro\x00010\x00x", "assets/dexopt/baseline.profm": b"prm\x00002\x00x"}
+        self.assertEqual(apk_assets(self.archive(**pair), files, b"engine"), 4)
+        for changes in ({"assets/dexopt/baseline.prof": pair["assets/dexopt/baseline.prof"]},
+                        {**pair, "assets/dexopt/baseline.prof": b"zip\x00payload"},
+                        {**pair, "assets/dexopt/baseline.profm": b""},
+                        {**pair, "assets/dexopt/other.prof": b"pro\x00010\x00x"}):
+            with self.assertRaises(ValueError):
+                apk_assets(self.archive(**changes), files, b"engine")
+
     def test_r8_records_require_r8_and_app_mapping(self):
         for name in ("mapping.txt", "configuration.txt", "usage.txt"):
             (self.work / name).write_text("fixture", encoding="utf-8")

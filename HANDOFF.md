@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-19 — Claude Code full audit of Codex work** (owner: "Do a full audit on
+  Codex work since you last touched it. Track any new bugs, fix them. Lets continue."):
+  clean `main` at `8ee19c6` on entry; local identity verified. Audited the 12 Codex
+  commits `3099e4a`…`8ee19c6` (app: BUG-054/055/056; tests; release/source tooling).
+  Found and fixed **BUG-060** (candidate preflight would reject every real minified
+  release APK's AGP baseline profile) and **BUG-061** (landscape fixture occupied the
+  reserved never-listened port 8719). Both via Python patches, verified. App code is
+  unchanged. Fix commit is the ensuing commit with this handoff; tree clean after it.
+
 - **2026-10-18 npm upstream acquisition:** clean `main` at `2ff9546` on entry;
   local identity verified. Added the host-only archive collector/inspector and
   29 regressions, acquisition guide and current README/source/licence/tracker
@@ -210,6 +219,14 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-19 audit:** one authorized Pixel 9a, Android 17 / SDK 37, USB powered,
+  battery 80% (held at 80%, not charging). ADB 37.0.1, JBR 25.0.3, Gradle 9.6.1; Gecko
+  158.0.20261007201254 still latest. Debug build of the unchanged app code installed
+  over by connected tests (leave-APKs-installed; **211,728,316 bytes**), no clear or
+  uninstall. No owner media session before/after. End: app process gone, 0 reverse
+  mappings, no listeners on 8711/8712/8719/8720, test screenshot removed from the
+  app cache, four profile hashes identical to entry.
+
 - **2026-10-18 npm acquisition (read-only):** one authorized Pixel 9a, Android 17,
   SDK 37; USB powered/charging, battery 80%. Explicit target selected. No profile
   reads, inputs, install, instrumentation, fixture process or reverse mapping.
@@ -373,6 +390,26 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-19 audit (Claude Code).** Reviewed: BUG-054 fail-closed startup permission
+  check (`BrowserEngine`, `StoredSitePermissions`; late results ignored, retry only
+  after failure, debug-only fault hook), BUG-055 queued-address guard (`BrowserTab`),
+  BUG-056 compact landscape chrome (`BrowserScreen`; tools Back handler is composed
+  after page Back, so it wins), their tests/fixtures, and all release/source tooling
+  (`source_bundle`, `rebuild_source_bundle`, `collect_npm_metadata`,
+  `acquire_npm_sources`, `dependency_sources`, `audit_release`, `candidate_preflight`).
+  The preflight's aapt2/apksigner parsers were re-checked against real SDK output
+  from the debug APK — they hold. Two defects fixed:
+  - **BUG-060:** `candidate_preflight.apk_assets` allowed only app assets + `omni.ja`;
+    `:app:mergeReleaseArtProfile` shows 3,007 library rules, so AGP packages
+    `assets/dexopt/baseline.prof` + `.profm` in release. Now exactly that pair is
+    accepted (both or neither, ≤ 4 MiB, ART magic). Patch
+    `tools/patches/BUG-060-release-art-profile-assets.py`; docs/RELEASE-PREPARATION.md.
+  - **BUG-061:** `landscape_server.py`/`LandscapeLayoutTest` moved 8719 → **8720**;
+    8719 stays never-listened (LoadErrorTest, HistoryTest). Patch
+    `tools/patches/BUG-061-landscape-fixture-port.py`; docs/ACCESSIBILITY.md commands.
+  - Note: a multi-class `-Pandroid.testInstrumentationRunnerArguments.class=A,B` ran
+    only the first class here; run classes one per invocation (or the full suite).
 
 - **Pinned npm upstream sources:** `tools/release/acquire_npm_sources.py` checks
   a trusted inventory SHA against committed lock/SRI tarballs, fetches six GitHub
@@ -981,6 +1018,28 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-19 — Claude Code audit (BUG-060/061):
+
+- **automated PASS:** baseline before edits — `lintDebug testDebugUnitTest
+  assembleDebug` (64 JVM tests), host tooling 75/75. After: host tooling **76/76**
+  (`python -m unittest discover -s tools\release -p "test*.py"`), both patch scripts
+  re-run as verified no-ops, final `lintDebug` (0 errors, existing 7 warnings/2 hints;
+  androidTest re-analyzed), 64/64 JVM tests and `assembleDebug` PASS.
+  BUG-060 scratch repro: rejected before, accepted after.
+- **device PASS (agent-observed):** fixtures `shield_fixture_server.py` (8711/8712)
+  and `landscape_server.py` (8720), only those three ports mapped. One class per run:
+  LandscapeLayoutTest **5/5**, LoadErrorTest **1/1**, PermissionStartupTest **4/4**,
+  QueuedAddressTest **1/1**, FullscreenTest **1/1** = 12/12.
+  `python tools\fixtures\verify_permission_startup.py --since-file logs\audit-start.txt`
+  **5/5 PASS** (one checkpoint then one document each, 0 leaks). Landscape log: one
+  `/landscape.html` + `/scrolled` on 8720.
+- **device repro (expected FAIL, before-state):** throwaway loopback listener on 8719
+  mapped → LoadErrorTest FAILED (20 s, no refused-connection notice). Mapping and
+  listener removed afterwards.
+- Four profile hashes (`bookmarks/downloads/history/session.json`) identical before/after.
+- **NOT RUN:** full connected suite (130+), other server audits, release/R8. No owner
+  sensory checks were needed for this tooling-only slice.
 
 2026-10-18 — pinned npm source acquisition:
 
@@ -1772,6 +1831,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-19 audit:** BUG-060 (host release tooling) and BUG-061 (test tooling port
+  conflict) Verified/Closed. No open product bug found in Codex's app changes. Next free
+  **BUG-062**.
+
 - **Npm upstream acquisition:** no new product defect; host-tooling BUG-059 fixed
   and Verified/Closed with synthetic before/after evidence. Next free **BUG-060**.
   Generated-output correspondence, original build-tool closure, Maven/Gecko
@@ -2003,6 +2066,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After the 2026-10-19 audit:** unchanged — bounded Maven source-artifact acquisition/
+reconciliation and mapping the pinned Gecko SCM revision to engine source provenance
+(below). Before the next phone milestone that touches layout or loading, run the
+**full** connected suite once with every fixture (landscape on 8720, nothing on 8719)
+to prove BUG-061 end-to-end; this audit ran only the five affected classes. Release
+signing/Play-services/GPL decisions in §6 still gate the actual release/R8 harness.
 
 **After npm source acquisition (2026-10-18):** six archives are retained and
 inspected; see `docs/NPM-SOURCE-ACQUISITION.md`. Next independent slice: bounded

@@ -80,6 +80,11 @@ After the owner approves release signing/build and a real candidate exists,
   resolved by resource ID, with ambiguous/qualified selections refused.
 - Every packaged main asset against the selected Git commit, plus `omni.ja`
   against the verified cached Gecko AAR. Debug fixture assets/extra overlays fail.
+  The only other accepted assets are AGP's generated ART baseline-profile pair
+  `assets/dexopt/baseline.prof` + `baseline.profm` (both or neither; ≤ 4 MiB each,
+  ART profile magic). Minified release builds compile the libraries' profiles
+  (Compose ships one; `mergeReleaseArtProfile` = 3,007 rules on 2026-10-19), so a
+  real candidate contains them (BUG-060). Their content is generated, not source-bound.
   Native ABI must remain arm64-v8a and app DEX must be present.
 - Presence and hashes of R8 mapping/configuration/usage files, including an R8
   compiler header and app mapping. Keep these from the same exact trusted build.

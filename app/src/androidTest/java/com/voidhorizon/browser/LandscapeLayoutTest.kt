@@ -104,7 +104,8 @@ class LandscapeLayoutTest {
 
     private fun load() {
         compose.waitUntil(30_000) { app.engine().navigationAllowed }
-        compose.runOnIdle { tab.submit("http://localhost:8719/landscape.html") }
+        // BUG-061: 8720, not 8719 — LoadErrorTest/HistoryTest need 8719 to refuse connections.
+        compose.runOnIdle { tab.submit("http://localhost:8720/landscape.html") }
         compose.waitUntil(20_000) { !tab.loading && tab.title == "Landscape ready" }
     }
 
