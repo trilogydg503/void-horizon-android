@@ -6,6 +6,7 @@
 
 - **BUG-061** Verified/Closed (low, test tooling): landscape fixture moved 8719 → 8720;
   8719 stays never-listened so LoadErrorTest/HistoryTest and LandscapeLayoutTest can share a run.
+  Proven end-to-end: full suite 135/135 + 15 audits + restart 1/1 in one session.
 - **BUG-060** Verified/Closed (low, host release tooling): candidate preflight accepts
   AGP's generated ART baseline-profile pair; any other unexpected asset still fails. 76/76.
 - **2026-10-19 Claude Code audit** of Codex `3099e4a`…`8ee19c6`: app changes (BUG-054/055/056)
@@ -142,6 +143,9 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
                 PermissionStartupTest 4/4, QueuedAddressTest 1/1, FullscreenTest 1/1;
                 landscape server saw one document + scroll on 8720. Patch re-run no-op.
                 Four profile hashes unchanged; all mappings/listeners removed.
+                End-to-end (2026-10-19): unfiltered full connected suite with all six
+                fixture servers (8711–8718 + 8720 mapped, 8719 closed and unmapped)
+                **135/135**, all 15 server audits PASS, HTTP restart batch 1/1 + audit PASS.
 - Commits:      introduced `6436554`; fixed `a480887`
 
 ### BUG-060 — Candidate preflight rejects AGP's generated ART baseline profile assets

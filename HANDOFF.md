@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-19 later — Claude Code full-suite proof of BUG-061** (owner: "Do this task
+  here: Full connected suite run proving BUG-061 end-to-end"): clean `main` at `de840b3`
+  on entry. Docs-only milestone: full suite **135/135**, 15/15 audits, restart 1/1 +
+  audit, profile unchanged. No source change; this ensuing docs commit leaves a clean tree.
+
 - **2026-10-19 — Claude Code full audit of Codex work** (owner: "Do a full audit on
   Codex work since you last touched it. Track any new bugs, fix them. Lets continue."):
   clean `main` at `8ee19c6` on entry; local identity verified. Audited the 12 Codex
@@ -1020,6 +1025,34 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-19 later — Claude Code full connected suite (BUG-061 end-to-end, app code of
+`8ee19c6`/`a480887`, Pixel 9a / Android 17, USB powered, 80%):
+
+- **device PASS (agent-observed):** session-local scratch runner adapted from Codex's
+  `logs\audit-device-run.ps1`: servers `shield_fixture_server`, `shield_panel_server`,
+  `list_update_server`, `capture_permission_server`, `http_exception_server` (with
+  `logs\http-fixture-{cert,key}.pem`) and `landscape_server`; listeners/mappings
+  8711–8718 + **8720**; guard aborts if anything listens on or maps **8719** (none did).
+  Unfiltered `:app:connectedDebugAndroidTest` with leave-APKs-installed,
+  `vhHttpFixtures=true`, `vhRealSites=true`: **135/135**, 0 failures/errors/skips
+  (08:04–08:10; XML `logs\bug061-full.xml`). The count grew from 130 by Landscape 5.
+- **device PASS:** all **15** audits `tools\fixtures\verify_*.py --since-file
+  logs\bug061-full-start.txt` (permission_startup, shield_panel, scriptlets, tabs,
+  downloads, session_restore, youtube_controls, private_tabs, filter_updates,
+  capture_permissions, location_permissions, incoming_links, download_manager,
+  accessibility, http_exceptions). Landscape log: one `/landscape.html` + `/scrolled`.
+- **device PASS:** fresh-process `HttpExceptionTest#restartScope` with
+  `vhHttpRestartStage=verify` **1/1**; `verify_http_exceptions.py --restart-verify`:
+  0 anonymous root probes, 0 unapproved documents.
+- Four profile hashes identical to session entry across both batches. Four synthetic
+  test captures (`vh-*.png`, fixture pages) archived to ignored `logs\bug061-captures\`
+  and removed from the app cache; nothing left in `/data/local/tmp`.
+- **Tooling note (not a product bug):** in Windows PowerShell 5.1 a runner with
+  `$ErrorActionPreference='Stop'` treats Java's stderr `NOTE: Picked up
+  JDK_JAVA_OPTIONS` as terminating; the first batch's Gradle console log was lost
+  (the suite still ran; result taken from the XML). Run Gradle with 'Continue' and
+  check `$LASTEXITCODE`.
 
 2026-10-19 — Claude Code audit (BUG-060/061):
 
@@ -2071,9 +2104,7 @@ tabs and bookmarks → owner-confirmed working.
 
 **After the 2026-10-19 audit:** unchanged — bounded Maven source-artifact acquisition/
 reconciliation and mapping the pinned Gecko SCM revision to engine source provenance
-(below). Before the next phone milestone that touches layout or loading, run the
-**full** connected suite once with every fixture (landscape on 8720, nothing on 8719)
-to prove BUG-061 end-to-end; this audit ran only the five affected classes. Release
+(below). The BUG-061 full-suite proof is done (135/135 + 15 audits + restart). Release
 signing/Play-services/GPL decisions in §6 still gate the actual release/R8 harness.
 
 **After npm source acquisition (2026-10-18):** six archives are retained and

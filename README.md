@@ -58,7 +58,9 @@ Maven/Gecko source acquisition and release phone acceptance remain open.
 **2026-10-19 audit (Claude Code):** Codex's BUG-054/055/056 app changes re-verified
 on the phone, 12/12 + permission-startup server audit 5/5. The landscape fixture now
 listens on **8720** (BUG-061); **8719 must stay unused** because LoadErrorTest and
-HistoryTest need a refused connection there.
+HistoryTest need a refused connection there. Full connected suite with every fixture
+(8711–8718 + 8720): **135/135**, all 15 server audits and the HTTP restart batch PASS;
+saved-profile hashes unchanged.
 
 - **GeckoView engine** (owner decision 2026-10-12; evidence in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7), one `GeckoRuntime`
