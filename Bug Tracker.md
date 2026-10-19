@@ -142,7 +142,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
                 PermissionStartupTest 4/4, QueuedAddressTest 1/1, FullscreenTest 1/1;
                 landscape server saw one document + scroll on 8720. Patch re-run no-op.
                 Four profile hashes unchanged; all mappings/listeners removed.
-- Commits:      introduced `6436554`; fix in the ensuing commit.
+- Commits:      introduced `6436554`; fixed `a480887`
 
 ### BUG-060 — Candidate preflight rejects AGP's generated ART baseline profile assets
 - Severity:     low (host release tooling; fails closed, would block a real candidate)
@@ -168,7 +168,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
                 regression (pair accepted; lone file, bad magic, empty, extra name
                 rejected); host tests 76/76; patch re-run is a verified no-op. Real
                 aapt2/apksigner parsing re-checked on the debug APK. No device scenario.
-- Commits:      introduced `4d59f85`; fix in the ensuing commit.
+- Commits:      introduced `4d59f85`; fixed `a480887`
 
 ### BUG-059 — Source archive hard-link validation accepts a lexical root escape
 - Severity:     low (host release tooling; archive inspection only)

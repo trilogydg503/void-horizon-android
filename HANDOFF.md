@@ -14,7 +14,9 @@ milestone; commit it in a docs commit.
   Found and fixed **BUG-060** (candidate preflight would reject every real minified
   release APK's AGP baseline profile) and **BUG-061** (landscape fixture occupied the
   reserved never-listened port 8719). Both via Python patches, verified. App code is
-  unchanged. Fix commit is the ensuing commit with this handoff; tree clean after it.
+  unchanged. Fix commit **`a480887`** (patches, tests, docs); this ensuing docs commit
+  records the hash and leaves a clean tree. Git-ignored local files only:
+  `local.properties`, `logs\`, `tools\shield\node_modules\`.
 
 - **2026-10-18 npm upstream acquisition:** clean `main` at `2ff9546` on entry;
   local identity verified. Added the host-only archive collector/inspector and
