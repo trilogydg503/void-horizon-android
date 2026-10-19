@@ -96,11 +96,15 @@ All responses are inspected before output creation; the completion index is
 written last. Failed writes may leave an incomplete folder without that marker.
 Existing evidence is never overwritten.
 
-**automated PASS:** 27 new acquisition regressions; 73/73 release-tooling tests
+**automated PASS:** 29 new acquisition/link regressions; 75/75 release-tooling tests
 overall. They cover trusted-hash/lock drift, unsafe identities/paths/links, member
 and expansion bounds, gzip corruption, timeout/HTTP failure, source-map resolution,
 manifest ambiguity, licence/source differences, offline tampering and output
 preservation. The existing lint/64 JVM tests/debug build baseline also passed.
+Final review caught **BUG-059** in the new tool: hard-link target text was checked
+before normalization. Two synthetic escaping targets reproduced it; the committed
+Python patch normalizes both link kinds and the new regressions pass. No hard
+links occur in the six acquired archives; the full offline index remains identical.
 **NOT RUN:** upstream builds, release signing/R8/runtime or new phone scenarios.
 Phone check only: Pixel 9a / Android 17 / SDK 37, USB charging, battery 80%.
 

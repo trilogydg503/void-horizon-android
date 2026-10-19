@@ -124,7 +124,7 @@ def inspect_archive(data, repo, head):
                 target = member.linkname
                 require(target and not target.startswith("/") and "\\" not in target and ":" not in target and
                         not any(ord(c) < 32 for c in target), "Unsafe archive link")
-                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), target)) if member.issym() else target
+                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), target) if member.issym() else target)
                 require(resolved == root or resolved.startswith(root + "/"), "Archive link escapes source root")
                 links.append({"path": relative, "target": target, "kind": "symlink" if member.issym() else "hardlink"})
                 continue

@@ -50,7 +50,8 @@ adds a source-acquisition inventory (122 Maven modules, 119 Maven notice compone
 The existing debug APK is correctly refused as a release candidate. The next
 [npm source acquisition](docs/NPM-SOURCE-ACQUISITION.md) retains six pinned upstream
 archives: 17 manifests and 16 published licence files match; 25 TypeScript content
-checks match. Host tests **73/73 PASS**. Compiled-output correspondence, Maven/Gecko
+checks match. Host tests **75/75 PASS**, including archive-checker BUG-059.
+Compiled-output correspondence, Maven/Gecko
 source acquisition and release phone acceptance remain open.
 
 - **GeckoView engine** (owner decision 2026-10-12; evidence in

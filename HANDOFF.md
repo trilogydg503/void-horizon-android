@@ -9,12 +9,14 @@ milestone; commit it in a docs commit.
 
 - **2026-10-18 npm upstream acquisition:** clean `main` at `2ff9546` on entry;
   local identity verified. Added the host-only archive collector/inspector and
-  27 regressions, acquisition guide and current README/source/licence/tracker
+  29 regressions, acquisition guide and current README/source/licence/tracker
   records. Six archives retained locally; 17 manifests/16 licence files match,
   25 source-content checks match. Full index offline repeat PASS; host tooling
-  **73/73 PASS**, debug baseline PASS. App/build/dependencies/notices/profile
+  **75/75 PASS**, debug baseline PASS. App/build/dependencies/notices/profile
   unchanged; no install, launch, source execution, signing or publishing.
-  Implementation hash is recorded by the ensuing documentation commit.
+  Acquisition implementation **`56fc5dd`**; final review found host-tooling
+  BUG-059 (hard-link normalization), reproduced and fixed with a Python patch.
+  The ensuing docs commit records its fixing hash and clean final tree.
 
 - **2026-10-18 source provenance / candidate preflight:** clean `main` at `5cbddb9`
   on entry; repository-local identity verified. New dependency inventory, explicit
@@ -989,8 +991,12 @@ Previous milestones retained:
   :app:lintDebug :app:testDebugUnitTest :app:assembleDebug --console=plain`.
   `logs/upstream-source-baseline.txt`, BUILD SUCCESSFUL (9s); 64 JVM tests,
   existing lint findings unchanged. App/build inputs unchanged in this slice.
-- **automated PASS 73/73:** `python -m unittest discover -s tools/release -p
-  "test*.py"`, including 27 new acquisition tests. Synthetic sources only.
+- **automated PASS 75/75:** `python -m unittest discover -s tools/release -p
+  "test*.py"`, including 29 new acquisition/link tests. Synthetic sources only.
+- **BUG-059:** before fix, `python -m unittest discover -s tools/release -p
+  "test_source_links.py"` reproduces two escaping hard-link failures. Python
+  patch applied and already-applied no-op verified; full suite 75/75 and complete
+  real-archive offline repeat PASS after correction. Links are never followed.
 - **automated PASS:** `python tools/release/acquire_npm_sources.py
   logs/source-provenance/4d59f85-inventory.json --inventory-sha256
   d935b0b55d4ecd2807cf7cf37707fa5d3fec2d6c1257007bc26005f75b07f133
@@ -1765,7 +1771,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **Npm upstream acquisition:** no new product defect. Next free **BUG-059**.
+- **Npm upstream acquisition:** no new product defect; host-tooling BUG-059 fixed
+  and Verified/Closed with synthetic before/after evidence. Next free **BUG-060**.
   Generated-output correspondence, original build-tool closure, Maven/Gecko
   sources and owner distribution/signing decisions remain release gaps.
 

@@ -1,11 +1,16 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-059`
+**Next free ID:** `BUG-060`
 
 ## Open bugs
 
+- **BUG-059** Verified/Closed (low, host release tooling): hard-link targets now
+  receive POSIX normalization before the commit-root containment check; 75/75 PASS.
+  Archives are never extracted/followed; no phone/app effect.
+
 - **2026-10-18 npm upstream acquisition:** no new product defect found; next free
-  ID remains **BUG-059**. Six archives inspected, 73/73 host tooling tests PASS.
+  ID is **BUG-060** after the host-tooling BUG-059 fix. Six archives inspected,
+  75/75 host tooling tests PASS.
   Generated-output correspondence and remaining Maven/Gecko sources are release
   preparation gaps (`docs/NPM-SOURCE-ACQUISITION.md`), not observed browser defects.
 
@@ -103,6 +108,28 @@ awaits owner confirmation in everyday YouTube use.
 Older next-free counters below are historical; use the counter at the top.
 
 Feature requests are not bugs; they are queued in HANDOFF §7.
+
+### BUG-059 — Source archive hard-link validation accepts a lexical root escape
+- Severity:     low (host release tooling; archive inspection only)
+- Status:       Verified/Closed (host tooling, automated evidence)
+- Found:        2026-10-18, final review of `56fc5dd`
+- Device:       Windows 11 / Python host tool; phone/app/engine not involved
+- Repro:        Inspect a synthetic source TAR containing a regular file and hard-link
+                target `repo-FULL_SHA/../../outside`.
+- Expected:     Reject the escaping target before producing an inspection index.
+- Actual:       Raw prefix check accepts the target. No link is extracted/followed.
+- Evidence:     `tools/release/test_source_links.py`; six real archives contain no
+                hard links (one internal symlink only), so retained evidence is unaffected.
+- Files:        `tools/release/acquire_npm_sources.py`
+- Root cause:   Symlink targets were normalized; hard-link targets used raw text.
+- Patch script: `tools/patches/BUG-059-source-hardlink-normalization.py`
+- Fix:          Normalize both link kinds before checking containment; keep every link
+                unextracted/unfollowed.
+- Verification: automated PASS — two escaping hard-link cases reproduced before fix;
+                75/75 host tests pass after, including two new link regressions.
+                Patch already-applied no-op verified; six archive inspections and full
+                trusted index remain byte-identical offline. No device scenario applies.
+- Commits:      introduced `56fc5dd`; fixing hash recorded after verification
 
 ### BUG-058 — Licence documentation miscounts Maven licences and version platforms
 - Severity: low (documentation; shipped notices and dependency versions are unchanged)
