@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-19 — Claude Code Maven/Gecko source provenance** (owner: "Continue with the
+  next slice: bounded Maven source-artifact acquisition and mapping the pinned Gecko SCM
+  revision to engine source provenance."): clean `main` at `850a43f` on entry. New host
+  tools `upstream_fetch.py`, `acquire_maven_sources.py`, `gecko_provenance.py`, 22 tests,
+  three public Mozilla fixtures (+ `.gitattributes` binary rule via Python patch) and
+  `docs/MAVEN-GECKO-SOURCES.md`; README/RELEASE-PREPARATION/THIRD-PARTY/tracker updated.
+  No app/build/dependency/notice/profile change. Implementation is the ensuing commit;
+  tree clean after it.
+
 - **2026-10-19 later — Claude Code full-suite proof of BUG-061** (owner: "Do this task
   here: Full connected suite run proving BUG-061 end-to-end"): clean `main` at `de840b3`
   on entry. Docs-only milestone: full suite **135/135**, 15/15 audits, restart 1/1 +
@@ -397,6 +406,21 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Maven/Gecko provenance (2026-10-19, Claude Code).** Details and numbers:
+  `docs/MAVEN-GECKO-SOURCES.md`. `gecko_provenance.py`: POM revision `eb9a6e3a…` → git
+  `3c71aeac…` confirmed by hg json-rev, lando hg2git and GitHub `FIREFOX_158_0_BUILD2`;
+  6/6 Mozilla signatures verified with `gpgv` (isolated home/keyring) against the
+  primary+subkey pinned from Mozilla's 2026-08-10 security post — POM, module, sources
+  JAR, the cached shipped AAR, `SHA256SUMS`, the 815 MB source tarball; 314/317 GeckoView
+  Java sources byte-identical in the signed tree, 0 different. `acquire_maven_sources.py`:
+  122 modules classified, 72 source JARs bound to cached binaries by repository SHA-1
+  (KMP file names from Gradle module metadata), class `SourceFile` correspondence
+  4,498/4,830 exact path, gaps itemized. `upstream_fetch.py`: shared bounded fetcher,
+  host allowlist, one reviewed redirect (hg → hg-edge).
+  Decisions: Maven PGP signatures retained but not verified (no pinned signer keys);
+  the full tarball is opt-in (`--engine-source`); Git for Windows' `gpgv` needs relative
+  `./` paths (it reads `C:\` as a URL scheme).
 
 - **2026-10-19 audit (Claude Code).** Reviewed: BUG-054 fail-closed startup permission
   check (`BrowserEngine`, `StoredSitePermissions`; late results ignored, retry only
@@ -1025,6 +1049,25 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-19 — Claude Code Maven/Gecko source provenance (host only):
+
+- **automated PASS:** `python -m unittest discover -s tools\release -p "test*.py"`
+  **98/98** (22 new, incl. real Mozilla signature valid + one-byte tamper refused).
+  Patch `tools\patches\maven-gecko-fixtures-binary.py` applied, re-run verified no-op;
+  `git check-attr` shows the fixtures `binary`.
+- **automated PASS (acquisition):** Maven index
+  `logs\source-provenance\maven-sources-reviewed-4d59f85\maven-sources-index.json`
+  SHA-256 `fa9214c2…f75f`; Gecko index
+  `logs\source-provenance\gecko-provenance-reviewed-158.0\gecko-provenance-index.json`
+  SHA-256 `6a9217b1…a9c3`. Both `--verify-offline` re-runs byte-identical (Gecko incl.
+  re-hash, re-signature and re-scan of the tarball). Tamper of a retained source-JAR
+  copy refused. Exact commands in `docs/MAVEN-GECKO-SOURCES.md`.
+- **automated PASS:** `lintDebug testDebugUnitTest assembleDebug` BUILD SUCCESSFUL
+  (no app inputs changed, so tasks were up to date). Device Check at end: Pixel 9a /
+  Android 17 connected, USB powered, 80%, no reverse mappings; phone not used.
+- **NOT RUN / not applicable:** engine and library rebuilds, Maven PGP verification,
+  release signing/R8, phone scenarios (no app change). Trial folders removed.
 
 2026-10-19 later — Claude Code full connected suite (BUG-061 end-to-end, app code of
 `8ee19c6`/`a480887`, Pixel 9a / Android 17, USB powered, 80%):
@@ -2101,6 +2144,16 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After Maven/Gecko provenance (2026-10-19):** source acquisition is now as complete as
+it can be without rebuilds or owner decisions. The release path is gated on §6:
+signing key/release build approval, Play-services retention, and the GPL/source-offer
+wording (the new evidence can back an "exact inputs" offer if the owner wants one).
+Independent engineering while those are open: a release-specific phone harness
+(current fixture tools assume the debug package and `run-as`), so the signed R8
+candidate can be tested immediately after approval. Acceptance: harness runs against
+the debug build in a dry mode without touching the debug profile, and refuses the
+release package until a candidate exists. Earlier next-task notes below are history.
 
 **After the 2026-10-19 audit:** unchanged — bounded Maven source-artifact acquisition/
 reconciliation and mapping the pinned Gecko SCM revision to engine source provenance

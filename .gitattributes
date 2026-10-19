@@ -8,3 +8,6 @@
 *.webp binary
 *.ico binary
 *.jar binary
+
+# Mozilla-signed provenance fixtures: signatures cover the exact bytes.
+tools/release/fixtures/** binary

@@ -24,8 +24,14 @@ decision and the in-app notices remain unchanged.
 [`NPM-SOURCE-ACQUISITION.md`](NPM-SOURCE-ACQUISITION.md) records six retained
 repository archives, 17 matching name/version/licence manifests, 16 identical
 published licence files and 25 matching source-content checks. Generated outputs
-remain unproven; Maven/Gecko source coverage and the owner distribution gates
-remain open. No shipped asset or attribution text changed.
+remain unproven. No shipped asset or attribution text changed.
+
+**Maven/Gecko sources (2026-10-19):** [`MAVEN-GECKO-SOURCES.md`](MAVEN-GECKO-SOURCES.md).
+The notices' GeckoView source link (`FIREFOX_158_0_BUILD2`) is now verified to name the
+POM's exact revision, and the shipped AAR plus the full engine source tarball verify
+against Mozilla's pinned release key. 72 Maven source JARs (39 licence files inside)
+are retained and bound to the shipped binaries by repository checksums. Rebuilds and
+the owner distribution gates remain open; the in-app notices are unchanged.
 
 ## Shipped in the app
 

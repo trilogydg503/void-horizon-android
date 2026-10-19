@@ -55,6 +55,16 @@ BUG-060 (the preflight now accepts AGP's generated `assets/dexopt/baseline.prof`
 pair that every minified release APK carries). Compiled-output correspondence,
 Maven/Gecko source acquisition and release phone acceptance remain open.
 
+**Maven/Gecko source provenance (2026-10-19):**
+[`docs/MAVEN-GECKO-SOURCES.md`](docs/MAVEN-GECKO-SOURCES.md). The GeckoView POM
+revision maps to git `3c71aeac…` / tag `FIREFOX_158_0_BUILD2` through three agreeing
+sources; Mozilla's signatures on the shipped AAR, its POM/module/sources, release
+checksums and the full Firefox 158.0 source tarball verify against a pinned key; 314 of
+317 published GeckoView Java sources are byte-identical in that signed tree (3 generated,
+0 different). 72 Maven source JARs are bound to the shipped binaries by repository
+checksums (4,498 of 4,830 declared source files at exact paths; gaps itemized). Host
+tooling only, **98/98** tests; native rebuilds and distribution decisions remain open.
+
 **2026-10-19 audit (Claude Code):** Codex's BUG-054/055/056 app changes re-verified
 on the phone, 12/12 + permission-startup server audit 5/5. The landscape fixture now
 listens on **8720** (BUG-061); **8719 must stay unused** because LoadErrorTest and

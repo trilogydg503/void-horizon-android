@@ -4,6 +4,13 @@
 
 ## Open bugs
 
+- **2026-10-19 Maven/Gecko source provenance:** no product defect; next free ID stays
+  **BUG-062**. Upstream notes (not app bugs): Mozilla revoked its 2025 release signing
+  subkey on 2026-08-06 and signs with a new one (GeckoView 158 uses the new subkey;
+  `gecko_provenance.py` pins it); 12 older androidx artifacts publish no PGP signature.
+  Generated/vendored classes without published source are itemized in
+  `docs/MAVEN-GECKO-SOURCES.md`.
+
 - **BUG-061** Verified/Closed (low, test tooling): landscape fixture moved 8719 → 8720;
   8719 stays never-listened so LoadErrorTest/HistoryTest and LandscapeLayoutTest can share a run.
   Proven end-to-end: full suite 135/135 + 15 audits + restart 1/1 in one session.

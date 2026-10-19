@@ -35,20 +35,22 @@ outputs have not been reproduced from the acquired source trees.
 | remusao/mono | `27c72bf6f12f8e500b19509eef5eb14445e6e2d5` | 6 |
 | remusao/tldts | `3ac3c4cd3161b0e56383ff93c23a79a7e5e91508` | 2 |
 
-Gecko's exact POM SCM revision remains
-`eb9a6e3a736802c8e080a76c44dc81f409d99d54`. The friendly Firefox-tag mapping and
-full engine source are still unverified/not acquired. No Maven source JAR is
-currently cached. Source-JAR URLs in the report are acquisition candidates only;
-they were not downloaded or verified. A source JAR alone would not cover Gecko's
-native engine. No public source archive is assumed for the four proprietary
-Play-services components.
+Gecko's exact POM SCM revision is `eb9a6e3a736802c8e080a76c44dc81f409d99d54`.
+**2026-10-19:** [MAVEN-GECKO-SOURCES.md](MAVEN-GECKO-SOURCES.md) maps it to git
+commit `3c71aeac…` and the `FIREFOX_158_0_BUILD2` tag through three agreeing Mozilla/
+GitHub sources, verifies Mozilla's signatures on the POM, module, sources JAR, the
+shipped AAR, release `SHA256SUMS` and the full source tarball against a pinned key,
+and finds 314 of 317 published GeckoView Java sources byte-identical in that signed
+tree (3 build-generated, 0 different). The same step acquires 72 Maven source JARs
+bound to the cached shipped binaries by repository checksums, with a per-class
+correspondence report. A source JAR alone would not cover Gecko's native engine,
+and native/`omni.ja` rebuilds remain unproven. No public source archive is assumed
+for the four proprietary Play-services components.
 
-The six npm repository archives and their licence/build inputs are now retained
-with explicit correspondence gaps. Next, resolve Maven/Gecko source archives
-with bounded downloads. Preserve raw evidence/hashes, inspect archive
-paths and licences before extraction/use, and keep the original repositories'
-build prerequisites visible. The existing source bundle is still not a complete
-corresponding-source offer. Source-offer wording/distribution decisions remain open.
+The six npm repository archives, the Maven source JARs and the signed Gecko source
+tarball are now retained with explicit correspondence gaps. The existing source
+bundle is still not a complete corresponding-source offer. Source-offer
+wording/distribution decisions remain open.
 
 PowerShell, project root (check each exit status; replace `COMMITTED_REF`):
 
