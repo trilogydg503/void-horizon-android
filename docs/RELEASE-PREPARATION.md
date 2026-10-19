@@ -21,8 +21,10 @@ All **17** Windows x64 npm build inputs now have a declared exact commit, coveri
 six repositories. Thirteen commits are in the integrity-verified tarballs;
 the other four come from separately fetched npm version metadata reconciled to
 the exact lockfile name/version, tarball URL and SHA-512. These are **declared
-source candidates**, not proof that original source was acquired or built into
-the published binary. No repository code was downloaded or executed.
+source candidates**. The subsequent [npm acquisition](NPM-SOURCE-ACQUISITION.md)
+retains all six repository archives, matching 17 manifests, 16 published licence
+files and 25 source-content checks. No repository code was executed; compiled
+outputs have not been reproduced from the acquired source trees.
 
 | Public repository | Declared commit | Packages |
 | --- | --- | --- |
@@ -41,9 +43,9 @@ they were not downloaded or verified. A source JAR alone would not cover Gecko's
 native engine. No public source archive is assumed for the four proprietary
 Play-services components.
 
-The next acquisition pass should obtain the six exact repository trees, verify
-licence/build inputs and source correspondence, then resolve Maven/Gecko source
-archives with bounded downloads. Preserve raw evidence/hashes, inspect archive
+The six npm repository archives and their licence/build inputs are now retained
+with explicit correspondence gaps. Next, resolve Maven/Gecko source archives
+with bounded downloads. Preserve raw evidence/hashes, inspect archive
 paths and licences before extraction/use, and keep the original repositories'
 build prerequisites visible. The existing source bundle is still not a complete
 corresponding-source offer. Source-offer wording/distribution decisions remain open.
@@ -56,7 +58,8 @@ python tools\release\collect_npm_metadata.py --ref COMMITTED_REF --output-direct
 python tools\release\dependency_sources.py logs\release-deps.txt --ref COMMITTED_REF --registry-metadata logs\source-provenance\registry-new --output logs\source-provenance\inventory-new.json
 ```
 
-Only the explicit collector uses the network: HTTPS `registry.npmjs.org`, pinned
+For the inventory commands above, only the metadata collector uses the network:
+HTTPS `registry.npmjs.org`, pinned
 version metadata, no cookies/credentials/proxies/redirects, 20-second requests and
 a 2 MiB response bound. It validates all responses before writing, refuses an
 existing output folder, and writes the completion index last. This is host research

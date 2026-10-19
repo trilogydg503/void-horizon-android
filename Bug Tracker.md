@@ -4,6 +4,11 @@
 
 ## Open bugs
 
+- **2026-10-18 npm upstream acquisition:** no new product defect found; next free
+  ID remains **BUG-059**. Six archives inspected, 73/73 host tooling tests PASS.
+  Generated-output correspondence and remaining Maven/Gecko sources are release
+  preparation gaps (`docs/NPM-SOURCE-ACQUISITION.md`), not observed browser defects.
+
 - **BUG-058** Verified/Closed (low, documentation): Maven licence
   totals conflated shipped components and version platforms; source inventory reconciles them.
 

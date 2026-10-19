@@ -127,3 +127,9 @@ Repeated generation was identical; against-Git verification and a separate offli
 rebuild passed with the same **15/15** file matches, **17** engine checks and
 **30** Node tests. The exact commands/report path are retained in HANDOFF §4.
 This final result record is a later docs commit, outside the archived snapshot.
+
+The later [npm source acquisition](NPM-SOURCE-ACQUISITION.md) retains six upstream
+repository archives separately under ignored logs. It records matching manifests,
+licences, raw source and unresolved compiled-output correspondence. Those archives
+are not retroactively included in the bundle above; full Gecko/Maven sources and
+the distribution/source-offer decisions remain open.

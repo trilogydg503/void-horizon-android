@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-18 npm upstream acquisition:** clean `main` at `2ff9546` on entry;
+  local identity verified. Added the host-only archive collector/inspector and
+  27 regressions, acquisition guide and current README/source/licence/tracker
+  records. Six archives retained locally; 17 manifests/16 licence files match,
+  25 source-content checks match. Full index offline repeat PASS; host tooling
+  **73/73 PASS**, debug baseline PASS. App/build/dependencies/notices/profile
+  unchanged; no install, launch, source execution, signing or publishing.
+  Implementation hash is recorded by the ensuing documentation commit.
+
 - **2026-10-18 source provenance / candidate preflight:** clean `main` at `5cbddb9`
   on entry; repository-local identity verified. New dependency inventory, explicit
   npm metadata collector, read-only candidate preflight and 22 tests; new release
@@ -198,6 +207,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-18 npm acquisition (read-only):** one authorized Pixel 9a, Android 17,
+  SDK 37; USB powered/charging, battery 80%. Explicit target selected. No profile
+  reads, inputs, install, instrumentation, fixture process or reverse mapping.
+  Installed browser remains `6436554`; rotation audio is owner-confirmed from the
+  prior milestone. This host slice adds no phone runtime evidence.
+
 - **Source/provenance slice:** one authorized USB-powered Pixel 9a / Android 17 /
   SDK 37, battery 80%, charging at read-only startup check. ADB 37.0.1, JBR 25.0.3,
   Gradle 9.6.1; pinned Gecko still current. Last installed app remains `6436554`.
@@ -355,6 +370,14 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Pinned npm upstream sources:** `tools/release/acquire_npm_sources.py` checks
+  a trusted inventory SHA against committed lock/SRI tarballs, fetches six GitHub
+  commit archives with explicit bounds, and inspects paths/links/licences/build
+  recipes/manifests/source maps without extraction or upstream execution. New
+  output only under ignored logs; completion index last. Offline repeat requires
+  both trusted inventory/index hashes and preserves all evidence. See
+  `docs/NPM-SOURCE-ACQUISITION.md` for archive hashes, findings and limitations.
 
 2026-10-18 — release source/candidate preparation:
 - Inventory derives 122 Maven modules, three metadata-only BOMs, 119 Maven notice
@@ -955,6 +978,36 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-18 — pinned npm source acquisition:
+
+- **automated PASS:** Git/branch/local identity; JBR 25.0.3, Gradle 9.6.1,
+  AGP 9.4.1, Kotlin 2.4.21 / Compose BOM 2026.09.00 unchanged. Gecko release
+  checker current at 158.0.20261007201254; Mozilla advisory index checked.
+- **automated PASS:** pre-edit debug baseline, with session-local JBR/temp paths:
+  `.\gradlew.bat --no-daemon "-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8"
+  :app:lintDebug :app:testDebugUnitTest :app:assembleDebug --console=plain`.
+  `logs/upstream-source-baseline.txt`, BUILD SUCCESSFUL (9s); 64 JVM tests,
+  existing lint findings unchanged. App/build inputs unchanged in this slice.
+- **automated PASS 73/73:** `python -m unittest discover -s tools/release -p
+  "test*.py"`, including 27 new acquisition tests. Synthetic sources only.
+- **automated PASS:** `python tools/release/acquire_npm_sources.py
+  logs/source-provenance/4d59f85-inventory.json --inventory-sha256
+  d935b0b55d4ecd2807cf7cf37707fa5d3fec2d6c1257007bc26005f75b07f133
+  --output-directory logs/source-provenance/npm-upstream-reviewed-4d59f85`.
+  Six archives, 17,438,699 bytes, 1,030 regular files; index SHA-256
+  `a7cc6f539b3366172db067b4f7f602b55ed9631ca6e67c78e353243ec8b4ce0e`.
+  The same command with `--verify-offline --source-index-sha256` and that exact
+  index hash repeats every inspection/hash and reproduces the complete index.
+- **automated PASS (limited correspondence):** 17 name/version/licence manifests,
+  16 published licence files, 25 raw/embedded TypeScript package/content checks.
+  116 source-map references resolve; 56 embedded generated-JavaScript references
+  are absent upstream and remain explicit gaps. No existing compared source differs.
+  Build recipes inspected as data in `logs/npm-source-build-review.txt`.
+- **device PASS (agent-observed, read-only):** devices/getprop/battery check,
+  Pixel 9a / Android 17 / SDK 37, USB charging at 80%. **NOT RUN:** new device
+  scenarios, upstream builds, Git tree/signature validation, release signing/R8,
+  Maven/Gecko source acquisition or distribution. No new device milestone claimed.
 
 2026-10-18 — source/candidate preparation:
 - **automated PASS:** baseline `:app:lintDebug :app:testDebugUnitTest :app:assembleDebug`
@@ -1712,6 +1765,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Npm upstream acquisition:** no new product defect. Next free **BUG-059**.
+  Generated-output correspondence, original build-tool closure, Maven/Gecko
+  sources and owner distribution/signing decisions remain release gaps.
+
 - **Source/provenance slice:** BUG-058 Verified/Closed (documentation tally;
   automated evidence, no app defect). Next free **BUG-059**. No new product bug.
   Signing, source-offer/Play-services decisions and source acquisition remain gaps.
@@ -1938,6 +1995,15 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**After npm source acquisition (2026-10-18):** six archives are retained and
+inspected; see `docs/NPM-SOURCE-ACQUISITION.md`. Next independent slice: bounded
+Maven source-artifact acquisition/reconciliation and mapping the pinned Gecko SCM
+revision to full engine source/build provenance. Preserve trusted hashes and
+licences; do not treat source JARs as complete native Gecko sources. Upstream
+rebuild/dependency closure and signature/tree validation remain explicit gaps.
+After owner signing/dependency/distribution decisions, proceed to the actual
+release/R8 phone acceptance harness. Earlier acquisition tasks below are history.
 
 **After source/candidate preparation (2026-10-18):** acquire and inspect the six
 exact npm repository trees from the inventory, preserving hashes/licences and
@@ -2205,6 +2271,11 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Npm upstream acquisition:** phone read-only; no owner-profile reads or writes.
+  PC downloads only from validated `codeload.github.com` commit URLs; no new app
+  endpoint/dependency. Archives stay unextracted under ignored logs. No upstream
+  script/install/build was executed. No key, release package or published artifact.
 
 - **Source/provenance slice:** phone read-only, no profile data read or changed.
   No app endpoints/dependencies, signing key, release package or publishing. Only

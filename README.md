@@ -47,8 +47,11 @@ separate work.
 **Release preparation:** [`docs/RELEASE-PREPARATION.md`](docs/RELEASE-PREPARATION.md)
 adds a source-acquisition inventory (122 Maven modules, 119 Maven notice components,
 17 npm inputs with declared exact commits) and a read-only candidate APK preflight.
-The existing debug APK is correctly refused as a release candidate. Host tests
-46/46 PASS; full upstream source verification and release phone acceptance remain open.
+The existing debug APK is correctly refused as a release candidate. The next
+[npm source acquisition](docs/NPM-SOURCE-ACQUISITION.md) retains six pinned upstream
+archives: 17 manifests and 16 published licence files match; 25 TypeScript content
+checks match. Host tests **73/73 PASS**. Compiled-output correspondence, Maven/Gecko
+source acquisition and release phone acceptance remain open.
 
 - **GeckoView engine** (owner decision 2026-10-12; evidence in
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) §5–7), one `GeckoRuntime`

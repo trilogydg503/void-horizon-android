@@ -20,6 +20,13 @@ inputs, published npm tarballs and Gecko artifact/SCM metadata against pinned re
 Full upstream sources are not all included, so the pending distribution/source-offer
 decision and the in-app notices remain unchanged.
 
+**Upstream npm acquisition (2026-10-18):**
+[`NPM-SOURCE-ACQUISITION.md`](NPM-SOURCE-ACQUISITION.md) records six retained
+repository archives, 17 matching name/version/licence manifests, 16 identical
+published licence files and 25 matching source-content checks. Generated outputs
+remain unproven; Maven/Gecko source coverage and the owner distribution gates
+remain open. No shipped asset or attribution text changed.
+
 ## Shipped in the app
 
 | Component | Version | Licence | Where / notes |
