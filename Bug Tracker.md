@@ -117,7 +117,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   refresh coordinates and refuse an out-of-viewport target before injecting.
 - Verification: device PASS (agent-observed), FullscreenTest **1/1**, including
   >98% viewport coverage and Back exiting fullscreen without navigation.
-- Commits: pending focused implementation commit.
+- Commits: `6436554` (test input guard and verified landscape milestone).
 
 ### BUG-056 — Landscape browser chrome leaves too little viewing and scrolling space
 - Severity: medium
@@ -146,7 +146,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   audits PASS (one document each, all allowed controls, zero leaks). Final fixture
   screenshots inspected. All four saved-profile hashes unchanged. Audible playback
   remains owner-only; it is not inferred from the media-state assertions.
-- Commits: pending focused implementation commit.
+- Commits: `6436554` (compact layout, regressions, fixture and verified docs).
 
 ### BUG-055 — Initial blank callback clears a queued navigation's visible address
 - Severity: low (address UI; pending destination remains queued internally).

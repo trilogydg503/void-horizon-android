@@ -14,7 +14,8 @@ milestone; commit it in a docs commit.
   this handoff. No engine/build/dependency/profile/artwork change. Related fullscreen
   fixture safety defect BUG-057 also fixed. Final phone **20/20**, two server audits,
   lint/64 JVM tests/debug build PASS; four profile hashes unchanged. Implementation
-  hash is recorded by the ensuing docs commit; only these intended files are dirty.
+  commit **`6436554`** contains the verified implementation/tests/docs. Tree clean
+  after that commit; this ensuing docs commit records the hash and leaves it clean.
 
 - **2026-10-18 later — Codex local build-input/source bundle:** clean `main` at
   `25db62f` on entry; local identity verified. New `source_bundle.py`,
@@ -183,7 +184,7 @@ Previous snapshot (2026-10-13, evening, Codex):
 ## 2. Device
 
 - **Landscape slice:** authorized USB Pixel 9a, Android 17 / SDK 37, battery 80%
-  at startup; ADB 37.0.1, JBR 25.0.3. Debug update installed over, preserving APKs
+  at startup; ADB 37.0.1, JBR 25.0.3. Debug update (`6436554`) installed over, preserving APKs
   and saved profile. Tests request/restore only this Activity's orientation policy;
   no Android rotation/display/font settings changed. Sensory checks remain owner-only.
 
