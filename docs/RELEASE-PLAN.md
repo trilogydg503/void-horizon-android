@@ -133,8 +133,9 @@ Further preparation: [`RELEASE-PREPARATION.md`](RELEASE-PREPARATION.md) records 
 exact npm/Maven/Gecko source-acquisition inventory and the read-only candidate APK
 preflight. Run that against the approved APK/hash/certificate and matching R8
 outputs before the release phone acceptance below. A preflight pass does not
-establish runtime behavior or approve signing/distribution. The full release
-fixture/performance harness is still pending; existing debug tools cannot certify it.
+establish runtime behavior or approve signing/distribution. The release-specific
+fixture/performance harness now exists ([RELEASE-ACCEPTANCE.md](RELEASE-ACCEPTANCE.md),
+dry mode device-verified 2026-10-19); existing debug tools still cannot certify release.
 
 After explicit approval, select an owner-controlled key location outside the
 repo, offline encrypted recovery copies, alias, validity and secure password

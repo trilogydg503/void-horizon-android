@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-19 — Claude Code release acceptance harness** (owner: "Do this task here:
+  Release-specific phone test harness (dry mode)", then "Lets continue"): clean `main` at
+  `1c9ab78`. New `release_acceptance.py`, `release_fixture_server.py`,
+  `release_shield_controls.mjs`, 14 tests and `docs/RELEASE-ACCEPTANCE.md`; README/
+  RELEASE-PLAN/tracker updated. No app/build/dependency/profile change; no key or release
+  build. Implementation is the ensuing commit; tree clean after it.
+
 - **2026-10-19 — Claude Code Maven/Gecko source provenance** (owner: "Continue with the
   next slice: bounded Maven source-artifact acquisition and mapping the pinned Gecko SCM
   revision to engine source provenance."): clean `main` at `850a43f` on entry. New host
@@ -1049,6 +1056,22 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-19 — Claude Code release acceptance harness:
+
+- **automated PASS:** `python -m unittest discover -s tools\release -p "test*.py"`
+  **112/112** (14 new). Controls 10/10 vs committed release and debug `engine.bin`.
+- **device PASS (agent-observed):** Device Check (Pixel 9a / Android 17 / SDK 37, USB
+  powered, 80%, no mappings, app not running) →
+  `python tools\release\release_acceptance.py --mode dry --output logs\release-acceptance\dry-20261019c`
+  → `DRY_PASS`: controls 10/10 on the installed engine, phone path probe, 0 idle
+  endpoints, four profile hashes identical, no mappings/listeners left. Two earlier dry
+  attempts FAILED on harness defects (toybox `nc` stdin EOF; sampler needed
+  `ANDROID_SERIAL`), fixed before commit; their folders removed.
+- **device PASS (refusals):** `--mode release` without `--preflight`/acknowledgement:
+  REFUSED before ADB; with them and no release package: FAIL "not installed"
+  (`logs\release-acceptance\release-refusal-2`).
+- **NOT RUN:** release mode end to end (no approved candidate).
 
 2026-10-19 — Claude Code Maven/Gecko source provenance (host only):
 
@@ -2145,7 +2168,12 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**Release harness — research done 2026-10-19, NOT implemented (usage limit):**
+**Release harness — DELIVERED 2026-10-19** (`docs/RELEASE-ACCEPTANCE.md`; dry mode
+`DRY_PASS` on the phone, profile unchanged). Next: the owner decisions in §6; after an
+approved candidate exists, run `candidate_preflight.py`, `adb install -r`, then
+`release_acceptance.py --mode release`, plus the remaining plan scenarios (private,
+permissions, process death, offline licences) and owner sensory checks.
+Research notes kept below for context:
 - Already release-compatible (no `run-as`): `tools\spike\Watch-UidSockets.ps1`,
   `Get-UidTraffic.ps1`, `am start -W` and the ActivityTaskManager "Fully drawn" log for
   readiness, `dumpsys meminfo` for PSS. Debug-only: `tools\perf\OwnerSession.ps1`

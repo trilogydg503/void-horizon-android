@@ -4,6 +4,11 @@
 
 ## Open bugs
 
+- **2026-10-19 release acceptance harness:** no product defect; next free ID stays
+  **BUG-062**. Two defects in the new, uncommitted harness were found on the phone and
+  fixed before commit (not tracked as product bugs; see `docs/RELEASE-ACCEPTANCE.md`).
+  Engine/list limit noted: EasyList disables generic cosmetics on loopback hosts.
+
 - **2026-10-19 Maven/Gecko source provenance:** no product defect; next free ID stays
   **BUG-062**. Upstream notes (not app bugs): Mozilla revoked its 2025 release signing
   subkey on 2026-08-06 and signs with a new one (GeckoView 158 uses the new subkey;

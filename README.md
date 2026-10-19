@@ -55,6 +55,14 @@ BUG-060 (the preflight now accepts AGP's generated `assets/dexopt/baseline.prof`
 pair that every minified release APK carries). Compiled-output correspondence,
 Maven/Gecko source acquisition and release phone acceptance remain open.
 
+**Release acceptance harness (2026-10-19):** [`docs/RELEASE-ACCEPTANCE.md`](docs/RELEASE-ACCEPTANCE.md).
+`tools\release\release_acceptance.py --mode dry` checks the phone path against the
+installed debug app without launching it or touching its profile; `--mode release` runs
+launch/readiness, a `VIEW`-opened fixture with server-side prevention audit, PSS and
+self-traffic on an approved, preflighted candidate only. Blocked controls are generic
+EasyPrivacy paths proven against the candidate's own `engine.bin`. Fixtures use ports
+8721/8722. Dry run on the Pixel 9a: `DRY_PASS`, profile unchanged; 112/112 host tests.
+
 **Maven/Gecko source provenance (2026-10-19):**
 [`docs/MAVEN-GECKO-SOURCES.md`](docs/MAVEN-GECKO-SOURCES.md). The GeckoView POM
 revision maps to git `3c71aeac…` / tag `FIREFOX_158_0_BUILD2` through three agreeing
