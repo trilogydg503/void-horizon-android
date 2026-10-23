@@ -11,8 +11,10 @@ milestone; commit it in a docs commit.
   menu" after clarifying there is no Electron here; this approves `maven.mozilla.org` as a
   tap-only host, recorded in AGENTS.md/CLAUDE.md). New Tab panel shows the bundled GeckoView
   version and **Check for engine update** (`docs/ENGINE-UPDATE-CHECK.md`). Debug build
-  installed over by connected tests; personal release APK not rebuilt. Implementation is
-  the ensuing commit; tree clean after it.
+  installed over by connected tests; personal release APK not rebuilt. Implementation
+  **`e88ee46`**; this ensuing docs commit records the hash and leaves a clean tree.
+  Next: owner sensory look at New Tab → Check for engine update (TalkBack announces the
+  result); rebuild/sign the personal APK when wanted (`docs/PERSONAL-APK.md`, install over).
 
 - **2026-10-23 — Claude Code audit of Codex `05a1696`…`036832e`** (owner: "Go over Codex
   work, track any bugs. Also want to see if we can add a check electron update…"): clean
