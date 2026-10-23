@@ -31,6 +31,30 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.1 — 2026-10-23 (installed over 0.1.0)
+
+Adds the New Tab **Check for engine update** ([ENGINE-UPDATE-CHECK.md](ENGINE-UPDATE-CHECK.md)).
+Built from committed `a0fd708` (versionCode 2) with the same personal key.
+
+`logs/personal-release/Void-Horizon-0.1.1-arm64.apk`, 197,053,275 bytes.
+SHA-256: `315b43962223fca71373fbcc54256ef713d39c119a7c670000d1acf1ce15ccb2`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1.1/`.
+
+- Preflight `preflight-0.1.1.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN** (package, version 0.1.1/2,
+  certificate, 20 assets bound to `a0fd708`, R8 evidence).
+- `adb install -r` over 0.1.0: Success; `firstInstallTime` unchanged (profile kept); 0.1.1 / 2.
+- Release acceptance `phone-0.1.1/acceptance.json`: **RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN**.
+  Controls 10/10 vs the candidate engine; 4/4 allowed arrived, 0 of 6 blocked arrived,
+  1 document, nothing unattributed. First frame 152–185 ms, ready 651–718 ms (5 cold starts);
+  PSS 591,747 KB / 7 processes (one sample); self-traffic 1 approved endpoint, 0 unapproved.
+- Release UI smoke `ui-smoke-0.1.1.json` PASS (fixture tab closed, offline MPL licence text).
+  The licences sheet stayed open afterwards; one Back press closed it.
+- Engine check in the shrunk build: real tap → "The engine is up to date."
+  (`engine-check-0.1.1.png`, New Tab only).
+- Profile note: acceptance adds one `localhost` fixture visit to this release profile's
+  History (the fixture tab itself was closed). Remove it in History if you like.
+
 ## First personal candidate — 2026-10-23
 
 `logs/personal-release/Void-Horizon-0.1.0-arm64-fixed.apk`, 197,049,179 bytes.

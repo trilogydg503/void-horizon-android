@@ -76,7 +76,8 @@ installed GeckoView version and a **Check for engine update** button. Only on a 
 anonymous request to `maven.mozilla.org` for GeckoView's version list says whether a newer
 engine exists. The engine ships inside the APK, so updating means a new VOID HORIZON build
 installed over this one. Details: [`docs/ENGINE-UPDATE-CHECK.md`](docs/ENGINE-UPDATE-CHECK.md).
-Phone: 5/5 tests incl. one real request; self-traffic 0 unapproved.
+Phone: 5/5 tests incl. one real request; self-traffic 0 unapproved. Shipped in the
+personal release **0.1.1** (installed over 0.1.0, release acceptance PASS; `docs/PERSONAL-APK.md`).
 
 **2026-10-23 Claude Code audit of Codex's personal-APK work:** BUG-069 (signing and
 phone-suite safety checks were `assert`s that `python -O` removes; `*.p12` now

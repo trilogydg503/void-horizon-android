@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-23 — Claude Code personal release 0.1.1** (owner: "Yes: rebuild the personal
+  release APK with the existing key, run the preflight and release acceptance, and install it
+  over the current one."): version bump `a0fd708` (Python patch), R8 release signed with the
+  existing key (same cert `d520df8c…`), preflight PASS, installed over 0.1.0 (profile kept),
+  release acceptance + UI smoke PASS, engine check verified in the shrunk build. Details and
+  hashes: `docs/PERSONAL-APK.md`. Device left on the release app's New Tab, not playing.
+  Owner checks still open (audio, real sites, TalkBack). This docs commit leaves a clean tree.
+
 - **2026-10-23 — Claude Code engine update check** (owner chose "Android: engine check in
   menu" after clarifying there is no Electron here; this approves `maven.mozilla.org` as a
   tap-only host, recorded in AGENTS.md/CLAUDE.md). New Tab panel shows the bundled GeckoView
