@@ -21,6 +21,9 @@ suite plus server audits and verifies the four owner profile files are unchanged
 BUG-062 makes release acceptance reject missing startup or memory measurements.
 BUG-064/065 correct release resource/source assumptions; BUG-066 fixes a real R8
 SnakeYAML startup crash; BUG-067 handles Android's shortened Activity log names.
+Final verification: **135/135 phone tests, 15/15 server audits** (expanded rapid-seek
+audit corrected in BUG-068), HTTP restart **1/1 + audit**, **119/119 host tests**;
+lint/JVM/debug and production R8 builds PASS. Saved owner profile files unchanged.
 
 What works on the phone (Pixel 9a, Android 17):
 

@@ -20,7 +20,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--class-name', help='One focused instrumentation class; skips unrelated audits')
+    parser.add_argument('--restart-only', action='store_true', help='Verify HTTP exception expiry after a previous full run')
     args = parser.parse_args()
+    if args.restart_only:
+        args.class_name = 'com.voidhorizon.browser.HttpExceptionTest#restartScope'
     out = args.output.resolve()
     assert out.is_relative_to((ROOT / 'logs').resolve()) and not out.exists()
     out.mkdir(parents=True)
@@ -56,8 +59,10 @@ def main():
         since.write_text(datetime.datetime.now(datetime.timezone.utc).isoformat())
         cmd = [str(ROOT/'gradlew.bat'),'--no-daemon',':app:connectedDebugAndroidTest','-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true','-Pandroid.testInstrumentationRunnerArguments.vhHttpFixtures=true','-Pandroid.testInstrumentationRunnerArguments.vhRealSites=true']
         if args.class_name:
-            assert re.fullmatch(r'com\.voidhorizon\.browser\.[A-Za-z0-9_]+',args.class_name)
+            assert re.fullmatch(r'com\.voidhorizon\.browser\.[A-Za-z0-9_]+(?:#[A-Za-z0-9_]+)?',args.class_name)
             cmd.append('-Pandroid.testInstrumentationRunnerArguments.class='+args.class_name)
+        if args.restart_only:
+            cmd.append('-Pandroid.testInstrumentationRunnerArguments.vhHttpRestartStage=verify')
         with (out/'gradle.txt').open('wb') as log:
             result = subprocess.run(cmd,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
         for file in (ROOT/'app/build/outputs/androidTest-results/connected/debug').glob('TEST-*.xml'):
@@ -70,6 +75,11 @@ def main():
             report['audits'][audit] = code
             print(audit,code,flush=True)
         assert result.returncode == 0 and all(v==0 for v in report['audits'].values()), 'Suite/audit failed'
+        if args.restart_only:
+            with (out/'restart-audit.txt').open('wb') as log:
+                code = subprocess.run([sys.executable,str(ROOT/'tools/fixtures/verify_http_exceptions.py'),'--since-file',str(since),'--restart-verify'],stdout=log,stderr=subprocess.STDOUT).returncode
+            report['restart'] = code
+            assert code == 0, 'HTTP restart audit failed'
         if not args.class_name:
             rows = subprocess.check_output([str(ADB),'devices','-l'],text=True)
             assert re.search(r'^'+re.escape(devices[0])+r'\s+device\b',rows,re.M)

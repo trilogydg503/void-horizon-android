@@ -1,6 +1,23 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-068`
+**Next free ID:** `BUG-069`
+
+Current audit (2026-10-23): signed personal APK passes bounded release phone
+acceptance. Full debug tests 135/135; all 15 server audits pass after BUG-068's
+expanded seek audit. BUG-035/045 remain non-reproducing test investigations;
+live-service YouTube ad behavior and audio audibility retain their evidence limits.
+Fixing commits: BUG-062/063 `05a1696`; BUG-064/065/066 `68a9524`;
+BUG-067 `c00b605`; BUG-068's fixing hash is recorded in the next docs commit.
+
+### BUG-068 — Media server audit assumes the old four-seek test sequence
+- Severity: low (test tooling); found 2026-10-23 after the expanded rapid-seek test.
+- Status: Verified/Closed (retained phone server evidence + host regressions).
+- Repro: 135/135 instrumentation PASS but auditor expects fourth seek at 35s;
+  new test deliberately performs six further forward/reverse pairs before pausing.
+- Fix: require every reversal and final paused seek, allowing coalesced duplicate
+  20s base seeks. Wrong distances or missing reversal/pause targets still fail.
+- Patch: tools/patches/BUG-068-rapid-seek-audit.py; tests test_rapid_seek_audit.py.
+- Raw failing audit kept; corrected audit passes against the same unmodified server log.
 
 ### BUG-067 — Release readiness parser misses shortened Activity names
 - Severity: low (verification tooling); found 2026-10-23 on Pixel 9a / Android 17.
@@ -24,7 +41,7 @@
 
 ### BUG-065 — Licence test requires a friendly tag instead of an exact source revision
 - Severity: low (test tooling); found 2026-10-23 on Pixel 9a / Android 17.
-- Status: Fixed — awaiting verification.
+- Status: Verified/Closed (135/135 final phone run, 2026-10-23).
 - Repro: full run 134/135, LicencesTest.kt:54 rejects the generated Gecko source URL.
 - Expected: allow a reviewed upstream tag or exact 40-character Git revision.
 - Fix: constrain the assertion to the upstream repository/path and either identity form.
@@ -48,12 +65,13 @@
 - Root cause: measurements recorded without validating presence; socket command exit ignored.
 - Fix: reject incomplete startup/PSS and nonzero socket sampler exit.
 - Patch: tools/patches/BUG-062-release-measurements.py.
-- Tests: tools/release/test_release_measurements.py; device evidence pending below.
+- Tests: tools/release/test_release_measurements.py; complete release startup/PSS
+  and zero-unapproved socket measurements in phone-final2/acceptance.json.
 
 ### BUG-063 — Bundled Gecko predates October security fixes
 - Severity: high (upstream security update).
 - Found: 2026-10-23; Mozilla MFSA 2026-116 (Android 158.0.2), MFSA 2026-111.
-- Status: Fixed — awaiting phone verification.
+- Status: Verified/Closed (135/135 debug + production release phone, 2026-10-23).
 - Fix: GeckoView 158.0.20261021001945, same declared dependencies; 24/24 prefs present.
 - SCM: e4ce606692cd81e6898547e2edd7c552fefcbb04; Git 08d23041955657e661eef22c8fdc967735300233.
 - Patch: tools/patches/gecko-bump-158-security.py; regenerated offline notices.
@@ -171,11 +189,10 @@
 - **BUG-030** Verified/Closed — recovery now closes the replaced GeckoSession;
   simulated callback regression and private cleanup verified on the phone.
 
-- **BUG-029** (low, Fixed — awaiting verification) — a quick second lock-screen skip
-  could start from a stale position (one ⏪ moved 20 s). Owner double-tap check pending.
-- **BUG-023** (low, Fixed — awaiting verification) — media card / lock screen
-  showed Android's generic play triangle; now the VOID HORIZON horizon glyph.
-  Owner look on the lock screen pending.
+- **BUG-029** Verified/Closed (phone controller route): six repeated rapid reversals
+  and server-observed positions pass; audible playback is a separate sensory limit.
+- **BUG-023** Verified/Closed (posted notification identity): actual active notification
+  uses the horizon resource on the phone; OEM lock-screen styling is not asserted.
 
 BUG-019 through BUG-022 are Verified/Closed after the 48/48 phone suite and
 fixture audits. BUG-025 is Verified/Closed (device, 2026-10-13); BUG-024 and
@@ -660,6 +677,9 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: corrected isolated case 1/1 PASS, then final full suite 114/114 and all 13 server audits PASS. Measured tool targets meet 48dp; scroll/display checks and start-page reachability pass. Saved-tab and download-journal hashes unchanged across runs.
 
 ### BUG-045 — Cold layout test sees no Compose hierarchy after replacing Activity content
+- 2026-10-23 follow-up: accessibility checks passed in both full runs on the
+  updated engine. Replacement-tree readiness tag remains the mitigation. No
+  recurrence or established product defect; keep the historical cause unconfirmed.
 - Severity: low (verification reliability; product cause unconfirmed).
 - Status: Investigating.
 - Found: 2026-10-15 (Codex, corrected focused run 2: 5/6).
@@ -849,6 +869,10 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Commit: `656aebc`.
 
 ### BUG-035 — Full-suite search fixture occasionally fails to reach its ready state
+- 2026-10-23 follow-up: no recurrence across two full runs. Added bounded diagnostic
+  booleans/state lengths (no actual address/title content) via
+  tools/patches/BUG-035-search-readiness-diagnostics.py. Keep Investigating until
+  a repeat supplies evidence; no owner action required.
 - Severity: low (verification reliability; product cause unconfirmed)
 - Status: Investigating
 - Found: 2026-10-14 (Codex, final permission full-suite run 1)
@@ -984,7 +1008,10 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 
 ### BUG-029 — A quick second skip can start from a stale position report
 - Severity:     low (wrong skip distance on rapid presses; no playback starts, no data impact)
-- Status:       Fixed — awaiting verification (race is intermittent; owner quick double-tap check pending)
+- Status:       Verified/Closed (phone media-controller regression, 2026-10-23)
+- Current verification: six extra rapid forward/reverse cycles in YouTubeMediaControlsTest;
+  all controller assertions and expanded page-event audit PASS in the 135/135 run.
+  This verifies positions, not audible output or every OEM lock-screen gesture.
 - Found:        2026-10-13 (Claude Code, full connected run `logs/bug027-run1`)
 - Device:       Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254, 0.1.0-debug / `62545b0` + tree
 - Repro:        `YouTubeMediaControlsTest.youtubeFallbackSeeks…`: seekTo 20 s, ⏩, then ⏪ ~90 ms after the page's
@@ -1144,7 +1171,10 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 
 ### BUG-023 — Media card and lock screen show a generic play triangle instead of the app icon
 - Severity:     low (identity/polish; no data or security impact)
-- Status:       Fixed — awaiting verification (owner look on the lock screen)
+- Status:       Verified/Closed (actual posted notification identity, 2026-10-23)
+- Current verification: MediaControlsTest queries this app's active notification and
+  verifies smallIcon is ic_stat_void_horizon, 135/135 final phone run. No listener
+  privilege or other-app interaction. OEM-specific rendering is outside that claim.
 - Found:        2026-10-13 (owner lock-screen screenshot, while asking for previous/next controls)
 - Device:       Owner's Pixel 9a, Android 17 (SDK 37), GeckoView 158.0.20261007201254, 0.1.0-debug / `b160a5e`
 - Repro:        1. Play page media (e.g. a YouTube video). 2. Lock the phone or open quick settings.

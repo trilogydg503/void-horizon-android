@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-23 final evidence:** personal signed R8 APK installed, bounded production
+  acceptance PASS (BUG-066 startup fixed). Full debug **135/135**, corrected **15/15**
+  server audits, separate HTTP restart **1/1 + audit PASS**, four profile files unchanged.
+  **119/119 host tests**, lint/JVM/debug and R8 builds PASS. BUG-023/029 now have
+  direct phone evidence for notification identity/rapid seeks; BUG-035/045 remain
+  non-reproducing test investigations, live YouTube ads/audio retain sensory limits.
+  Implementation commits 05a1696, 68a9524, c00b605; final audit/docs commit follows.
+
 - **2026-10-23 personal APK audit:** owner requests all open/new bugs, phone suites,
   automated release testing and an installable APK for own devices. Treat this as
   signing/build authorization; keep existing Play services, no public publishing.
@@ -1067,6 +1075,24 @@ Previous milestones retained:
 
 ## 4. Verification
 
+Final follow-up to the 2026-10-23 evidence below:
+- Release UI smoke PASS: harness fixture tab closed, offline licences panel and
+  actual MPL text displayed (`logs/personal-release/ui-smoke.json`). First attempt
+  used the initial page title; corrected before commit to the observed ready title.
+  Final cleanup verifies four profile files identical to SESSION ENTRY, no project
+  reverse mappings/listeners, screenshots archived and named cache captures removed.
+- `run_phone_suite.py --output logs/catchup-phone-final-20261023`: **135/135 PASS**.
+  14 audit programs passed initially; YouTube audit still assumed the old four seeks.
+  BUG-068 corrects the auditor to require six added rapid reversals plus the paused
+  seek; negative host regressions and re-audit of the SAME raw server log PASS.
+  Corrected output `youtube-controls-corrected.txt` retained alongside the failing
+  original; do not rewrite its summary.json to pretend the original command passed.
+- `run_phone_suite.py --restart-only --output logs/catchup-http-restart-20261023`:
+  **1/1 + restart audit PASS**, profile unchanged. Both runs preserve 4/4 files.
+- `python -m unittest discover -s tools/release -p 'test*.py'`: **119/119 PASS**.
+  All nine source patch scripts rerun as verified no-ops. Notice generator --check
+  PASS; Gecko release checker reports pinned=current.
+
 2026-10-23 — personal APK audit (current):
 
 - Baseline + updated lint/JVM/debug build PASS; JBR 25.0.3 / Gradle 9.6.1 /
@@ -1970,6 +1996,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-23:** BUG-062..068 fixed and verified with scoped host/phone evidence.
+  BUG-023/029 now verified for actual notification identity/media-controller seek
+  positions; no audible-output or OEM-styling claim. BUG-035/045 remain historical
+  non-reproducing test investigations, not known product failures. BUG-005 live
+  YouTube behavior still needs real-use observation. Next free **BUG-069**.
+
 - **2026-10-19 audit:** BUG-060 (host release tooling) and BUG-061 (test tooling port
   conflict) Verified/Closed. No open product bug found in Codex's app changes. Next free
   **BUG-062**.
@@ -2072,6 +2104,18 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-23 personal-use scope supersedes old signing/build questions below.**
+  Owner asked to produce an installable APK for own devices; unique key created,
+  release built/signed/installed and bounded release acceptance PASS. Existing
+  Play-services support retained. No repeated decision walkthrough is needed for
+  this scope. Public redistribution and source-offer wording remain separate if
+  the owner later wants to distribute outside own devices.
+- **Minimal unavoidable sensory gap:** audio audibility/screen-off continuity on
+  actual headphones/speakers and real-service YouTube ads cannot be inferred from
+  fixture callbacks. Use the personal candidate normally and report a concrete
+  failure; broad manual test checklists are not required to install this candidate.
+  BUG-035/045 are test investigations, not requests for owner action.
 
 - **2026-10-18 release preflight prepared:** see `docs/RELEASE-PLAN.md` for the
   concrete local arm64 candidate, separate release profile, signing-key handling,
@@ -2205,6 +2249,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-23 current:** use the tested personal APK (see `docs/PERSONAL-APK.md`).
+Keep the signing directory backed up. For future reports, capture a concrete repro
+and fix/test it; do not reopen settled personal signing/Play-services questions.
+BUG-035/045 diagnostics and root-readiness mitigations remain under observation,
+not owner action. Public distribution/source-offer preparation below is historical
+and only relevant if the owner expands beyond own devices.
 
 **Release harness — DELIVERED 2026-10-19** (`docs/RELEASE-ACCEPTANCE.md`; dry mode
 `DRY_PASS` on the phone, profile unchanged). Next: the owner decisions in §6; after an
