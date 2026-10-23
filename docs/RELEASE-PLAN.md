@@ -112,6 +112,12 @@ media service and lifecycle on the phone. Save the mapping with each exact APK.
 
 ## Owner decisions before the first release package
 
+**2026-10-23 scope update:** owner requested release work and an installable APK
+for personal use across own devices. This authorizes the local signing/build/test
+workflow in `PERSONAL-APK.md`. Existing Play-services support is retained. Public
+distribution is outside this scope; the older unanswered distribution questions
+below are historical preparation notes, not a blocker for this personal candidate.
+
 AGENTS.md §8 requires approval to create/use a release signing key and generate
 release APK/AABs. Proposed first candidate: local, signed arm64 release APK,
 installed next to debug as `com.voidhorizon.browser`; a separate initially empty

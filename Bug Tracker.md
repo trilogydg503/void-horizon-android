@@ -1,6 +1,35 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-064`
+**Next free ID:** `BUG-067`
+
+### BUG-066 — R8 release crashes in SnakeYAML initialization
+- Severity: high (release cannot launch); found 2026-10-23 on Pixel 9a / Android 17.
+- Status: Fixed — awaiting release phone verification.
+- Repro: install first signed R8 APK, launch release MainActivity.
+- Actual: ExceptionInInitializerError from Gecko DebugConfig.fromFile, caused by
+  TypeDescription.getPackage().getName() with a null Package.
+- Evidence: map-id 6ce0ed75…; mapping resolves mz2 to org.yaml.snakeyaml.TypeDescription.
+- Root cause: default-package repackaging breaks the library's package reflection.
+- Fix: keep SnakeYAML class names, allowing unused code shrinking/optimization.
+- Patch: tools/patches/BUG-066-snakeyaml-package.py; automated release startup is regression.
+
+### BUG-065 — Licence test requires a friendly tag instead of an exact source revision
+- Severity: low (test tooling); found 2026-10-23 on Pixel 9a / Android 17.
+- Status: Fixed — awaiting verification.
+- Repro: full run 134/135, LicencesTest.kt:54 rejects the generated Gecko source URL.
+- Expected: allow a reviewed upstream tag or exact 40-character Git revision.
+- Fix: constrain the assertion to the upstream repository/path and either identity form.
+- Patch: tools/patches/BUG-065-notice-source-revision.py. Notices themselves were valid.
+
+### BUG-064 — APK preflight rejects case-distinct Android resources
+- Severity: low (release tooling); found 2026-10-23 on the first real R8 APK.
+- Status: Verified/Closed (host integration).
+- Repro: inspect APK with AAPT resources res/zR.png and res/zr.png; false rejection.
+- Root cause: applied Windows case-folding restrictions to Android ZIP resources.
+- Fix: exact duplicates still rejected; case-distinct res/ members accepted without
+  extraction; non-resource case collisions remain rejected.
+- Patch: tools/patches/BUG-064-apk-resource-case.py.
+- Verification: regression cases plus signed APK PREFLIGHT_PASS_DEVICE_NOT_RUN.
 
 ### BUG-062 — Release acceptance allowed missing measurements
 - Severity: medium (verification tooling).

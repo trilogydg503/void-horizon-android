@@ -109,6 +109,14 @@ class YouTubeMediaControlsTest {
         assertTrue("10 s back: $forward -> $back", back in forward - 11..forward - 8)
         assertTrue(app.media().playing)
         assertFalse(app.tab().started) // selected blank tab never receives the seek
+        // BUG-029: repeat reversals immediately after each engine seek acknowledgement.
+        repeat(6) {
+            val base = seeked(tab) { controller.transportControls.seekTo(20_000) }
+            val next = seeked(tab) { controller.transportControls.sendCustomAction(MediaPlaybackService.ACTION_FORWARD, null) }
+            val previous = seeked(tab) { controller.transportControls.sendCustomAction(MediaPlaybackService.ACTION_REWIND, null) }
+            assertTrue("rapid forward $base -> $next", next in base + 9..base + 12)
+            assertTrue("rapid reverse $next -> $previous", previous in next - 11..next - 8)
+        }
 
         controller.transportControls.pause()
         compose.waitUntil(10_000) { !app.media().playing }

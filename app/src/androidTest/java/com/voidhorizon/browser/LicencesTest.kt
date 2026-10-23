@@ -51,7 +51,9 @@ class LicencesTest {
         }
         val gecko = notices.components.single { it.name == "org.mozilla.geckoview:geckoview-arm64-v8a" }
         assertEquals("MPL-2.0", gecko.licence)
-        assertTrue(gecko.source.orEmpty().startsWith("https://github.com/mozilla-firefox/firefox/tree/FIREFOX_"))
+        val geckoSource = gecko.source.orEmpty()
+        assertTrue("Gecko source must identify an upstream tag or exact revision",
+            Regex("https://github\\.com/mozilla-firefox/firefox/tree/(?:FIREFOX_[A-Za-z0-9_]+|[0-9a-f]{40})/mobile/android/geckoview").matches(geckoSource))
         assertTrue(notices.components.any { it.name == "EasyList" && it.note.orEmpty().contains("The EasyList authors") })
         assertTrue(notices.components.any { it.licence == "GPL-3.0" && it.source.orEmpty().startsWith("https://github.com/") })
     }

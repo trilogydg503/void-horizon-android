@@ -120,7 +120,12 @@ def apk_assets(data, files, omni):
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         entries = archive.infolist()
         names = [p.filename for p in entries]
-        require(len(names) == len({n.casefold() for n in names}), "Duplicate/case-colliding APK members")
+        require(len(names) == len(set(names)), "Duplicate APK members")
+        # AAPT/R8 legitimately emits res/zR.png and res/zr.png. Android ZIP lookup
+        # is case-sensitive and this inspector never extracts members on Windows.
+        reviewed_names = [n for n in names if not n.startswith("res/")]
+        require(len(reviewed_names) == len({n.casefold() for n in reviewed_names}),
+                "Case-colliding non-resource APK members")
         for name in names:
             safe_name(name.rstrip("/"))
         packaged = {n for n in names if n.startswith("assets/") and not n.endswith("/")}
