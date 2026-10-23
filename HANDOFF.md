@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-23 personal APK audit:** owner requests all open/new bugs, phone suites,
+  automated release testing and an installable APK for own devices. Treat this as
+  signing/build authorization; keep existing Play services, no public publishing.
+  Clean main at baa2554 on entry. Baseline and updated lint/JVM/debug build PASS;
+  112 host tests PASS outside sandbox (native gpgv restricted inside sandbox).
+  BUG-063 Gecko security update applied; 24/24 prefs, identical POM dependencies.
+  R8 release built and signed with unique persistent key outside repo; phone suite
+  running. BUG-062 rejects missing release metrics. Detailed final evidence to follow.
+
 - **2026-10-19 — Claude Code release acceptance harness** (owner: "Do this task here:
   Release-specific phone test harness (dry mode)", then "Lets continue"): clean `main` at
   `1c9ab78`. New `release_acceptance.py`, `release_fixture_server.py`,

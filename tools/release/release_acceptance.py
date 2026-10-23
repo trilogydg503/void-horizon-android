@@ -242,7 +242,7 @@ def uid_sockets(package, seconds, launch, serial):
                             env={**os.environ, "ANDROID_SERIAL": serial})
     text = result.stdout.decode("utf-8", errors="replace")
     summary = re.search(r"summary: (\d+) remote endpoint\(s\), (\d+) unapproved", text)
-    require(summary is not None, "UID socket sampler produced no summary")
+    require(result.returncode == 0 and summary is not None, "UID socket sampler failed or produced no summary")
     return {"endpoints": int(summary[1]), "unapproved": int(summary[2]), "exit": result.returncode,
             "lines": [l for l in text.splitlines() if l.startswith(("approved", "UNAPPROVED", "system-dns"))]}
 
@@ -298,7 +298,17 @@ def release_flow(device, package, out, manifest, cold_runs):
         if match:
             pss.append(int(match[1]))
     results["pss_kb"] = {"processes": len(pss), "total": sum(pss)}
+    validate_measurements(results)
     return results
+
+
+def validate_measurements(results):
+    require(bool(results["cold_starts"]) and all(
+        isinstance(row.get("first_frame_ms"), int) and row["first_frame_ms"] > 0 and
+        isinstance(row.get("ready_ms"), int) and row["ready_ms"] > 0
+        for row in results["cold_starts"]), "Missing startup/readiness measurement")
+    require(results["pss_kb"]["processes"] > 0 and results["pss_kb"]["total"] > 0,
+            "Missing process memory measurement")
 
 
 def run(args, runner=subprocess.run):

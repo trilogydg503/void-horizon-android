@@ -119,9 +119,9 @@
     },
     {
       "name": "org.mozilla.geckoview:geckoview-arm64-v8a",
-      "version": "158.0.20261007201254",
+      "version": "158.0.20261021001945",
       "licence": "MPL-2.0",
-      "source": "https://github.com/mozilla-firefox/firefox/tree/FIREFOX_158_0_BUILD2/mobile/android/geckoview",
+      "source": "https://github.com/mozilla-firefox/firefox/tree/08d23041955657e661eef22c8fdc967735300233/mobile/android/geckoview",
       "note": "Browser engine, unmodified binary from maven.mozilla.org"
     },
     {

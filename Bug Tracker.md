@@ -1,6 +1,25 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-062`
+**Next free ID:** `BUG-064`
+
+### BUG-062 — Release acceptance allowed missing measurements
+- Severity: medium (verification tooling).
+- Found: 2026-10-23, audit of bdb41cc.
+- Status: Fixed — awaiting release phone verification.
+- Repro: startup ready_ms=None or PSS with no processes still returned release success.
+- Root cause: measurements recorded without validating presence; socket command exit ignored.
+- Fix: reject incomplete startup/PSS and nonzero socket sampler exit.
+- Patch: tools/patches/BUG-062-release-measurements.py.
+- Tests: tools/release/test_release_measurements.py; device evidence pending below.
+
+### BUG-063 — Bundled Gecko predates October security fixes
+- Severity: high (upstream security update).
+- Found: 2026-10-23; Mozilla MFSA 2026-116 (Android 158.0.2), MFSA 2026-111.
+- Status: Fixed — awaiting phone verification.
+- Fix: GeckoView 158.0.20261021001945, same declared dependencies; 24/24 prefs present.
+- SCM: e4ce606692cd81e6898547e2edd7c552fefcbb04; Git 08d23041955657e661eef22c8fdc967735300233.
+- Patch: tools/patches/gecko-bump-158-security.py; regenerated offline notices.
+- Original evidence remains historical; native source/binary reproduction is unproven.
 
 ## Open bugs
 

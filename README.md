@@ -9,6 +9,14 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-23 personal APK work:** Gecko security build `158.0.20261021001945`
+replaces the older engine (BUG-063); all 24 configured preferences still exist and
+declared POM dependencies are unchanged. See [personal installation](docs/PERSONAL-APK.md).
+Release R8 build and signature verification pass; phone acceptance is in progress.
+New `tools/release/run_phone_suite.py --output logs/phone-new` runs the full debug
+suite plus server audits and verifies the four owner profile files are unchanged.
+BUG-062 makes release acceptance reject missing startup or memory measurements.
+
 What works on the phone (Pixel 9a, Android 17):
 
 **2026-10-18 audit:** release metadata/privacy preflight and a concrete signing,
