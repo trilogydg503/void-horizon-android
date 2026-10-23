@@ -24,6 +24,9 @@ output-metadata.json
 # Signing material — never commit
 *.jks
 *.keystore
+# BUG-069: PKCS#12 keys (the personal signing helper's format)
+*.p12
+*.pfx
 keystore.properties
 signing.properties
 

@@ -11,6 +11,25 @@ inventory `logs/source-provenance/4d59f85-inventory.json`, SHA-256
 it against the committed notices and the cached Gradle build inputs before any fetch.
 The app's dependencies have not changed since `4d59f85`.
 
+## Update 2026-10-23: shipped engine 158.0.2 (Android-only security release)
+
+Codex's `05a1696` moved GeckoView to **158.0.20261021001945** (Firefox for Android
+158.0.2, "ensure OneCRL bundle is loaded at init"). A fresh HEAD inventory
+`logs/source-provenance/036832e-inventory.json`, SHA-256
+`f755a06561df34620e107214a847c1b7099ae6adce0d617947e9e6b11096b18b`, binds it.
+After BUG-071 the tool verifies Android-only releases:
+
+| Check | Result |
+| --- | --- |
+| POM revision | hg `e4ce606692cd81e6898547e2edd7c552fefcbb04`, public, tags `FIREFOX-ANDROID_158_0_2_BUILD1`/`_RELEASE` |
+| Mapping | hg `git_commit`, lando hg2git and GitHub `refs/tags/FIREFOX-ANDROID_158_0_2_BUILD1` all name `08d23041955657e661eef22c8fdc967735300233` — the commit the in-app notice links |
+| Mozilla signatures (pinned key) | **4/4**: POM, module, sources JAR, the cached shipped AAR |
+| AAR classes → sources JAR | 316 of 329 declared source files at exact paths (13 generated, as before) |
+| Signed source tarball | **not published**: Mozilla has no desktop SHA256SUMS/source tarball for Android-only dot releases; `--engine-source` is refused. The source is the git commit tree (not downloaded) |
+
+Maven reconciliation against the new inventory is unchanged (72 modules, 4,498/4,830
+exact paths). The 158.0 desktop evidence below still re-verifies byte-for-byte.
+
 ## Gecko: from the POM revision to Mozilla-signed source
 
 `tools/release/gecko_provenance.py` turns the inventory's open question ("friendly
@@ -85,6 +104,8 @@ built from them.
 | --- | --- | --- |
 | `maven-sources-reviewed-4d59f85/` | 349 files, 13,807,314 bytes: 72 source JARs, sidecars, 60 signatures | `fa9214c222aa854c2b008948b8e43057b760eed6b7780cd4291a57173a58f75f` |
 | `gecko-provenance-reviewed-158.0/` | 17 files, 816,231,781 bytes incl. the signed source tarball | `6a9217b1223c714088426e626cf1f072d679312c9d97c84990ecff0f2952a9c3` |
+| `maven-sources-reviewed-036832e/` | same 72 source JARs, HEAD inventory | `2afc42e213120ef4b0de77f0746511f88e31320aee8c60e5732248cfc50da1c5` |
+| `gecko-provenance-reviewed-158.0.2/` | shipped engine; no tarball exists | `f10916f4ec721ad8e3f6b0a542f6a1030b631c7b24f149ea52d91d837d77fe28` |
 
 ## Commands and protections
 

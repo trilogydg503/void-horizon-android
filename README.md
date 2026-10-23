@@ -71,6 +71,14 @@ BUG-060 (the preflight now accepts AGP's generated `assets/dexopt/baseline.prof`
 pair that every minified release APK carries). Compiled-output correspondence,
 Maven/Gecko source acquisition and release phone acceptance remain open.
 
+**2026-10-23 Claude Code audit of Codex's personal-APK work:** BUG-069 (signing and
+phone-suite safety checks were `assert`s that `python -O` removes; `*.p12` now
+git-ignored), BUG-070 (release harness lost unapproved-endpoint evidence) and BUG-071
+(provenance tool could not verify Android-only Gecko releases) fixed. The shipped
+GeckoView 158.0.2 now verifies: hg ↔ lando ↔ GitHub `FIREFOX-ANDROID_158_0_2_BUILD1`,
+4/4 Mozilla signatures incl. the shipped AAR ([details](docs/MAVEN-GECKO-SOURCES.md)).
+**125/125** host tests.
+
 **Release acceptance harness (2026-10-19):** [`docs/RELEASE-ACCEPTANCE.md`](docs/RELEASE-ACCEPTANCE.md).
 `tools\release\release_acceptance.py --mode dry` checks the phone path against the
 installed debug app without launching it or touching its profile; `--mode release` runs

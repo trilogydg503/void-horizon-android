@@ -1,6 +1,65 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-069`
+**Next free ID:** `BUG-072`
+
+Claude Code audit (2026-10-23) of Codex `05a1696`…`036832e`: app changes (Gecko
+158.0.2 security update, SnakeYAML keep rule, tests) reviewed; three tooling defects
+below, all Verified/Closed with before/after host evidence. No product defect found.
+
+### BUG-071 — Gecko provenance tool cannot verify Android-only engine releases
+- Severity: low (release provenance tooling/docs); found 2026-10-23, audit of `05a1696`.
+- Status: Verified/Closed (automated + live upstream evidence).
+- Device: host only; shipped engine GeckoView 158.0.20261021001945 (Firefox for Android 158.0.2).
+- Repro: `gecko_provenance.py` on a HEAD inventory → `ABORT: Unreviewed Gecko notice source`.
+- Expected: the shipped engine's revision mapping and Mozilla signatures verify.
+- Actual: the tool accepted only a desktop `FIREFOX_…_BUILD` notice tag and fetched the
+  KEY/SHA256SUMS of a desktop release folder. 158.0.2 is Android-only: the notice correctly
+  pins git `08d23041…`, hg tags are `FIREFOX-ANDROID_158_0_2_*`, and archive.mozilla.org
+  has no desktop KEY/SHA256SUMS/source tarball for it. The provenance doc described the
+  previous engine only.
+- Root cause: tool and doc not re-run in the Gecko bump routine.
+- Patch: `tools/patches/BUG-071-android-only-gecko-provenance.py`; regressions
+  `tools/release/test_gecko_android_release.py`.
+- Fix: accept a notice that pins the exact commit (must equal hg `git_commit`); take the
+  build tag from hg (desktop preferred) and cross-check it on GitHub; KEY from the base
+  release folder (fingerprints still pinned); record "no desktop tarball" and refuse
+  `--engine-source` for Android-only releases. Desktop evidence format unchanged.
+- Verification: before ABORT; after hg ↔ lando ↔ GitHub `FIREFOX-ANDROID_158_0_2_BUILD1`
+  agree on `08d23041…`, 4/4 Mozilla signatures (POM, module, sources JAR, shipped AAR),
+  index `f10916f4…` re-verifies offline; retained 158.0 desktop evidence (`6a9217b1…`,
+  tarball re-scan) still identical; `--engine-source` refused without creating output.
+- Commits: introduced `05a1696`; fix in the ensuing commit.
+
+### BUG-070 — Release harness discards unapproved-endpoint evidence
+- Severity: low (release verification tooling); found 2026-10-23, audit of `05a1696`.
+- Status: Verified/Closed (automated).
+- Repro: `uid_sockets()` with `Watch-UidSockets.ps1` exit 3 (its documented "UNAPPROVED
+  endpoints found" result).
+- Expected: run fails with the endpoint list in `acceptance.json`.
+- Actual: `UID socket sampler failed or produced no summary`; the report keeps no
+  `self_traffic` lines, so a real leak would be recorded without its address evidence.
+- Root cause: `05a1696` required exit 0 to reject sampler crashes, but 3 is a finding.
+- Patch: `tools/patches/BUG-070-uid-sampler-evidence.py`.
+- Fix: accept exactly (exit 0, 0 unapproved) or (exit 3, >0 unapproved); anything else fails.
+- Verification: new `UidSamplerTest` fails on the committed harness, passes after.
+- Commits: introduced `05a1696`; fix in the ensuing commit.
+
+### BUG-069 — Signing and phone-suite safety checks vanish under `python -O`
+- Severity: medium (signing-key and owner-profile safety, host tooling); found 2026-10-23.
+- Status: Verified/Closed (automated).
+- Repro: compile `sign_personal_apk.py` / `run_phone_suite.py` with optimization:
+  0 of the guard messages remain ("Signing key must be outside the repository",
+  "Protected owner files changed", …). `.gitignore` also did not cover `*.p12`.
+- Expected: guards always run; PKCS#12 keys can never be staged by accident.
+- Actual: all guards were `assert` statements; with `-O` a key + plaintext password file
+  could be created inside the repository, and owner-profile/device checks were skipped.
+- Patch: `tools/patches/BUG-069-explicit-safety-checks.py`; regression
+  `tools/release/test_safety_guards.py` (no `assert` in any non-test release tool;
+  signing patterns ignored).
+- Fix: explicit `require()` checks (raise `SystemExit`); `*.p12`/`*.pfx` git-ignored.
+- Verification: guards present 2/2 at optimization 0 and 1; `git check-ignore` covers both.
+  The existing key stays outside the repo (unchanged); nothing was re-signed.
+- Commits: introduced `05a1696`; fix in the ensuing commit.
 
 Current audit (2026-10-23): signed personal APK passes bounded release phone
 acceptance. Full debug tests 135/135; all 15 server audits pass after BUG-068's

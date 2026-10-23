@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-23 — Claude Code audit of Codex `05a1696`…`036832e`** (owner: "Go over Codex
+  work, track any bugs. Also want to see if we can add a check electron update…"): clean
+  `main` at `036832e`. Reviewed the Gecko 158.0.2 bump, SnakeYAML keep rule, personal
+  signing helper, phone-suite runner, harness changes and tests. Fixed BUG-069/070/071 via
+  Python patches (tooling only; no app, build, dependency or notice change; nothing
+  re-signed or reinstalled). Phone not touched: the personal release app was running with
+  a media session. Implementation is the ensuing commit; tree clean after it. The
+  "Electron update" request is pending clarification (this repo has no Electron).
+
 - **2026-10-23 final evidence:** personal signed R8 APK installed, bounded production
   acceptance PASS (BUG-066 startup fixed). Full debug **135/135**, corrected **15/15**
   server audits, separate HTTP restart **1/1 + audit PASS**, four profile files unchanged.
@@ -1077,6 +1086,20 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-23 — Claude Code audit (BUG-069/070/071):
+
+- **automated PASS:** baseline 119/119 host tests, lint/JVM/debug build at `036832e`;
+  after fixes **125/125** (6 new); final lint/JVM/debug build PASS. All three patch
+  scripts re-run as verified no-ops. Gecko release check: pinned = latest
+  158.0.20261021001945.
+- **BUG-069:** guard messages present 0/2 → 2/2 under optimized compile; `*.p12`/`*.pfx`
+  ignored (`git check-ignore`). **BUG-070:** new test fails on committed harness, passes
+  after. **BUG-071:** committed tool `ABORT: Unreviewed Gecko notice source` on the HEAD
+  inventory; after: Gecko index `f10916f4…` (4/4 signatures), Maven index `2afc42e2…`,
+  both re-verify offline; 158.0 desktop evidence `6a9217b1…` still identical.
+- Device Check: Pixel 9a / Android 17, USB powered, 71%, no mappings. Phone left untouched
+  (personal release app running with a media session).
 
 Final follow-up to the 2026-10-23 evidence below:
 - Release UI smoke PASS: harness fixture tab closed, offline licences panel and

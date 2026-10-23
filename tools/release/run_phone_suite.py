@@ -16,6 +16,12 @@ FILES = ('session.json', 'bookmarks.json', 'downloads.json', 'history.json')
 PORTS = (*range(8711, 8719), 8720)
 AUDITS = ('permission_startup','shield_panel','scriptlets','tabs','downloads','session_restore','youtube_controls','private_tabs','filter_updates','capture_permissions','location_permissions','incoming_links','download_manager','accessibility','http_exceptions')
 
+def require(condition, message):
+    """Explicit check: unlike assert, it also runs under `python -O`."""
+    if not condition:
+        raise SystemExit("REFUSED: " + message)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
@@ -25,11 +31,11 @@ def main():
     if args.restart_only:
         args.class_name = 'com.voidhorizon.browser.HttpExceptionTest#restartScope'
     out = args.output.resolve()
-    assert out.is_relative_to((ROOT / 'logs').resolve()) and not out.exists()
+    require(out.is_relative_to((ROOT / 'logs').resolve()) and not out.exists(), 'Output must be a new folder under logs')
     out.mkdir(parents=True)
     rows = subprocess.check_output([str(ADB), 'devices', '-l'], text=True)
     devices = re.findall(r'^(\S+)\s+device\b', rows, re.M)
-    assert len(devices) == 1, 'Exactly one authorized phone required'
+    require(len(devices) == 1, 'Exactly one authorized phone required')
     env = dict(os.environ, ANDROID_SERIAL=devices[0], JAVA_HOME=r'C:\Program Files\Android\Android Studio\jbr', TEMP=str(ROOT/'logs/java-tmp'), TMP=str(ROOT/'logs/java-tmp'), JDK_JAVA_OPTIONS='-Djava.io.tmpdir="'+str(ROOT/'logs/java-tmp')+'"')
     def adb(*cmd):
         return subprocess.check_output([str(ADB), '-s', devices[0], *cmd], text=True)
@@ -43,8 +49,8 @@ def main():
         import socket
         for port in (*PORTS, 8719):
             with socket.socket() as sock:
-                assert sock.connect_ex(('127.0.0.1',port)) != 0, f'Port busy: {port}'
-            assert f'tcp:{port} ' not in adb('reverse','--list')
+                require(sock.connect_ex(('127.0.0.1',port)) != 0, f'Port busy: {port}')
+            require(f'tcp:{port} ' not in adb('reverse','--list'), f'Existing reverse mapping on {port}; preserving it')
         for script in ('shield_fixture_server','shield_panel_server','list_update_server','capture_permission_server','http_exception_server','landscape_server'):
             handle = (out/(script+'.txt')).open('wb'); handles.append(handle)
             cmd = [sys.executable,str(ROOT/'tools/fixtures'/ (script+'.py'))]
@@ -52,14 +58,14 @@ def main():
                 cmd += ['--cert','logs/http-fixture-cert.pem','--key','logs/http-fixture-key.pem']
             processes.append(subprocess.Popen(cmd,cwd=ROOT,stdout=handle,stderr=subprocess.STDOUT))
         time.sleep(3)
-        assert all(p.poll() is None for p in processes), 'Fixture exited'
+        require(all(p.poll() is None for p in processes), 'Fixture exited')
         for port in PORTS:
             adb('reverse',f'tcp:{port}',f'tcp:{port}'); mapped.append(port)
         since = out/'start.txt'
         since.write_text(datetime.datetime.now(datetime.timezone.utc).isoformat())
         cmd = [str(ROOT/'gradlew.bat'),'--no-daemon',':app:connectedDebugAndroidTest','-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true','-Pandroid.testInstrumentationRunnerArguments.vhHttpFixtures=true','-Pandroid.testInstrumentationRunnerArguments.vhRealSites=true']
         if args.class_name:
-            assert re.fullmatch(r'com\.voidhorizon\.browser\.[A-Za-z0-9_]+(?:#[A-Za-z0-9_]+)?',args.class_name)
+            require(re.fullmatch(r'com\.voidhorizon\.browser\.[A-Za-z0-9_]+(?:#[A-Za-z0-9_]+)?',args.class_name), 'Unreviewed test class name')
             cmd.append('-Pandroid.testInstrumentationRunnerArguments.class='+args.class_name)
         if args.restart_only:
             cmd.append('-Pandroid.testInstrumentationRunnerArguments.vhHttpRestartStage=verify')
@@ -74,25 +80,25 @@ def main():
                 code = subprocess.run([sys.executable,str(ROOT/'tools/fixtures'/('verify_'+audit+'.py')),'--since-file',str(since)],stdout=log,stderr=subprocess.STDOUT).returncode
             report['audits'][audit] = code
             print(audit,code,flush=True)
-        assert result.returncode == 0 and all(v==0 for v in report['audits'].values()), 'Suite/audit failed'
+        require(result.returncode == 0 and all(v==0 for v in report['audits'].values()), 'Suite/audit failed')
         if args.restart_only:
             with (out/'restart-audit.txt').open('wb') as log:
                 code = subprocess.run([sys.executable,str(ROOT/'tools/fixtures/verify_http_exceptions.py'),'--since-file',str(since),'--restart-verify'],stdout=log,stderr=subprocess.STDOUT).returncode
             report['restart'] = code
-            assert code == 0, 'HTTP restart audit failed'
+            require(code == 0, 'HTTP restart audit failed')
         if not args.class_name:
             rows = subprocess.check_output([str(ADB),'devices','-l'],text=True)
-            assert re.search(r'^'+re.escape(devices[0])+r'\s+device\b',rows,re.M)
+            require(re.search(r'^'+re.escape(devices[0])+r'\s+device\b',rows,re.M), 'Selected phone unavailable before restart batch')
             restart_since = out/'restart-start.txt'
             restart_since.write_text(datetime.datetime.now(datetime.timezone.utc).isoformat())
             restart = cmd + ['-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.HttpExceptionTest#restartScope','-Pandroid.testInstrumentationRunnerArguments.vhHttpRestartStage=verify']
             with (out/'restart-gradle.txt').open('wb') as log:
                 code = subprocess.run(restart,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT).returncode
-            assert code == 0, 'HTTP restart batch failed'
+            require(code == 0, 'HTTP restart batch failed')
             with (out/'restart-audit.txt').open('wb') as log:
                 code = subprocess.run([sys.executable,str(ROOT/'tools/fixtures/verify_http_exceptions.py'),'--since-file',str(restart_since),'--restart-verify'],stdout=log,stderr=subprocess.STDOUT).returncode
             report['restart'] = code
-            assert code == 0, 'HTTP restart audit failed'
+            require(code == 0, 'HTTP restart audit failed')
     finally:
         for port in mapped: adb('reverse','--remove',f'tcp:{port}')
         for process in processes:
@@ -103,7 +109,7 @@ def main():
         (out/'after.json').write_text(json.dumps(after))
         (out/'summary.json').write_text(json.dumps(report,indent=2))
         print('Profile unchanged:',before == after,flush=True)
-        assert before == after, 'Protected owner files changed'
+        require(before == after, 'Protected owner files changed')
 
 if __name__ == '__main__':
     main()

@@ -245,7 +245,10 @@ def uid_sockets(package, seconds, launch, serial):
                             env={**os.environ, "ANDROID_SERIAL": serial})
     text = result.stdout.decode("utf-8", errors="replace")
     summary = re.search(r"summary: (\d+) remote endpoint\(s\), (\d+) unapproved", text)
-    require(result.returncode == 0 and summary is not None, "UID socket sampler failed or produced no summary")
+    # Watch-UidSockets.ps1 exits 3 exactly when it lists UNAPPROVED endpoints: that is a finding
+    # to report (the caller fails the run), not a sampler failure that would discard the evidence.
+    require(summary is not None and (result.returncode, int(summary[2]) > 0) in ((0, False), (3, True)),
+            "UID socket sampler failed or produced no summary")
     return {"endpoints": int(summary[1]), "unapproved": int(summary[2]), "exit": result.returncode,
             "lines": [l for l in text.splitlines() if l.startswith(("approved", "UNAPPROVED", "system-dns"))]}
 

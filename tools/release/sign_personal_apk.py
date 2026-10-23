@@ -11,6 +11,12 @@ from pathlib import Path
 import secrets
 import subprocess
 
+def require(condition, message):
+    """Explicit check: unlike assert, it also runs under `python -O`."""
+    if not condition:
+        raise SystemExit("REFUSED: " + message)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', required=True, type=Path)
@@ -19,15 +25,15 @@ def main():
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
     folder = args.key_directory.resolve()
-    assert not folder.is_relative_to(root), 'Signing key must be outside the repository'
-    assert args.input.is_file() and not args.output.exists()
+    require(not folder.is_relative_to(root), 'Signing key must be outside the repository')
+    require(args.input.is_file() and not args.output.exists(), 'Input APK must exist and the output must be new')
     java = Path(r'C:\Program Files\Android\Android Studio\jbr\bin')
     sdk = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\build-tools\36.0.0')
     folder.mkdir(parents=True, exist_ok=True)
     # Restrict the directory before putting secret material inside it.
     subprocess.run(['icacls',str(folder),'/inheritance:r','/grant:r',os.environ['USERNAME']+':(OI)(CI)F'],check=True,stdout=subprocess.DEVNULL)
     key, credentials = folder/'void-horizon-android.p12', folder/'credentials.json'
-    assert key.exists() == credentials.exists(), 'Incomplete key setup; inspect before retrying'
+    require(key.exists() == credentials.exists(), 'Incomplete key setup; inspect before retrying')
     if not key.exists():
         password = secrets.token_urlsafe(40)
         credentials.write_text(json.dumps({'password':password,'alias':'void-horizon-android'}),encoding='utf-8')
