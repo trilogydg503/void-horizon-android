@@ -1,5 +1,11 @@
 # Release-candidate phone acceptance harness
 
+**2026-10-23:** production signed R8 candidate exercised on Pixel 9a / Android 17.
+Three startup samples, server-observed release-rule controls, PSS and self-traffic
+PASS; see `PERSONAL-APK.md` for the APK identity and exact scope. BUG-062 now refuses
+missing measurements/nonzero socket sampler exits; BUG-067 parses both Android
+component-name forms. Audio audibility/live-site behavior retain their limits.
+
 2026-10-19. Implements the "release-specific harness" that [RELEASE-PLAN.md](RELEASE-PLAN.md)
 listed as pending. It does **not** create a key or build a release APK; those stay owner gates.
 The debug suite cannot certify release: release has no fixture rules, no `run-as`, no

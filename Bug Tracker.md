@@ -1,10 +1,19 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-067`
+**Next free ID:** `BUG-068`
+
+### BUG-067 — Release readiness parser misses shortened Activity names
+- Severity: low (verification tooling); found 2026-10-23 on Pixel 9a / Android 17.
+- Status: Verified/Closed (release phone, 2026-10-23).
+- Repro: Android logs `Fully drawn com.voidhorizon.browser/.MainActivity: +857ms`;
+  harness requires the fully qualified Activity and records no readiness result.
+- Fix: accept both exact full and same-package shortened component forms.
+- Patch: tools/patches/BUG-067-release-drawn-component.py.
+- Regression: shortened release name parses; debug package cannot match it.
 
 ### BUG-066 — R8 release crashes in SnakeYAML initialization
 - Severity: high (release cannot launch); found 2026-10-23 on Pixel 9a / Android 17.
-- Status: Fixed — awaiting release phone verification.
+- Status: Verified/Closed (release phone, 2026-10-23).
 - Repro: install first signed R8 APK, launch release MainActivity.
 - Actual: ExceptionInInitializerError from Gecko DebugConfig.fromFile, caused by
   TypeDescription.getPackage().getName() with a null Package.
@@ -34,7 +43,7 @@
 ### BUG-062 — Release acceptance allowed missing measurements
 - Severity: medium (verification tooling).
 - Found: 2026-10-23, audit of bdb41cc.
-- Status: Fixed — awaiting release phone verification.
+- Status: Verified/Closed (release phone, 2026-10-23).
 - Repro: startup ready_ms=None or PSS with no processes still returned release success.
 - Root cause: measurements recorded without validating presence; socket command exit ignored.
 - Fix: reject incomplete startup/PSS and nonzero socket sampler exit.

@@ -1,9 +1,13 @@
 """Missing evidence must never produce release acceptance."""
 import copy
 import unittest
-from release_acceptance import Failure, validate_measurements
+from release_acceptance import Failure, validate_measurements, fully_drawn_ms, RELEASE, DEBUG
 
 class MeasurementsTest(unittest.TestCase):
+    def test_short_android_release_component(self):
+        self.assertEqual(fully_drawn_ms('Fully drawn com.voidhorizon.browser/.MainActivity: +857ms', RELEASE),857)
+        self.assertIsNone(fully_drawn_ms('Fully drawn com.voidhorizon.browser/.MainActivity: +857ms', DEBUG))
+
     def test_complete_measurements(self):
         validate_measurements({'cold_starts':[{'first_frame_ms':150,'ready_ms':400}], 'pss_kb':{'processes':3,'total':40000}})
 

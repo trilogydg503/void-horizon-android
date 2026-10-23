@@ -1067,6 +1067,34 @@ Previous milestones retained:
 
 ## 4. Verification
 
+2026-10-23 — personal APK audit (current):
+
+- Baseline + updated lint/JVM/debug build PASS; JBR 25.0.3 / Gradle 9.6.1 /
+  AGP 9.4.1 / Kotlin 2.4.21 unchanged. Gecko `158.0.20261021001945`:
+  exact POM dependency list unchanged, 24/24 prefs at Git 08d23041955657e661eef22c8fdc967735300233.
+- `tools/release/run_phone_suite.py --output logs/catchup-phone-20261023`:
+  **134/135**, all 15 audits PASS, four profile files unchanged. Sole failure
+  BUG-065 (test assumed a friendly source tag). Corrected assertion and added
+  rapid-seek / actual-notification identity checks; final full rerun underway.
+- First production R8 APK failed launch (BUG-066, SnakeYAML Package reflection).
+  Fixed with keepnames, mapping confirms TypeDescription retains its package;
+  same signing key, install-over. New APK 197,049,179 bytes; SHA256
+  `0580c1d7c12056613701f836b6925387c5ea5e09dbcfbdcbd8d93ebd866e66e9`.
+  Certificate SHA256 `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5`.
+- Packaged preflight PASS against 68a9524; fixed release acceptance report
+  `logs/personal-release/phone-final2/acceptance.json`: **device PASS**.
+  Cold first-frame 176/158/182 ms; ready 662/664/636 ms; 577,088 KB PSS / 7 processes.
+  Four allowed controls arrived once each; six blocked controls never arrived;
+  one approved socket endpoint, zero unapproved. Screenshot inspected.
+  Raw evidence is local; native rebuild equivalence and comprehensive release
+  UI/media/private/backup acceptance are not implied by this bounded harness.
+- Host tests **117/117 PASS** after fixture cleanup. One earlier run interfered
+  with the live fixture-port precondition of a test; rerun with service stopped passed.
+  GPG native verification needs unsandboxed execution; sandbox-only attempt failed.
+- Signing directory `C:\Users\Owner\.void-horizon-android-signing` is
+  outside Git with owner-only ACL. Retain encrypted owner backups for update continuity.
+  APK/signer/preflight/mapping reports under `logs/personal-release/`; no publishing.
+
 2026-10-19 — Claude Code release acceptance harness:
 
 - **automated PASS:** `python -m unittest discover -s tools\release -p "test*.py"`

@@ -12,10 +12,15 @@ application IDs, profiles, signing keys or network settings.
 **2026-10-23 personal APK work:** Gecko security build `158.0.20261021001945`
 replaces the older engine (BUG-063); all 24 configured preferences still exist and
 declared POM dependencies are unchanged. See [personal installation](docs/PERSONAL-APK.md).
-Release R8 build and signature verification pass; phone acceptance is in progress.
+Release R8 build, signature/packaged preflight and phone acceptance PASS. Installable
+personal APK: `logs/personal-release/Void-Horizon-0.1.0-arm64-fixed.apk` (197,049,179 bytes).
+It is installed beside debug, with its own profile. Preserve the signing directory
+described in `docs/PERSONAL-APK.md` for compatible updates across your own devices.
 New `tools/release/run_phone_suite.py --output logs/phone-new` runs the full debug
 suite plus server audits and verifies the four owner profile files are unchanged.
 BUG-062 makes release acceptance reject missing startup or memory measurements.
+BUG-064/065 correct release resource/source assumptions; BUG-066 fixes a real R8
+SnakeYAML startup crash; BUG-067 handles Android's shortened Activity log names.
 
 What works on the phone (Pixel 9a, Android 17):
 

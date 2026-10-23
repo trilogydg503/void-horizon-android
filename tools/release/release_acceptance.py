@@ -182,7 +182,10 @@ def read_log(since):
 
 
 def fully_drawn_ms(logcat, package):
-    lines = [l for l in logcat.splitlines() if f"Fully drawn {package}/{ACTIVITY}" in l]
+    components = [f"{package}/{ACTIVITY}"]
+    if ACTIVITY.startswith(package + "."):
+        components.append(package + "/" + ACTIVITY[len(package):])
+    lines = [l for l in logcat.splitlines() if any(f"Fully drawn {c}:" in l for c in components)]
     match = re.search(r":\s*\+(?:(\d+)s)?(\d+)ms", lines[-1]) if lines else None
     return (int(match[1] or 0) * 1000 + int(match[2])) if match else None
 

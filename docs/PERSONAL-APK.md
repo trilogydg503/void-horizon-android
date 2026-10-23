@@ -30,3 +30,23 @@ the old app. Do not uninstall to work around an update error.
 Automation checks startup, Shield prevention, memory and traffic. Audible playback
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
+
+## First personal candidate — 2026-10-23
+
+`logs/personal-release/Void-Horizon-0.1.0-arm64-fixed.apk`, 197,049,179 bytes.
+SHA-256: `0580c1d7c12056613701f836b6925387c5ea5e09dbcfbdcbd8d93ebd866e66e9`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5`.
+Installed beside debug on Pixel 9a / Android 17 SDK 37; no debug-profile migration.
+
+Packaged manifest/assets/cert/R8 preflight PASS. The initial candidate crashed in
+SnakeYAML after R8 repackaging (BUG-066); the fixed candidate retains library names.
+Phone release acceptance PASS: first frames 176/158/182 ms, ready 662/664/636 ms;
+7-process PSS 577,088 KB (one fixture sample). All four allowed controls arrived,
+all six blocked controls had zero arrivals; UID sockets saw one approved endpoint
+and zero unapproved endpoints. These samples are not general performance guarantees.
+Debug measurements in `PERFORMANCE.md` use a different profile/workload.
+
+Evidence: `logs/personal-release/preflight-fixed.json`, `phone-final2/acceptance.json`,
+`release-screen.png`, `r8/` and `signature.txt`. R8 mapping belongs to this exact APK.
+Full debug instrumentation results are recorded separately in HANDOFF; release
+acceptance covers production rules/startup, not every debug-only test hook.
