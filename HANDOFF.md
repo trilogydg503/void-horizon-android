@@ -13,8 +13,9 @@ milestone; commit it in a docs commit.
   signing helper, phone-suite runner, harness changes and tests. Fixed BUG-069/070/071 via
   Python patches (tooling only; no app, build, dependency or notice change; nothing
   re-signed or reinstalled). Phone not touched: the personal release app was running with
-  a media session. Implementation is the ensuing commit; tree clean after it. The
-  "Electron update" request is pending clarification (this repo has no Electron).
+  a media session. Implementation **`2142e26`**; this ensuing docs commit records the
+  hash and leaves a clean tree. The "Electron update" request is pending clarification
+  (this repo has no Electron).
 
 - **2026-10-23 final evidence:** personal signed R8 APK installed, bounded production
   acceptance PASS (BUG-066 startup fixed). Full debug **135/135**, corrected **15/15**

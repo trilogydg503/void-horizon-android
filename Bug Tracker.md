@@ -28,7 +28,7 @@ below, all Verified/Closed with before/after host evidence. No product defect fo
   agree on `08d23041…`, 4/4 Mozilla signatures (POM, module, sources JAR, shipped AAR),
   index `f10916f4…` re-verifies offline; retained 158.0 desktop evidence (`6a9217b1…`,
   tarball re-scan) still identical; `--engine-source` refused without creating output.
-- Commits: introduced `05a1696`; fix in the ensuing commit.
+- Commits: introduced `05a1696`; fixed `2142e26`
 
 ### BUG-070 — Release harness discards unapproved-endpoint evidence
 - Severity: low (release verification tooling); found 2026-10-23, audit of `05a1696`.
@@ -42,7 +42,7 @@ below, all Verified/Closed with before/after host evidence. No product defect fo
 - Patch: `tools/patches/BUG-070-uid-sampler-evidence.py`.
 - Fix: accept exactly (exit 0, 0 unapproved) or (exit 3, >0 unapproved); anything else fails.
 - Verification: new `UidSamplerTest` fails on the committed harness, passes after.
-- Commits: introduced `05a1696`; fix in the ensuing commit.
+- Commits: introduced `05a1696`; fixed `2142e26`
 
 ### BUG-069 — Signing and phone-suite safety checks vanish under `python -O`
 - Severity: medium (signing-key and owner-profile safety, host tooling); found 2026-10-23.
@@ -59,7 +59,7 @@ below, all Verified/Closed with before/after host evidence. No product defect fo
 - Fix: explicit `require()` checks (raise `SystemExit`); `*.p12`/`*.pfx` git-ignored.
 - Verification: guards present 2/2 at optimization 0 and 1; `git check-ignore` covers both.
   The existing key stays outside the repo (unchanged); nothing was re-signed.
-- Commits: introduced `05a1696`; fix in the ensuing commit.
+- Commits: introduced `05a1696`; fixed `2142e26`
 
 Current audit (2026-10-23): signed personal APK passes bounded release phone
 acceptance. Full debug tests 135/135; all 15 server audits pass after BUG-068's
