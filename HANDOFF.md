@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-23 — Claude Code engine update check** (owner chose "Android: engine check in
+  menu" after clarifying there is no Electron here; this approves `maven.mozilla.org` as a
+  tap-only host, recorded in AGENTS.md/CLAUDE.md). New Tab panel shows the bundled GeckoView
+  version and **Check for engine update** (`docs/ENGINE-UPDATE-CHECK.md`). Debug build
+  installed over by connected tests; personal release APK not rebuilt. Implementation is
+  the ensuing commit; tree clean after it.
+
 - **2026-10-23 — Claude Code audit of Codex `05a1696`…`036832e`** (owner: "Go over Codex
   work, track any bugs. Also want to see if we can add a check electron update…"): clean
   `main` at `036832e`. Reviewed the Gecko 158.0.2 bump, SnakeYAML keep rule, personal
@@ -1087,6 +1094,17 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+2026-10-23 — Claude Code engine update check:
+
+- **automated PASS:** `EngineVersionsTest` 4/4; lint 0 errors (WrongConstant suppressed on
+  the one fetch with a documented GeckoView annotation gap); debug + test APKs.
+- **device PASS (agent-observed):** release app was in front but not playing (media state
+  NONE) before testing. `EngineUpdateCheckTest` 5/5 with `vhRealSites=true` (one real
+  request), screenshot reviewed, debug profile hashes unchanged, socket sample 0 unapproved
+  (`maven.mozilla.org` + `content-signature-2`). A first sample's 2 "UNAPPROVED" lines were
+  my `-File` argument mistake (no approved hosts resolved); DNS shows both are approved hosts.
+- **NOT RUN:** full connected suite (only the new class), personal release rebuild.
 
 2026-10-23 — Claude Code audit (BUG-069/070/071):
 

@@ -1,5 +1,6 @@
 package com.voidhorizon.browser.engine
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Handler
@@ -15,8 +16,13 @@ import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
+import org.mozilla.geckoview.GeckoWebExecutor
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebRequest
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.util.concurrent.Executors
 
 /** What Horizon Shield is doing right now. Shown truthfully in the UI. */
 sealed interface ShieldStatus {
@@ -57,6 +63,10 @@ class BrowserEngine private constructor(
     /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */
     val updates = FilterUpdater(context, protection::send)
 
+    /** Tap-only engine update check on the New Tab panel; never automatic (owner decision 2026-10-23). */
+    val engineUpdate = EngineUpdateCheck(com.voidhorizon.browser.BuildConfig.GECKOVIEW_VERSION, ::fetchVersionList)
+    private val reader = Executors.newSingleThreadExecutor()
+
     var shield: ShieldStatus by mutableStateOf(ShieldStatus.Starting)
         private set
 
@@ -87,6 +97,38 @@ class BrowserEngine private constructor(
         if (shield is ShieldStatus.Active) return
         shield = ShieldStatus.Starting
         installShield()
+    }
+
+    /**
+     * Mozilla's Maven version list through Gecko's own network stack: anonymous (no cookies),
+     * no redirects, not cached, at most [EngineVersions.MAX_BYTES]. [done] runs on the main thread.
+     * WrongConstant: GeckoView documents `flags` as a bitfield (values 1, 2, 8, ...), but its
+     * @FetchFlags IntDef is not declared with flag = true.
+     */
+    @SuppressLint("WrongConstant")
+    private fun fetchVersionList(url: String, done: (ByteArray?) -> Unit) {
+        val request = WebRequest.Builder(url).method("GET").header("Accept", "application/xml")
+            .cacheMode(WebRequest.CACHE_MODE_NO_STORE).build()
+        GeckoWebExecutor(runtime).fetch(request, GeckoWebExecutor.FETCH_FLAGS_ANONYMOUS or GeckoWebExecutor.FETCH_FLAGS_NO_REDIRECTS)
+            .accept({ response ->
+                val body = response?.body
+                if (response == null || response.statusCode != 200 || response.uri != url || body == null) {
+                    runCatching { body?.close() }
+                    done(null)
+                    return@accept
+                }
+                response.setReadTimeoutMillis(15_000)
+                reader.execute {
+                    val bytes = runCatching { body.use { readBounded(it, EngineVersions.MAX_BYTES) } }.getOrNull()
+                    main.post { done(bytes) }
+                }
+            }, { done(null) })
+    }
+
+    /** Debug instrumentation only: substitute the network answer; null restores the real fetch. */
+    fun engineUpdateFetcherForTesting(fetcher: ((String, (ByteArray?) -> Unit) -> Unit)?) {
+        require(debuggable) { "Engine update fault injection is debug-only" }
+        engineUpdate.replaceFetcher(fetcher)
     }
 
     fun chooseContinueWithoutShield() {
@@ -207,6 +249,18 @@ class BrowserEngine private constructor(
 
     companion object {
         private const val TAG = "VHEngine"
+
+        /** Null when the stream holds more than [limit] bytes. */
+        private fun readBounded(input: InputStream, limit: Int): ByteArray? {
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) return out.toByteArray()
+                if (out.size() + read > limit) return null
+                out.write(buffer, 0, read)
+            }
+        }
         private const val SHIELD_URI = "resource://android/assets/shield/"
         private const val SHIELD_ID = "horizon-shield@voidhorizon.browser"
         private const val NATIVE_APP = "horizon"

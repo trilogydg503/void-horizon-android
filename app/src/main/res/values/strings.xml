@@ -151,6 +151,14 @@
     <string name="notice_load_redirect_loop">This site keeps redirecting and never finishes loading.</string>
     <string name="notice_load_other">This page couldn\'t load (engine error %1$d).</string>
     <string name="version_label">Version %1$s</string>
+    <string name="engine_version_label">Engine: GeckoView %1$s</string>
+    <string name="engine_update_check">Check for engine update</string>
+    <string name="engine_update_checking">Asking maven.mozilla.org for GeckoView versions…</string>
+    <string name="engine_update_current">The engine is up to date.</string>
+    <string name="engine_update_available">Newer engine available: GeckoView %1$s. The engine ships inside VOID HORIZON, so it updates with a new VOID HORIZON build installed over this one.</string>
+    <string name="engine_update_failed">Could not check for an engine update. Nothing changed; try again later.</string>
+    <string name="engine_update_disclosure">Only when you tap: one request to maven.mozilla.org for GeckoView\'s public version list. No cookies or browsing data are sent; Mozilla sees your IP address.</string>
+    <string name="engine_update_advisories">Mozilla security advisories</string>
     <string name="notice_shared_link">Link shared from another app:\n%1$s\n\nNothing has been opened yet.</string>
     <string name="notice_shared_text">Text shared from another app:\n%1$s\n\nNothing has been sent. Search sends this text to your search provider.</string>
     <string name="notice_open">Open</string>

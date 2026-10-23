@@ -71,6 +71,13 @@ BUG-060 (the preflight now accepts AGP's generated `assets/dexopt/baseline.prof`
 pair that every minified release APK carries). Compiled-output correspondence,
 Maven/Gecko source acquisition and release phone acceptance remain open.
 
+**Check for engine update (2026-10-23):** New Tab → under **Licences & notices**, the
+installed GeckoView version and a **Check for engine update** button. Only on a tap, one
+anonymous request to `maven.mozilla.org` for GeckoView's version list says whether a newer
+engine exists. The engine ships inside the APK, so updating means a new VOID HORIZON build
+installed over this one. Details: [`docs/ENGINE-UPDATE-CHECK.md`](docs/ENGINE-UPDATE-CHECK.md).
+Phone: 5/5 tests incl. one real request; self-traffic 0 unapproved.
+
 **2026-10-23 Claude Code audit of Codex's personal-APK work:** BUG-069 (signing and
 phone-suite safety checks were `assert`s that `python -O` removes; `*.p12` now
 git-ignored), BUG-070 (release harness lost unapproved-endpoint evidence) and BUG-071

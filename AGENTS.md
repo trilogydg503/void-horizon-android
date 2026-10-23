@@ -330,6 +330,10 @@ Engine self-traffic policy:
   `content-signature-2.cdn.mozilla.net`; and, for Horizon Shield's own list
   updates (owner decision 2026-10-14: automatic while the app is open + Check
   now, switchable), `easylist.to` (EasyList/EasyPrivacy, HTTPS, no cookies).
+  User-initiated only (owner decision 2026-10-23): `maven.mozilla.org` for the
+  New Tab "Check for engine update" tap (one anonymous GET of GeckoView's
+  `maven-metadata.xml`). It is never contacted on startup or idle, so it stays
+  out of the self-traffic tool's default approved list.
   Any other host or Remote Settings collection needs owner approval before it
   ships.
 - Engine prefs live only in `app/src/main/assets/gecko/engine-prefs.json`;

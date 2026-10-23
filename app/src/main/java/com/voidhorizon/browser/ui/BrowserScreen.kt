@@ -157,7 +157,7 @@ fun BrowserScreen(
                             )
                         }
                     } else {
-                        NewTabPanel(versionName)
+                        NewTabPanel(versionName, engine.engineUpdate) { tab.submit(MOZILLA_ADVISORIES) }
                     }
                 }
             }
@@ -481,7 +481,11 @@ private fun GeckoHost(tab: BrowserTab) {
 }
 
 @Composable
-private fun NewTabPanel(versionName: String) {
+private fun NewTabPanel(
+    versionName: String,
+    engineUpdate: com.voidhorizon.browser.engine.EngineUpdateCheck,
+    openAdvisories: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -519,5 +523,6 @@ private fun NewTabPanel(versionName: String) {
         TextButton(onClick = { licences = true }, modifier = Modifier.testTag("licences_open")) {
             Text(stringResource(R.string.licences_open))
         }
+        EngineUpdateSection(engineUpdate, openAdvisories)
     }
 }
