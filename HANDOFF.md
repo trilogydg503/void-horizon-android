@@ -13,7 +13,10 @@ milestone; commit it in a docs commit.
   **119/119 host tests**, lint/JVM/debug and R8 builds PASS. BUG-023/029 now have
   direct phone evidence for notification identity/rapid seeks; BUG-035/045 remain
   non-reproducing test investigations, live YouTube ads/audio retain sensory limits.
-  Implementation commits 05a1696, 68a9524, c00b605; final audit/docs commit follows.
+  Implementation commits 05a1696, 68a9524, c00b605, 5ef1917. Tree clean after
+  implementation; this ensuing docs commit records the final fixing hash. Device
+  remains connected (Pixel 9a / Android 17 SDK 37, USB powered); personal release
+  installed and left on New Tab. Signing material stays outside the repository.
 
 - **2026-10-23 personal APK audit:** owner requests all open/new bugs, phone suites,
   automated release testing and an installable APK for own devices. Treat this as

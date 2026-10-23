@@ -7,7 +7,7 @@ acceptance. Full debug tests 135/135; all 15 server audits pass after BUG-068's
 expanded seek audit. BUG-035/045 remain non-reproducing test investigations;
 live-service YouTube ad behavior and audio audibility retain their evidence limits.
 Fixing commits: BUG-062/063 `05a1696`; BUG-064/065/066 `68a9524`;
-BUG-067 `c00b605`; BUG-068's fixing hash is recorded in the next docs commit.
+BUG-067 `c00b605`; BUG-068 `5ef1917`.
 
 ### BUG-068 — Media server audit assumes the old four-seek test sequence
 - Severity: low (test tooling); found 2026-10-23 after the expanded rapid-seek test.
