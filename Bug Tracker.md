@@ -2,6 +2,12 @@
 
 **Next free ID:** `BUG-072`
 
+Claude Code catch-up (2026-10-23 evening): no new defect. The phone's crash buffer
+holds four 0.1.0 release crashes (15:42–15:45, map id `6ce0ed75…`), all the already
+fixed BUG-066; none since 0.1.1 was installed at 16:45. The portrait Tools menu
+(`dcce26b`) is a feature request, not a bug; its one test-only misstep (merged-button
+semantics hid `shield_status` from FoundationLaunchTest) was fixed before commit.
+
 Claude Code audit (2026-10-23) of Codex `05a1696`…`036832e`: app changes (Gecko
 158.0.2 security update, SnakeYAML keep rule, tests) reviewed; three tooling defects
 below, all Verified/Closed with before/after host evidence. No product defect found.

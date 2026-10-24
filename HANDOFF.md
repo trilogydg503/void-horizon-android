@@ -7,6 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-23 evening — Claude Code catch-up + portrait Tools menu** (owner: "Get caught up.
+  Track any new bugs. … I want the shield details, bookmarks section, etc in a tools drop
+  down menu on top, like how it is in landscape mode … more viewing space in portrait
+  mode"): clean `main` at `eee1261` on entry, identity verified, Gecko up to date. No new
+  bug (crash buffer = pre-fix BUG-066 only). Implementation **`dcce26b`**: portrait uses
+  the compact Shield row + **Tools ▾** (now also listing **Shield details**); Python patch
+  `tools/patches/portrait-tools-menu.py`. Debug build installed over by connected tests;
+  **personal release APK not rebuilt** (owner's daily app is still 0.1.1 without this).
+  This ensuing docs commit leaves a clean tree.
+
 - **2026-10-23 — Claude Code personal release 0.1.1** (owner: "Yes: rebuild the personal
   release APK with the existing key, run the preflight and release acceptance, and install it
   over the current one."): version bump `a0fd708` (Python patch), R8 release signed with the
@@ -289,6 +299,13 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-10-23 evening:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
+  80%. Release 0.1.1 installed (untouched); debug `dcce26b` tree installed over by
+  connected tests (leave-APKs-installed; debug APK 211,269,457 bytes). Profile hashes
+  unchanged per runner. The owner was using the phone at the end (notification shade
+  open during the last run); a test capture that showed private notifications was
+  deleted from the PC and the app's test folder. No input sent after that.
 
 - **2026-10-19 audit:** one authorized Pixel 9a, Android 17 / SDK 37, USB powered,
   battery 80% (held at 80%, not charging). ADB 37.0.1, JBR 25.0.3, Gradle 9.6.1; Gecko
@@ -1104,6 +1121,16 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-23 evening (portrait Tools, `dcce26b`):** baseline and final
+  `lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest` — automated PASS.
+  Patch: apply, re-run "Already applied; 12 targets verified", mixed state refused (exit 1).
+  `run_phone_suite.py --output logs\phone-full-tools`: **142/143**, every server audit 0,
+  profile unchanged; the one failure was a premature `assertIsDisplayed()` on the Shield
+  sheet's close button in the new test (sheet still animating in), removed. Then
+  `--class-name …PortraitToolsTest` **3/3 × 3 runs** and FoundationLaunchTest **3/3** —
+  device PASS. Portrait collapsed chrome ≤ 132dp asserted; expanded screenshot
+  `logs\portrait-shots\portrait-tools-open.png` reviewed. Owner look on the release app: NOT RUN.
 
 2026-10-23 — Claude Code engine update check:
 
@@ -2160,6 +2187,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-10-23 evening — portrait Tools menu on your daily app:** the change is on the
+  debug app only. Reply "rebuild" to have the agent build/sign personal release 0.1.2
+  with the existing key, run preflight + release acceptance and install it over 0.1.1
+  (profile kept), as for 0.1.1. Then a quick look: portrait shows one Shield line +
+  **Tools ▾**; Tools lists Shield details first.
+
 - **2026-10-23 personal-use scope supersedes old signing/build questions below.**
   Owner asked to produce an installable APK for own devices; unique key created,
   release built/signed/installed and bounded release acceptance PASS. Existing
@@ -2304,6 +2337,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-23 evening:** on the owner's "rebuild": version bump to 0.1.2 / versionCode 3
+(Python patch), `:app:assembleRelease`, sign with `sign_personal_apk.py` (same key dir),
+`candidate_preflight.py`, `adb install -r` over 0.1.1, `release_acceptance.py --mode
+release`, record in `docs/PERSONAL-APK.md`. Acceptance: same certificate, firstInstallTime
+unchanged, acceptance PASS, portrait shows the Tools row in the release build.
 
 **2026-10-23 current:** use the tested personal APK (see `docs/PERSONAL-APK.md`).
 Keep the signing directory backed up. For future reports, capture a concrete repro
