@@ -16,6 +16,8 @@ address row is a single line: the Horizon Shield status (tap it for details) and
 Permissions, Find and Downloads. **Hide tools ▴** or Back closes it. See
 [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md). Phone tests that tap a tool open
 Tools first (`androidTest/.../ToolsMenu.kt`); the toggle's test tag is now `tools_toggle`.
+Personal release **0.1.2** with this change is installed over 0.1.1 (same key, profile kept,
+preflight + release acceptance PASS); see [`docs/PERSONAL-APK.md`](docs/PERSONAL-APK.md).
 
 **2026-10-23 personal APK work:** Gecko security build `158.0.20261021001945`
 replaces the older engine (BUG-063); all 24 configured preferences still exist and

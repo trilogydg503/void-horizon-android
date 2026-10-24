@@ -31,6 +31,32 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.2 — 2026-10-23 evening (installed over 0.1.1)
+
+Adds the portrait **Tools ▾** menu with Shield details inside it (`dcce26b`, see
+[ACCESSIBILITY.md](ACCESSIBILITY.md)). Built from committed `692b2a8` (versionCode 3) with
+the same personal key (owner: "rebuild").
+
+`logs/personal-release/Void-Horizon-0.1.2-arm64.apk`, 197,053,275 bytes.
+SHA-256: `c810572a63c776eba17e99fc04f60d30e960d530c80e4b140c1714a638bb26f6`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1.2/`.
+
+- Preflight `preflight-0.1.2.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN** (version 0.1.2/3,
+  certificate, 20 assets bound to `692b2a8`, R8 evidence).
+- `adb install -r` over 0.1.1: Success; `firstInstallTime` unchanged (profile kept). Nothing
+  was playing and the launcher was in front before install.
+- Release acceptance `phone-0.1.2/acceptance.json`: **RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN**.
+  Controls 10/10; 4/4 allowed arrived, 0 of 6 blocked arrived, 1 document, nothing
+  unattributed. First frame 131–209 ms, ready 721–872 ms (5 cold starts); PSS 550,258 KB /
+  7 processes (one sample); self-traffic 1 approved endpoint, 0 unapproved.
+- Release UI smoke `ui-smoke-0.1.2.json` PASS. As with 0.1.1 the licences sheet stayed open;
+  one Back press (release app verified in front) closed it.
+- Portrait Tools in the shrunk build (UI dump, no tap): one row "Horizon Shield is ready ·
+  site status pending" + **Tools ▾**; no Bookmarks/History/Find/Downloads buttons until
+  expanded. Device left on the release New Tab, 1 tab, nothing playing.
+- Profile note: acceptance again adds one `localhost` fixture visit to History.
+
 ## Personal release 0.1.1 — 2026-10-23 (installed over 0.1.0)
 
 Adds the New Tab **Check for engine update** ([ENGINE-UPDATE-CHECK.md](ENGINE-UPDATE-CHECK.md)).

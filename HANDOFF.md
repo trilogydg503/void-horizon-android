@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-23 night — personal release 0.1.2** (owner: "rebuild"): version bump `692b2a8`
+  (Python patch), R8 release signed with the same key (cert `d520df8c…`), preflight PASS,
+  installed over 0.1.1 (profile kept), release acceptance + UI smoke PASS, portrait Tools
+  row confirmed in the shrunk build by UI dump. Details: `docs/PERSONAL-APK.md`. The
+  "rebuild" gate below is resolved. Owner look at the Tools menu remains. This docs commit
+  leaves a clean tree.
+
 - **2026-10-23 evening — Claude Code catch-up + portrait Tools menu** (owner: "Get caught up.
   Track any new bugs. … I want the shield details, bookmarks section, etc in a tools drop
   down menu on top, like how it is in landscape mode … more viewing space in portrait
@@ -2187,8 +2194,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-23 evening — portrait Tools menu on your daily app:** the change is on the
-  debug app only. Reply "rebuild" to have the agent build/sign personal release 0.1.2
+- **2026-10-23 night:** 0.1.2 installed; the only ask left is a quick look in portrait
+  (one Shield line + **Tools ▾**, Shield details first in Tools). Historical ask follows.
+- ~~**2026-10-23 evening — portrait Tools menu on your daily app:**~~ done as 0.1.2. The
+  change was on the debug app only. Reply "rebuild" to have the agent build/sign personal release 0.1.2
   with the existing key, run preflight + release acceptance and install it over 0.1.1
   (profile kept), as for 0.1.1. Then a quick look: portrait shows one Shield line +
   **Tools ▾**; Tools lists Shield details first.
