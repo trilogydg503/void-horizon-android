@@ -85,7 +85,7 @@ class LandscapeLayoutTest {
     }
 
     @Test fun bug056EverySecondaryToolIsReachableAndBackCollapsesTools() {
-        compose.onNodeWithTag("landscape_tools_toggle").performClick()
+        compose.onNodeWithTag("tools_toggle").performClick()
         for (tag in listOf("search_settings", "bookmark_toggle", "bookmarks_open", "history_open",
             "permissions_open", "find_open", "downloads_open")) {
             compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().assertHasClickAction()
@@ -115,8 +115,8 @@ class LandscapeLayoutTest {
         val engineView = compose.runOnIdle { view(compose.activity.window.decorView)!! }
         compose.onNodeWithTag("browser_page").performTouchInput { swipeUp() }
         compose.waitUntil(10_000) { tab.title == "Landscape scrolled" }
-        compose.onNodeWithTag("landscape_tools_toggle").performClick()
-        compose.onNodeWithTag("landscape_tools_toggle").performClick()
+        compose.onNodeWithTag("tools_toggle").performClick()
+        compose.onNodeWithTag("tools_toggle").performClick()
         rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         assertSame(session, tab.session)
@@ -157,8 +157,8 @@ class LandscapeLayoutTest {
         instrumentation.sendPointerSync(MotionEvent.obtain(down, down + 50, MotionEvent.ACTION_UP, x, y, 0))
         compose.waitUntil(20_000) { app.media().playing }
         val session = tab.session
-        compose.onNodeWithTag("landscape_tools_toggle").performClick()
-        compose.onNodeWithTag("landscape_tools_toggle").performClick()
+        compose.onNodeWithTag("tools_toggle").performClick()
+        compose.onNodeWithTag("tools_toggle").performClick()
         rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         assertSame(session, tab.session)
@@ -180,10 +180,10 @@ class LandscapeLayoutTest {
         }
         // Replacing the composition runs its initial window effect; then request test orientation.
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
-        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("landscape_tools_toggle").fetchSemanticsNode() }.isSuccess }
-        compose.onNodeWithTag("landscape_tools_toggle").performScrollTo().performClick()
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("tools_toggle").fetchSemanticsNode() }.isSuccess }
+        compose.onNodeWithTag("tools_toggle").performScrollTo().performClick()
         compose.onNodeWithTag("downloads_open").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("landscape_tools_toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("tools_toggle").performScrollTo().performClick()
         compose.onNodeWithTag("address_bar").performScrollTo().performClick().performTextReplacement("typed locally")
         rotate(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
         rotate(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)

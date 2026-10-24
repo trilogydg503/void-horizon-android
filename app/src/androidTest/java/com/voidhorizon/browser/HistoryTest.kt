@@ -116,7 +116,7 @@ class HistoryTest {
         compose.waitUntil(timeoutMillis = 5_000) { entry("/history/page.html?run=${run}c")?.title == "history ${run}c" }
         val tabsBefore = compose.runOnIdle { app.tabs().tabs.size }
 
-        compose.onNodeWithTag("history_open").performClick()
+        compose.openTool("history_open")
         compose.onNodeWithTag("history_filter").performTextReplacement("history/page.html?run=$run")
         compose.waitForIdle()
         listOf(0, 1, 2).forEach { assertEquals(1, compose.onAllNodesWithTag("history_row_$it").fetchSemanticsNodes().size) }
@@ -154,7 +154,7 @@ class HistoryTest {
         assertEquals(tabsBefore, compose.runOnIdle { app.tabs().tabs.size })
 
         // Open in a new tab, then close that tab again.
-        compose.onNodeWithTag("history_open").performClick()
+        compose.openTool("history_open")
         compose.onNodeWithTag("history_filter").performTextReplacement("history/page.html?run=${run}c")
         compose.waitForIdle()
         compose.onNodeWithTag("history_new_0").performClick()

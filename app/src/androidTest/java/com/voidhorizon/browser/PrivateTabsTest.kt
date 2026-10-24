@@ -93,6 +93,7 @@ class PrivateTabsTest {
         compose.onNodeWithTag("private_notice").assertIsDisplayed()
         val run = "priv$key"
         load(private, run + "unsaved", "secret")
+        compose.showTools()
         compose.onNodeWithTag("bookmark_toggle").assertIsNotEnabled()
         compose.runOnIdle { tabs.saveSession() }
         tabs.sessionStore!!.awaitWrites()

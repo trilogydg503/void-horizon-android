@@ -126,6 +126,7 @@ class AccessibilityLayoutTest {
         val chrome = compose.onNodeWithTag("browser_chrome").fetchSemanticsNode().boundsInRoot
         val page = compose.onNodeWithTag("browser_page").fetchSemanticsNode().boundsInRoot
         assertTrue("At least a third of usable height remains for the page", page.height / (page.height + chrome.height) >= 0.34f)
+        compose.onNodeWithTag("tools_toggle").performScrollTo().performClick()
         for (tag in listOf("search_settings", "bookmark_toggle", "bookmarks_open", "history_open",
             "permissions_open", "find_open", "downloads_open")) {
             val node = compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().fetchSemanticsNode()

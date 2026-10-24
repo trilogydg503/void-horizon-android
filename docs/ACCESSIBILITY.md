@@ -5,6 +5,15 @@ short window/keyboard heights. It is not a full TalkBack certification.
 
 ## Behavior
 
+2026-10-23, owner request: the collapsed layout below now applies in **every
+orientation and window size**, not only short wide windows. Portrait starts with
+the address row plus one row: Shield status (tap for details) and **Tools ▾**.
+Tools expands Shield details, Search, ☆/Bookmarks, History, Permissions, Find and
+Downloads; **Hide tools ▴** or Back collapses them. The expanded/collapsed choice is
+kept across rotation. A Shield failure reason may use up to three lines. The
+"narrow portrait windows keep their expanded controls" sentence below is superseded.
+Patch `tools/patches/portrait-tools-menu.py`; phone test `PortraitToolsTest`.
+
 2026-10-18, BUG-056: when the available window is at least 480dp wide, wider than
 it is tall and under 480dp high, secondary tool rows start collapsed. Narrow
 windows retain their expanded controls during keyboard/inset transitions. The navigation/address row stays

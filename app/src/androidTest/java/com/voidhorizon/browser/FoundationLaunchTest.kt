@@ -20,7 +20,7 @@ class FoundationLaunchTest {
     @Test
     fun launcherActivityShowsAddressBarAndHonestShieldState() {
         compose.onNodeWithTag("address_bar").assertIsDisplayed()
-        compose.onNodeWithTag("shield_status").assertIsDisplayed()
+        compose.onNodeWithTag("shield_status", useUnmergedTree = true).assertIsDisplayed()
         // Tests share one Application/tab: the New Tab panel shows only until a page is requested.
         if (!(compose.activity.application as VoidHorizonApp).tab().started) {
             compose.onNodeWithTag("app_name").assertIsDisplayed()

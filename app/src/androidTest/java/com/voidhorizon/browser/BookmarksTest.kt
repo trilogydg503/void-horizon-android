@@ -58,7 +58,7 @@ class BookmarksTest {
             app.tab().url == address && !app.tab().loading && app.tab().protection.state?.url == address
         }
 
-        compose.onNodeWithTag("bookmark_toggle").performClick()
+        compose.openTool("bookmark_toggle")
         compose.waitForIdle()
         val saved = store.find(address)
         assertNotNull(saved)
@@ -69,7 +69,7 @@ class BookmarksTest {
         // Leave the page, then reopen it from the manager.
         compose.runOnIdle { app.tab().submit("localhost:8711/cold.html?run=bmother") }
         compose.waitUntil(timeoutMillis = 20_000) { app.tab().url.contains("run=bmother") && !app.tab().loading }
-        compose.onNodeWithTag("bookmarks_open").performClick()
+        compose.openTool("bookmarks_open")
         val index = compose.runOnIdle { store.bookmarks.indexOfFirst { it.id == saved.id } }
         compose.onNodeWithTag("bookmark_rename_$index").performClick()
         compose.onNodeWithTag("bookmark_rename_field").performTextReplacement("Fixture bookmark")
@@ -79,7 +79,7 @@ class BookmarksTest {
         compose.onNodeWithTag("bookmark_row_$index").performClick()
         compose.waitUntil(timeoutMillis = 20_000) { app.tab().url == address && !app.tab().loading }
 
-        compose.onNodeWithTag("bookmark_toggle").performClick()
+        compose.openTool("bookmark_toggle")
         compose.waitForIdle()
         assertNull(store.find(address))
     }

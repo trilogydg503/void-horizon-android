@@ -9,6 +9,14 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-23 Tools menu in portrait (owner request):** portrait now uses the same
+compact layout as landscape, which leaves more of the screen for the page. Below the
+address row is a single line: the Horizon Shield status (tap it for details) and
+**Tools ▾**. Tools opens **Shield details**, Search, ☆/Bookmarks, History,
+Permissions, Find and Downloads. **Hide tools ▴** or Back closes it. See
+[`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md). Phone tests that tap a tool open
+Tools first (`androidTest/.../ToolsMenu.kt`); the toggle's test tag is now `tools_toggle`.
+
 **2026-10-23 personal APK work:** Gecko security build `158.0.20261021001945`
 replaces the older engine (BUG-063); all 24 configured preferences still exist and
 declared POM dependencies are unchanged. See [personal installation](docs/PERSONAL-APK.md).

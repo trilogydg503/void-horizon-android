@@ -72,7 +72,7 @@ class SearchSubmissionTest {
         val saved = settings.provider
         try {
             val before = app.tab().url
-            compose.onNodeWithTag("search_settings").performClick()
+            compose.openTool("search_settings")
             compose.onNodeWithTag("search_NONE").performClick()
             compose.waitForIdle()
             assertEquals(SearchProvider.NONE, settings.provider)
@@ -110,7 +110,7 @@ class SearchSubmissionTest {
         compose.waitUntil(10_000) {
             compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
         }
-        compose.onNodeWithTag("search_settings").performClick()
+        compose.openTool("search_settings")
         compose.waitUntil(10_000) {
             compose.activity.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == false
         }

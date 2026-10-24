@@ -51,7 +51,7 @@ class CapturePermissionsTest {
 
     @Test fun deniedPromptRejectsOnceAndNavigationResetsThePageChoice() {
         val tab = load(kind = "camera")
-        compose.onNodeWithTag("permissions_open").performClick()
+        compose.openTool("permissions_open")
         compose.onNodeWithTag("permissions_origin").assertIsDisplayed()
         compose.onNodeWithTag("permissions_ask").performClick()
         val calls = mutableListOf<Boolean>()

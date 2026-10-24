@@ -99,10 +99,9 @@ fun BrowserScreen(
             modifier = if (tab.fullScreen) Modifier.fillMaxSize() else Modifier
                 .fillMaxSize().safeDrawingPadding().imePadding(),
         ) {
-            // Short, wide windows need reading space, including resizable landscape windows.
-            val compactChrome = maxWidth >= 480.dp && maxWidth > maxHeight && maxHeight < 480.dp
-            var toolsExpanded by remember(compactChrome) { mutableStateOf(false) }
-            BackHandler(enabled = !tab.fullScreen && !tab.find.open && compactChrome && toolsExpanded) {
+            // Secondary tools start collapsed in every orientation, so the page keeps the space.
+            var toolsExpanded by remember { mutableStateOf(false) }
+            BackHandler(enabled = !tab.fullScreen && !tab.find.open && toolsExpanded) {
                 toolsExpanded = false
             }
             val chromeHeight = maxHeight * 0.65f
@@ -119,8 +118,8 @@ fun BrowserScreen(
                             Text(stringResource(R.string.connection_http), Modifier.padding(horizontal = 12.dp).testTag("connection_http"),
                                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         }
-                        ShieldStrip(engine, tab, compactChrome, toolsExpanded) { toolsExpanded = !toolsExpanded }
-                        if (!compactChrome || toolsExpanded) {
+                        ShieldStrip(engine, tab, toolsExpanded) { toolsExpanded = !toolsExpanded }
+                        if (toolsExpanded) {
                             FlowRow(verticalArrangement = Arrangement.Center) {
                                 SearchOptions(tab.searchSettings)
                                 BookmarkButtons(tab, tabs, bookmarks)
@@ -306,7 +305,6 @@ private fun NavButton(glyph: String, label: String, enabled: Boolean, onClick: (
 private fun ShieldStrip(
     engine: BrowserEngine,
     tab: BrowserTab,
-    compact: Boolean,
     toolsExpanded: Boolean,
     onToggleTools: () -> Unit,
 ) {
@@ -314,6 +312,7 @@ private fun ShieldStrip(
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     if (panel) ShieldPanel(engine, tab) { panel = false }
+    val openPanel = { keyboard?.hide(); focus.clearFocus(force = true); panel = true }
     val status = engine.shield
     val text = when {
         status is ShieldStatus.Starting -> stringResource(R.string.shield_starting)
@@ -332,29 +331,18 @@ private fun ShieldStrip(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = if (compact) 4.dp else 16.dp, vertical = if (compact) 0.dp else 8.dp),
+            .padding(horizontal = 4.dp),
     ) {
-        if (compact) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(
-                    onClick = { keyboard?.hide(); focus.clearFocus(force = true); panel = true },
-                    modifier = Modifier.weight(1f).testTag("shield_panel_open"),
-                ) {
-                    Text(text, color = color, style = MaterialTheme.typography.bodySmall,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("shield_status"))
-                }
-                TextButton(onClick = onToggleTools, modifier = Modifier.testTag("landscape_tools_toggle")) {
-                    Text(stringResource(if (toolsExpanded) R.string.browser_tools_hide else R.string.browser_tools_show))
-                }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = openPanel, modifier = Modifier.weight(1f).testTag("shield_panel_open")) {
+                // A failure reason stays readable; the normal states fit one line.
+                Text(text, color = color, style = MaterialTheme.typography.bodySmall,
+                    maxLines = if (status is ShieldStatus.Failed) 3 else 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("shield_status"))
             }
-        } else {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodySmall,
-                color = color,
-                modifier = Modifier.testTag("shield_status"),
-            )
+            TextButton(onClick = onToggleTools, modifier = Modifier.testTag("tools_toggle")) {
+                Text(stringResource(if (toolsExpanded) R.string.browser_tools_hide else R.string.browser_tools_show))
+            }
         }
         if (!engine.storedPermissionsCleared) {
             Text(
@@ -369,9 +357,11 @@ private fun ShieldStrip(
                 }
             }
         }
-        if (!compact) {
-            TextButton(onClick = { keyboard?.hide(); focus.clearFocus(force = true); panel = true },
-                modifier = Modifier.testTag("shield_panel_open")) { Text(stringResource(R.string.shield_details)) }
+        // Tools lists Shield details too; tapping the status above opens the same panel.
+        if (toolsExpanded) {
+            TextButton(onClick = openPanel, modifier = Modifier.testTag("tools_shield_details")) {
+                Text(stringResource(R.string.shield_details))
+            }
         }
         if (status is ShieldStatus.Failed) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -38,7 +38,7 @@ class FindInPageTest {
     }
 
     private fun typeQuery(tab: BrowserTab, text: String) {
-        compose.onNodeWithTag("find_open").performClick()
+        compose.openTool("find_open")
         compose.waitUntil(5_000) { tab.find.open }
         compose.onNodeWithTag("find_field").performTextInput(text)
     }

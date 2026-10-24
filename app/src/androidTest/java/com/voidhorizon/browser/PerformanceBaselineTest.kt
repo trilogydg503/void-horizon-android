@@ -164,7 +164,7 @@ class PerformanceBaselineTest {
         compose.onNodeWithTag("address_bar").performClick() // keyboard opens; Find takes focus next
         assertStillPlaying("address bar focus", session)
 
-        compose.onNodeWithTag("find_open").performClick()
+        compose.openTool("find_open")
         compose.onNodeWithTag("find_field").performTextInput("media")
         compose.onNodeWithTag("find_close").performClick()
         assertStillPlaying("find in page", session)
@@ -173,7 +173,7 @@ class PerformanceBaselineTest {
         compose.onNodeWithTag("shield_panel_close").performClick()
         assertStillPlaying("Shield panel", session)
 
-        compose.onNodeWithTag("downloads_open").performClick()
+        compose.openTool("downloads_open")
         compose.onNodeWithTag("downloads_close").performClick()
         assertStillPlaying("Downloads panel", session)
 

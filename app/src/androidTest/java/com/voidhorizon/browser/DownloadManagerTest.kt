@@ -80,7 +80,7 @@ class DownloadManagerTest {
         var prepared: Intent? = null
         compose.runOnIdle { app.downloads().open(record) { prepared = it } }
         compose.waitUntil(10_000) { prepared != null }
-        compose.onNodeWithTag("downloads_open").performClick()
+        compose.openTool("downloads_open")
         compose.onNodeWithTag("downloads_row_${item.id}").assertIsDisplayed()
         FailureCapture.capture("downloads-list", compose, compose.activity)
         compose.onNodeWithTag("downloads_remove_${item.id}").performScrollTo().performClick()
@@ -92,7 +92,7 @@ class DownloadManagerTest {
 
     @Test fun deleteRequiresConfirmationAndMissingFileIsRecoverable() {
         val item = download("report.txt?run=managerdelete")
-        compose.onNodeWithTag("downloads_open").performClick()
+        compose.openTool("downloads_open")
         compose.onNodeWithTag("downloads_delete_${item.id}").performScrollTo().performClick()
         assertNotNull(context.contentResolver.openInputStream(item.uri!!)?.use { it.read() })
         compose.onNodeWithTag("downloads_delete_cancel").performClick()
@@ -118,7 +118,7 @@ class DownloadManagerTest {
         assertTrue(app.downloads().ledger.records.none { it.id == private.id })
         assertFalse(File(context.filesDir, "profile/${DownloadLedger.FILE}").takeIf { it.exists() }
             ?.readText()?.contains(private.id) ?: false)
-        compose.onNodeWithTag("downloads_open").performClick()
+        compose.openTool("downloads_open")
         compose.onNodeWithTag("downloads_row_${private.id}").assertDoesNotExist()
         compose.onNodeWithTag("downloads_close").performClick()
         compose.runOnIdle { app.tabs().close(app.tab()) }
@@ -127,7 +127,7 @@ class DownloadManagerTest {
         assertTrue(record.risky)
         assertNull(app.downloads().files.openIntent(record))
         assertNull(app.downloads().files.openIntent(record.copy(risky = false)))
-        compose.onNodeWithTag("downloads_open").performClick()
+        compose.openTool("downloads_open")
         compose.onNodeWithTag("downloads_view_${apk.id}").assertDoesNotExist()
     }
 
@@ -138,7 +138,7 @@ class DownloadManagerTest {
         compose.onNodeWithTag("download_accept").performClick()
         val item = compose.runOnIdle { app.downloads().items.first() }
         compose.waitUntil(10_000) { item.received > 0 }
-        compose.onNodeWithTag("downloads_open").performClick()
+        compose.openTool("downloads_open")
         compose.onNodeWithTag("downloads_cancel_${item.id}").performScrollTo().performClick()
         compose.waitUntil(15_000) { item.state == DownloadItem.State.CANCELLED }
         compose.onNodeWithTag("downloads_row_${item.id}").assertIsDisplayed()
