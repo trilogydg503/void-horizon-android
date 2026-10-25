@@ -7,6 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-25 — Codex catch-up / BUG-072:** entered clean `main` at `e84a9bf`;
+  local identity verified. Gecko checker reports pinned = latest
+  `158.0.20261021001945`; Mozilla advisory index and Android compatibility docs
+  rechecked. Fixed host runner accepting absent/stale instrumentation results;
+  new XML validator + 14 regressions + exact-anchor/idempotent Python patch.
+  Host **139/139**, lint/JVM/debug baseline PASS. Full phone verification is in
+  progress; keep BUG-035/045 Investigating and BUG-005 owner verification pending.
+  Application/build inputs, personal release, signing material and artwork unchanged.
+  Intended edits: runner/validator/test/patch, README, tracker, this handoff.
+
 - **2026-10-23 night — personal release 0.1.2** (owner: "rebuild"): version bump `692b2a8`
   (Python patch), R8 release signed with the same key (cert `d520df8c…`), preflight PASS,
   installed over 0.1.1 (profile kept), release acceptance + UI smoke PASS, portrait Tools

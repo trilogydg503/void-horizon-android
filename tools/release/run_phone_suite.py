@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET
+from phone_results import result_snapshot, capture_results
 
 ROOT = Path(__file__).resolve().parents[2]
 ADB = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe')
@@ -44,7 +44,8 @@ def main():
     before = hashes()
     (out/'before.json').write_text(json.dumps(before))
     processes, handles, mapped = [], [], []
-    report = {'tests': None, 'audits': {}}
+    report = {'tests': None, 'audits': {}, 'status': 'FAIL'}
+    results_dir = ROOT/'app/build/outputs/androidTest-results/connected/debug'
     try:
         import socket
         for port in (*PORTS, 8719):
@@ -69,11 +70,10 @@ def main():
             cmd.append('-Pandroid.testInstrumentationRunnerArguments.class='+args.class_name)
         if args.restart_only:
             cmd.append('-Pandroid.testInstrumentationRunnerArguments.vhHttpRestartStage=verify')
+        previous_results = result_snapshot(results_dir)
         with (out/'gradle.txt').open('wb') as log:
             result = subprocess.run(cmd,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT)
-        for file in (ROOT/'app/build/outputs/androidTest-results/connected/debug').glob('TEST-*.xml'):
-            (out/file.name).write_bytes(file.read_bytes())
-            report['tests'] = ET.parse(file).getroot().attrib
+        report['tests'] = capture_results(results_dir, out, previous_results, args.class_name)
         print('Suite', report['tests'], flush=True)
         for audit in (() if args.class_name else AUDITS):
             with (out/(audit+'.txt')).open('wb') as log:
@@ -92,13 +92,22 @@ def main():
             restart_since = out/'restart-start.txt'
             restart_since.write_text(datetime.datetime.now(datetime.timezone.utc).isoformat())
             restart = cmd + ['-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.HttpExceptionTest#restartScope','-Pandroid.testInstrumentationRunnerArguments.vhHttpRestartStage=verify']
+            previous_results = result_snapshot(results_dir)
             with (out/'restart-gradle.txt').open('wb') as log:
                 code = subprocess.run(restart,cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT).returncode
+            restart_output = out/'restart-results'
+            restart_output.mkdir()
+            report['restart_tests'] = capture_results(results_dir, restart_output, previous_results,
+                                                     'com.voidhorizon.browser.HttpExceptionTest#restartScope')
             require(code == 0, 'HTTP restart batch failed')
             with (out/'restart-audit.txt').open('wb') as log:
                 code = subprocess.run([sys.executable,str(ROOT/'tools/fixtures/verify_http_exceptions.py'),'--since-file',str(restart_since),'--restart-verify'],stdout=log,stderr=subprocess.STDOUT).returncode
             report['restart'] = code
             require(code == 0, 'HTTP restart audit failed')
+        report['status'] = 'PASS'
+    except (Exception, SystemExit) as error:
+        report['failure'] = str(error)
+        raise
     finally:
         for port in mapped: adb('reverse','--remove',f'tcp:{port}')
         for process in processes:
@@ -106,6 +115,8 @@ def main():
         for handle in handles: handle.close()
         after = hashes()
         report['profile_unchanged'] = before == after
+        if before != after:
+            report['status'] = 'FAIL'
         (out/'after.json').write_text(json.dumps(after))
         (out/'summary.json').write_text(json.dumps(report,indent=2))
         print('Profile unchanged:',before == after,flush=True)

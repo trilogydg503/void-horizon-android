@@ -1,0 +1,181 @@
+"""BUG-072: phone-suite success requires fresh, complete instrumentation evidence."""
+import json
+from pathlib import Path
+from types import SimpleNamespace
+import tempfile
+import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
+
+import run_phone_suite as suite
+from phone_results import capture_results, result_snapshot
+
+
+class ResultEvidenceTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.folder = Path(self.temporary.name) / "results"
+        self.output = Path(self.temporary.name) / "captured"
+        self.folder.mkdir()
+        self.output.mkdir()
+
+    def report(self, name="one", cases=None, **overrides):
+        cases = cases if cases is not None else [("com.voidhorizon.browser.FixtureTest", "passes", None)]
+        attrs = dict(tests=str(len(cases)), failures=str(sum(c[2] == "failure" for c in cases)),
+                     errors=str(sum(c[2] == "error" for c in cases)), skipped=str(sum(c[2] == "skipped" for c in cases)))
+        attrs.update(overrides)
+        root = ET.Element("testsuite", attrs)
+        for class_name, method, outcome in cases:
+            case = ET.SubElement(root, "testcase", classname=class_name, name=method)
+            if outcome:
+                ET.SubElement(case, outcome)
+        path = self.folder / f"TEST-{name}.xml"
+        path.write_bytes(ET.tostring(root))
+        return path
+
+    def capture(self, previous=None, selected=None):
+        return capture_results(self.folder, self.output, previous or {}, selected)
+
+    def test_missing_reports_refused(self):
+        with self.assertRaisesRegex(SystemExit, "missing"):
+            self.capture()
+
+    def test_unchanged_previous_report_refused_and_preserved(self):
+        path = self.report()
+        with self.assertRaisesRegex(SystemExit, "stale"):
+            self.capture(result_snapshot(self.folder))
+        self.assertEqual((self.output / path.name).read_bytes(), path.read_bytes())
+
+    def test_same_contents_rewritten_by_current_run_are_fresh(self):
+        import os
+        path = self.report()
+        before = result_snapshot(self.folder)
+        stamp = path.stat().st_mtime_ns
+        os.utime(path, ns=(stamp + 1_000_000_000, stamp + 1_000_000_000))
+        self.assertEqual(self.capture(before)["tests"], 1)
+
+    def test_every_report_contributes_to_total(self):
+        first = self.report()
+        second = self.report("two", [("com.voidhorizon.browser.OtherTest", "passes", None)])
+        self.assertEqual(self.capture(), dict(tests=2, failures=0, errors=0, skipped=0, suites=2))
+        self.assertEqual({p.name for p in self.output.iterdir()}, {first.name, second.name})
+
+    def test_failure_in_earlier_report_cannot_be_hidden_by_last_report(self):
+        self.report(cases=[("com.voidhorizon.browser.FixtureTest", "fails", "failure")])
+        self.report("two", [("com.voidhorizon.browser.OtherTest", "passes", None)])
+        with self.assertRaisesRegex(SystemExit, "failures/errors"):
+            self.capture()
+
+    def test_errors_and_all_skipped_and_empty_reports_refused(self):
+        for outcome in ("error", "skipped", None):
+            with self.subTest(outcome=outcome):
+                cases = [("C", "test", outcome)] if outcome else []
+                self.report(cases=cases)
+                with self.assertRaisesRegex(SystemExit, "no executed tests|failures/errors"):
+                    self.capture()
+
+    def test_partial_skips_remain_visible(self):
+        self.report(cases=[("C", "pass", None), ("C", "skip", "skipped")])
+        self.assertEqual(self.capture()["skipped"], 1)
+
+    def test_forged_counts_refused(self):
+        for attrs in ({"tests": "9"}, {"failures": "1"}, {"errors": "-1"}, {"tests": "invalid"}):
+            with self.subTest(attrs=attrs):
+                self.report(**attrs)
+                with self.assertRaisesRegex(SystemExit, "invalid"):
+                    self.capture()
+
+    def test_malformed_xml_refused_and_preserved(self):
+        path = self.folder / "TEST-bad.xml"
+        path.write_text("<broken>")
+        with self.assertRaisesRegex(SystemExit, "invalid"):
+            self.capture()
+        self.assertTrue((self.output / path.name).is_file())
+
+    def test_duplicate_identity_in_multiple_reports_refused(self):
+        self.report()
+        self.report("two")
+        with self.assertRaisesRegex(SystemExit, "duplicate"):
+            self.capture()
+
+    def test_focus_and_restart_filter_must_match_actual_cases(self):
+        self.report()
+        self.assertEqual(self.capture(selected="com.voidhorizon.browser.FixtureTest")["tests"], 1)
+        self.assertEqual(self.capture(selected="com.voidhorizon.browser.FixtureTest#passes")["tests"], 1)
+        for selected in ("com.voidhorizon.browser.OtherTest", "com.voidhorizon.browser.FixtureTest#other"):
+            with self.subTest(selected=selected), self.assertRaisesRegex(SystemExit, "selected"):
+                self.capture(selected=selected)
+
+
+class MissingEvidenceTest(unittest.TestCase):
+    def run_fake(self, mode):
+        # Exercise the runner itself with no phone, process, fixture, or network access.
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / "logs" / "run"
+            fake_process = SimpleNamespace(poll=lambda: None, terminate=lambda: None, wait=lambda **_: None)
+            fake_socket = SimpleNamespace(connect_ex=lambda _: 1)
+            socket_context = unittest.mock.MagicMock()
+            socket_context.__enter__.return_value = fake_socket
+            gradle_batches = 0
+
+            def adb(argv, **_):
+                if argv[1:3] == ["devices", "-l"]:
+                    return "List of devices attached\nFAKE device model:Fixture\n"
+                if "sha256sum" in argv:
+                    return "a" * 64 + "  profile-file\n"
+                return ""
+
+            def run(argv, **_):
+                nonlocal gradle_batches
+                if str(argv[0]).endswith("gradlew.bat"):
+                    gradle_batches += 1
+                    if mode != "missing" and (gradle_batches == 1 or mode == "complete"):
+                        results = root / "app/build/outputs/androidTest-results/connected/debug"
+                        results.mkdir(parents=True, exist_ok=True)
+                        class_name = "HttpExceptionTest" if gradle_batches == 2 else "FixtureTest"
+                        method = "restartScope" if gradle_batches == 2 else "passes"
+                        (results / "TEST-fixture.xml").write_text(
+                            '<testsuite tests="1" failures="0" errors="0" skipped="0">'
+                            f'<testcase classname="com.voidhorizon.browser.{class_name}" name="{method}"/>'
+                            '</testsuite>')
+                return SimpleNamespace(returncode=0)
+
+            with patch.object(suite, "ROOT", root), \
+                    patch("sys.argv", ["run_phone_suite.py", "--output", str(output)]), \
+                    patch.object(suite.subprocess, "check_output", side_effect=adb), \
+                    patch.object(suite.subprocess, "Popen", return_value=fake_process), \
+                    patch.object(suite.subprocess, "run", side_effect=run), \
+                    patch.object(suite.time, "sleep"), \
+                    patch("builtins.print"), \
+                    patch("socket.socket", return_value=socket_context):
+                if mode == "complete":
+                    suite.main()
+                    self.assertTrue((output / "restart-results/TEST-fixture.xml").is_file())
+                    self.assertIn("FixtureTest", (output / "TEST-fixture.xml").read_text())
+                else:
+                    with self.assertRaisesRegex(SystemExit, "result|XML|evidence"):
+                        suite.main()
+            report = json.loads((output / "summary.json").read_text())
+            self.assertTrue(report["profile_unchanged"])
+            return report
+
+    def test_successful_commands_without_xml_cannot_pass(self):
+        self.assertEqual(self.run_fake("missing")["status"], "FAIL")
+
+    def test_restart_must_produce_fresh_evidence(self):
+        report = self.run_fake("stale_restart")
+        self.assertEqual(report["tests"]["tests"], 1)
+        self.assertEqual(report["status"], "FAIL")
+        self.assertIn("stale", report["failure"])
+
+    def test_full_and_restart_results_are_retained_separately(self):
+        report = self.run_fake("complete")
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["tests"]["tests"], 1)
+        self.assertEqual(report["restart_tests"]["tests"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

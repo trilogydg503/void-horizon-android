@@ -1,6 +1,25 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-072`
+**Next free ID:** `BUG-073`
+
+### BUG-072 — Phone-suite runner can succeed without current test-result evidence
+- Severity: medium (verification tooling); found 2026-10-25 during catch-up.
+- Status: Fixed — awaiting verification (live runner path).
+- Device/build: host reproduction with fake ADB/Gradle; current Pixel 9a / Android 17,
+  SDK 37, GeckoView 158.0.20261021001945, personal release 0.1.2 unaffected.
+- Repro: all mocked commands return exit 0 but no instrumentation XML exists;
+  `run_phone_suite.py` exits successfully with `tests: null`.
+- Expected: require fresh, nonempty, internally consistent passing XML for each batch.
+- Actual: XML is optional; prior files can be reused, multiple files overwrite one
+  another in the summary, and the HTTP restart batch checks no XML at all.
+- Root cause: command exit codes substitute for instrumented-test evidence.
+- Files: `tools/release/run_phone_suite.py`, `test_phone_suite_results.py`.
+- Patch: `tools/patches/BUG-072-phone-suite-evidence.py`.
+- Fix: require fresh XML, reconcile testcase identities/counters, aggregate reports,
+  and validate/preserve automatic restart results separately. Record PASS/FAIL/errors.
+- Verification: mocked missing-XML regression FAIL before fix → PASS after; 14 new
+  evidence regressions, 139/139 host tests. Patch applied, then verified no-op.
+- Fixing commit: pending.
 
 Claude Code catch-up (2026-10-23 evening): no new defect. The phone's crash buffer
 holds four 0.1.0 release crashes (15:42–15:45, map id `6ce0ed75…`), all the already

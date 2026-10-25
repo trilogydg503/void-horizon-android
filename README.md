@@ -9,6 +9,15 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-25 catch-up:** the phone-suite runner now requires fresh instrumentation
+XML for every batch (BUG-072). It refuses missing/stale reports, inconsistent
+counters, failures/errors, zero executed tests and mismatched focused-test identities.
+It totals all reports and retains HTTP restart XML separately under `restart-results/`;
+`summary.json` records PASS/FAIL and any validation failure. Run it with
+`python tools\release\run_phone_suite.py --output logs\phone-NEW`.
+Host verification: **139/139**, including 14 evidence regressions. The browser and
+personal release 0.1.2 are unchanged; current phone verification is in HANDOFF.
+
 **2026-10-23 Tools menu in portrait (owner request):** portrait now uses the same
 compact layout as landscape, which leaves more of the screen for the page. Below the
 address row is a single line: the Horizon Shield status (tap it for details) and
