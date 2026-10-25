@@ -2,6 +2,10 @@
 
 **Next free ID:** `BUG-073`
 
+**Current unresolved:** BUG-035 and BUG-045 (intermittent test investigations;
+no established product cause). BUG-005 owner-confirmed closed on 2026-10-25.
+BUG-072 host fix is committed as `a86db9a`; live runner verification is in progress.
+
 ### BUG-072 — Phone-suite runner can succeed without current test-result evidence
 - Severity: medium (verification tooling); found 2026-10-25 during catch-up.
 - Status: Fixed — awaiting verification (live runner path).
@@ -1516,7 +1520,11 @@ BUG-001 … BUG-004 are Verified/Closed (entries kept below).
 
 ### BUG-005 — YouTube ads still appear with Horizon Shield
 - Severity:     medium
-- Status:       Fixed — awaiting verification (owner: pre-roll gone on your own videos; audible play/stop)
+- Status:       Verified/Closed (owner-confirmed, 2026-10-25; personal release 0.1.2).
+- Owner evidence: usual YouTube videos start without pre-roll; playback is audible and
+  Stop works. This confirms the reported scenario, not every video/ad format or
+  screen-off/headphone/interruption behavior. GeckoView 158.0.20261021001945,
+  Pixel 9a / Android 17 SDK 37, personal release 0.1.2 / versionCode 3.
 - Found:        2026-10-12 (owner report this session)
 - Device:       Owner's Pixel 9a, Android 17 (SDK 37); installed GeckoView 158.0.20261007201254, 0.1.0-debug / `57c1957`; exact page/ad format not captured
 - Repro:        Owner, 2026-10-12: on an `m.youtube.com` watch page, pressing play starts a pre-roll
@@ -1559,7 +1567,7 @@ BUG-001 … BUG-004 are Verified/Closed (entries kept below).
                 play, so two samples are encouraging, not proof. After navigating away, 0 active audio players.
                 device PASS (agent-observed) — signed in (owner logged in; not visible in screenshots):
                 3/3 monetized videos started straight into content after play, no Sponsored overlay.
-                owner-confirmed: PENDING — pre-roll gone on the owner's own videos; audible play/stop.
+                owner-confirmed PASS (2026-10-25): usual videos have no pre-roll; audible play/Stop work on 0.1.2.
 - Commits:      `c681f75`.
 
 ### BUG-013 — A failed control channel leaves request decisions awaiting initialization forever

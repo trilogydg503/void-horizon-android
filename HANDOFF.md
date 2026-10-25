@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-25 owner confirmation:** BUG-005 closed for usual YouTube videos on
+  personal release 0.1.2: no pre-roll, audible playback and Stop work. No broader
+  screen-off/interruption or every-video claim. Latest implementation `a86db9a`
+  fixes BUG-072's phone-suite result validation; phone follow-up in progress.
+
 - **2026-10-25 — Codex catch-up / BUG-072:** entered clean `main` at `e84a9bf`;
   local identity verified. Gecko checker reports pinned = latest
   `158.0.20261021001945`; Mozilla advisory index and Android compatibility docs
@@ -2203,6 +2208,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-25 resolved:** BUG-005 usual-video pre-roll/audible play/Stop check is
+  owner-confirmed PASS on 0.1.2. Do not repeat that ask. Broader screen-off,
+  headphones/interruption and TalkBack checks remain unconfirmed. The optional
+  portrait Tools look below remains separate. BUG-035/045 need no owner decision.
 
 - **2026-10-23 night:** 0.1.2 installed; the only ask left is a quick look in portrait
   (one Shield line + **Tools ▾**, Shield details first in Tools). Historical ask follows.

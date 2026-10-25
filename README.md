@@ -17,6 +17,9 @@ It totals all reports and retains HTTP restart XML separately under `restart-res
 `python tools\release\run_phone_suite.py --output logs\phone-NEW`.
 Host verification: **139/139**, including 14 evidence regressions. The browser and
 personal release 0.1.2 are unchanged; current phone verification is in HANDOFF.
+**Owner-confirmed PASS (BUG-005):** usual YouTube videos on 0.1.2 start without
+pre-roll, playback is audible and Stop works. Other ad formats and broader media
+lifecycle checks retain their existing evidence limits.
 
 **2026-10-23 Tools menu in portrait (owner request):** portrait now uses the same
 compact layout as landscape, which leaves more of the screen for the page. Below the
