@@ -4,11 +4,11 @@
 
 **Current unresolved:** BUG-035 and BUG-045 (intermittent test investigations;
 no established product cause). BUG-005 owner-confirmed closed on 2026-10-25.
-BUG-072 host fix is committed as `a86db9a`; live runner verification is in progress.
+BUG-072 is Verified/Closed with host and focused phone evidence; see below.
 
 ### BUG-072 — Phone-suite runner can succeed without current test-result evidence
 - Severity: medium (verification tooling); found 2026-10-25 during catch-up.
-- Status: Fixed — awaiting verification (live runner path).
+- Status: Verified/Closed (host + live phone runner, 2026-10-25).
 - Device/build: host reproduction with fake ADB/Gradle; current Pixel 9a / Android 17,
   SDK 37, GeckoView 158.0.20261021001945, personal release 0.1.2 unaffected.
 - Repro: all mocked commands return exit 0 but no instrumentation XML exists;
@@ -19,11 +19,18 @@ BUG-072 host fix is committed as `a86db9a`; live runner verification is in progr
 - Root cause: command exit codes substitute for instrumented-test evidence.
 - Files: `tools/release/run_phone_suite.py`, `test_phone_suite_results.py`.
 - Patch: `tools/patches/BUG-072-phone-suite-evidence.py`.
+- Live format follow-up: `tools/patches/BUG-072-agp-testsuites.py`.
 - Fix: require fresh XML, reconcile testcase identities/counters, aggregate reports,
   and validate/preserve automatic restart results separately. Record PASS/FAIL/errors.
-- Verification: mocked missing-XML regression FAIL before fix → PASS after; 14 new
-  evidence regressions, 139/139 host tests. Patch applied, then verified no-op.
-- Fixing commit: pending.
+- Verification: mocked missing-XML regression FAIL before fix → PASS after. First
+  live accessibility run had 6/6 passing tests but validator refused AGP's
+  `<testsuites>` wrapper. Added parent/child counter validation and four format
+  regressions; the corrected live rerun is PASS, 6/6, profile unchanged. Retained
+  full 143/143 (40 classes) and restart 1/1 XML validate. All 143 host tests PASS,
+  including 18 evidence regressions. Both patches applied, then verified no-op.
+  Corrected runner: accessibility 6/6, search 4/4, HTTP restart 1/1 + audit, all
+  with fresh XML and PASS summaries. Four profile files unchanged across all batches.
+- Fixing commits: `a86db9a`; AGP format follow-up in this milestone (hash in next docs commit).
 
 Claude Code catch-up (2026-10-23 evening): no new defect. The phone's crash buffer
 holds four 0.1.0 release crashes (15:42–15:45, map id `6ce0ed75…`), all the already
@@ -765,6 +772,9 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: corrected isolated case 1/1 PASS, then final full suite 114/114 and all 13 server audits PASS. Measured tool targets meet 48dp; scroll/display checks and start-page reachability pass. Saved-tab and download-journal hashes unchanged across runs.
 
 ### BUG-045 — Cold layout test sees no Compose hierarchy after replacing Activity content
+- 2026-10-25: no recurrence in full 143/143 or focused accessibility 6/6. The first
+  focused run's 6/6 tests also passed; its host XML-format refusal is BUG-072,
+  not a missing Compose root. Historical root-registration cause remains unknown.
 - 2026-10-23 follow-up: accessibility checks passed in both full runs on the
   updated engine. Replacement-tree readiness tag remains the mitigation. No
   recurrence or established product defect; keep the historical cause unconfirmed.
@@ -957,6 +967,8 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Commit: `656aebc`.
 
 ### BUG-035 — Full-suite search fixture occasionally fails to reach its ready state
+- 2026-10-25: no recurrence in full 143/143 or focused search 4/4. Keep Investigating;
+  successful reruns do not establish the historical fixture-readiness cause.
 - 2026-10-23 follow-up: no recurrence across two full runs. Added bounded diagnostic
   booleans/state lengths (no actual address/title content) via
   tools/patches/BUG-035-search-readiness-diagnostics.py. Keep Investigating until

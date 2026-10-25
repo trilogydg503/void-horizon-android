@@ -15,8 +15,12 @@ counters, failures/errors, zero executed tests and mismatched focused-test ident
 It totals all reports and retains HTTP restart XML separately under `restart-results/`;
 `summary.json` records PASS/FAIL and any validation failure. Run it with
 `python tools\release\run_phone_suite.py --output logs\phone-NEW`.
-Host verification: **139/139**, including 14 evidence regressions. The browser and
-personal release 0.1.2 are unchanged; current phone verification is in HANDOFF.
+Host verification: **143/143**, including 18 evidence regressions. The browser and
+personal release 0.1.2 are unchanged. Phone: **143/143 + 15/15 server audits**,
+HTTP restart **1/1 + audit**; corrected runner follow-ups **6/6 accessibility,
+4/4 search, 1/1 restart + audit**. Four protected profile files unchanged across
+all batches; fixtures/mappings removed. BUG-035/045 did not recur and remain
+test investigations. Exact evidence and the initial validator refusal are in HANDOFF.
 **Owner-confirmed PASS (BUG-005):** usual YouTube videos on 0.1.2 start without
 pre-roll, playback is audible and Stop works. Other ad formats and broader media
 lifecycle checks retain their existing evidence limits.

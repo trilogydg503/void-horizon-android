@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-25 final — Codex:** `main`; entered clean at `e84a9bf`. BUG-072
+  implemented in `a86db9a`, then corrected for AGP's aggregate XML in this milestone;
+  follow-up hash belongs to the ensuing docs commit. Owner BUG-005 closure is
+  `f937e0e`. All intended source/tool/test/docs changes are local. Full phone
+  **143/143 + 15 audits + restart 1/1/audit**, fixed-runner follow-ups **6/6,
+  4/4, 1/1/audit**, host **143/143**, lint/68 app JVM/debug and Shield checks PASS.
+  No application/build/engine/Shield/artwork or release APK change. Final docs
+  commit will leave a clean tree; no owner edits were present or overwritten.
+
 - **2026-10-25 owner confirmation:** BUG-005 closed for usual YouTube videos on
   personal release 0.1.2: no pre-roll, audible playback and Stop work. No broader
   screen-off/interruption or every-video claim. Latest implementation `a86db9a`
@@ -322,6 +331,14 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-25:** Pixel 9a, Android 17 / SDK 37; one authorized USB transport
+  selected explicitly by the runner. USB powered, 70% at entry / 79% at exit.
+  ADB 37.0.1; Android Studio JBR 25.0.3, Gradle 9.6.1, AGP 9.4.1,
+  Kotlin/Compose compiler 2.4.21, BOM 2026.09.00, GeckoView
+  158.0.20261021001945. Debug install-over/test batches succeeded. Personal release
+  remains installed as 0.1.2 / versionCode 3; firstInstallTime still 2026-10-23.
+  No release install, signing, or profile operation in this session.
+
 - **2026-10-23 evening:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
   80%. Release 0.1.1 installed (untouched); debug `dcce26b` tree installed over by
   connected tests (leave-APKs-installed; debug APK 211,269,457 bytes). Profile hashes
@@ -500,6 +517,15 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-25 — BUG-072 (host tooling):** `phone_results.py` requires fresh XML,
+  validates bare suites and AGP aggregate wrappers against actual testcases,
+  rejects failed/empty/mismatched focused results and aggregates all classes/files.
+  `run_phone_suite.py` applies this to both batches, retains automatic restart
+  XML separately, and records PASS/FAIL/failure details. Eighteen regressions and
+  two exact-anchor/idempotent Python patches. No browser behavior change.
+  BUG-005 is owner-confirmed closed for usual-video no-pre-roll/audible play/Stop
+  on the installed personal 0.1.2; broader sensory claims are not inferred.
 
 - **Maven/Gecko provenance (2026-10-19, Claude Code).** Details and numbers:
   `docs/MAVEN-GECKO-SOURCES.md`. `gecko_provenance.py`: POM revision `eb9a6e3a…` → git
@@ -1143,6 +1169,37 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-25 final:**
+  - **automated PASS:** `.\tools\gecko\Get-GeckoRelease.ps1` (pinned = latest,
+    exit 0); Mozilla advisory index/AGP compatibility/Compose compiler primary docs
+    rechecked. No engine/toolchain bump. Set session-local JAVA_HOME to Studio JBR
+    and TEMP/TMP/JDK_JAVA_OPTIONS to `logs/java-tmp` (Java initially absent from PATH).
+  - **automated PASS:** `.\gradlew.bat lintDebug testDebugUnitTest assembleDebug`;
+    68 app JVM tests, lint 0 errors / 8 existing warnings / 2 hints. Evidence:
+    `logs/catchup-2026-10-25-baseline.txt`.
+  - **automated PASS:** `python -m unittest discover -s tools/release -p 'test_*.py'`,
+    143/143 (`logs/catchup-2026-10-25-host-agp-fixed.txt`); `npm test --prefix
+    tools/shield`, 17 engine checks + 30 Node tests (`logs/catchup-2026-10-25-shield.txt`).
+  - **device PASS (agent-observed):** `python tools/release/run_phone_suite.py
+    --output logs/catchup-2026-10-25-phone`: 143/143, 40 classes, 0 failures/errors/skips;
+    15/15 server audits, automatic HTTP restart 1/1 + audit. This full run used the
+    pre-fix runner; its retained full/restart XML was independently validated by
+    the final parser (`logs/catchup-2026-10-25-retained-check/`).
+  - **FAIL then corrected:** first fixed-runner accessibility batch had 6/6 passing
+    phone tests but the validator refused AGP's `<testsuites>` wrapper. Preserved
+    `logs/catchup-2026-10-25-a11y/` FAIL summary; profile unchanged. Added wrapper
+    counter checks and four regressions; no app workaround or repeated install fix.
+  - **device PASS (agent-observed, final runner):** same command with
+    `--class-name com.voidhorizon.browser.AccessibilityLayoutTest` and output
+    `logs/catchup-2026-10-25-a11y-verified`: 6/6; SearchSubmissionTest with output
+    `logs/catchup-2026-10-25-search`: 4/4; `--restart-only` with output
+    `logs/catchup-2026-10-25-restart`: 1/1 + restart audit. All summaries PASS.
+  - **owner-confirmed PASS:** BUG-005 usual videos: no pre-roll, audible playback,
+    Stop works on personal release 0.1.2. Screen-off/headphones/interruption and
+    universal YouTube ad blocking are not established by this confirmation.
+  - Four protected profile hashes unchanged per batch and first-before → last-after.
+    Final cleanup: 0 fixture listeners / 0 project mappings on 8711–8720.
 
 - **2026-10-23 evening (portrait Tools, `dcce26b`):** baseline and final
   `lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest` — automated PASS.
@@ -2100,6 +2157,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-25:** BUG-005 Verified/Closed by owner; BUG-072 Verified/Closed with
+  scoped host/phone evidence. BUG-069/070/071 remain closed. Only BUG-035 and
+  BUG-045 remain Investigating: no recurrence in full or targeted runs; no proven
+  product root cause. Next free **BUG-073**. Engine gaps remain as documented.
+
 - **2026-10-23:** BUG-062..068 fixed and verified with scoped host/phone evidence.
   BUG-023/029 now verified for actual notification identity/media-controller seek
   positions; no audible-output or OEM-styling claim. BUG-035/045 remain historical
@@ -2208,6 +2270,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-25 final:** no owner decision blocks this bug-fix slice. BUG-005's
+  stated owner check is resolved. Optional portrait Tools appearance, TalkBack
+  and broader media lifecycle checks below retain their original scope; do not
+  reopen personal signing/Play-services decisions or require another release build
+  for this host-only tooling change.
 
 - **2026-10-25 resolved:** BUG-005 usual-video pre-roll/audible play/Stop check is
   owner-confirmed PASS on 0.1.2. Do not repeat that ask. Broader screen-off,
@@ -2366,6 +2434,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-25 current:** use personal release 0.1.2; no reproducible product bug
+remains open. For a concrete failure, capture a bounded repro and allocate BUG-073.
+If BUG-035/045 recurs, preserve fixture arrivals and Activity/Compose-root/callback
+state before applying another workaround; then isolate and prove the cause.
+Green reruns alone must not close those investigations. Earlier rebuild tasks below
+are completed historical entries.
 
 **2026-10-23 evening:** on the owner's "rebuild": version bump to 0.1.2 / versionCode 3
 (Python patch), `:app:assembleRelease`, sign with `sign_personal_apk.py` (same key dir),
@@ -2699,6 +2774,14 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-25:** all phone batches targeted the selected debug package with
+  leave-APKs-installed; no uninstall/data clear/settings change. Saved session,
+  bookmarks, download journal and History bytes unchanged across the entire session.
+  Personal release 0.1.2 and its signing material untouched. All six fixture
+  processes stopped; own reverse mappings removed, reserved 8719 remained unused.
+  Evidence/synthetic scratch helpers remain ignored under `logs/`; no serial,
+  private browsing content, key or password added to committed files.
 
 - **Npm upstream acquisition:** phone read-only; no owner-profile reads or writes.
   PC downloads only from validated `codeload.github.com` commit URLs; no new app
