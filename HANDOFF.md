@@ -8,13 +8,13 @@ milestone; commit it in a docs commit.
 ## 1. Snapshot
 
 - **2026-10-25 final — Codex:** `main`; entered clean at `e84a9bf`. BUG-072
-  implemented in `a86db9a`, then corrected for AGP's aggregate XML in this milestone;
-  follow-up hash belongs to the ensuing docs commit. Owner BUG-005 closure is
+  implemented in `a86db9a`, then corrected for AGP's aggregate XML in `8182b16`
+  (latest implementation). Owner BUG-005 closure is
   `f937e0e`. All intended source/tool/test/docs changes are local. Full phone
   **143/143 + 15 audits + restart 1/1/audit**, fixed-runner follow-ups **6/6,
   4/4, 1/1/audit**, host **143/143**, lint/68 app JVM/debug and Shield checks PASS.
   No application/build/engine/Shield/artwork or release APK change. Final docs
-  commit will leave a clean tree; no owner edits were present or overwritten.
+  commit leaves a clean tree; no owner edits were present or overwritten.
 
 - **2026-10-25 owner confirmation:** BUG-005 closed for usual YouTube videos on
   personal release 0.1.2: no pre-roll, audible playback and Stop work. No broader
@@ -337,7 +337,7 @@ Previous snapshot (2026-10-13, evening, Codex):
   Kotlin/Compose compiler 2.4.21, BOM 2026.09.00, GeckoView
   158.0.20261021001945. Debug install-over/test batches succeeded. Personal release
   remains installed as 0.1.2 / versionCode 3; firstInstallTime still 2026-10-23.
-  No release install, signing, or profile operation in this session.
+  No release install, signing, or release-profile operation in this session.
 
 - **2026-10-23 evening:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
   80%. Release 0.1.1 installed (untouched); debug `dcce26b` tree installed over by

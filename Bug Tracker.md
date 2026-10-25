@@ -30,7 +30,7 @@ BUG-072 is Verified/Closed with host and focused phone evidence; see below.
   including 18 evidence regressions. Both patches applied, then verified no-op.
   Corrected runner: accessibility 6/6, search 4/4, HTTP restart 1/1 + audit, all
   with fresh XML and PASS summaries. Four profile files unchanged across all batches.
-- Fixing commits: `a86db9a`; AGP format follow-up in this milestone (hash in next docs commit).
+- Fixing commits: `a86db9a`, `8182b16` (AGP format follow-up).
 
 Claude Code catch-up (2026-10-23 evening): no new defect. The phone's crash buffer
 holds four 0.1.0 release crashes (15:42–15:45, map id `6ce0ed75…`), all the already
