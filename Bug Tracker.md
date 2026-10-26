@@ -2,9 +2,11 @@
 
 **Next free ID:** `BUG-073`
 
-**Current unresolved:** BUG-035 and BUG-045 (intermittent test investigations;
-no established product cause). BUG-005 owner-confirmed closed on 2026-10-25.
-BUG-072 is Verified/Closed with host and focused phone evidence; see below.
+**Current unresolved:** none. BUG-035 and BUG-045 Verified/Closed on 2026-10-25
+(Claude Code) with device evidence: BUG-045's mechanism reproduced on demand and its
+mitigation proven; BUG-035 localized to the engine (no app or test defect; residue
+tracked as GAP-GK-9). BUG-005 owner-confirmed closed on 2026-10-25. BUG-072 is
+Verified/Closed with host and focused phone evidence; see below.
 
 ### BUG-072 — Phone-suite runner can succeed without current test-result evidence
 - Severity: medium (verification tooling); found 2026-10-25 during catch-up.
@@ -772,6 +774,27 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Verification: corrected isolated case 1/1 PASS, then final full suite 114/114 and all 13 server audits PASS. Measured tool targets meet 48dp; scroll/display checks and start-page reachability pass. Saved-tab and download-journal hashes unchanged across runs.
 
 ### BUG-045 — Cold layout test sees no Compose hierarchy after replacing Activity content
+- **2026-10-25 closure (Claude Code):** Status **Verified/Closed** (device, agent-observed;
+  test tooling). Device: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261021001945,
+  debug build of `2878aa3`.
+  - Root cause (established): Compose ui-test 1.12.1 counts a root only while its
+    Activity is RESUMED. Bytecode of `ComposeRootRegistry$StateChangeHandler` registers a
+    root on `ON_RESUME` and unregisters it on any other lifecycle event; `waitForIdle`
+    does not wait for a resume. So "No compose hierarchies found" means the Activity was
+    not RESUMED at query time. That matches the historical run's `onResume` arriving mid-case.
+  - Reproduced on demand: new `bug045RenderWaitsForAPausedActivityToResume` pauses the
+    Activity (`moveToState(STARTED)`), then asserts that the old setContent → waitForIdle →
+    query sequence throws exactly `No compose hierarchies found`. The current `render()`
+    replacement-tree wait succeeds only after the resume (resumed 1.5 s later).
+    Patch `tools/patches/BUG-045-paused-activity-regression.py`.
+  - The app never pauses itself: three cold `AccessibilityLayoutTest` runs (7/7 each) with
+    the `events` log streamed (`wm_on_*_called`). In all 21 cases MainActivity goes
+    create → resume and pauses only at teardown; the only mid-test pause is the regression's
+    deliberate floating activity. The external event that paused the 2026-10-15 run is
+    unknowable now (no logcat retained). It was outside the app, and the mitigation handles
+    any transient pause up to 10 s.
+  - Verification: focused 1/1; three cold classes 7/7; final full suite 149/149 + 16/16
+    audits + restart 1/1; profile unchanged in every batch. Commit `2878aa3`.
 - 2026-10-25: no recurrence in full 143/143 or focused accessibility 6/6. The first
   focused run's 6/6 tests also passed; its host XML-format refusal is BUG-072,
   not a missing Compose root. Historical root-registration cause remains unknown.
@@ -779,7 +802,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   updated engine. Replacement-tree readiness tag remains the mitigation. No
   recurrence or established product defect; keep the historical cause unconfirmed.
 - Severity: low (verification reliability; product cause unconfirmed).
-- Status: Investigating.
+- Status: Verified/Closed (2026-10-25; was Investigating — see closure above).
 - Found: 2026-10-15 (Codex, corrected focused run 2: 5/6).
 - Device/build: Pixel 9a / Android 17 SDK 37, GeckoView 158.0.20261007201254; accessibility working tree.
 - Reproduction: first case `shortWindowRetainsPageSpaceAndEveryToolIsReachable` replaces the Activity content, waitForIdle returns, then the first browser_chrome query fails with No compose hierarchies found.
@@ -967,6 +990,32 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
 - Commit: `656aebc`.
 
 ### BUG-035 — Full-suite search fixture occasionally fails to reach its ready state
+- **2026-10-25 closure (Claude Code):** Status **Verified/Closed** (device, agent-observed).
+  Not an app or test defect; engine residue tracked as **GAP-GK-9**. Device: Pixel 9a /
+  Android 17 SDK 37, GeckoView 158.0.20261021001945, debug build of `2878aa3`.
+  - Mechanism (established from the retained fixture-server log `logs/fixtures/requests.jsonl`):
+    the failing run's only search-fixture loads are 16:19:48.628 and 16:20:19.218 PDT on
+    2026-10-14, 30.6 s apart (= the 30 s timeout). The failing load's document, both
+    scripts, image, `data.json` and the allowed cross-site frame `127.0.0.1:8712/ok/frame.html`
+    all arrived with 200. Only the frame's own `/ok/frame-inner.gif` never arrived, and
+    every passing load requests it. The frame document was fetched but never parsed, so the
+    page never stopped (`loading` stayed true). The address and title were not the cause.
+  - Ruled out:
+    - **Horizon Shield:** its only network hook is a synchronous blocking `onBeforeRequest`
+      (awaits only the startup-resolved `ready`). `enableBlockingInBrowser` is never called,
+      so there is no `onHeadersReceived` or `StreamFilter` that could hold a frame body.
+    - **App navigation code:** `onSubframeLoadRequest` allowed the frame, and the server served it.
+    - **Android freezer:** under instrumentation, backgrounded content processes reach
+      procState 17 but are never frozen (0 `isFrozen=true` across all snapshots).
+    - **Fission** is confirmed active: one `:tab_*` process per site.
+  - Targeted reproduction attempt: new `FramePageStopProbeTest` (process teardown,
+    background reuse after 0–20 s, navigate-away/back, private session end, Activity relaunch
+    as at the historical test boundary). Selected explicitly: 150/150 loads + 20/20 background
+    rerun + final-code 150/150, **0 stalls**. `verify_frame_probe.py` confirms every load
+    complete at the server, frame-inner image included. Full runs execute each scenario once and audit it.
+  - Verification: final full suite 149/149 (search class incl. `bug006…` PASS), 16/16
+    audits incl. `frame_probe` (11/11 loads complete), restart 1/1 + audit, profile unchanged;
+    host 147/147. Patch `tools/patches/BUG-035-frame-probe-audit.py`. Commit `2878aa3`.
 - 2026-10-25: no recurrence in full 143/143 or focused search 4/4. Keep Investigating;
   successful reruns do not establish the historical fixture-readiness cause.
 - 2026-10-23 follow-up: no recurrence across two full runs. Added bounded diagnostic
@@ -974,7 +1023,7 @@ Feature requests are not bugs; they are queued in HANDOFF §7.
   tools/patches/BUG-035-search-readiness-diagnostics.py. Keep Investigating until
   a repeat supplies evidence; no owner action required.
 - Severity: low (verification reliability; product cause unconfirmed)
-- Status: Investigating
+- Status: Verified/Closed (2026-10-25; was Investigating — see closure above)
 - Found: 2026-10-14 (Codex, final permission full-suite run 1)
 - Device: Pixel 9a, Android 17 / SDK 37, GeckoView 158.0.20261007201254,
   0.1.0-debug / permission slice working tree.
@@ -1868,6 +1917,14 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   original app prefs did not override it. Requested path is omitted. The HTTP slice
   now pins the helper false (24/24 prefs source-verified); delayed-TLS fixture audits
   observe zero root probes. No global HTTPS-only disable. See HTTP-EXCEPTIONS.
+- **GAP-GK-9 — One-off stall of an out-of-process (Fission) frame.** Observed once
+  (2026-10-14, GeckoView 158.0.20261007201254, BUG-035): a cross-site frame document was
+  fetched (server 200) but its content was never parsed, so the page never stopped loading.
+  App/Shield/freezer causes are ruled out (BUG-035). Not reproduced on 158.0.20261021001945
+  in 331 targeted probe loads. Impact if it recurs: a page's progress never finishes while
+  the frame stays blank (recovery behavior unobserved, since it never reproduced). `FramePageStopProbeTest` and
+  `verify_frame_probe.py` run every full suite. On recurrence, capture `VHFrameProbe`
+  process state and check Bugzilla before any workaround.
 
 ## Entry format
 

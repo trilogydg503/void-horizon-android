@@ -9,6 +9,22 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-25 BUG-035/045 closed:** no open bugs remain. Both were test-reliability
+investigations; the browser, engine, Shield and personal release 0.1.2 are unchanged.
+- **BUG-045:** "No compose hierarchies found" means the Activity was not RESUMED at
+  query time. Compose ui-test counts only resumed roots. A new phone regression
+  reproduces this on demand and proves the readiness wait handles it. The app never
+  pauses itself on cold start.
+- **BUG-035:** the historical timeout was a cross-site (Fission) frame that the
+  engine fetched but never parsed. Shield, app code and the Android freezer are ruled
+  out; it is tracked as engine gap **GAP-GK-9**.
+- **New probe:** `FramePageStopProbeTest` runs each process scenario once in full
+  runs; selecting the class explicitly runs about 170 loads (`--class-name
+  com.voidhorizon.browser.FramePageStopProbeTest`). Full runs now include the
+  `frame_probe` server audit (`tools\fixtures\verify_frame_probe.py`).
+- **Phone:** full suite **149/149 + 16/16 audits**, restart 1/1 + audit; probe stress
+  150/150 loads with 0 stalls. **Host:** 147/147.
+
 **2026-10-25 catch-up:** the phone-suite runner now requires fresh instrumentation
 XML for every batch (BUG-072). It refuses missing/stale reports, inconsistent
 counters, failures/errors, zero executed tests and mismatched focused-test identities.
@@ -335,7 +351,7 @@ including debug builds; use the UID socket checker for engine traffic.
 Permission-slice verification (2026-10-14): lint/build PASS, 52/52 unit tests,
 final full phone suite 84/84 and nine server audits PASS. BUG-032/033/034 fixed
 and device regressions verified. One earlier shared search-fixture timeout is
-tracked as BUG-035 (cause unconfirmed; isolated and final rerun passed).
+tracked as BUG-035 (closed 2026-10-25: engine frame stall, GAP-GK-9).
 
 Location-slice verification (2026-10-14): lint (baseline findings only), unit tests
 and build PASS; LocationPermissionsTest 6/6 twice; full phone suite 90/90 and ten
@@ -381,8 +397,8 @@ Details: [`docs/ACCESSIBILITY.md`](docs/ACCESSIBILITY.md).
 Accessibility-layout verification (2026-10-15): lint (baseline findings only),
 57 units and debug build PASS; six focused phone tests, final full suite
 **114/114**, and all **13 server audits PASS**. Saved tabs and download journal
-unchanged. BUG-042/043 fixed; test fixes BUG-044/046 verified. BUG-045 tracks an
-unconfirmed cold test-root timing issue with a passing readiness mitigation.
+unchanged. BUG-042/043 fixed; test fixes BUG-044/046 verified. BUG-045 (test root
+seen while the Activity was paused) closed 2026-10-25 with a deterministic regression.
 
 **Performance baseline (2026-10-15, Pixel 9a, debug build):** cold start shows
 the first frame in ~0.7 s and is ready to browse (Shield attached) in ~1.7 s;

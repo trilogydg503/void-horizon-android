@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-25 evening — Claude Code, BUG-035/045 closed** (owner: "Get caught up. Lets see
+  if we can close out Open bugs; BUG-035/045. Do the tests to get it done."): entered clean
+  `main` at `12755d5`; local identity verified; Gecko pinned = latest. Implementation
+  **`2878aa3`** (test/tooling only: BUG-045 regression, `FramePageStopProbeTest`,
+  `verify_frame_probe.py` + host tests, two Python patches). No app, build, engine,
+  Shield, artwork or release change. This ensuing docs commit (tracker, README, HANDOFF)
+  leaves a clean tree. No owner edits were present.
+
 - **2026-10-25 final — Codex:** `main`; entered clean at `e84a9bf`. BUG-072
   implemented in `a86db9a`, then corrected for AGP's aggregate XML in `8182b16`
   (latest implementation). Owner BUG-005 closure is
@@ -331,6 +339,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-25 evening:** Pixel 9a, Android 17 / SDK 37; one authorized USB transport,
+  USB powered, 80% throughout. Debug build of `2878aa3` installed over by connected tests
+  (leave-APKs-installed). Personal release 0.1.2 untouched. `adb`/`java` are not on this
+  shell's PATH; use the SDK `adb.exe` and Android Studio JBR as the runner does.
+
 - **2026-10-25:** Pixel 9a, Android 17 / SDK 37; one authorized USB transport
   selected explicitly by the runner. USB powered, 70% at entry / 79% at exit.
   ADB 37.0.1; Android Studio JBR 25.0.3, Gradle 9.6.1, AGP 9.4.1,
@@ -517,6 +530,22 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-25 evening — BUG-035/045 closure (Claude Code, `2878aa3`):**
+  - **BUG-045 root cause, from `ui-test` 1.12.1 bytecode:** roots register on
+    `ON_RESUME` and unregister on any other event, so a paused Activity has "no compose
+    hierarchies". `AccessibilityLayoutTest.bug045RenderWaitsForAPausedActivityToResume`
+    reproduces the exact exception with the old sequence and proves `render()` waits.
+  - **BUG-035 mechanism, from the retained server log:** the failing load's cross-site frame
+    document was served, but its `frame-inner.gif` was never requested (the frame was
+    never parsed). Shield (synchronous `onBeforeRequest` only; no `StreamFilter` path)
+    and the freezer are ruled out. Engine residue is GAP-GK-9.
+  - **New probe:** `FramePageStopProbeTest` (5 process scenarios: once each in full runs,
+    stress when selected) plus `tools/fixtures/verify_frame_probe.py`, now in the
+    runner's full-run audits (patch `BUG-035-frame-probe-audit.py`).
+  - **Lesson:** an `assumeTrue` in `@Before` is written as `<failure>` in AGP's XML (first
+    full run refused, 144 real passes + 5 assumption entries). Do not gate androidTests
+    with assumptions; the probe uses repeat counts instead.
 
 - **2026-10-25 — BUG-072 (host tooling):** `phone_results.py` requires fresh XML,
   validates bare suites and AGP aggregate wrappers against actual testcases,
@@ -1169,6 +1198,25 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-25 evening (Claude Code):**
+  - **automated PASS:**
+    - Baseline and final `lintDebug testDebugUnitTest assembleDebug`.
+    - Host `python -m unittest discover -s tools\release -p "test*.py"` **147/147**
+      (4 new auditor tests).
+    - Both patch scripts applied, then verified no-ops. `git diff --check` clean.
+  - **device PASS (agent-observed), all via `run_phone_suite.py`:**
+    - BUG-045 focused 1/1.
+    - Three cold `AccessibilityLayoutTest` runs, 7/7 each. Streamed `events` log: 21/21 cases
+      create → resume, pause only at teardown.
+    - Probe stress 5/5 (150 loads, 0 stalls, server 150/150 complete), background rerun
+      20/20, final-code stress 150/150 with 0 frozen processes.
+    - **Final full suite 149/149 (41 classes) + 16/16 audits incl. `frame_probe` 11/11,
+      restart 1/1 + audit, profile unchanged** (`logs\bug035-045\full2`).
+  - **FAIL (own test-gating mistake, fixed before commit):** first full run
+    `logs\bug035-045\full` was refused by the BUG-072 validator. It had 144 passes plus 5
+    `@Before` assumption entries written as failures.
+  - Owner-confirmed checks: none needed (no product change).
 
 - **2026-10-25 final:**
   - **automated PASS:** `.\tools\gecko\Get-GeckoRelease.ps1` (pinned = latest,
@@ -2157,6 +2205,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-25 evening:** **no open bugs.** BUG-035 and BUG-045 Verified/Closed with
+  device evidence (`2878aa3`). New engine gap **GAP-GK-9** (one-off Fission frame stall on
+  the previous engine; not reproduced in 331 probe loads). **Next free ID: BUG-073.**
+
 - **2026-10-25:** BUG-005 Verified/Closed by owner; BUG-072 Verified/Closed with
   scoped host/phone evidence. BUG-069/070/071 remain closed. Only BUG-035 and
   BUG-045 remain Investigating: no recurrence in full or targeted runs; no proven
@@ -2270,6 +2322,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-25 evening:** nothing new; the BUG-035/045 closure needed no owner action.
 
 - **2026-10-25 final:** no owner decision blocks this bug-fix slice. BUG-005's
   stated owner check is resolved. Optional portrait Tools appearance, TalkBack
@@ -2435,7 +2489,14 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-10-25 current:** use personal release 0.1.2; no reproducible product bug
+**2026-10-25 evening current:** no bugs are open; use personal release 0.1.2. For a
+concrete failure, capture a bounded repro and allocate BUG-073. If a `frame_probe` audit
+or `FramePageStopProbeTest` ever fails, that is GAP-GK-9 recurring. Keep the `VHFrameProbe`
+logcat (stream it to a file; the ring buffer wraps) and the server log, then check upstream
+Bugzilla before any workaround. Acceptance for any next slice: full suite + 16 audits PASS.
+Earlier entries below are historical.
+
+**2026-10-25 (superseded):** use personal release 0.1.2; no reproducible product bug
 remains open. For a concrete failure, capture a bounded repro and allocate BUG-073.
 If BUG-035/045 recurs, preserve fixture arrivals and Activity/Compose-root/callback
 state before applying another workaround; then isolate and prove the cause.
@@ -2774,6 +2835,13 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-25 evening:** every phone batch used the guarded runner: debug package only,
+  leave-APKs-installed, no uninstall, clear or settings change. Four profile hashes were
+  unchanged in all 9 batches. Runner-owned mappings were removed and fixture processes
+  stopped. The streamed logcat helpers (tag/event filtered, no URLs) were stopped and kept
+  under ignored `logs\bug035-045\`. Shell probes are read-only (`ps`, `dumpsys activity
+  processes <pkg>`).
 
 - **2026-10-25:** all phone batches targeted the selected debug package with
   leave-APKs-installed; no uninstall/data clear/settings change. Saved session,
