@@ -7,6 +7,19 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-27 evening — Claude Code catch-up after a closed window** (owner: "Get caught up
+  from last session that wasn't done. accidentally closed out the window. lets continue with
+  the testing"): entered on `main` at `79c67a7` with the earlier 2026-10-27 session's work
+  **uncommitted** (Gecko 159 bump, BUG-073..076, YouTube regression checks + canary).
+  HANDOFF had not been updated for it. The window closed during a canary run whose tap fix
+  was untested. Finished the testing, then committed:
+  **`972530c`** (`chore: bump GeckoView to 159.0.20261022150525; fix BUG-073..076`) and
+  **`7875253`** (`feat: YouTube ad regression checks … canary`; latest implementation).
+  `BrowserEngine.kt` was split between them by staging a blob without the two
+  `VariantHooks` lines for `972530c`. That intermediate commit was not built on its own;
+  the verified build is `7875253`. The ensuing docs commit (README, tracker, HANDOFF)
+  leaves a clean tree.
+
 - **2026-10-25 evening — Claude Code, BUG-035/045 closed** (owner: "Get caught up. Lets see
   if we can close out Open bugs; BUG-035/045. Do the tests to get it done."): entered clean
   `main` at `12755d5`; local identity verified; Gecko pinned = latest. Implementation
@@ -339,6 +352,14 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-27 evening:** Pixel 9a, Android 17 / SDK 37; one authorized USB transport, USB
+  powered, 80% throughout, awake and unlocked. At entry: the interrupted run's canary process
+  was alive, its media session inactive, and there were no reverse mappings. Debug build
+  (GeckoView 159) installed over by the full suite (leave-APKs-installed). Canary package
+  installed with its data cleared at the end. **Personal release 0.1.2 untouched (still
+  GeckoView 158).** `/data/local/tmp` holds about 60 stray `*.xml` UI dumps from earlier
+  sessions (not this one); left in place.
+
 - **2026-10-25 evening:** Pixel 9a, Android 17 / SDK 37; one authorized USB transport,
   USB powered, 80% throughout. Debug build of `2878aa3` installed over by connected tests
   (leave-APKs-installed). Personal release 0.1.2 untouched. `adb`/`java` are not on this
@@ -530,6 +551,18 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-27 — GeckoView 159 + YouTube ad regression checks (`972530c`, `7875253`):**
+  - Gecko **159.0.20261022150525** (MFSA 2026-118). BUG-073: a 158 profile came up with the
+    built-in Shield `userDisabled` (GAP-GK-10). `ShieldRecovery` clears only USER/APP flags;
+    others fail visibly. BUG-074 (download-name test), BUG-075 (fixture report cache
+    busting), BUG-076 (stale disconnect notice; new `ShieldReconnectTest`).
+  - YouTube checks per `docs/YOUTUBE-CANARY.md` and AGENTS.md §10B: Layer 1 in `npm test`,
+    Layer 2 `Invoke-YouTubeCanary.ps1` on the separate `canary` build type.
+  - **Canary fix this session (in `7875253`):** earlier runs were INCONCLUSIVE because the
+    probe's play-button coordinates were page-relative. The tap landed on the chrome's
+    Shield row and opened the Shield panel over the player. The script now adds the
+    GeckoView holder's screen bounds from a UI dump; the first run after that was 5/5 PASS.
 
 - **2026-10-25 evening — BUG-035/045 closure (Claude Code, `2878aa3`):**
   - **BUG-045 root cause, from `ui-test` 1.12.1 bytecode:** roots register on
@@ -1198,6 +1231,32 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-27 evening (Claude Code), on the dirty tree later committed as `7875253`:**
+  - **automated PASS:** `lintDebug testDebugUnitTest assembleDebug assembleCanary`;
+    `npm test` (tools\shield) **40/40**; `check_gecko_prefs.py` **24/24**;
+    `Get-GeckoRelease.ps1` pinned = latest 159.0.20261022150525; canary host tests
+    `python -m unittest discover -s tools\canary -p "test_*.py"` **16/16**; patch scripts
+    `gecko-bump-159.0.py` and `BUG-076-…py` re-run as no-ops.
+  - **device PASS (agent-observed):**
+    - `python tools\release\run_phone_suite.py --output logs\phone-gecko159-catchup`:
+      **150/150**, **16/16 audits**, restart 1/1, profile unchanged. Debug profile
+      `extensions.json`: Shield 0.5.1 `active=true, userDisabled=false` afterwards.
+    - `.\tools\canary\Invoke-YouTubeCanary.ps1 -SkipBuild`: **5/5 PASS** on the first
+      attempt (40–52 s played each, 1 tap each, never unmuted, no safety stops, owner apps
+      unchanged, canary data cleared). Layer 1 34/34 bundled + 34/34 cached (EasyList
+      202610280227, EasyPrivacy 202610280231). `test-results\youtube-canary\2026-10-27_1934.json`.
+    - Self-traffic, fresh profile (canary package cleared, New Tab, 60 s):
+      **0 unapproved**; `easylist.to`, `firefox-settings-attachments.cdn.mozilla.net`,
+      `content-signature-2.cdn.mozilla.net`. `Get-UidTraffic.ps1` delta over a second
+      fresh 60 s launch: 14,365,330 B in / 136,720 B out (earlier 158-era first run:
+      20.8 MB / 120 s).
+    - Self-traffic, debug profile 60 s: 6 Google endpoints (`1e100.net`) plus one approved
+      Mozilla host. The debug profile restores one `m.youtube.com` tab, so these are page
+      loads, not engine self-traffic; the fresh-profile run above is the engine signal.
+  - **NOT RUN:** release build + `check_release_clean.py` on a release APK (release
+    build/signing is an owner gate); APK size/memory against 0.1.2 (record at the release
+    rebuild); Audio is King owner checks on 159.
 
 - **2026-10-25 evening (Claude Code):**
   - **automated PASS:**
@@ -2205,6 +2264,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-27 evening:** **no open bugs.** BUG-073..076 Verified/Closed (`972530c`).
+  New gaps **GAP-GK-10** (Gecko 159 user-disabled the built-in after the update; re-check
+  on every bump by installing over a previous-engine profile) and **GAP-SH-1** (Ghostery
+  2.20.1 drops uBO `$method` rules). **Next free ID: BUG-077.**
+
 - **2026-10-25 evening:** **no open bugs.** BUG-035 and BUG-045 Verified/Closed with
   device evidence (`2878aa3`). New engine gap **GAP-GK-9** (one-off Fission frame stall on
   the previous engine; not reproduced in 331 probe loads). **Next free ID: BUG-073.**
@@ -2322,6 +2386,15 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-27 evening — personal release is on a known-vulnerable engine.** 0.1.2 still
+  ships GeckoView 158; 159 fixes MFSA 2026-118 (high-impact). Ask: "Rebuild the personal
+  release (0.1.3) on GeckoView 159 with the existing key, run preflight, release
+  acceptance, `check_release_clean.py` and the YouTube canary, and install it over 0.1.2?"
+  On the first launch over the 0.1.2 profile, check logcat for `Shield was disabled by the
+  engine` (BUG-073 path) and that Shield is active.
+- **Optional owner-watched canary:** the owner watches a canary run and confirms the
+  verdicts match what they saw (label `owner-confirmed` in `docs/YOUTUBE-CANARY.md`).
 
 - **2026-10-25 evening:** nothing new; the BUG-035/045 closure needed no owner action.
 
@@ -2488,6 +2561,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-27 evening current:** on the owner's "go" (§6), rebuild personal release 0.1.3
+on GeckoView 159 (`docs/PERSONAL-APK.md`; version bump via Python patch, same key) and
+install it over 0.1.2. Acceptance: preflight PASS; `check_release_clean.py` CLEAN on the
+release APK; release acceptance PASS; YouTube canary PASS recorded; on the 0.1.2 →
+0.1.3 install-over, Shield active (BUG-073 recovery logged if it triggered); APK size and
+memory recorded next to 0.1.2. Without that go-ahead: no open bugs; new failures get BUG-077.
 
 **2026-10-25 evening current:** no bugs are open; use personal release 0.1.2. For a
 concrete failure, capture a bounded repro and allocate BUG-073. If a `frame_probe` audit

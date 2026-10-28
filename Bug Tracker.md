@@ -1,8 +1,125 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-073`
+**Next free ID:** `BUG-077`
 
-**Current unresolved:** none. BUG-035 and BUG-045 Verified/Closed on 2026-10-25
+**Current unresolved (2026-10-27 evening):** none. BUG-073 (high), BUG-074 (low), BUG-075
+(low) and BUG-076 (medium) Verified/Closed with device evidence: full phone suite on GeckoView
+159 **150/150 + 16/16 audits**, restart 1/1, owner profile unchanged
+(`logs/phone-gecko159-catchup`). Fixing commit `972530c`.
+New gaps: GAP-GK-10 (engine), GAP-SH-1 (filter engine).
+
+### BUG-073 — Horizon Shield never starts after the GeckoView 158 → 159 engine update
+- Severity: **high** (every navigation stays gated behind "Shield did not start"; the
+  browser fails safe but is unusable without the explicit unprotected-browsing choice).
+  Would hit the owner's release profile on its first 159-based update. Found 2026-10-27
+  (Claude Code) during the Gecko bump routine, step 6.
+- Status: **Verified/Closed** (2026-10-27 evening).
+- Device/build: Pixel 9a, Android 17 / SDK 37; debug build on GeckoView
+  159.0.20261022150525 over a profile last run on 158.0.20261021001945.
+- Repro: run a 158 build (Shield active), install a 159 build over it, launch.
+- Expected: Shield READY in about 1 s, as on a fresh 159 profile.
+- Actual: `VHEngine: Shield failed: Shield did not start within 20 s`; full phone suite
+  94 page tests time out (`logs/phone-gecko159-full`). No `onConnect`/`onMessage` from the
+  extension reaches the app; with console output temporarily enabled there is no JS error.
+- Evidence: the profile's `extensions.json` lists `horizon-shield@voidhorizon.browser`
+  `active=false, userDisabled=true`; the runtime reports `metaData.enabled=false`,
+  `disabledFlags=2` (`DisabledFlags.USER`). A fresh 159 profile (canary build) has it
+  `active=true` and Shield READY. Nothing in the app or tests calls `disable()`; the app has
+  no UI that disables the engine extension. Upstream search found no report (GAP-GK-10).
+- Root cause: engine profile migration (Gecko 159) left the built-in extension user-disabled;
+  the app assumed `ensureBuiltIn` always returns an enabled extension and waited silently.
+- Files: `engine/BrowserEngine.kt`, new `shield/ShieldRecovery.kt`, `ShieldRecoveryTest.kt`.
+- Patch: `tools/patches/BUG-073-shield-reenable-after-engine-update.py`.
+- Fix: after `ensureBuiltIn`, clear only engine-set `USER`/`APP` disabled flags with
+  `WebExtensionController.enable` (logged as a warning); blocklist, signature, version or
+  unknown flags are never overridden and now fail visibly at once with the flags in the
+  reason instead of a 20 s timeout.
+- Verification so far: `ShieldRecoveryTest` 3/3 automated PASS. Device PASS (agent-observed)
+  on the real migrated profile: install-over → `Shield was disabled by the engine (flags 2);
+  re-enabling the built-in` → `Shield active` 0.56 s later; `extensions.json` now
+  `active=true, userDisabled=false`; restored YouTube tab did not auto-play (no playback
+  configs for the app). Full suite rerun pending.
+- Final verification (2026-10-27 evening, Claude Code): device PASS (agent-observed) —
+  `python tools\release\run_phone_suite.py --output logs\phone-gecko159-catchup` on
+  GeckoView 159: 150/150 tests (incl. `ShieldReconnectTest`, `DownloadsTest`,
+  `YouTubeMediaControlsTest`), 16/16 server audits (incl. `youtube_controls`), restart 1/1,
+  owner profile unchanged; debug profile's `extensions.json` shows Shield `active=true`
+  afterwards.
+- Fixing commit: `972530c`.
+
+### BUG-074 — Hostile download name test pins GeckoView 158's exact output
+- Severity: low (test expectation; no product defect). Found 2026-10-27 in the GeckoView 159
+  suite rerun (`logs/phone-gecko159-bug073-full`, 148/149).
+- Status: **Verified/Closed** (2026-10-27 evening).
+- Device/build: Pixel 9a, Android 17 / SDK 37, debug on GeckoView 159.0.20261022150525.
+- Repro: `DownloadsTest#hostileServerNameIsCleaned`; fixture sends
+  `Content-Disposition: attachment; filename="../../etc/passwd.txt"`.
+- Expected (test): `passwd.txt`. Actual: `_.._etc_passwd.txt`.
+- Root cause: GeckoView 159 already replaces `/` in the header's filename with `_` before
+  the app reads it; the app's `DownloadNames.sanitize` keeps the last path segment, so no
+  segment is cut any more. Still one safe name in Downloads: no separator, traversal,
+  leading dot or reserved character. Engine behavior change, not an app bug.
+- Patch: `tools/patches/BUG-074-hostile-download-name-gecko159.py` (test asserts the
+  security property and accepts either engine's shape).
+- Final verification (2026-10-27 evening, Claude Code): device PASS (agent-observed) —
+  `python tools\release\run_phone_suite.py --output logs\phone-gecko159-catchup` on
+  GeckoView 159: 150/150 tests (incl. `ShieldReconnectTest`, `DownloadsTest`,
+  `YouTubeMediaControlsTest`), 16/16 server audits (incl. `youtube_controls`), restart 1/1,
+  owner profile unchanged; debug profile's `extensions.json` shows Shield `active=true`
+  afterwards.
+- Fixing commit: `972530c`.
+
+### BUG-075 — YouTube-controls fixture reports can be served from the image cache
+- Severity: low (test tooling). Found 2026-10-27: full suite on GeckoView 159
+  (`logs/phone-gecko159-final`) 149/149 tests PASS but the `youtube_controls` audit FAILED:
+  `unexpected rapid-seek positions [20, 30, 20, 20, 30, 20, 30, 20, 30, 20, 20, 30, 20, 35]`.
+- Status: **Verified/Closed** (2026-10-27 evening).
+- Device/build: Pixel 9a, Android 17 / SDK 37, debug on GeckoView 159.0.20261022150525.
+- Root cause: the fixture page reported each media event with `new Image().src` and a URL
+  that is identical for repeated seeks to the same position; Gecko's in-document image
+  cache answered some of those without a request, so the server saw 14 of the test's 22
+  seeks (timing-dependent). The phone test itself observed every seek in the page title.
+- Patch: `tools/patches/BUG-075-unique-media-report-urls.py` (adds the page's per-event
+  counter `&n=` to each report URL; auditor unchanged).
+- Verification so far: focused `YouTubeMediaControlsTest` 2/2 + `verify_youtube_controls.py`
+  device PASS (agent-observed); server log now has all 22 seek reports for the run.
+- Final verification (2026-10-27 evening, Claude Code): device PASS (agent-observed) —
+  `python tools\release\run_phone_suite.py --output logs\phone-gecko159-catchup` on
+  GeckoView 159: 150/150 tests (incl. `ShieldReconnectTest`, `DownloadsTest`,
+  `YouTubeMediaControlsTest`), 16/16 server audits (incl. `youtube_controls`), restart 1/1,
+  owner profile unchanged; debug profile's `extensions.json` shows Shield `active=true`
+  afterwards.
+- Fixing commit: `972530c`.
+
+### BUG-076 — Shield panel keeps "controls disconnected" after Shield reconnects
+- Severity: medium (truthfulness: the panel says site status is unavailable while it works).
+  Found 2026-10-27 (Claude Code) in a YouTube canary screenshot on GeckoView 159.
+- Status: **Verified/Closed** (2026-10-27 evening).
+- Device/build: Pixel 9a, Android 17 / SDK 37, canary build (fresh profile) on GeckoView
+  159.0.20261022150525; also reachable on debug through the BUG-073 re-enable.
+- Repro: Shield's background restarts (fresh 159 profile: the first instance shut down and a
+  second connected, logcat showed two `onConnect` and a storage.local "already shutdown"
+  error; or disable + enable of the built-in) → open the Shield panel.
+- Expected: no error once the controls reconnect. Actual: red "Shield controls disconnected.
+  Site status is unavailable." stays, next to working counts and lists.
+- Root cause: `ShieldController.connect` set `connected = true` for the new port but never
+  cleared the previous port's disconnect message.
+- Patch: `tools/patches/BUG-076-clear-stale-disconnect-error.py` (clears only that message).
+- Regression: new `ShieldReconnectTest` disables and re-enables the built-in through
+  GeckoView's controller (the BUG-073 path), always re-enabling it in `finally`.
+- Verification: before the fix (fix set aside with `git stash`) the test FAILS with
+  `stale notice after reconnect expected null, but was: <Shield controls disconnected…>`
+  (`logs/phone-bug076-before2`); with the fix 1/1 PASS (`logs/phone-bug076-after`); the
+  profile's `extensions.json` shows Shield `active=true` after both runs.
+- Final verification (2026-10-27 evening, Claude Code): device PASS (agent-observed) —
+  `python tools\release\run_phone_suite.py --output logs\phone-gecko159-catchup` on
+  GeckoView 159: 150/150 tests (incl. `ShieldReconnectTest`, `DownloadsTest`,
+  `YouTubeMediaControlsTest`), 16/16 server audits (incl. `youtube_controls`), restart 1/1,
+  owner profile unchanged; debug profile's `extensions.json` shows Shield `active=true`
+  afterwards.
+- Fixing commit: `972530c`.
+
+**Previous summary (2026-10-25):** none. BUG-035 and BUG-045 Verified/Closed on 2026-10-25
 (Claude Code) with device evidence: BUG-045's mechanism reproduced on demand and its
 mitigation proven; BUG-035 localized to the engine (no app or test defect; residue
 tracked as GAP-GK-9). BUG-005 owner-confirmed closed on 2026-10-25. BUG-072 is
@@ -1925,6 +2042,20 @@ Engine and platform limits, kept separate from app defects. Evidence and runs:
   the frame stays blank (recovery behavior unobserved, since it never reproduced). `FramePageStopProbeTest` and
   `verify_frame_probe.py` run every full suite. On recurrence, capture `VHFrameProbe`
   process state and check Bugzilla before any workaround.
+- **GAP-GK-10 — GeckoView 159 left the built-in Shield user-disabled after the engine
+  update.** Found 2026-10-27 (BUG-073): a profile last run on 158.0.20261021001945 started
+  159.0.20261022150525 with `horizon-shield@voidhorizon.browser` at `userDisabled=true`
+  (`DisabledFlags.USER`); a fresh 159 profile is unaffected. No app code path disables it;
+  no upstream report found. App defense (BUG-073): clear only USER/APP flags on that built-in,
+  never blocklist/signature flags. Re-check on every Gecko bump (install a new engine over a
+  profile from the previous one; `Shield was disabled by the engine` in logcat means it recurred).
+- **GAP-SH-1 — Ghostery 2.20.1 drops uBO `$method` rules.** Found 2026-10-27 by the
+  offline YouTube check: `/\.googlevideo\.com\/videoplayback\?expire=…&/$xhr,3p,method=get,domain=www.youtube.com`
+  (uBO `quick-fixes.txt:95`, stale-expiry ad segments) is in the bundled subset, but
+  `NetworkFilter.parse` returns null for the `method=` option, so it never loads. Affects
+  `www.youtube.com` only (the phone uses `m.youtube.com`). Tracked as the `unsupported` case
+  `ubo-stale-videoplayback` in `tools/shield/youtube-cases.json`, which fails when a Ghostery
+  update starts loading it. Filter-engine limit, not an app bug.
 
 ## Entry format
 

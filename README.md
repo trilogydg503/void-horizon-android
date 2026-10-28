@@ -9,6 +9,24 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-27 GeckoView 159 + YouTube ad regression checks** (debug/canary only; the
+personal release 0.1.2 on the phone is still on GeckoView 158 and needs a rebuild):
+- **Engine:** GeckoView **159.0.20261022150525** (Firefox 159, MFSA 2026-118 security
+  fixes). 24/24 engine prefs retained; notices regenerated.
+- **BUG-073 (high):** updating a 158 profile left the built-in Shield user-disabled in
+  the engine, so every page waited behind "Shield did not start". The app now
+  re-enables only engine-set USER/APP flags on its own built-in and fails visibly at
+  once on any other flag (GAP-GK-10). BUG-074/075 (test/fixture) and BUG-076 (stale
+  "controls disconnected" notice after a reconnect) are fixed too.
+- **YouTube checks** (`docs/YOUTUBE-CANARY.md`): Layer 1 runs in `npm test` (34 sourced
+  cases against the bundled and today's lists, scriptlets executed offline). Layer 2 is
+  `.\tools\canary\Invoke-YouTubeCanary.ps1`. It plays the owner-approved videos muted in
+  the separate `com.voidhorizon.browser.canary` build ("VH Canary", throwaway data) and
+  never touches the release or debug apps.
+- **Phone:** full suite **150/150 + 16/16 audits**, restart 1/1, owner profile
+  unchanged; canary **5/5 PASS** (no ad seen in 5 plays); fresh-profile self-traffic
+  **0 unapproved** endpoints (easylist.to + two approved Mozilla hosts).
+
 **2026-10-25 BUG-035/045 closed:** no open bugs remain. Both were test-reliability
 investigations; the browser, engine, Shield and personal release 0.1.2 are unchanged.
 - **BUG-045:** "No compose hierarchies found" means the Activity was not RESUMED at
