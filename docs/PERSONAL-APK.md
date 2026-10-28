@@ -31,6 +31,34 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.3 — 2026-10-27 evening (installed over 0.1.2)
+
+GeckoView **159.0.20261022150525** security update (MFSA 2026-118) plus the BUG-073 Shield
+re-enable and BUG-076 notice fix. Built from committed `5a11e09` (versionCode 4) with the
+same personal key (owner: "Install newer version on the pixel").
+
+`logs/personal-release/Void-Horizon-0.1.3-arm64.apk`, 197,401,435 bytes (+348,160 vs 0.1.2).
+SHA-256: `204b906d63db2be14482b61e0b025f97309d3af6192e7b0bbad29ba6a1174cb4`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1.3/`.
+
+- `check_release_clean.py` on the unsigned release APK: **CLEAN** (no canary probe, hook or
+  package); control run on the canary APK found every marker.
+- Preflight `preflight-0.1.3.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN** (version 0.1.3/4,
+  certificate, 20 assets bound to `5a11e09`, R8 evidence).
+- `adb install -r` over 0.1.2: Success; `firstInstallTime` unchanged (2026-10-23 15:42:09,
+  profile kept). Release app not running, launcher in front, nothing playing beforehand.
+- First launch on the 0.1.2 profile (device PASS, agent-observed): `Shield active` (138,497
+  rules) and `List update outcome=updated`. The BUG-073 re-enable did **not** trigger: this
+  profile kept Shield enabled across 158 → 159, unlike the debug profile. Saved tab restored,
+  "Horizon Shield is on", nothing auto-played (no active media session, 0 started players).
+- YouTube canary: the 5/5 PASS run of 2026-10-27 19:40 used the same code minus the version
+  bump (`docs/YOUTUBE-CANARY.md`).
+- **NOT RUN:** release acceptance and release UI smoke. Both need
+  `--release-profile-is-test-profile` on the owner's daily profile and add a `localhost`
+  visit to History; the agent's permission check refused it without the owner's explicit
+  say-so. APK size above; memory/startup not measured for 0.1.3.
+
 ## Personal release 0.1.2 — 2026-10-23 evening (installed over 0.1.1)
 
 Adds the portrait **Tools ▾** menu with Shield details inside it (`dcce26b`, see

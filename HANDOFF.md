@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-27 night — personal release 0.1.3 installed** (owner: "Install newer version on
+  the pixel"): version bump `5a11e09` (Python patch `version-0.1.3.py`; latest
+  implementation commit), R8 release signed with the same key (cert `d520df8c…`),
+  `check_release_clean.py` CLEAN, preflight PASS, installed over 0.1.2 with the profile kept,
+  Shield active on first launch. Release acceptance/UI smoke NOT RUN (see §6). Details:
+  `docs/PERSONAL-APK.md`. The ensuing docs commit leaves a clean tree.
+
 - **2026-10-27 evening — Claude Code catch-up after a closed window** (owner: "Get caught up
   from last session that wasn't done. accidentally closed out the window. lets continue with
   the testing"): entered on `main` at `79c67a7` with the earlier 2026-10-27 session's work
@@ -351,6 +358,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-10-27 night:** same Pixel 9a / Android 17 / SDK 37, USB powered 80% (the transport ID
+  changed once, so the cable was probably replugged; still one authorized device). **Release
+  0.1.3 / versionCode 4 installed over 0.1.2** (`firstInstallTime` 2026-10-23 15:42:09
+  unchanged). It runs in front on the owner's restored YouTube tab, nothing playing.
 
 - **2026-10-27 evening:** Pixel 9a, Android 17 / SDK 37; one authorized USB transport, USB
   powered, 80% throughout, awake and unlocked. At entry: the interrupted run's canary process
@@ -2387,7 +2399,14 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-27 evening — personal release is on a known-vulnerable engine.** 0.1.2 still
+- **2026-10-27 night — release acceptance for 0.1.3 (optional).** Ask: "Run release
+  acceptance and the release UI smoke on 0.1.3 against my daily profile? It cold-starts the
+  app five times and leaves one `localhost` visit in History." Needs an explicit yes (the
+  agent's permission check refused `--release-profile-is-test-profile` without it).
+  Also owner-only: a quick real-site/audible check on 0.1.3.
+
+- ~~**2026-10-27 evening — personal release is on a known-vulnerable engine.**~~ Resolved:
+  0.1.3 on GeckoView 159 is installed. 0.1.2 still
   ships GeckoView 158; 159 fixes MFSA 2026-118 (high-impact). Ask: "Rebuild the personal
   release (0.1.3) on GeckoView 159 with the existing key, run preflight, release
   acceptance, `check_release_clean.py` and the YouTube canary, and install it over 0.1.2?"
@@ -2561,6 +2580,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-27 night current:** use personal release 0.1.3. If the owner says yes to §6, run
+`python tools\release\release_acceptance.py --mode release --preflight
+logs\personal-release\preflight-0.1.3.json --release-profile-is-test-profile --output
+logs\personal-release\phone-0.1.3` and `release_ui_smoke.py`, then record them in
+`docs/PERSONAL-APK.md`. Acceptance: `RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN`, 10/10 controls,
+0 unapproved endpoints. No open bugs; new failures get BUG-077. The entry below is superseded.
 
 **2026-10-27 evening current:** on the owner's "go" (§6), rebuild personal release 0.1.3
 on GeckoView 159 (`docs/PERSONAL-APK.md`; version bump via Python patch, same key) and

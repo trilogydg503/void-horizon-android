@@ -9,8 +9,11 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-10-27 GeckoView 159 + YouTube ad regression checks** (debug/canary only; the
-personal release 0.1.2 on the phone is still on GeckoView 158 and needs a rebuild):
+**2026-10-27 night: personal release 0.1.3** (GeckoView 159) installed over 0.1.2 with the
+same key and profile kept; Shield active on first launch. Release acceptance not run yet
+(`docs/PERSONAL-APK.md`).
+
+**2026-10-27 GeckoView 159 + YouTube ad regression checks:**
 - **Engine:** GeckoView **159.0.20261022150525** (Firefox 159, MFSA 2026-118 security
   fixes). 24/24 engine prefs retained; notices regenerated.
 - **BUG-073 (high):** updating a 158 profile left the built-in Shield user-disabled in
