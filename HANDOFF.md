@@ -11,7 +11,9 @@ milestone; commit it in a docs commit.
   the pixel"): version bump `5a11e09` (Python patch `version-0.1.3.py`; latest
   implementation commit), R8 release signed with the same key (cert `d520df8c…`),
   `check_release_clean.py` CLEAN, preflight PASS, installed over 0.1.2 with the profile kept,
-  Shield active on first launch. Release acceptance/UI smoke NOT RUN (see §6). Details:
+  Shield active on first launch. Then, on the owner's "yes run the acceptance checks on my
+  profile": release acceptance **PASS** (10/10 controls, 0 unapproved endpoints); release UI
+  smoke **FAIL** from a tooling assumption, tracked as **BUG-077** (Open). Details:
   `docs/PERSONAL-APK.md`. The ensuing docs commit leaves a clean tree.
 
 - **2026-10-27 evening — Claude Code catch-up after a closed window** (owner: "Get caught up
@@ -2276,6 +2278,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-27 night:** **BUG-077 Open** (low, tooling: release UI smoke assumes a New Tab
+  remains). No product bug open. **Next free ID: BUG-078.**
+
 - **2026-10-27 evening:** **no open bugs.** BUG-073..076 Verified/Closed (`972530c`).
   New gaps **GAP-GK-10** (Gecko 159 user-disabled the built-in after the update; re-check
   on every bump by installing over a previous-engine profile) and **GAP-SH-1** (Ghostery
@@ -2399,11 +2404,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-27 night — release acceptance for 0.1.3 (optional).** Ask: "Run release
-  acceptance and the release UI smoke on 0.1.3 against my daily profile? It cold-starts the
-  app five times and leaves one `localhost` visit in History." Needs an explicit yes (the
-  agent's permission check refused `--release-profile-is-test-profile` without it).
-  Also owner-only: a quick real-site/audible check on 0.1.3.
+- ~~**2026-10-27 night — release acceptance for 0.1.3.**~~ Owner said yes; acceptance PASS.
+  Still owner-only: a quick real-site/audible check on 0.1.3, and optionally removing the
+  `localhost` fixture visit from History.
 
 - ~~**2026-10-27 evening — personal release is on a known-vulnerable engine.**~~ Resolved:
   0.1.3 on GeckoView 159 is installed. 0.1.2 still
@@ -2581,12 +2584,11 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-10-27 night current:** use personal release 0.1.3. If the owner says yes to §6, run
-`python tools\release\release_acceptance.py --mode release --preflight
-logs\personal-release\preflight-0.1.3.json --release-profile-is-test-profile --output
-logs\personal-release\phone-0.1.3` and `release_ui_smoke.py`, then record them in
-`docs/PERSONAL-APK.md`. Acceptance: `RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN`, 10/10 controls,
-0 unapproved endpoints. No open bugs; new failures get BUG-077. The entry below is superseded.
+**2026-10-27 night current:** use personal release 0.1.3 (acceptance PASS). Next: fix
+BUG-077 in `tools/release/release_ui_smoke.py` via a Python patch (open a harness-owned New
+Tab when `Licences & notices` is absent; close only that tab afterwards), with host
+regressions. Acceptance: smoke PASS on the phone after a fresh acceptance run, with the
+owner's tabs unchanged. New failures get BUG-078. The entry below is superseded.
 
 **2026-10-27 evening current:** on the owner's "go" (§6), rebuild personal release 0.1.3
 on GeckoView 159 (`docs/PERSONAL-APK.md`; version bump via Python patch, same key) and

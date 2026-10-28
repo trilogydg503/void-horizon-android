@@ -54,10 +54,17 @@ R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1
   "Horizon Shield is on", nothing auto-played (no active media session, 0 started players).
 - YouTube canary: the 5/5 PASS run of 2026-10-27 19:40 used the same code minus the version
   bump (`docs/YOUTUBE-CANARY.md`).
-- **NOT RUN:** release acceptance and release UI smoke. Both need
-  `--release-profile-is-test-profile` on the owner's daily profile and add a `localhost`
-  visit to History; the agent's permission check refused it without the owner's explicit
-  say-so. APK size above; memory/startup not measured for 0.1.3.
+- Release acceptance `phone-0.1.3/acceptance.json` (owner: "yes run the acceptance checks on
+  my profile"): **RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN**. Installed APK/signer equal the
+  preflighted candidate, not debuggable. Controls 10/10; 4/4 allowed arrived, 0 of 6 blocked
+  arrived, 1 document, nothing unattributed. First frame 158–305 ms, ready 684–765 ms
+  (5 cold starts); PSS 727,253 KB / **8** processes (one sample; 0.1.2 had 7 processes and
+  550,258 KB, likely the owner's restored web tab adding a content process, not compared as
+  a regression); self-traffic 1 approved endpoint, 0 unapproved; 0 mappings left.
+- Release UI smoke: **FAIL (tooling, BUG-077)**. It closed the fixture tab, then could not
+  find `Licences & notices`, which exists only on a New Tab; the owner's remaining tab is a web
+  page. No `ui-smoke-0.1.3.json` written. Licence screen not re-checked on 0.1.3.
+- Profile note: as before, acceptance leaves one `localhost` fixture visit in History.
 
 ## Personal release 0.1.2 — 2026-10-23 evening (installed over 0.1.1)
 

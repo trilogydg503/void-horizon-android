@@ -1,8 +1,32 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-077`
+**Next free ID:** `BUG-078`
 
-**Current unresolved (2026-10-27 evening):** none. BUG-073 (high), BUG-074 (low), BUG-075
+**Current unresolved (2026-10-27 night):** BUG-077 (low; release UI smoke assumes the
+owner's remaining tab is a New Tab) Open.
+
+### BUG-077 — Release UI smoke fails when the owner's remaining tab is a web page
+- Severity: low (test tooling; no product defect). Found 2026-10-27 night (Claude Code) on
+  personal release 0.1.3, right after release acceptance PASS on the owner's profile.
+- Status: Open.
+- Device/build: Pixel 9a, Android 17 / SDK 37, release 0.1.3 (versionCode 4, `5a11e09`).
+- Repro: owner profile with one restored web-page tab → `release_acceptance.py --mode
+  release …` (opens the fixture tab) → `python tools\release\release_ui_smoke.py --adb <adb>
+  --output logs\personal-release\ui-smoke-0.1.3.json`.
+- Expected: fixture tab closed, licences panel and MPL text checked, PASS.
+- Actual: `release_acceptance.Failure: Expected release UI node not found`. The fixture tab
+  was closed (tab count 2 → 1); the next wait for the `Licences & notices` button timed out.
+- Evidence: `logs/personal-release/ui-smoke-0.1.3-fail.png` (owner's browsing, never
+  committed); UI dump shows `Open tabs: 1` and the restored page, no New Tab panel.
+- Root cause: `release_ui_smoke.py` taps `Licences & notices`, which exists only on the New
+  Tab page (`BrowserScreen.kt`, `licences_open` next to `newtab_version`). With 0.1.1/0.1.2
+  the owner's remaining tab was a New Tab, so the assumption held by chance.
+- Fix (proposed): when the button is absent, open a New Tab through the tabs panel, run the
+  licence checks there, then close only that harness-opened tab; keep the fixture-tab step
+  strict. Python patch + host regression; rerun after a fresh acceptance run.
+- Fixing commit: pending.
+
+**Previous summary (2026-10-27 evening):** none. BUG-073 (high), BUG-074 (low), BUG-075
 (low) and BUG-076 (medium) Verified/Closed with device evidence: full phone suite on GeckoView
 159 **150/150 + 16/16 audits**, restart 1/1, owner profile unchanged
 (`logs/phone-gecko159-catchup`). Fixing commit `972530c`.
