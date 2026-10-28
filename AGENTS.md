@@ -358,7 +358,8 @@ follows Firefox's 4-week cadence plus out-of-band security releases.
    the Safe Browsing prefs and the intentionally unset
    `extensions.blocklist.enabled` — against the release tag. Any `MISSING`
    blocks the bump until the replacement pref is found and device-verified.
-5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`. Regenerate the offline
+5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`, and `npm test` in
+   `tools/shield` (includes the offline YouTube regression check). Regenerate the offline
    notices (the generator refuses a GeckoView version that differs from the catalog):
    save `releaseRuntimeClasspath` to `logs\release-deps.txt`, then
    `python tools\licenses\make_notices.py logs\release-deps.txt --gecko-tag <FIREFOX_…_BUILDn>`;
@@ -370,12 +371,33 @@ follows Firefox's 4-week cadence plus out-of-band security releases.
    unapproved endpoints, also from a fresh test profile (bytes via
    `Get-UidTraffic.ps1`; `MOZ_LOG` supplementary only); smoke test (launch, load, back/forward, media
    play/stop — Audio is King checks owner-confirmed when media changed);
-   record APK size and memory against the previous release.
+   YouTube canary `tools\canary\Invoke-YouTubeCanary.ps1` (§10B); record APK
+   size and memory against the previous release.
 7. **Commit** `chore: bump GeckoView to <version>` with the patch script;
    update the ARCHITECTURE toolchain table and HANDOFF. Regressions go to Bug
    Tracker and are rolled back with `git revert`. Never stay on a
    known-vulnerable engine silently — a blocked bump goes in HANDOFF under
    **Blocked on owner**.
+
+## 10B. YouTube ad regression checks (owner request 2026-10-27)
+
+Details: `docs/YOUTUBE-CANARY.md`.
+
+- **Layer 1, every `npm test`:** `tools/shield/youtube-regression.mjs` asks the Shield engine
+  about the cases in `tools/shield/youtube-cases.json` (each names its list and exact rule;
+  do not invent endpoints) against the bundled engine and the cached current lists. Lost
+  coverage fails and names the case; the uBO scriptlets are executed offline against a
+  sanitized player-response fixture.
+- **Layer 2, on demand:** `tools\canary\Invoke-YouTubeCanary.ps1` before a release, after
+  filter-list updates and after each Gecko bump. It uses only the `canary` build type
+  (`com.voidhorizon.browser.canary`, own data cleared before/after; owner-approved
+  2026-10-27), plays each owner-approved video in `tools/canary/youtube-videos.txt` once,
+  muted, for about 60 s, and refuses to run over other media. PASS = played, no ad seen in
+  this run; FAIL says how the ad was detected; INCONCLUSIVE is never a PASS.
+- The probe and its hook live only in `app/src/canary`; prove a release APK clean with
+  `tools\canary\check_release_clean.py`. On FAIL: refresh lists, rerun once (automatic),
+  then a Bug Tracker filter-gap/upstream entry. Never weaken Shield or add broad exceptions
+  to pass. Video-list changes and an owner-watched confirmation run are owner gates.
 
 ## 11. Android trust boundaries and privacy
 

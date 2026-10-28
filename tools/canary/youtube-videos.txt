@@ -1,0 +1,9 @@
+# YouTube live canary videos (tools/canary/Invoke-YouTubeCanary.ps1).
+# Owner-approved 2026-10-27. Changing this list needs the owner's approval again.
+# One 11-character video ID per line; '#' starts a comment. Long-lived official music
+# videos from major labels, which are usually monetized (not guaranteed to carry ads).
+dQw4w9WgXcQ  # Rick Astley - Never Gonna Give You Up
+kJQP7kiw5Fk  # Luis Fonsi - Despacito ft. Daddy Yankee
+JGwWNGJdvx8  # Ed Sheeran - Shape of You
+9bZkp7q19f0  # PSY - Gangnam Style
+OPf0YbXqDm0  # Mark Ronson - Uptown Funk ft. Bruno Mars

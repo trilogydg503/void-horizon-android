@@ -1,0 +1,29 @@
+{
+  "manifest_version": 2,
+  "name": "VOID HORIZON canary probe (canary test build only)",
+  "version": "1.1.0",
+  "description": "Test-only. Mutes YouTube media, samples the player's ad state for 60 s per video, then pauses it. Exists only in the canary build type (app/src/canary); never in debug or release.",
+  "browser_specific_settings": {
+    "gecko": { "id": "canary-probe@voidhorizon.browser" }
+  },
+  "permissions": ["nativeMessaging", "geckoViewAddons"],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://m.youtube.com/*", "*://www.youtube.com/*"],
+      "js": ["mute-guard.js"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": ["*://m.youtube.com/*", "*://www.youtube.com/*", "*://consent.youtube.com/*"],
+      "js": ["probe.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ]
+}

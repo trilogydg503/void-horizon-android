@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Canary build type only: a distinct launcher label next to the release and debug apps. -->
+<resources>
+    <string name="app_name" translatable="false">VH Canary</string>
+</resources>

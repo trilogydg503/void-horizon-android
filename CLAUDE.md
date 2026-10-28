@@ -301,7 +301,8 @@ GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
    unset `extensions.blocklist.enabled`, and the rest) against the release
    tag. Any `MISSING` blocks the bump until the replacement pref is found and
    device-verified.
-5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`. Regenerate the offline
+5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`, and `npm test` in
+   `tools\shield` (includes the offline YouTube regression check). Regenerate the offline
    notices (the generator refuses a GeckoView version that differs from the catalog):
    save `releaseRuntimeClasspath` to `logs\release-deps.txt`, then
    `python tools\licenses\make_notices.py logs\release-deps.txt --gecko-tag <FIREFOX_…_BUILDn>`;
@@ -316,6 +317,9 @@ GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
      repeat from a fresh test profile. `MOZ_LOG` is supplementary only.
    - Smoke: launch, page load, back/forward, media play/stop; Audio is King
      checks are owner-confirmed when media code or Gecko media changed.
+   - YouTube canary: `.\tools\canary\Invoke-YouTubeCanary.ps1` (muted, throwaway
+     canary profile; `docs\YOUTUBE-CANARY.md`). An overall FAIL that survives its
+     automatic list-refresh rerun is triaged in Bug Tracker before the bump ships.
    - Record APK size and memory next to the previous release.
 7. **Commit** `chore: bump GeckoView to <version>` with the patch script;
    update `docs/ARCHITECTURE.md` toolchain table and HANDOFF. A regression is
@@ -366,6 +370,21 @@ atomically, with last-known-good rollback. A failed update never silently
 turns protection off. No acceptable-ads program, no invented counters or
 threat scores, no auto-clicking consent buttons, no promise that every ad on
 every service is blocked.
+
+### YouTube ad regression checks
+
+`docs/YOUTUBE-CANARY.md`. **Layer 1** (`tools/shield/youtube-regression.mjs`, in
+`npm test`) asks the engine about sourced YouTube cases against the bundled engine and
+the cached current lists; a list update that drops coverage fails and names the case.
+**Layer 2** (`tools\canary\Invoke-YouTubeCanary.ps1`, on demand) plays the
+owner-approved videos muted in the `canary` build type
+(`com.voidhorizon.browser.canary`, own data, cleared before/after). Run it before a
+release, after filter-list updates (`update-lists.ps1`, `update-ubo.ps1`) and after each
+Gecko bump. PASS means "no ad seen in N plays". The probe exists only in `src/canary`;
+prove release is clean with `tools\canary\check_release_clean.py`. On FAIL: lists are
+refreshed and failures rerun once automatically; a persisting FAIL is a Bug Tracker
+filter-gap/upstream entry. Never weaken Shield or add a broad exception to pass it.
+Video list changes need the owner.
 
 ## Audio is King — Android checks
 
@@ -488,6 +507,8 @@ Nothing ships unless all of these hold:
 - [ ] Owner-confirmed checks either done or listed under Blocked on owner.
 - [ ] `git diff` reviewed: no secrets, keystores, logs, or stray changes.
 - [ ] Security posture unchanged or improved; Shield attached before navigation.
+- [ ] Release builds: `npm test` (YouTube Layer 1) PASS, a YouTube canary run recorded in
+      `docs\YOUTUBE-CANARY.md`, and `check_release_clean.py` CLEAN on the release APK.
 - [ ] README, Bug Tracker, HANDOFF updated; focused local commit made.
 
 End each session with a concise report: what works on the phone, validation

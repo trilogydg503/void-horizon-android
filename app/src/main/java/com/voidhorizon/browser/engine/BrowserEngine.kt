@@ -300,6 +300,8 @@ class BrowserEngine private constructor(
             return BrowserEngine(runtime, debuggable, app, connectControlsForTesting).also {
                 it.installShield()
                 it.clearStoredPermissions()
+                // No-op in debug and release; the canary build type installs its test probe.
+                com.voidhorizon.browser.variant.VariantHooks.onEngine(app, it)
             }
         }
 

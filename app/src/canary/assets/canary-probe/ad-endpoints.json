@@ -1,0 +1,15 @@
+{
+  "_comment": "Ad/tracking endpoints the canary probe reports when the page loaded one (an ad request Shield allowed). Each pattern mirrors a 'block' case in tools/shield/youtube-cases.json; youtube-regression.test.mjs checks that every block case matches one and no allow case matches any. Matched against the full URL in the page; only host + path are reported.",
+  "patterns": [
+    "^https?://([^/]+\\.)?youtube\\.com/pagead/",
+    "^https?://([^/]+\\.)?youtube\\.com/youtubei/v1/player/ad_break",
+    "^https?://([^/]+\\.)?youtube\\.com/get_video_info\\?.*adunit",
+    "^https?://([^/]+\\.)?youtube\\.com/api/stats/ads\\?",
+    "^https?://([^/]+\\.)?youtube\\.com/ptracking\\?",
+    "^https?://([^/]+\\.)?youtube\\.com/pcs/activeview\\?",
+    "^https?://m\\.youtube\\.com/.*/ad\\.js",
+    "^https?://([^/]+\\.)?doubleclick\\.net/",
+    "^https?://([^/]+\\.)?googleadservices\\.com/",
+    "^https?://imasdk\\.googleapis\\.com/"
+  ]
+}

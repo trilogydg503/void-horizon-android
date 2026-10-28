@@ -32,6 +32,8 @@ signing.properties
 
 # Device logs, screenshots, heap dumps
 logs/
+# YouTube canary results and list cache (tools/canary)
+test-results/
 *.hprof
 
 # Node (tools/shield build)

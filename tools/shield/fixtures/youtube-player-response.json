@@ -1,0 +1,41 @@
+{
+  "_comment": "Sanitized fixture shaped like a YouTube player response (youtubei/v1/player, ytInitialPlayerResponse). Fake data only: no real video, account, cookie, IP or token. Ad fields (adPlacements, playerAds, adSlots) must be removed by the uBO scriptlets; everything else must survive.",
+  "responseContext": {
+    "visitorData": "FAKE-VISITOR-DATA",
+    "serviceTrackingParams": [{ "service": "GFEEDBACK", "params": [{ "key": "e", "value": "1,2,3" }] }]
+  },
+  "playabilityStatus": { "status": "OK", "playableInEmbed": true },
+  "streamingData": {
+    "expiresInSeconds": "21540",
+    "adaptiveFormats": [
+      { "itag": 243, "mimeType": "video/webm; codecs=\"vp9\"", "bitrate": 400000, "width": 640, "height": 360,
+        "url": "https://rr1---sn-fixture.googlevideo.invalid/videoplayback?expire=1793100000&id=o-FIXTURE&itag=243" },
+      { "itag": 251, "mimeType": "audio/webm; codecs=\"opus\"", "bitrate": 128000,
+        "url": "https://rr1---sn-fixture.googlevideo.invalid/videoplayback?expire=1793100000&id=o-FIXTURE&itag=251" }
+    ]
+  },
+  "videoDetails": {
+    "videoId": "FIXTURE0000",
+    "title": "Fixture video",
+    "lengthSeconds": "212",
+    "author": "Fixture Channel",
+    "isLive": false,
+    "isPrivate": false
+  },
+  "playbackTracking": {
+    "videostatsPlaybackUrl": { "baseUrl": "https://s.youtube.invalid/api/stats/playback?fixture=1" },
+    "videostatsWatchtimeUrl": { "baseUrl": "https://s.youtube.invalid/api/stats/watchtime?fixture=1" }
+  },
+  "playerAds": [
+    { "playerLegacyDesktopWatchAdsRenderer": { "playerAdParams": { "showContentThumbnail": true, "enabledEngageTypes": "3,6,4,5,17,1" } } }
+  ],
+  "adPlacements": [
+    { "adPlacementRenderer": { "config": { "adPlacementConfig": { "kind": "AD_PLACEMENT_KIND_START" } },
+      "renderer": { "linearAdSequenceRenderer": { "linearAds": [{ "instreamVideoAdRenderer": { "pings": {}, "externalVideoId": "FAKEAD00000" } }] } } } },
+    { "adPlacementRenderer": { "config": { "adPlacementConfig": { "kind": "AD_PLACEMENT_KIND_MILLISECONDS", "adTimeOffset": { "offsetStartMilliseconds": "60000" } } } } }
+  ],
+  "adSlots": [
+    { "adSlotRenderer": { "adSlotMetadata": { "slotId": "FAKE-SLOT-1", "slotType": "SLOT_TYPE_PLAYER_BYTES", "slotPhysicalPosition": 1 } } }
+  ],
+  "microformat": { "playerMicroformatRenderer": { "lengthSeconds": "212", "category": "Music" } }
+}

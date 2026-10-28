@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test.mjs && node --test policy.test.mjs youtube-media-controls.test.mjs update.test.mjs private-transport.test.mjs"
+    "test": "node test.mjs && node --test policy.test.mjs youtube-media-controls.test.mjs update.test.mjs private-transport.test.mjs youtube-regression.test.mjs"
   },
   "dependencies": {
     "@ghostery/adblocker": "2.20.1",

@@ -40,6 +40,14 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // YouTube live canary (tools/canary): own package and throwaway data next to the owner's
+        // apps; release Shield rules (main assets) plus the test-only probe in src/canary.
+        create("canary") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".canary"
+            versionNameSuffix = "-canary"
+            matchingFallbacks += "debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
