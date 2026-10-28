@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import org.json.JSONObject
 import com.voidhorizon.browser.shield.FilterUpdater
 import com.voidhorizon.browser.shield.ShieldController
+import com.voidhorizon.browser.shield.ShieldRecovery
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
@@ -167,9 +168,13 @@ class BrowserEngine private constructor(
 
     private fun installShield() {
         val thisAttempt = ++attempt
-        runtime.webExtensionController.ensureBuiltIn(SHIELD_URI, SHIELD_ID).accept({ ext ->
+        runtime.webExtensionController.ensureBuiltIn(SHIELD_URI, SHIELD_ID).then { ext -> enabled(ext) }.accept({ ext ->
             if (ext == null) {
                 fail("Shield extension did not install")
+                return@accept
+            }
+            if (!ext.metaData.enabled) {
+                fail("Shield extension is disabled by the engine (flags ${ext.metaData.disabledFlags})")
                 return@accept
             }
             protection.attach(ext)
@@ -183,6 +188,17 @@ class BrowserEngine private constructor(
                 fail("Shield did not start within ${START_TIMEOUT_MS / 1000} s")
             }
         }, START_TIMEOUT_MS)
+    }
+
+    /** BUG-073: clears engine-set USER/APP disabled flags on the built-in Shield (ShieldRecovery). */
+    private fun enabled(ext: WebExtension?): GeckoResult<WebExtension> {
+        if (ext == null) return GeckoResult.fromValue(null)
+        val sources = ShieldRecovery.enableSources(ext.metaData.enabled, ext.metaData.disabledFlags)
+        if (sources.isNullOrEmpty()) return GeckoResult.fromValue(ext)
+        Log.w(TAG, "Shield was disabled by the engine (flags ${ext.metaData.disabledFlags}); re-enabling the built-in")
+        return sources.fold(GeckoResult.fromValue(ext)) { result, source ->
+            result.then { current -> runtime.webExtensionController.enable(current!!, source) }
+        }
     }
 
     private fun fail(reason: String) {

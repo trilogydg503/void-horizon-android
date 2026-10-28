@@ -130,7 +130,11 @@ class DownloadsTest {
     fun hostileServerNameIsCleaned() {
         created += "passwd.txt"
         offer("/download/evil?run=dlevil")
-        assertEquals("passwd.txt", app.downloads().pending!!.name)
+        // BUG-074: GeckoView 158 passed "../../etc/passwd.txt" (cut here to "passwd.txt");
+        // 159 already turns "/" into "_". Either way it must be one safe name segment.
+        val name = app.downloads().pending!!.name
+        assertTrue(name, name in setOf("passwd.txt", "_.._etc_passwd.txt"))
+        assertTrue(name, name.none { it in "/\\<>:\"|?*" } && !name.startsWith("."))
         compose.runOnIdle { app.downloads().decline() }
     }
 

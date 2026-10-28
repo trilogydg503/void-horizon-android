@@ -30,7 +30,7 @@ def response(path, run, third):
         "ms.setActionHandler('play',()=>v.play());ms.setActionHandler('pause',()=>v.pause());"
         "function rep(ev){counts[ev]=(counts[ev]||0)+1;let t=Math.round(v.currentTime);"
         "document.title='ytc '+RUN+' t='+t+' '+Object.keys(counts).sort().map(k=>k+'='+counts[k]).join(' ');"
-        f"new Image().src='{third}/ok/ytc-report?run='+RUN+'&ev='+ev+'&t='+t+'&paused='+v.paused;}}"
+        f"new Image().src='{third}/ok/ytc-report?run='+RUN+'&ev='+ev+'&t='+t+'&paused='+v.paused+'&n='+counts[ev];}}"
         "['playing','pause','seeked','ended'].forEach(e=>v.addEventListener(e,()=>rep(e)));"
         "document.getElementById('play').onclick=()=>v.play();"
         "</script></body></html>"

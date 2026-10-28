@@ -119,9 +119,9 @@
     },
     {
       "name": "org.mozilla.geckoview:geckoview-arm64-v8a",
-      "version": "158.0.20261021001945",
+      "version": "159.0.20261022150525",
       "licence": "MPL-2.0",
-      "source": "https://github.com/mozilla-firefox/firefox/tree/08d23041955657e661eef22c8fdc967735300233/mobile/android/geckoview",
+      "source": "https://github.com/mozilla-firefox/firefox/tree/FIREFOX_159_0_BUILD1/mobile/android/geckoview",
       "note": "Browser engine, unmodified binary from maven.mozilla.org"
     },
     {
@@ -148,7 +148,7 @@
     },
     {
       "name": "androidx.annotation:annotation",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "licence": "Apache-2.0"
     },
     {
@@ -158,7 +158,7 @@
     },
     {
       "name": "androidx.annotation:annotation-jvm",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "licence": "Apache-2.0"
     },
     {

@@ -67,6 +67,8 @@ class ShieldController(context: Context) {
         port?.disconnect()
         port = candidate
         connected = true
+        // BUG-076: a working reconnection replaces the previous port's disconnect notice.
+        if (error == DISCONNECTED) error = null
         candidate.setDelegate(object : WebExtension.PortDelegate {
             override fun onPortMessage(message: Any, source: WebExtension.Port) {
                 if (source !== port) return
@@ -94,7 +96,7 @@ class ShieldController(context: Context) {
                 connected = false
                 changing = false
                 pendingRequest = null
-                error = "Shield controls disconnected. Site status is unavailable."
+                error = DISCONNECTED
             }
         })
         candidate.postMessage(JSONObject().put("command", "INIT").put(
@@ -172,5 +174,8 @@ class ShieldController(context: Context) {
             json.optBoolean("off"), count, json.optBoolean("capped"))
     }
 
-    companion object { const val ID = "horizon-shield@voidhorizon.browser" }
+    companion object {
+        const val ID = "horizon-shield@voidhorizon.browser"
+        const val DISCONNECTED = "Shield controls disconnected. Site status is unavailable."
+    }
 }
