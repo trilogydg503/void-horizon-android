@@ -74,6 +74,7 @@ class TabManager(
         tabs += tab
         selected.permissions.invalidate()
         selected.find.close()
+        selected.dismissLinkMenu()
         selected = tab
         saveSession()
         return tab
@@ -94,11 +95,30 @@ class TabManager(
         return tab
     }
 
+    /**
+     * A link or image the user chose to open from a page's long-press menu (Slice 2): a new
+     * tab right after [from], not selected. It loads only when selected, like a restored tab,
+     * so nothing plays, reaches the network or enters history before the user switches.
+     * A private tab opens only private tabs. [address] is already a normalized web address.
+     */
+    fun openInBackground(address: String, privateMode: Boolean, from: BrowserTab): BrowserTab? {
+        if (from !in tabs) return null
+        if (!canOpen) { from.notifyOpened(null); return null }
+        val mode = privateMode || from.isPrivate
+        val tab = create(opener = from.takeIf { it.isPrivate == mode }, fromPage = false, privateMode = mode)
+        tab.prepareRestore(address, "")
+        tabs.add(tabs.indexOf(from) + 1, tab)
+        from.notifyOpened(tab)
+        saveSession()
+        return tab
+    }
+
     fun select(tab: BrowserTab) {
         if (tab in tabs) {
             if (selected !== tab) {
                 selected.permissions.invalidate()
                 selected.find.close()
+                selected.dismissLinkMenu()
             }
             selected = tab
             tab.activateRestored()
@@ -144,6 +164,7 @@ class TabManager(
         tabs.add(tabs.indexOf(opener) + 1, tab)
         selected.permissions.invalidate()
         selected.find.close()
+        selected.dismissLinkMenu()
         selected = tab
         saveSession()
         return tab.session

@@ -94,6 +94,7 @@ fun BrowserScreen(
     DownloadPrompt(downloads)
     CapturePermissionPrompt(tab)
     PagePromptDialog(tab)
+    LinkMenuDialog(tab, tabs)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(
@@ -140,7 +141,10 @@ fun BrowserScreen(
                             )
                         }
                         if (!tab.httpWarning) {
-                            tab.notice?.let { NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit) }
+                            tab.notice?.let {
+                                NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit,
+                                    onSwitch = { target -> tab.dismissNotice(); tabs.select(target) })
+                            }
                         }
                         DownloadStatus(downloads, tab.isPrivate)
                         SessionNotice(tabs.sessionStore)
@@ -378,7 +382,13 @@ private fun ShieldStrip(
 }
 
 @Composable
-private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () -> Unit, onOpenShared: (String) -> Unit) {
+private fun NoticeCard(
+    notice: TabNotice,
+    onDismiss: () -> Unit,
+    onReload: () -> Unit,
+    onOpenShared: (String) -> Unit,
+    onSwitch: (BrowserTab) -> Unit,
+) {
     val message = when (notice) {
         is TabNotice.SeparateNetwork -> when (notice.network) {
             AddressResult.Network.TOR -> stringResource(R.string.notice_onion)
@@ -391,6 +401,8 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
         is TabNotice.Shared -> stringResource(if (notice.isLink) R.string.notice_shared_link else R.string.notice_shared_text, notice.text)
         TabNotice.TabLimit -> stringResource(R.string.notice_tab_limit, TabManager.MAX_TABS)
         TabNotice.PrivateHttpBlocked -> stringResource(R.string.notice_private_http)
+        is TabNotice.OpenedInTab -> stringResource(if (notice.tab.isPrivate) R.string.notice_opened_private_tab else R.string.notice_opened_tab)
+        TabNotice.OpenTabLimit -> stringResource(R.string.notice_open_tab_limit, TabManager.MAX_TABS)
         TabNotice.Crashed -> stringResource(R.string.notice_crashed)
         is TabNotice.LoadFailed -> when (notice.kind) {
             LoadFailure.OFFLINE -> stringResource(R.string.notice_load_offline)
@@ -401,6 +413,10 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
             LoadFailure.REDIRECT_LOOP -> stringResource(R.string.notice_load_redirect_loop)
             LoadFailure.OTHER -> stringResource(R.string.notice_load_other, notice.code)
         }
+    }
+    if (notice is TabNotice.OpenedInTab) {
+        // Informational only: it goes away by itself; the new tab stays in the tab list.
+        LaunchedEffect(notice) { kotlinx.coroutines.delay(8_000); onDismiss() }
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -423,6 +439,11 @@ private fun NoticeCard(notice: TabNotice, onDismiss: () -> Unit, onReload: () ->
                 if (notice is TabNotice.LoadFailed) {
                     TextButton(onClick = onReload, modifier = Modifier.testTag("notice_retry")) {
                         Text(stringResource(R.string.notice_retry))
+                    }
+                }
+                if (notice is TabNotice.OpenedInTab) {
+                    TextButton(onClick = { onSwitch(notice.tab) }, modifier = Modifier.testTag("notice_switch")) {
+                        Text(stringResource(R.string.notice_switch))
                     }
                 }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.notice_dismiss)) }

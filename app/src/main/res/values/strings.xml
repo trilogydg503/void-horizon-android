@@ -164,6 +164,10 @@
     <string name="notice_open">Open</string>
     <string name="notice_search">Search</string>
     <string name="notice_tab_limit">Another app asked to open a link, but no more tabs can be opened (limit: %1$d). Close a tab and try again.</string>
+    <string name="notice_opened_tab">Opened in a new tab. It loads when you switch to it.</string>
+    <string name="notice_opened_private_tab">Opened in a new private tab. It loads when you switch to it.</string>
+    <string name="notice_open_tab_limit">No more tabs can be opened (limit: %1$d). Close a tab and try again.</string>
+    <string name="notice_switch">Switch</string>
     <string name="notice_invalid_address">This web address is invalid. Check it and try again; nothing was sent to search.</string>
     <string name="search_title">Search engine</string>
     <string name="search_duckduckgo" translatable="false">DuckDuckGo</string>

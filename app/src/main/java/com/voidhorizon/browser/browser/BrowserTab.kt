@@ -34,6 +34,12 @@ sealed interface TabNotice {
     /** Another app asked to open a link while every tab slot is in use. */
     data object TabLimit : TabNotice
     data object PrivateHttpBlocked : TabNotice
+
+    /** A long-press "Open in new tab" added [tab]; it loads when selected. */
+    data class OpenedInTab(val tab: BrowserTab) : TabNotice
+
+    /** A long-press open found every tab slot in use. */
+    data object OpenTabLimit : TabNotice
 }
 
 /**
@@ -73,6 +79,14 @@ class BrowserTab(
 
     /** Find in page; closes (and clears highlights) on navigation, tab switch, close and crash. */
     val find = FindInPage { session.takeIf { open } }
+
+    /** Long-press menu for a link or image (Slice 2); closes on navigation, tab switch, close and crash. */
+    var linkMenu: LinkMenu? by mutableStateOf(null)
+        private set
+
+    fun dismissLinkMenu() {
+        linkMenu = null
+    }
 
     var session: GeckoSession by mutableStateOf(newSession())
         private set
@@ -152,6 +166,7 @@ class BrowserTab(
         open = false
         permissions.invalidate()
         prompts.close()
+        linkMenu = null
         find.close()
         fullScreen = false
         engine.removeNavigationListener(onShieldReady)
@@ -257,6 +272,11 @@ class BrowserTab(
         notice = TabNotice.TabLimit
     }
 
+    /** Result of a long-press open: the new tab, or null at the tab limit. */
+    fun notifyOpened(tab: BrowserTab?) {
+        notice = if (tab == null) TabNotice.OpenTabLimit else TabNotice.OpenedInTab(tab)
+    }
+
     /** Replace a crashed/killed session. Nothing reloads (or plays) until the user asks. */
     private fun recoverFromCrash() {
         notice = null
@@ -264,6 +284,7 @@ class BrowserTab(
         fullScreen = false
         permissions.navigate("")
         prompts.reset()
+        linkMenu = null
         find.close()
         media.release(session)
         engine.protection.unbind(session)
@@ -423,6 +444,7 @@ class BrowserTab(
                 permissions.navigate("") // No consent for an uncommitted target or a previous document.
                 find.close() // A new document: old matches and highlights are gone.
                 prompts.pageStarted()
+                linkMenu = null
                 loading = true
                 progress = 0
             }
@@ -485,6 +507,18 @@ class BrowserTab(
             if (session === this@BrowserTab.session) this@BrowserTab.fullScreen = fullScreen
         }
 
+        /** Slice 2: a long-pressed link or image. A page that cancels `contextmenu` gets no call. */
+        override fun onContextMenu(
+            session: GeckoSession,
+            screenX: Int,
+            screenY: Int,
+            element: GeckoSession.ContentDelegate.ContextElement,
+        ) {
+            if (session !== this@BrowserTab.session || !open || prompts.request != null) return
+            val image = element.srcUri.takeIf { element.type == GeckoSession.ContentDelegate.ContextElement.TYPE_IMAGE }
+            linkMenu = LinkMenu.from(element.linkUri, element.linkText, image)
+        }
+
         override fun onCrash(session: GeckoSession) = markCrashed(session)
 
         override fun onKill(session: GeckoSession) = markCrashed(session)
@@ -496,6 +530,7 @@ class BrowserTab(
                 fullScreen = false
                 permissions.navigate("")
                 prompts.reset()
+                linkMenu = null
                 find.close()
                 notice = TabNotice.Crashed
             }
