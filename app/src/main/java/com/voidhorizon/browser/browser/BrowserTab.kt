@@ -135,6 +135,11 @@ class BrowserTab(
     /** The last location the engine committed (BUG-018): a download restores it. */
     private var committedUrl: String = ""
 
+    /** Share the committed document only; never a pending target, error or dormant tab. */
+    val shareAddress: String? get() = committedUrl.takeIf { open && started && !loading &&
+        restoreUrl == null && pendingUrl == null && !httpWarning && notice !is TabNotice.LoadFailed &&
+        notice != TabNotice.Crashed && notice != TabNotice.PrivateHttpBlocked }
+
     /** The last address this tab recorded in history: a page committing twice counts once (BUG-024). */
     private var lastHistoryUrl: String? = null
 

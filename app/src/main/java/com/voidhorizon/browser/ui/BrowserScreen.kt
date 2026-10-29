@@ -130,6 +130,7 @@ fun BrowserScreen(
                             FlowRow(verticalArrangement = Arrangement.Center) {
                                 SitePermissionsButton(tab)
                                 FindButton(tab)
+                                PageShareButton(tab)
                                 DownloadsButton(downloads)
                             }
                         }
