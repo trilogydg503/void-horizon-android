@@ -22,7 +22,7 @@ where Android does not attribute discharge). Re-measure release/R8 in Phase 4.
 | Hot start | same | Home key, then `am start -W` (`LaunchState: HOT`) |
 | Memory | script + `PerformanceBaselineTest` | Summed `TOTAL PSS` of this app's own processes (`pkg` and `pkg:*`; the `.test` runner is excluded), `dumpsys meminfo <pid>` each |
 | Idle CPU | script | `utime+stime` from `/proc/<pid>/stat` of every own process, before/after a 60 s idle window, foreground (New Tab) and background |
-| Tab churn | `PerformanceBaselineTest#tabChurnMemoryLevelsOffAcrossRounds` | 4 rounds: open 5 fixture tabs (`cold.html`), close them, settle 5 s, sample. Round 0 is warm-up; growth from round 0 to round 3 must stay under 48 MB (a coarse leak guard; `TabsTest#tabChurnClosesEverySession` checks every engine session closes) |
+| Tab churn | `PerformanceBaselineTest#tabChurnMemoryLevelsOffAcrossRounds` | 4 rounds: open 5 fixture tabs (`cold.html`), close them, settle 5 s, then take the lowest of six samples 1.5 s apart (BUG-080: a replacement content process reads high while it starts). Round 0 is warm-up; growth from round 0 to round 3 must stay under 48 MB (a coarse leak guard; `TabsTest#tabChurnClosesEverySession` checks every engine session closes) |
 | Media while using chrome | `PerformanceBaselineTest#mediaKeepsPlayingWhileEveryChromeToolIsUsed` | Fixture `media-bg.html` playing; address bar, Find, Shield panel, Downloads panel and tab switcher used in turn; after each, media still playing, foreground service running, same GeckoSession |
 
 The script never loads the owner's saved pages: it backs `files/profile/session.json`

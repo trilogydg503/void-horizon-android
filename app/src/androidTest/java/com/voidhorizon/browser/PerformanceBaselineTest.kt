@@ -66,6 +66,13 @@ class PerformanceBaselineTest {
     /** Summed PSS (KB) and count of this app's processes: exactly "pkg" and "pkg:child". */
     private fun memory(): Pair<Int, Long> = processes().let { it.size to it.values.sum() }
 
+    /**
+     * BUG-080: the lowest of six samples 1.5 s apart. A leak stays in all of them; a transient spike
+     * (a replacement content process still starting up reads high for a few seconds) does not.
+     */
+    private fun steadyMemory(): Pair<Int, Long> =
+        (1..6).map { sample -> memory().also { if (sample < 6) SystemClock.sleep(1_500) } }.minBy { it.second }
+
     private fun breakdown(): String = processes().entries.joinToString(",") { "${it.key.substringBefore('#')}=${it.value}" }
 
     private fun report(key: String, value: String) {
@@ -101,7 +108,7 @@ class PerformanceBaselineTest {
             compose.runOnIdle { opened.forEach { tabs.close(it); tabs.select(keep) } }
             compose.runOnIdle { assertTrue(opened.none { it.open || it.session.isOpen }) }
             settle()
-            val after = memory()
+            val after = steadyMemory()
             afterRound += after.second
             report("churn_round$round", "open${PER_ROUND}Processes=${peak.size} open${PER_ROUND}PssKb=${peak.values.sum()} " +
                 "afterCloseProcesses=${after.first} afterClosePssKb=${after.second}")

@@ -12,7 +12,9 @@ One loopback port, two origins:
 Every request is appended to logs/fixtures/prompts.jsonl (time, origin host, method,
 path, run, case, value). Pages report their own observed result twice: through
 document.title ("done <case> <value>", read by the phone test) and through a
-GET /ok/report beacon (the server-side evidence used by verify_page_prompts.py).
+GET /ok/report beacon (the server-side evidence used by verify_page_prompts.py). The title
+changes only after the server answered the beacon (BUG-079), so a test that waits for it
+cannot close the tab before the evidence is logged.
 
 Pages put their tap target in a full-width block of rgb(11, 61, 46) at the top, so a
 test can wait for that colour before it sends a real touch (same pattern as the
@@ -69,8 +71,9 @@ def script(run, body):
     r = json.dumps(run)
     return (
         "<script>var RUN=" + r + ";"
-        "function report(c,v){v=String(v);document.title='done '+c+' '+v;"
-        "new Image().src='/ok/report?run='+encodeURIComponent(RUN)+'&case='+encodeURIComponent(c)"
+        "function report(c,v){v=String(v);var i=new Image();"
+        "i.onload=i.onerror=function(){document.title='done '+c+' '+v;};"
+        "i.src='/ok/report?run='+encodeURIComponent(RUN)+'&case='+encodeURIComponent(c)"
         "+'&value='+encodeURIComponent(v);}"
         + body + "</script>"
     )
