@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-28/29 — Claude Code, desktop-parity plan + Slice 1 (BUG-078)** (owner: "Get
+  caught up. Then … do a read only view in the Void Horizon repo for Windows … draft a
+  feature plan to be implemented in slices", then "Lets start with slice 1"): entered clean
+  `main` at `2aa06ed`; Gecko pinned = latest 159.0.20261022150525. The desktop repo
+  `C:\Void Horizon` was only read. The slice plan is in §7. Implementation **`5f691af`**
+  (`fix: BUG-078 page dialogs, form pickers, file upload and HTTP sign-in`; latest
+  implementation). The ensuing docs commit (README, tracker, HANDOFF) leaves a clean tree.
+  The personal release 0.1.3 was not rebuilt and does not have this fix yet.
+
 - **2026-10-27 night — personal release 0.1.3 installed** (owner: "Install newer version on
   the pixel"): version bump `5a11e09` (Python patch `version-0.1.3.py`; latest
   implementation commit), R8 release signed with the same key (cert `d520df8c…`),
@@ -361,6 +370,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-29:** Pixel 9a, Android 17 / SDK 37; one authorized USB device, USB powered, 80%.
+  The debug build of `5f691af` was installed over by connected tests (leave-APKs-installed;
+  no uninstall or clear). Release 0.1.3 untouched. At the end there were no reverse mappings
+  and no fixture listeners on 8711–8723.
+
 - **2026-10-27 night:** same Pixel 9a / Android 17 / SDK 37, USB powered 80% (the transport ID
   changed once, so the cable was probably replugged; still one authorized device). **Release
   0.1.3 / versionCode 4 installed over 0.1.2** (`firstInstallTime` 2026-10-23 15:42:09
@@ -565,6 +579,32 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-29 — Slice 1, page dialogs and form pickers (BUG-078, `5f691af`):**
+  - Root cause: no `PromptDelegate`, so GeckoView 159 dismissed every prompt
+    (`sendSuccess(null)`). It is now set in `BrowserTab.newSession()` through
+    `prompts/PagePrompts.kt`.
+  - Dialogs (`ui/PagePromptDialog.kt`):
+    - alert / confirm / prompt (with **Don't allow more dialogs from this page** from the
+      second dialog)
+    - select / multiple select
+    - date, month, week, time and datetime-local pickers, and a colour picker
+    - file upload, using the system picker and an app-cache copy
+    - Stay/Leave and Send the form again?
+    - HTTP sign-in, never saved
+  - The app names the site from the committed address. Page titles and HTTP realms are not
+    shown.
+  - Decisions:
+    - Uploads are copied into the app cache because `FilePrompt.confirm(Context, Uri[])`
+      turns documents into storage paths the app can't read (the same approach as
+      android-components).
+    - Folder upload, proxy auth and cross-site sub-resource auth are dismissed.
+    - Time-picker colours are set locally, because the theme has no container roles.
+  - New tooling:
+    - fixture `tools/fixtures/prompt_server.py` on port **8723**
+    - audit `verify_page_prompts.py`, now in the runner's full-run audits (17 in total)
+    - a debug-only test seam, `PagePrompts.pickerForTesting`
+  - Limit: a background tab's prompt can arrive only once that tab is selected again.
 
 - **2026-10-27 — GeckoView 159 + YouTube ad regression checks (`972530c`, `7875253`):**
   - Gecko **159.0.20261022150525** (MFSA 2026-118). BUG-073: a 158 profile came up with the
@@ -1245,6 +1285,23 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-29 (Claude Code), debug build of `5f691af`:**
+  - **automated PASS:** `lintDebug` (0 errors, 9 warnings, the baseline);
+    `testDebugUnitTest` **79/79** (8 new); `assembleDebug`. Patch scripts re-run as no-ops.
+  - **device PASS:**
+    - BUG-078 reproduced first (server log runs `repro`/`repro2`).
+    - Focused run, the command in `docs/PAGE-PROMPTS.md`: `PagePromptsTest` **15/15**, and
+      `verify_page_prompts.py` **26/26**.
+    - Full suite, `python tools\release\run_phone_suite.py --output
+      logs\phone-slice1-full2`: **165/165**, **17/17 audits**, profile unchanged.
+    - Dialog screenshots reviewed for the VOID palette and site lines. They are kept in
+      ignored `logs\prompt-shots`, fixture pages only.
+  - Earlier attempt: the first full run (`logs\phone-slice1-full`) was killed by the host
+    for low PC memory during the androidTest compile. Nothing reached the phone and the
+    profile was unchanged.
+  - **NOT RUN / owner:** a real pick in the system file picker; real-site select, date and
+    sign-in checks; the release rebuild.
 
 - **2026-10-27 evening (Claude Code), on the dirty tree later committed as `7875253`:**
   - **automated PASS:** `lintDebug testDebugUnitTest assembleDebug assembleCanary`;
@@ -2278,6 +2335,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-29:** **BUG-078 Fixed — awaiting verification** (high; fixture behaviour has
+  phone evidence; the owner checks in §6 remain). **BUG-077 Open** (low, tooling). **Next
+  free ID: BUG-079.**
+
 - **2026-10-27 night:** **BUG-077 Open** (low, tooling: release UI smoke assumes a New Tab
   remains). No product bug open. **Next free ID: BUG-078.**
 
@@ -2403,6 +2464,19 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-29 — BUG-078 owner checks (debug build):**
+  1. On a real upload form, tap the file field, pick a file in the Android picker and
+     confirm the site receives it.
+  2. Use a real site's dropdown, date field and, if you have one, HTTP sign-in.
+  When both are fine, BUG-078 can be closed.
+- **Decisions in the slice plan:**
+  - Slice 5: whether local address-bar suggestions default on or off; the Bing option.
+  - Slice 9: the default for third-party cookies.
+  - Whether persistent permission Allows are wanted.
+  - QR codes need a new dependency (a gate).
+- **Personal release:** 0.1.3 has no BUG-078 fix. Rebuild it when wanted
+  (`docs/PERSONAL-APK.md`).
 
 - ~~**2026-10-27 night — release acceptance for 0.1.3.**~~ Owner said yes; acceptance PASS.
   Still owner-only: a quick real-site/audible check on 0.1.3, and optionally removing the
@@ -2583,6 +2657,19 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-29 current, desktop-parity Slice 2: text selection and the link long-press menu.**
+- Remaining slice order: 2 selection + link menu → 3 Share + clean links → 4 Reopen closed
+  tab → 7 Shield Strict + filter-list controls → 5 local address-bar suggestions → 6a
+  bookmark folders + HTML export → 6b HTML import → 9 third-party cookies → 8 request
+  inspector → 10 download choices → 11 PDF in a tab → 12 text size / force zoom.
+- Not planned for Android: the home-share signed updater, the F11/keyboard tab strip, bank
+  diagnostic tooling, the DOCX/Markdown viewer.
+- Acceptance for each slice: a Python patch for existing sources, JVM tests, a focused
+  phone test with a server-side audit where the network is involved, and the full suite
+  plus all audits PASS.
+- BUG-077 stays open as a small tooling fix. New failures get BUG-079. The entry below is
+  superseded.
 
 **2026-10-27 night current:** use personal release 0.1.3 (acceptance PASS). Next: fix
 BUG-077 in `tools/release/release_ui_smoke.py` via a Python patch (open a harness-owned New
@@ -2943,6 +3030,17 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-29:**
+  - Every phone run used the debug package with leave-APKs-installed. Profile hashes were
+    unchanged in both full-suite attempts. The project's own reverse mappings were removed
+    one by one, and the fixture servers were stopped.
+  - Temporary repro and screenshot tests were deleted before commit. The phone's
+    `/data/local/tmp` screenshots were removed.
+  - **Rule slip, recorded:** the agent once used a Bash heredoc (it wrote nothing) and once a
+    multi-line `python -c`, in read-only result listing. Use script files (Write) instead.
+  - The first full run was killed by the host for low PC memory. If that recurs, close heavy
+    PC apps, or stop the Gradle daemon between runs.
 
 - **2026-10-25 evening:** every phone batch used the guarded runner: debug package only,
   leave-APKs-installed, no uninstall, clear or settings change. Four profile hashes were

@@ -9,6 +9,29 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-28 page dialogs and form pickers (BUG-078, desktop-parity Slice 1):** pages can
+now ask you things. Before this, every prompt was silently dismissed: selects, date/time and
+colour fields and file inputs never opened, `confirm()` was always false, and HTTP sign-in
+was refused. VOID HORIZON now shows its own dialogs:
+- `alert`, `confirm` and `prompt` dialogs
+- choice lists for selects
+- date, month, week, time and datetime pickers, plus a colour picker
+- the Android file picker for uploads
+- **Stay / Leave** for unsaved pages
+- **Send the form again?**
+- a sign-in dialog for HTTP authentication
+
+Each dialog names the tab's site itself. Page text is bounded plain text, and from the second
+dialog on a page you can block more. A background tab's dialog waits until you select it, and
+dialogs never pause audio. Uploads give the page an app copy of only the file you picked; the
+copy is deleted after the next page, on tab close and at startup. Credentials are never saved.
+Details, limits and commands: [`docs/PAGE-PROMPTS.md`](docs/PAGE-PROMPTS.md).
+Fixture: `tools\fixtures\prompt_server.py` (port **8723**), audit `verify_page_prompts.py`.
+Verification (2026-10-29, Pixel 9a / Android 17): `PagePromptsTest` 15/15 plus its server
+audit 26/26, and the full phone suite 165/165 with 17/17 audits (device PASS). JVM 79/79 and
+lint at baseline (automated PASS). Owner checks: picking a real file in the Android picker, and a
+real site's select, date and sign-in fields.
+
 **2026-10-27 night: personal release 0.1.3** (GeckoView 159) installed over 0.1.2 with the
 same key and profile kept; Shield active on first launch. Release acceptance on the owner's
 profile PASS (10/10 Shield controls, 0 unapproved endpoints). The release UI smoke tool fails

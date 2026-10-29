@@ -1,9 +1,53 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-078`
+**Next free ID:** `BUG-079`
 
-**Current unresolved (2026-10-27 night):** BUG-077 (low; release UI smoke assumes the
-owner's remaining tab is a New Tab) Open.
+**Current unresolved (2026-10-29):** BUG-078 (high; page dialogs and form pickers never
+open) Fixed — awaiting verification (owner check: real Android file picker and real sites);
+BUG-077 (low; release UI smoke assumes the owner's remaining tab is a
+New Tab) Open.
+
+### BUG-078 — Page dialogs, form pickers, file upload and HTTP sign-in never open
+- Severity: **high** (everyday sites: `<select>` menus, date fields, file uploads and
+  `confirm()` steps cannot be used; HTTP sign-in is refused). Found 2026-10-28 (Claude Code)
+  in the desktop-parity read-over, Slice 1.
+- Status: **Fixed — awaiting verification.** Fixture behaviour has phone evidence. Still
+  owner-only: a real pick in the Android system file picker (tests answer it through a
+  debug-only seam) and a real site's select, date field and HTTP sign-in.
+- Device/build: Pixel 9a, Android 17 / SDK 37, debug build of `2aa06ed`, GeckoView
+  159.0.20261022150525. The personal release 0.1.3 has the same code path.
+- Repro: `python tools\fixtures\prompt_server.py`, `adb reverse tcp:8723 tcp:8723`, then open
+  `localhost:8723/confirm.html`, `/prompt.html`, `/alert.html`; tap the green block on
+  `/select.html`, `/date.html`, `/color.html`, `/file.html`; open `/auth.html`.
+- Expected: a dialog for alert/confirm/prompt; a choice list, date or colour picker; the
+  Android file picker; a sign-in dialog.
+- Actual (temporary repro test, server log `logs/fixtures/prompts.jsonl`, runs
+  `repro`/`repro2`): no dialog ever shows. `alert()` returns at once, `confirm()` → `false`,
+  `prompt()` → `null`, each about 350 ms after load. Select, date and colour taps change
+  nothing (no `change` report). The file input reports `cancel` without a picker. `/auth.html`
+  receives one request without credentials and stays refused.
+- Root cause: `BrowserTab.newSession()` sets no `GeckoSession.PromptDelegate`. GeckoView
+  159's `PromptController.handleEvent` then answers every prompt with `sendSuccess(null)`
+  (dismissed), confirmed from the AAR's bytecode.
+- Fix: `prompts/PagePrompts.kt` (a per-tab `PromptDelegate`: one prompt at a time, shown
+  only for the selected tab, repeat blocking per page, upload copies in `cache/vh-upload/`
+  with cleanup and a low-storage guard). `prompts/PromptValues.kt` holds the sanitizing
+  and HTML value formats. `ui/PagePromptDialog.kt` has the VOID-styled dialogs, which name
+  the site from the committed address. Wired in by `tools/patches/BUG-078-page-prompts.py`;
+  the runner change is `BUG-078-phone-suite-prompts.py`. Details: `docs/PAGE-PROMPTS.md`.
+- Engine limit noted: a background tab's prompt may only arrive once the tab is selected
+  again (Android/Gecko hold the background content). It never shows over another tab.
+- Verification (2026-10-29, Pixel 9a / Android 17, debug build of `5f691af`):
+  - **automated PASS:** `lintDebug` (0 errors, 9 warnings, the baseline);
+    `testDebugUnitTest` 79/79 (8 new `PromptValuesTest`); `assembleDebug`.
+  - **device PASS:**
+    - `PagePromptsTest` 15/15, and `verify_page_prompts.py` 26/26 against the server log
+      (Stay sent no request; Cancel on resend sent no POST; credentials arrived only after
+      the dialog; the private tab sent none; audio advanced 3.2 s during a 3 s dialog).
+    - Full `run_phone_suite.py --output logs\phone-slice1-full2`: **165/165**,
+      **17/17 audits**, profile unchanged.
+  - **NOT RUN / owner:** a real Android picker pick; real-site checks.
+- Fixing commit: `5f691af`.
 
 ### BUG-077 — Release UI smoke fails when the owner's remaining tab is a web page
 - Severity: low (test tooling; no product defect). Found 2026-10-27 night (Claude Code) on
