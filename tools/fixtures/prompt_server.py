@@ -71,10 +71,9 @@ def script(run, body):
     r = json.dumps(run)
     return (
         "<script>var RUN=" + r + ";"
-        "function report(c,v){v=String(v);var i=new Image();"
-        "i.onload=i.onerror=function(){document.title='done '+c+' '+v;};"
-        "i.src='/ok/report?run='+encodeURIComponent(RUN)+'&case='+encodeURIComponent(c)"
-        "+'&value='+encodeURIComponent(v);}"
+        "function report(c,v){v=String(v);fetch('/ok/report?run='+encodeURIComponent(RUN)"
+        "+'&case='+encodeURIComponent(c)+'&value='+encodeURIComponent(v),{cache:'no-store'})"
+        ".then(function(r){if(r.status===204)document.title='done '+c+' '+v;}).catch(function(){});}"
         + body + "</script>"
     )
 

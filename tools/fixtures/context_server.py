@@ -76,9 +76,9 @@ def script(run, body):
     """Wraps page script with a report(case, value) helper."""
     return (
         "<script>var RUN=" + json.dumps(run) + ";"
-        "function beacon(c,v,done){var i=new Image();if(done)i.onload=i.onerror=done;"
-        "i.src='/ok/report?run='+encodeURIComponent(RUN)+'&case='"
-        "+encodeURIComponent(c)+'&value='+encodeURIComponent(String(v));}"
+        "function beacon(c,v,done){fetch('/ok/report?run='+encodeURIComponent(RUN)+'&case='"
+        "+encodeURIComponent(c)+'&value='+encodeURIComponent(String(v)),{cache:'no-store'})"
+        ".then(function(r){if(r.status===204&&done)done();}).catch(function(){});}"
         # The title changes only after the server answered (BUG-079): a test that waits for it
         # cannot close the tab before the evidence is logged.
         "function report(c,v){v=String(v);beacon(c,v,function(){document.title='done '+c+' '+v;});}"
