@@ -9,13 +9,25 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-29 Slice 3 — page sharing:** Tools → Share offers Android's share sheet,
+Copy link, Copy clean link and Copy title + link for a loaded web page. Cleaning is
+local, optional and uses reviewed desktop rules; unknown parameters remain intact.
+Private tabs disclose sharing and mark clipboard copies sensitive. No new dependency
+or network endpoint. See [page-sharing details](docs/PAGE-SHARING.md).
+**Device PASS:** full suite 179/179, 18/18 runner audits plus the sharing audit 4/4,
+restart 1/1 + audit; focused sharing tests 5/5. Protected profile files unchanged.
+**Automated PASS:** JVM 90/90, host 150/150, lint/build at baseline.
+The daily release 0.1.4 does not include Slice 3; it is available in the debug app.
+
 **2026-10-29 personal release 0.1.4** is installed over 0.1.3, with the same key and the
 profile kept. It carries Slices 1–2: page dialogs and form pickers, the long-press link/image
 menu, and **no Android text actions (Ask Gemini …) in private tabs** (owner decision; Copy,
 Cut, Paste and Select all stay).
 - **Checks passed:** preflight, `check_release_clean.py` CLEAN, YouTube canary 5/5, and Shield
   active on first launch.
-- **Not run yet:** release acceptance on the owner's profile. Details:
+- **Release acceptance:** the owner's manual run passed (`phone-0.1.4/acceptance.json`):
+  10/10 Shield controls, zero unapproved endpoints, exact candidate/signer match.
+  UI smoke remains open as BUG-077. Details:
   [`docs/PERSONAL-APK.md`](docs/PERSONAL-APK.md).
 
 **2026-10-29 long-press menu for links and images (desktop-parity Slice 2):** long-press a

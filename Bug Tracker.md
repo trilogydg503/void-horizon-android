@@ -1,15 +1,30 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-081`
+**Next free ID:** `BUG-082`
 
-**Current unresolved (2026-10-29):** BUG-080 (low; tab-churn memory guard read a transient
-spike in full runs) Fixed — awaiting verification (one more clean full run); BUG-077 (low; release UI smoke assumes the owner's remaining tab is a
-New Tab) Open.
+**Current unresolved (2026-10-29):** BUG-077 (low, release UI smoke assumes a New Tab) Open.
+
+### BUG-081 — Fixture completion accepted network errors as server acknowledgement
+- Found 2026-10-29 (Codex review of Slice 2); severity low, test tooling.
+- Status: Verified/Closed (2026-10-29, Codex).
+- Build: `1ed7ef0`, GeckoView 159; applies to prompt/context fixture scripts on the PC.
+- Repro: inspect `report()`/`beacon()` in `prompt_server.py` and `context_server.py`:
+  both `onload` and `onerror` publish completion. A disconnected server also raises onerror.
+- Expected: completion requires an HTTP response from the fixture. Actual: network failure
+  can publish the title, although the later server audit correctly refuses missing evidence.
+- Fix: `tools/patches/BUG-081-report-ack.py` uses same-origin fetch and requires status 204;
+  rejected fetches publish no completion. No release application change.
+- Verification: host regression executes both actual JS helpers against HTTP 204, 500
+  and rejected fetch; only 204 completes. Full `phone-slice3-full`: 179/179, 18/18
+  audits including prompts and link menus, restart 1/1 + audit; profile unchanged.
+  BUG-079's original lost-beacon race remains fixed, but its prior acknowledgement claim
+  was overstated.
+- Fixing commit: `eff5cae`.
 
 ### BUG-080 — Tab-churn memory guard failed inside full phone runs (transient sample spike)
 - Severity: low (test signal; no reproduced product leak). Found 2026-10-29 (Claude Code).
-- Status: Fixed — awaiting verification. One clean full run so far; close it after another
-  clean full run.
+- Status: Verified/Closed for the sampling mitigation (2026-10-29, Codex).
+  Two clean full runs with the same six-sample policy; this is not proof of no leak.
 - Device/build: Pixel 9a, Android 17 / SDK 37, debug build of the Slice 2 working tree
   (on `9a350d0`), GeckoView 159.0.20261022150525.
 - Repro: `python tools\release\run_phone_suite.py --output logs\phone-slice2-full2`. It did
@@ -32,20 +47,26 @@ New Tab) Open.
     1,138,789 / 1,138,961 / 1,142,274 KB; round 3 read 1,218,189 KB in all three samples. The
     breakdown right after summed to about 1,144,900 KB, with the main process +8 MB. The only
     change was a replaced content process (a new `sandboxed_tab` pid).
-- Root cause: the guard compared single PSS samples. In a full run, which starts this test
+- Working hypothesis (review correction, 2026-10-29): the guard compared single PSS samples. In a full run, which starts this test
   with 7 processes and about 1.1 GB versus 4 processes and 585 MB when focused, Gecko replaces
   an idle content process after the churn. The new process reads high for a few seconds.
-  This is not a leak: the per-process breakdown stays flat. Not attributed to Slices 1 or 2:
+  The separate breakdown staying flatter suggests sampling/process churn, but does not prove
+  absence of a leak: it is a later, non-atomic reading. Not attributed to Slices 1 or 2:
   the same code passed the guard in `phone-slice2-full`, and per-tab `PagePrompts` uses one
   shared copy executor per process.
 - Fix: each round's after-close value is the lowest of six samples 1.5 s apart (patches
   `BUG-080-steady-churn-sample.py`, then `BUG-080-steady-churn-window.py`). The 48 MB guard is
-  unchanged, and a real leak still shows in every sample.
+  unchanged. This measures the lower envelope of memory use, not peak usage, and can conceal
+  intermittent retention. Retain this limit when interpreting a PASS.
 - Verification: `phone-slice2-full5` **174/174, 18/18 audits**. Growth was 9,470 KB, with
   rounds 1,107,963 / 1,110,693 / 1,113,510 / 1,117,433 KB.
+- Follow-up: `phone-slice3-full` **179/179, 18/18 audits**, restart 1/1 + audit;
+  growth **9,403 KB** (`logs/slice3-perf-stream.txt`), protected profile unchanged.
 - Fixing commit: `878a4db`.
 
 ### BUG-079 — A fixture page's server report can be lost when the test closes the tab at once
+- Review addendum (2026-10-29): the historical image `onerror` wording below was too strong;
+  BUG-081 now requires an HTTP 204 response and tests failed delivery explicitly.
 - Severity: low (test tooling; no product defect). Found 2026-10-29 (Claude Code) in the Slice 2
   full phone run.
 - Status: **Verified/Closed** (2026-10-29). The race is removed by construction: the title the

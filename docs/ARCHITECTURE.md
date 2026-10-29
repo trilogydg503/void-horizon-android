@@ -4,6 +4,12 @@ Status: **Phase 1 deliverables plus Phase 2 bookmarks/history/restore/private ta
 2026-10-12, §7). This document records the verified toolchain, structural
 decisions, and the engine spike evidence behind that decision.
 
+2026-10-29 Slice 3 adds local `browser/PageShare` rules and trusted
+`ui/PageShareButton`. Only the committed loaded document can be shared; text/plain
+leaves the app through Android's chooser after an explicit tap. Clean-link copies
+use reviewed parameter rules without fetching, reloading or changing the document.
+No new dependency, permission or endpoint. See [PAGE-SHARING.md](PAGE-SHARING.md).
+
 ## 1. Toolchain (verified 2026-10-12 against upstream release pages)
 
 | Component | Version | Source / note |

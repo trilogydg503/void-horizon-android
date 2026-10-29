@@ -56,9 +56,18 @@ R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1
   `Shield active` (128,340 rules at startup), media session inactive, MainActivity in front.
 - **Owner-confirmed on the debug build, not yet on 0.1.4:** real-site upload and dropdown
   (BUG-078); real-site long-press, open in a new tab and private copy/paste (Slice 2).
-- **NOT RUN:** release acceptance and UI smoke on the owner's profile. Acceptance needs the
-  owner's yes, because it opens a fixture tab and leaves one `localhost` visit in History. UI
-  smoke is also still affected by BUG-077.
+- Release acceptance was subsequently run with the owner's approval; results below.
+  UI smoke remains NOT RUN and affected by BUG-077.
+
+### Later verification of 0.1.4 (2026-10-29, Codex review)
+
+The owner's manual command produced `logs/personal-release/phone-0.1.4/acceptance.json`,
+status `RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN`: 10/10 Shield controls, no blocked
+arrivals, zero unapproved endpoints and no reverse mappings left. APK/signature
+match the preflighted 0.1.4. First frames 159–301 ms; readiness 679–881 ms over
+five cold starts. One PSS sample: 612,532 KB across 8 processes. Sensory checks
+remain owner-only; BUG-077 UI smoke was not rerun. This supersedes the earlier
+0.1.4 NOT RUN line; acceptance was not repeated by Codex.
 
 ## Personal release 0.1.3 — 2026-10-27 evening (installed over 0.1.2)
 

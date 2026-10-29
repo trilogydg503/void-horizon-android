@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-29 — Codex review + Slice 3 complete:** entered clean `main` at
+  `1ed7ef0`. Reviewed Slice 2 source, tests and full5 report (174/174, 18 audits,
+  restart 1/1; owner-confirmed real sites). Found BUG-081 in fixture acknowledgement;
+  BUG-080's transient-process explanation is a hypothesis, not proof of no leak.
+  The owner's 0.1.4 acceptance report exists and PASSes; no repeat needed.
+  Slice 3 is `7384720`; fixture fix `eff5cae`. Full phone suite and focused sharing
+  checks PASS below. The ensuing docs commit leaves a clean tree. Daily 0.1.4 unchanged.
+
 - **2026-10-29 evening — personal release 0.1.4 installed** (owner: "confirmed and private tab
   copy and paste image link works … No gemini in private tabs. rebuild daily app next"):
   - `f7d0be4`: no Android text actions in private tabs.
@@ -386,6 +394,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-29 Codex Slice 3:** one explicitly selected USB Pixel 9a, Android 17 / SDK 37,
+  USB powered, 80%. Debug install-over only; personal release 0.1.4 remains unchanged.
+
 - **2026-10-29 evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. **Release 0.1.4 /
   versionCode 5** was installed over 0.1.3 (`firstInstallTime` 2026-10-23 15:42:09
   unchanged). It runs in front on the owner's restored tab, with no media session. The debug
@@ -607,6 +618,14 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-29 Codex Slice 3:** local `browser/PageShare` validation/cleaning and
+  `ui/PageShareButton` (Tools → Share). Native chooser gets the original HTTP(S) address
+  and sanitized subject; copies include original/clean/title + link. Private disclosure
+  precedes sharing and copies are sensitive. No new dependency, endpoint or permission.
+  Integrations use `slice3-page-share.py`; share server audit uses `slice3-share-audit.py`.
+  BUG-081 `eff5cae` replaces ambiguous image-error completion in both fixtures with HTTP 204.
+  Review also corrected overstated BUG-080 no-leak claims and recovered 0.1.4 acceptance.
 
 - **2026-10-29 evening — private tabs lose Android text actions (`f7d0be4`); release 0.1.4
   (`1ee40c3`):**
@@ -1349,6 +1368,30 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-29 Codex:** baseline lint/unit/debug build PASS.
+  After Slice 3: lint (0 errors, 9 warnings + 2 hints, unchanged), JVM **90/90**,
+  build/androidTest compile PASS; host regressions **150/150**. Initial sandbox Gradle
+  loopback and host temporary-file errors resolved using the established project temp
+  directory outside the restricted execution sandbox; no application workaround.
+  Focused `run_phone_suite.py --output logs/phone-slice3-focused --class-name
+  com.voidhorizon.browser.PageShareTest`: **4/4**, protected profile unchanged;
+  `verify_page_share.py --since-file logs/phone-slice3-focused/start.txt`: **4/4**.
+  Real chooser opened and cancelled over playing fixture audio; no recipient selected.
+  Final focused `--output logs/phone-slice3-final --class-name
+  com.voidhorizon.browser.PageShareTest`: **5/5**, same profile hashes;
+  `verify_page_share.py --since-file logs/phone-slice3-final/start.txt`: **4/4**.
+  `run_phone_suite.py --output logs/phone-slice3-full`: **179/179**, **18/18 audits**,
+  HTTP restart **1/1 + audit**, protected profile unchanged. The sharing audit was
+  registered after this runner started; separately ran it on this exact run's start.txt:
+  **4/4**, `page_share-extra.txt`. Subsequent full runs automatically include it (19 audits).
+  Memory guard +9,403 KB; `logs/slice3-perf-stream.txt` retained, reader stopped.
+  Final lint/unit/build rerun PASS (`logs/slice3-final-build.txt`); no additional app changes.
+  Settled-dialog capture: guarded lifecycle method rerun **1/1**, profile unchanged
+  (`logs/phone-slice3-shot`); screenshot `logs/share-fixture-settled.png` visually inspected:
+  all four actions and Close readable/reachable. Phone screenshot removed. Capture delay
+  changed only the new test; production code equals the full-run application code.
+  Native recipient delivery and audible sound are NOT RUN.
 
 - **2026-10-29 evening (Claude Code):**
   - **automated PASS:** lint at baseline; JVM 86/86; `npm test` 40/40; `Get-GeckoRelease.ps1`
@@ -2442,6 +2485,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-29 Codex review:** BUG-081 fixed in `eff5cae`, Verified/Closed with host
+  failure-path regressions and both fixture phone audits. BUG-080 Verified/Closed for
+  the sampling mitigation after a second clean full run; peak/retention uncertainty
+  remains explicit. BUG-077 remains Open. Next free BUG-082.
+
 - **2026-10-29 afternoon:** BUG-079 Verified/Closed (`878a4db`). **BUG-080 Fixed — awaiting
   verification**: close it after one more clean full run. **BUG-077 Open** (low, tooling). No
   product bug open. **Next free ID: BUG-081.**
@@ -2576,11 +2624,18 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **Slice 3:** optional real destination share/copy check after debug verification;
+  no recipient or real message is automated. QR generation remains deferred. No gate
+  blocks implementing/verifying the authorized page-sharing slice.
+
 - **2026-10-29 evening — release acceptance for 0.1.4 on the owner's profile.** Ask: "Run
   release acceptance on 0.1.4 on your profile?" It opens and closes a fixture tab and leaves
   one `localhost` visit in History. Command:
   `python tools\release\release_acceptance.py --mode release --preflight
-  logs\personal-release\preflight-0.1.4.json --output logs\personal-release\phone-0.1.4`.
+  logs\personal-release\preflight-0.1.4.json --release-profile-is-test-profile --output
+  logs\personal-release\phone-0.1.4`. Resolved: the owner's manual run completed and its
+  `acceptance.json` reports PASS (10/10 controls, zero unapproved endpoints). Do not rerun
+  merely to fill in this historical entry.
 - **Owner looks on 0.1.4 (optional):**
   - Select text in a private tab: no Ask Gemini, while Copy and Select all remain.
   - One real site's dropdown and one long-press, to confirm the R8-shrunk build behaves like
@@ -2778,6 +2833,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-29 Codex current:** Slice 3 is complete in the debug app. Next feature is
+Slice 4 (Reopen closed tab, URL-only, 25 normal tabs in memory,
+private excluded, no restore autoplay). The release 0.1.4 acceptance is already PASS.
 
 **2026-10-29 afternoon current, desktop-parity Slice 3: Share and clean links.** Slice 2 is
 done (`abcbda3`). The entry below is superseded.
@@ -3154,6 +3213,13 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-29 Codex:** tests use guarded debug install-over and synthetic loopback
+  pages. Clipboard saved/restored in copy tests; share chooser cancelled without a
+  recipient. Release 0.1.4 was inspected read-only; no signing/rebuild/reinstall.
+  No owner profile clear, global log clear, phone setting change or desktop repo edit.
+  All runner-owned mappings removed and loopback servers stopped. Public synthetic
+  screenshot stays under ignored logs; its phone copy is removed after inspection.
 
 - **2026-10-29 afternoon:**
   - **Clipboard:** the copy tests save the phone's clipboard (read only in memory, never
