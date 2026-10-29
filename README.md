@@ -29,8 +29,9 @@ Details, limits and commands: [`docs/PAGE-PROMPTS.md`](docs/PAGE-PROMPTS.md).
 Fixture: `tools\fixtures\prompt_server.py` (port **8723**), audit `verify_page_prompts.py`.
 Verification (2026-10-29, Pixel 9a / Android 17): `PagePromptsTest` 15/15 plus its server
 audit 26/26, and the full phone suite 165/165 with 17/17 audits (device PASS). JVM 79/79 and
-lint at baseline (automated PASS). Owner checks: picking a real file in the Android picker, and a
-real site's select, date and sign-in fields.
+lint at baseline (automated PASS). Owner-confirmed PASS: a real file upload through the
+Android picker and a real site's dropdown. Not owner-checked yet: a real site's date field and
+HTTP sign-in (fixture only).
 
 **2026-10-27 night: personal release 0.1.3** (GeckoView 159) installed over 0.1.2 with the
 same key and profile kept; Shield active on first launch. Release acceptance on the owner's

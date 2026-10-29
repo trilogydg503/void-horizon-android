@@ -2335,9 +2335,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **2026-10-29:** **BUG-078 Fixed — awaiting verification** (high; fixture behaviour has
-  phone evidence; the owner checks in §6 remain). **BUG-077 Open** (low, tooling). **Next
-  free ID: BUG-079.**
+- **2026-10-29:** **BUG-078 Verified/Closed.** It has device PASS, plus owner-confirmed PASS
+  for a real upload through the Android picker and a real-site dropdown. **BUG-077 Open**
+  (low, tooling). **Next free ID: BUG-079.**
 
 - **2026-10-27 night:** **BUG-077 Open** (low, tooling: release UI smoke assumes a New Tab
   remains). No product bug open. **Next free ID: BUG-078.**
@@ -2465,11 +2465,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-29 — BUG-078 owner checks (debug build):**
-  1. On a real upload form, tap the file field, pick a file in the Android picker and
-     confirm the site receives it.
-  2. Use a real site's dropdown, date field and, if you have one, HTTP sign-in.
-  When both are fine, BUG-078 can be closed.
+- ~~**2026-10-29 — BUG-078 owner checks.**~~ Done. The owner confirmed a real upload
+  through the Android picker and a real-site dropdown, with screenshots on their phone
+  (not committed). Optional: a real site's date field and HTTP sign-in (fixture-only so far).
 - **Decisions in the slice plan:**
   - Slice 5: whether local address-bar suggestions default on or off; the Bing option.
   - Slice 9: the default for third-party cookies.

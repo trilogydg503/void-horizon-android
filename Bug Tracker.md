@@ -2,18 +2,21 @@
 
 **Next free ID:** `BUG-079`
 
-**Current unresolved (2026-10-29):** BUG-078 (high; page dialogs and form pickers never
-open) Fixed — awaiting verification (owner check: real Android file picker and real sites);
-BUG-077 (low; release UI smoke assumes the owner's remaining tab is a
+**Current unresolved (2026-10-29):** BUG-077 (low; release UI smoke assumes the owner's remaining tab is a
 New Tab) Open.
 
 ### BUG-078 — Page dialogs, form pickers, file upload and HTTP sign-in never open
 - Severity: **high** (everyday sites: `<select>` menus, date fields, file uploads and
   `confirm()` steps cannot be used; HTTP sign-in is refused). Found 2026-10-28 (Claude Code)
   in the desktop-parity read-over, Slice 1.
-- Status: **Fixed — awaiting verification.** Fixture behaviour has phone evidence. Still
-  owner-only: a real pick in the Android system file picker (tests answer it through a
-  debug-only seam) and a real site's select, date field and HTTP sign-in.
+- Status: **Verified/Closed** (2026-10-29). Fixture behaviour has phone evidence for every
+  dialog. **Owner-confirmed PASS** on the debug build of `5f691af`:
+  - a real pick in the Android system file picker on a public upload test page: the site
+    reported the PNG received, with name, size and type;
+  - a real site's `<select>`: the choice dialog named the site, the current option was
+    selected and the placeholder option was disabled.
+  Real-site date fields and HTTP sign-in were not owner-checked; they have device PASS on
+  the fixture only.
 - Device/build: Pixel 9a, Android 17 / SDK 37, debug build of `2aa06ed`, GeckoView
   159.0.20261022150525. The personal release 0.1.3 has the same code path.
 - Repro: `python tools\fixtures\prompt_server.py`, `adb reverse tcp:8723 tcp:8723`, then open
@@ -46,7 +49,8 @@ New Tab) Open.
       the dialog; the private tab sent none; audio advanced 3.2 s during a 3 s dialog).
     - Full `run_phone_suite.py --output logs\phone-slice1-full2`: **165/165**,
       **17/17 audits**, profile unchanged.
-  - **NOT RUN / owner:** a real Android picker pick; real-site checks.
+  - **owner-confirmed PASS:** a real Android picker upload and a real-site dropdown (see
+    Status).
 - Fixing commit: `5f691af`.
 
 ### BUG-077 — Release UI smoke fails when the owner's remaining tab is a web page
