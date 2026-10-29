@@ -1,9 +1,75 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-079`
+**Next free ID:** `BUG-081`
 
-**Current unresolved (2026-10-29):** BUG-077 (low; release UI smoke assumes the owner's remaining tab is a
+**Current unresolved (2026-10-29):** BUG-080 (low; tab-churn memory guard read a transient
+spike in full runs) Fixed — awaiting verification (one more clean full run); BUG-077 (low; release UI smoke assumes the owner's remaining tab is a
 New Tab) Open.
+
+### BUG-080 — Tab-churn memory guard failed inside full phone runs (transient sample spike)
+- Severity: low (test signal; no reproduced product leak). Found 2026-10-29 (Claude Code).
+- Status: Fixed — awaiting verification. One clean full run so far; close it after another
+  clean full run.
+- Device/build: Pixel 9a, Android 17 / SDK 37, debug build of the Slice 2 working tree
+  (on `9a350d0`), GeckoView 159.0.20261022150525.
+- Repro: `python tools\release\run_phone_suite.py --output logs\phone-slice2-full2`. It did
+  not repeat in the focused runs.
+- Expected: `PerformanceBaselineTest#tabChurnMemoryLevelsOffAcrossRounds` stays under its
+  48 MB growth guard (round 0 → round 3, after closing 5 tabs per round).
+- Actual: `PSS grew 106625 KB after warm-up`. The other 173 of 174 tests passed. The previous
+  full run on the same app code (`logs\phone-slice2-full`) passed this test. The per-round
+  samples were lost because logcat wrapped before they could be read.
+- Evidence so far: three focused runs right afterwards
+  (`run_phone_suite.py --class-name com.voidhorizon.browser.PerformanceBaselineTest`,
+  `logs\phone-perf-check1..3\churn.txt`) all passed, with growth of −42,011 / −32,991 /
+  −18,294 KB. Every round ended with 5 processes and about 733–783 MB PSS. The next full run
+  streams the `VHPerf` lines to `logs\perf-stream-slice2.txt` so a repeat keeps its samples.
+- Further runs, with `VHPerf` streamed to `logs\perf-stream-slice2.txt`:
+  - `phone-slice2-full3`: growth +53,506 KB. The round-3 sample read 1,230,461 KB, but the
+    per-process breakdown read right after it summed to about 1,190,500 KB. Main process
+    +16 MB from round 0.
+  - `phone-slice2-full4`, with the lowest of three samples 1 s apart: rounds 0–2 were
+    1,138,789 / 1,138,961 / 1,142,274 KB; round 3 read 1,218,189 KB in all three samples. The
+    breakdown right after summed to about 1,144,900 KB, with the main process +8 MB. The only
+    change was a replaced content process (a new `sandboxed_tab` pid).
+- Root cause: the guard compared single PSS samples. In a full run, which starts this test
+  with 7 processes and about 1.1 GB versus 4 processes and 585 MB when focused, Gecko replaces
+  an idle content process after the churn. The new process reads high for a few seconds.
+  This is not a leak: the per-process breakdown stays flat. Not attributed to Slices 1 or 2:
+  the same code passed the guard in `phone-slice2-full`, and per-tab `PagePrompts` uses one
+  shared copy executor per process.
+- Fix: each round's after-close value is the lowest of six samples 1.5 s apart (patches
+  `BUG-080-steady-churn-sample.py`, then `BUG-080-steady-churn-window.py`). The 48 MB guard is
+  unchanged, and a real leak still shows in every sample.
+- Verification: `phone-slice2-full5` **174/174, 18/18 audits**. Growth was 9,470 KB, with
+  rounds 1,107,963 / 1,110,693 / 1,113,510 / 1,117,433 KB.
+- Fixing commit: `878a4db`.
+
+### BUG-079 — A fixture page's server report can be lost when the test closes the tab at once
+- Severity: low (test tooling; no product defect). Found 2026-10-29 (Claude Code) in the Slice 2
+  full phone run.
+- Status: **Verified/Closed** (2026-10-29). The race is removed by construction: the title the
+  test waits for now exists only after the server answered. One full run with audits after the
+  fix (below).
+- Device/build: Pixel 9a, Android 17 / SDK 37, debug build of the Slice 2 working tree
+  (on `9a350d0`), GeckoView 159.0.20261022150525.
+- Repro: `python tools\release\run_phone_suite.py --output logs\phone-slice2-full`. It is a race:
+  the same tests passed their audit in the earlier full run and in the focused run.
+- Expected: every page result the phone test saw is also in the server log.
+- Actual: 174/174 tests passed and 17/18 audits passed. `page_prompts` failed
+  `pr-color: color=no report` and `pr-background: background=no report`. Both pages were
+  served, but no `/ok/report` row arrived for them (`logs/fixtures/prompts.jsonl`).
+- Root cause: `prompt_server.py`'s `report()` set `document.title` first and then fired an
+  `Image` beacon. Both runs were the last step of their test, which closed the tab as soon as
+  it read the title, so the beacon could be cancelled before it was sent.
+- Fix: the title is set only in the beacon's `onload`/`onerror`, so a test waiting for the
+  title also waits for the server to have logged the report. Patch
+  `tools/patches/BUG-079-fixture-report-before-title.py` for the committed `prompt_server.py`;
+  the new `context_server.py` uses the same pattern from the start.
+- Verification (device PASS): `phone-slice2-full5` had `page_prompts` 26/26 and `link_menu`
+  27/27, and passed everything. Runs `-full2`…`-full4` stopped at the BUG-080 test failure
+  before the audits, so they give no audit evidence.
+- Fixing commit: `878a4db`.
 
 ### BUG-078 — Page dialogs, form pickers, file upload and HTTP sign-in never open
 - Severity: **high** (everyday sites: `<select>` menus, date fields, file uploads and

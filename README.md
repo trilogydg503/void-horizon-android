@@ -9,6 +9,29 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-29 long-press menu for links and images (desktop-parity Slice 2):** long-press a
+link for **Open in new tab**, **Open in private tab**, **Copy link** and **Copy link text**.
+Long-press an image for **Open image in new tab** and **Copy image address**. `mailto:` and
+`tel:` links copy the bare address or number.
+- **Trusted heading:** the menu names the link's host itself, with page text shown as bounded
+  plain text.
+- **What can open:** only links the address bar would open (`javascript:`, `data:` and
+  similar get no menu; `.onion`/`.i2p` are copy-only).
+- **Background tabs:** a new tab opens unselected after the current tab and loads only when
+  you switch to it, with no Referer, so nothing plays in the background.
+- **Private tabs:** they open only private tabs, and their copies are marked sensitive.
+- **Text selection:** Copy / Select all / Paste was already provided by GeckoView's own
+  selection toolbar and is unchanged.
+
+Details and limits (no Download image yet): [`docs/LINK-MENU.md`](docs/LINK-MENU.md).
+Fixture: `tools\fixtures\context_server.py` (port **8724**), audit `verify_link_menu.py`.
+Verification (2026-10-29, Pixel 9a / Android 17):
+- **device PASS:** `PageContextMenuTest` 9/9 with real long-presses, plus its server audit
+  27/27. The audit shows the background tab loaded only after Switch, with no Referer, and the
+  private open carried no normal cookies. Full phone suite **174/174** with **18/18 audits**.
+- **automated PASS:** JVM 86/86 and lint at baseline.
+- **Not owner-checked yet:** a long-press on real sites.
+
 **2026-10-28 page dialogs and form pickers (BUG-078, desktop-parity Slice 1):** pages can
 now ask you things. Before this, every prompt was silently dismissed: selects, date/time and
 colour fields and file inputs never opened, `confirm()` was always false, and HTTP sign-in

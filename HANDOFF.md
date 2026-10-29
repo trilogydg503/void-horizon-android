@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-29 afternoon — Claude Code, desktop-parity Slice 2 (long-press menu)** (owner:
+  "confirm for both. drop down works so far! Upload works too! lets move on"): BUG-078 closed
+  in `9a350d0`. Implementation **`abcbda3`** (`feat: long-press menu for page links and
+  images`). Test-tooling fixes **`878a4db`** (BUG-079, BUG-080; latest implementation). The
+  ensuing docs commit leaves a clean tree. The personal release 0.1.3 was not rebuilt and has
+  neither Slice 1 nor Slice 2.
+
 - **2026-10-28/29 — Claude Code, desktop-parity plan + Slice 1 (BUG-078)** (owner: "Get
   caught up. Then … do a read only view in the Void Horizon repo for Windows … draft a
   feature plan to be implemented in slices", then "Lets start with slice 1"): entered clean
@@ -370,6 +377,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-29 afternoon:** same Pixel 9a, Android 17 / SDK 37; one authorized USB device,
+  USB powered, 80%. The debug build of `878a4db` was installed over by connected tests
+  (leave-APKs-installed). Release 0.1.3 untouched. At the end there were no reverse mappings
+  and no fixture listeners on 8711–8724. This session's screenshots were removed from the
+  app's external files folder.
+
 - **2026-10-29:** Pixel 9a, Android 17 / SDK 37; one authorized USB device, USB powered, 80%.
   The debug build of `5f691af` was installed over by connected tests (leave-APKs-installed;
   no uninstall or clear). Release 0.1.3 untouched. At the end there were no reverse mappings
@@ -579,6 +592,35 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-29 — Slice 2, long-press menu (`abcbda3`), and test tooling (`878a4db`):**
+  - **Repro first** (temporary test, deleted):
+    - Text selection already worked through GeckoView's built-in toolbar: Copy, Select all,
+      Android text actions, and Paste for page clipboard reads.
+    - A long-press on a link or image did nothing, because there was no `onContextMenu`.
+    - So Slice 2 became just the link and image menu. Selection is unchanged.
+  - **What was added:**
+    - `browser/LinkMenu.kt` (pure rules; opening goes through `AddressInput`)
+    - `ui/LinkMenuDialog.kt`
+    - `TabManager.openInBackground`: an unselected tab after the current one, using the same
+      `prepareRestore` path as restored tabs, so it loads only when selected
+    - a notice with Switch (`TabNotice.OpenedInTab` / `OpenTabLimit`)
+    - patch `slice2-link-menu.py`
+  - **Decisions:**
+    - Lazy background tabs: no network, playback or history until you switch.
+    - No Referer.
+    - Private tabs open only private tabs, and their copies are marked
+      `EXTRA_IS_SENSITIVE` (Android 13+).
+    - `javascript:`, `data:` and similar get no menu; `.onion`/`.i2p` are copy-only.
+    - Download image and Copy image are deferred to Slice 10, because they need a fetch path
+      through Shield.
+    - A page that cancels `contextmenu` gets no menu (GeckoView's behaviour, tested).
+  - **New tooling:**
+    - fixture `tools/fixtures/context_server.py` on **8724**
+    - audit `verify_link_menu.py` (full-run audits now total 18)
+    - the copy tests save and restore the phone's clipboard
+  - **BUG-079** (fixture report race) and **BUG-080** (tab-churn guard sampled a transient
+    spike) are test-tooling fixes, explained in the tracker.
 
 - **2026-10-29 — Slice 1, page dialogs and form pickers (BUG-078, `5f691af`):**
   - Root cause: no `PromptDelegate`, so GeckoView 159 dismissed every prompt
@@ -1285,6 +1327,31 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-29 afternoon (Claude Code):**
+  - **automated PASS:** `lintDebug` (0 errors, 9 warnings, the baseline); `testDebugUnitTest`
+    **86/86** (7 new `LinkMenuTest`); `assembleDebug`. All four new patch scripts re-run as
+    no-ops.
+  - **device PASS:**
+    - `PageContextMenuTest` **9/9** (real long-presses), and `verify_link_menu.py`
+      **27/27**:
+      - the background tab loaded 3.0 s after the press, only after Switch;
+      - no Referer;
+      - the normal open carried the cookie and the private open did not;
+      - copy, cancel and javascript: links opened nothing, and javascript: never ran;
+      - audio kept playing through the menu and a background open.
+    - Menu and notice screenshots reviewed for the VOID palette (ignored
+      `logs\context-shots`, fixture pages only).
+  - **Full suite, five runs:**
+    - `phone-slice2-full`: 174/174, 17/18 audits. BUG-079: `page_prompts` missed two server
+      reports.
+    - `-full2`: 173/174, BUG-080 (+106 MB).
+    - `-full3`: 173/174, BUG-080 (+53 MB).
+    - `-full4`: 173/174, BUG-080 (+79 MB, spike seen).
+    - **`-full5`: 174/174, 18/18 audits, profile unchanged (device PASS)**; churn growth
+      9.5 MB.
+    - The performance test focused, 3 runs: all PASS (growth −42 / −33 / −18 MB).
+  - **NOT RUN / owner:** long-press on real sites; the release rebuild.
 
 - **2026-10-29 (Claude Code), debug build of `5f691af`:**
   - **automated PASS:** `lintDebug` (0 errors, 9 warnings, the baseline);
@@ -2335,6 +2402,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-29 afternoon:** BUG-079 Verified/Closed (`878a4db`). **BUG-080 Fixed — awaiting
+  verification**: close it after one more clean full run. **BUG-077 Open** (low, tooling). No
+  product bug open. **Next free ID: BUG-081.**
+
 - **2026-10-29:** **BUG-078 Verified/Closed.** It has device PASS, plus owner-confirmed PASS
   for a real upload through the Android picker and a real-site dropdown. **BUG-077 Open**
   (low, tooling). **Next free ID: BUG-079.**
@@ -2464,6 +2535,15 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-29 — Slice 2 owner check (debug build):** long-press a link and an image on a real
+  site.
+  1. **Open in new tab:** the current page keeps playing, and Switch loads the tab.
+  2. **Copy link:** paste it somewhere.
+  3. **Open in private tab.**
+- **Optional:** whether **Ask Gemini** and other Android text actions in GeckoView's
+  selection toolbar should stay available in private tabs. They send the selected text to
+  that app only when you tap them. Unchanged for now.
 
 - ~~**2026-10-29 — BUG-078 owner checks.**~~ Done. The owner confirmed a real upload
   through the Android picker and a real-site dropdown, with screenshots on their phone
@@ -2656,7 +2736,10 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-10-29 current, desktop-parity Slice 2: text selection and the link long-press menu.**
+**2026-10-29 afternoon current, desktop-parity Slice 3: Share and clean links.** Slice 2 is
+done (`abcbda3`). The entry below is superseded.
+
+**2026-10-29 (superseded), desktop-parity Slice 2: text selection and the link long-press menu.**
 - Remaining slice order: 2 selection + link menu → 3 Share + clean links → 4 Reopen closed
   tab → 7 Shield Strict + filter-list controls → 5 local address-bar suggestions → 6a
   bookmark folders + HTML export → 6b HTML import → 9 third-party cookies → 8 request
@@ -3028,6 +3111,17 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-29 afternoon:**
+  - **Clipboard:** the copy tests save the phone's clipboard (read only in memory, never
+    logged) and put it back after each test.
+  - **Phone files:** screenshots went to the debug app's own external files folder and were
+    removed afterwards.
+  - **Cleanup:** every run used leave-APKs-installed. The profile was unchanged in all five
+    full runs. Mappings were removed by port and fixture servers stopped.
+  - **Rule slip, recorded:** the agent ran `adb logcat -c` once before the repro. AGENTS.md
+    prefers PID-scoped or time-scoped logs instead (`logcat -T`, `--pid`). Don't clear it.
+  - **Full runs:** each takes about 10 minutes and must use a new `--output` folder.
 
 - **2026-10-29:**
   - Every phone run used the debug package with leave-APKs-installed. Profile hashes were
