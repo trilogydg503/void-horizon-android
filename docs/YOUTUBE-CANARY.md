@@ -117,3 +117,4 @@ the run and the verdicts match what they saw), **NOT RUN**.
 | Date | Build | Engine | Lists on the phone (in-app update) | Videos | PASS | FAIL | INCONCLUSIVE | Overall | Label |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-27 19:40 | 79c67a7+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610280227; EasyPrivacy · 202610280231; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
+| 2026-10-29 13:35 | 1ee40c3 | GeckoView 159.0.20261022150525 | EasyList · 202610292024; EasyPrivacy · 202610292024; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |

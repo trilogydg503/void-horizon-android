@@ -31,6 +31,35 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.4 — 2026-10-29 (installed over 0.1.3)
+
+Adds page dialogs and form pickers (BUG-078), the long-press menu for links and images
+(Slice 2) and no Android text actions in private tabs. Built from committed `1ee40c3`
+(versionCode 5) with the same personal key (owner: "rebuild daily app next").
+
+`logs/personal-release/Void-Horizon-0.1.4-arm64.apk`, 197,700,443 bytes (+299,008 vs 0.1.3).
+SHA-256: `d4747c665f2a26c3056e50bd342aec37d85192253ef848f61a441c8cab031c53`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1.4/`.
+
+- Gecko pinned = latest 159.0.20261022150525. `npm test` (tools\shield) **40/40**.
+- `check_release_clean.py` on the unsigned release APK: **CLEAN**. The control run on the
+  canary APK built in the same Gradle run found every marker.
+- Preflight `preflight-0.1.4.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN** (version 0.1.4/5,
+  certificate, 20 assets bound to `1ee40c3`, R8 evidence).
+- YouTube canary `test-results\youtube-canary\2026-10-29_1329.json`: **5/5 PASS**. Layer 1 had
+  34/34 bundled and 34/34 cached; lists EasyList/EasyPrivacy 202610292024.
+- Before install, the release app was not running, the launcher was in front, and there was no
+  media session. `adb install -r` over 0.1.3: Success; `firstInstallTime` unchanged
+  (2026-10-23 15:42:09, profile kept).
+- First launch (device PASS, agent-observed, PID-scoped log `first-launch-0.1.4.txt`):
+  `Shield active` (128,340 rules at startup), media session inactive, MainActivity in front.
+- **Owner-confirmed on the debug build, not yet on 0.1.4:** real-site upload and dropdown
+  (BUG-078); real-site long-press, open in a new tab and private copy/paste (Slice 2).
+- **NOT RUN:** release acceptance and UI smoke on the owner's profile. Acceptance needs the
+  owner's yes, because it opens a fixture tab and leaves one `localhost` visit in History. UI
+  smoke is also still affected by BUG-077.
+
 ## Personal release 0.1.3 — 2026-10-27 evening (installed over 0.1.2)
 
 GeckoView **159.0.20261022150525** security update (MFSA 2026-118) plus the BUG-073 Shield

@@ -13,6 +13,12 @@ Checked on the phone first (Pixel 9a / Android 17, debug build of `9a350d0`, Gec
   but the app set no `ContentDelegate.onContextMenu`, so no menu appeared and nothing could be
   opened in a new tab or copied.
 
+**Private tabs (owner decision 2026-10-29):** the selection toolbar shows no other apps' text
+actions there (`ACTION_PROCESS_TEXT`, such as *Ask Gemini*). Copy, Cut, Paste and Select all
+stay. Normal tabs keep them. Tested by
+`PageContextMenuTest#privateTabsOfferNoAndroidTextActionsAndNormalTabsKeepThem`. Private tabs
+block screenshots, so seeing the toolbar itself is an owner check.
+
 ## What the menu offers
 
 | Long-press on | Normal tab | Private tab |

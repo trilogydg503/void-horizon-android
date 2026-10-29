@@ -9,6 +9,15 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-29 personal release 0.1.4** is installed over 0.1.3, with the same key and the
+profile kept. It carries Slices 1–2: page dialogs and form pickers, the long-press link/image
+menu, and **no Android text actions (Ask Gemini …) in private tabs** (owner decision; Copy,
+Cut, Paste and Select all stay).
+- **Checks passed:** preflight, `check_release_clean.py` CLEAN, YouTube canary 5/5, and Shield
+  active on first launch.
+- **Not run yet:** release acceptance on the owner's profile. Details:
+  [`docs/PERSONAL-APK.md`](docs/PERSONAL-APK.md).
+
 **2026-10-29 long-press menu for links and images (desktop-parity Slice 2):** long-press a
 link for **Open in new tab**, **Open in private tab**, **Copy link** and **Copy link text**.
 Long-press an image for **Open image in new tab** and **Copy image address**. `mailto:` and
@@ -30,7 +39,8 @@ Verification (2026-10-29, Pixel 9a / Android 17):
   27/27. The audit shows the background tab loaded only after Switch, with no Referer, and the
   private open carried no normal cookies. Full phone suite **174/174** with **18/18 audits**.
 - **automated PASS:** JVM 86/86 and lint at baseline.
-- **Not owner-checked yet:** a long-press on real sites.
+- **owner-confirmed PASS (debug build):** a long-press on a real site, an image opened in a
+  new tab, and copy and paste from a private tab.
 
 **2026-10-28 page dialogs and form pickers (BUG-078, desktop-parity Slice 1):** pages can
 now ask you things. Before this, every prompt was silently dismissed: selects, date/time and

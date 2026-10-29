@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-29 evening — personal release 0.1.4 installed** (owner: "confirmed and private tab
+  copy and paste image link works … No gemini in private tabs. rebuild daily app next"):
+  - `f7d0be4`: no Android text actions in private tabs.
+  - `1ee40c3`: version 0.1.4 / versionCode 5; latest implementation and the release source.
+  - The release was signed with the same key, passed preflight, was CLEAN with canary 5/5,
+    and was installed over 0.1.3 with the profile kept; Shield was active on first launch.
+  - Release acceptance on the owner's profile was not run (§6).
+  - The ensuing docs commit leaves a clean tree.
+
 - **2026-10-29 afternoon — Claude Code, desktop-parity Slice 2 (long-press menu)** (owner:
   "confirm for both. drop down works so far! Upload works too! lets move on"): BUG-078 closed
   in `9a350d0`. Implementation **`abcbda3`** (`feat: long-press menu for page links and
@@ -377,6 +386,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-29 evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. **Release 0.1.4 /
+  versionCode 5** was installed over 0.1.3 (`firstInstallTime` 2026-10-23 15:42:09
+  unchanged). It runs in front on the owner's restored tab, with no media session. The debug
+  build is of `f7d0be4` (connected tests). The canary package was used by the YouTube canary,
+  which clears its data. No reverse mappings.
+
 - **2026-10-29 afternoon:** same Pixel 9a, Android 17 / SDK 37; one authorized USB device,
   USB powered, 80%. The debug build of `878a4db` was installed over by connected tests
   (leave-APKs-installed). Release 0.1.3 untouched. At the end there were no reverse mappings
@@ -592,6 +607,13 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-29 evening — private tabs lose Android text actions (`f7d0be4`); release 0.1.4
+  (`1ee40c3`):**
+  - GeckoView's view installs its own `BasicSelectionActionDelegate` for the shown session.
+    `GeckoHost` now calls `enableExternalActions(!tab.isPrivate)` on every update, because one
+    view is reused for every tab. Patch `private-no-text-actions.py`.
+  - Version bump patch `version-0.1.4.py`. Release record: `docs/PERSONAL-APK.md`.
 
 - **2026-10-29 — Slice 2, long-press menu (`abcbda3`), and test tooling (`878a4db`):**
   - **Repro first** (temporary test, deleted):
@@ -1327,6 +1349,24 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-29 evening (Claude Code):**
+  - **automated PASS:** lint at baseline; JVM 86/86; `npm test` 40/40; `Get-GeckoRelease.ps1`
+    up to date; `check_release_clean.py` CLEAN, with the canary control finding every marker;
+    preflight `PREFLIGHT_PASS_DEVICE_NOT_RUN` for `1ee40c3`.
+  - **device PASS:**
+    - `PageContextMenuTest` **10/10**, including the new private text-actions test, and its
+      audit PASS.
+    - YouTube canary **5/5 PASS** (`2026-10-29_1329.json`).
+    - Install over 0.1.3 succeeded with the profile kept.
+    - First launch: `Shield active`, no media session.
+  - **owner-confirmed PASS (debug build):** Slice 2 on real sites (a Google Images image
+    opened in a new tab; private-tab copy and paste of an image link).
+  - **NOT RUN:**
+    - a full phone suite after `f7d0be4`: a one-line view change, covered by the focused
+      test; the last full run, `phone-slice2-full5`, was on `878a4db`;
+    - release acceptance and UI smoke on 0.1.4;
+    - an owner look at the private-tab toolbar (screenshots are blocked in private tabs).
 
 - **2026-10-29 afternoon (Claude Code):**
   - **automated PASS:** `lintDebug` (0 errors, 9 warnings, the baseline); `testDebugUnitTest`
@@ -2536,14 +2576,17 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-29 — Slice 2 owner check (debug build):** long-press a link and an image on a real
-  site.
-  1. **Open in new tab:** the current page keeps playing, and Switch loads the tab.
-  2. **Copy link:** paste it somewhere.
-  3. **Open in private tab.**
-- **Optional:** whether **Ask Gemini** and other Android text actions in GeckoView's
-  selection toolbar should stay available in private tabs. They send the selected text to
-  that app only when you tap them. Unchanged for now.
+- **2026-10-29 evening — release acceptance for 0.1.4 on the owner's profile.** Ask: "Run
+  release acceptance on 0.1.4 on your profile?" It opens and closes a fixture tab and leaves
+  one `localhost` visit in History. Command:
+  `python tools\release\release_acceptance.py --mode release --preflight
+  logs\personal-release\preflight-0.1.4.json --output logs\personal-release\phone-0.1.4`.
+- **Owner looks on 0.1.4 (optional):**
+  - Select text in a private tab: no Ask Gemini, while Copy and Select all remain.
+  - One real site's dropdown and one long-press, to confirm the R8-shrunk build behaves like
+    debug.
+- ~~**2026-10-29 — Slice 2 owner check.**~~ Done: owner-confirmed on real sites. Ask Gemini in
+  private tabs: decided "No gemini in private tabs" (implemented in `f7d0be4`).
 
 - ~~**2026-10-29 — BUG-078 owner checks.**~~ Done. The owner confirmed a real upload
   through the Android picker and a real-site dropdown, with screenshots on their phone
