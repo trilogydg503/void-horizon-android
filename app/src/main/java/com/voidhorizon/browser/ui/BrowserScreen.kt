@@ -486,7 +486,13 @@ private fun GeckoHost(tab: BrowserTab) {
     }
     AndroidView(
         factory = { context -> GeckoView(context).also { viewRef[0] = it } },
-        update = { view -> if (view.session !== tab.session) view.setSession(tab.session) },
+        update = { view ->
+            if (view.session !== tab.session) view.setSession(tab.session)
+            // Owner decision 2026-10-29: other apps' text actions (Ask Gemini …) only in normal tabs;
+            // private tabs keep Copy, Cut, Paste and Select all.
+            (tab.session.selectionActionDelegate as? org.mozilla.geckoview.BasicSelectionActionDelegate)
+                ?.enableExternalActions(!tab.isPrivate)
+        },
         onRelease = { view -> view.releaseSession() },
         modifier = Modifier.fillMaxSize(),
     )

@@ -239,6 +239,23 @@ class PageContextMenuTest {
         compose.waitUntil(5_000) { noMenu() }
     }
 
+    /** Owner decision 2026-10-29: private tabs offer no other apps' text actions (Ask Gemini …). */
+    @Test fun privateTabsOfferNoAndroidTextActionsAndNormalTabsKeepThem() {
+        fun external(tab: BrowserTab) = compose.runOnIdle {
+            (tab.session.selectionActionDelegate as org.mozilla.geckoview.BasicSelectionActionDelegate).areExternalActionsEnabled()
+        }
+        val privateTab = open("text.html?run=cm-text-private", privateMode = true)
+        touch()
+        assertFalse("Private tab: no external text actions", external(privateTab))
+        val normal = open("text.html?run=cm-text-normal")
+        touch()
+        assertTrue("Normal tab keeps them", external(normal))
+        compose.runOnIdle { app.tabs().select(privateTab) }
+        compose.waitForIdle()
+        assertFalse("Back on the private tab, the same view switches them off again", external(privateTab))
+        assertTrue(noMenu())
+    }
+
     @Test fun theMenuClosesOnTabSwitch() {
         val tab = menuFor("link.html?run=cm-switch&kind=same")
         compose.runOnIdle { app.tabs().newTab()!!.also { owned += it } }
