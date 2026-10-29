@@ -65,6 +65,12 @@ class BrowserTab(
         controller.sessionIsCurrent = { requested -> open && requested === session }
     }
 
+    /** Page dialogs and form pickers (BUG-078); one at a time, shown only while this tab is selected. */
+    val prompts = com.voidhorizon.browser.prompts.PagePrompts(engine.appContext).also { controller ->
+        controller.sessionIsCurrent = { requested -> open && requested === session }
+        controller.committedUrl = { committedUrl }
+    }
+
     /** Find in page; closes (and clears highlights) on navigation, tab switch, close and crash. */
     val find = FindInPage { session.takeIf { open } }
 
@@ -145,6 +151,7 @@ class BrowserTab(
         if (!open) return
         open = false
         permissions.invalidate()
+        prompts.close()
         find.close()
         fullScreen = false
         engine.removeNavigationListener(onShieldReady)
@@ -256,6 +263,7 @@ class BrowserTab(
         val again = lastRequestedUrl
         fullScreen = false
         permissions.navigate("")
+        prompts.reset()
         find.close()
         media.release(session)
         engine.protection.unbind(session)
@@ -273,6 +281,7 @@ class BrowserTab(
         s.contentDelegate = Content()
         s.mediaSessionDelegate = media.delegate
         s.permissionDelegate = permissions
+        s.promptDelegate = prompts
         return s
     }
 
@@ -413,6 +422,7 @@ class BrowserTab(
             if (session === this@BrowserTab.session) {
                 permissions.navigate("") // No consent for an uncommitted target or a previous document.
                 find.close() // A new document: old matches and highlights are gone.
+                prompts.pageStarted()
                 loading = true
                 progress = 0
             }
@@ -422,6 +432,7 @@ class BrowserTab(
             if (session === this@BrowserTab.session) {
                 loading = false
                 progress = 100
+                prompts.pageStopped()
                 traceHttp("stop success=$success candidateHttp=${warningLocation?.startsWith("http://") == true}")
                 if (httpWarning && success && warningLocation?.startsWith("http://") == true) {
                     httpWarning = false
@@ -484,6 +495,7 @@ class BrowserTab(
                 loading = false
                 fullScreen = false
                 permissions.navigate("")
+                prompts.reset()
                 find.close()
                 notice = TabNotice.Crashed
             }

@@ -13,8 +13,8 @@ from phone_results import result_snapshot, capture_results
 ROOT = Path(__file__).resolve().parents[2]
 ADB = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe')
 FILES = ('session.json', 'bookmarks.json', 'downloads.json', 'history.json')
-PORTS = (*range(8711, 8719), 8720)
-AUDITS = ('permission_startup','shield_panel','scriptlets','tabs','downloads','session_restore','youtube_controls','private_tabs','filter_updates','capture_permissions','location_permissions','incoming_links','download_manager','accessibility','http_exceptions','frame_probe')
+PORTS = (*range(8711, 8719), 8720, 8723)
+AUDITS = ('permission_startup','shield_panel','scriptlets','tabs','downloads','session_restore','youtube_controls','private_tabs','filter_updates','capture_permissions','location_permissions','incoming_links','download_manager','accessibility','http_exceptions','frame_probe','page_prompts')
 
 def require(condition, message):
     """Explicit check: unlike assert, it also runs under `python -O`."""
@@ -52,7 +52,7 @@ def main():
             with socket.socket() as sock:
                 require(sock.connect_ex(('127.0.0.1',port)) != 0, f'Port busy: {port}')
             require(f'tcp:{port} ' not in adb('reverse','--list'), f'Existing reverse mapping on {port}; preserving it')
-        for script in ('shield_fixture_server','shield_panel_server','list_update_server','capture_permission_server','http_exception_server','landscape_server'):
+        for script in ('shield_fixture_server','shield_panel_server','list_update_server','capture_permission_server','http_exception_server','landscape_server','prompt_server'):
             handle = (out/(script+'.txt')).open('wb'); handles.append(handle)
             cmd = [sys.executable,str(ROOT/'tools/fixtures'/ (script+'.py'))]
             if script == 'http_exception_server':

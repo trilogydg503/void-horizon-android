@@ -93,6 +93,7 @@ fun BrowserScreen(
     PrivateWindow(tabs.tabs.any { it.isPrivate })
     DownloadPrompt(downloads)
     CapturePermissionPrompt(tab)
+    PagePromptDialog(tab)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(

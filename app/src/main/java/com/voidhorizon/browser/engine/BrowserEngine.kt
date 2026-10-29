@@ -48,6 +48,9 @@ class BrowserEngine private constructor(
 ) {
     val captureRuntime = com.voidhorizon.browser.permissions.CaptureRuntime(context.applicationContext)
 
+    /** Application context for per-tab helpers such as page-prompt upload copies (BUG-078). */
+    val appContext: Context = context.applicationContext
+
     /** BUG-036: removes Gecko's stored answers to site-permission requests (see StoredSitePermissions). */
     val storedPermissions = com.voidhorizon.browser.permissions.StoredSitePermissions(runtime.storageController)
 
