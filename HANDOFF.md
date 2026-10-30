@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-29 — Slice 4 complete (Codex):** owner "Lets continue on" after Slice 3.
+  Entered clean `main` at `f60b1fc`. Reopen queue is URL-only, max 25, process-local,
+  normal only; private tabs cannot view/consume it. Tab-sheet Undo close / Recently closed
+  controls and Clear implemented. Full 184/184, 20/20 audits, restart 1/1 + audit,
+  protected profile unchanged. Release 0.1.4 untouched. Implementation **`757968b`**;
+  the ensuing docs commit leaves a clean tree.
+
 - **2026-10-29 — Codex review + Slice 3 complete:** entered clean `main` at
   `1ed7ef0`. Reviewed Slice 2 source, tests and full5 report (174/174, 18 audits,
   restart 1/1; owner-confirmed real sites). Found BUG-081 in fixture acknowledgement;
@@ -394,6 +401,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **Slice 4 (2026-10-29):** USB Pixel 9a, Android 17 / SDK 37, powered at 80%.
+  Debug installed over by guarded tests. Release remains 0.1.4 with update time 13:36:15.
+
 - **2026-10-29 Codex Slice 3:** one explicitly selected USB Pixel 9a, Android 17 / SDK 37,
   USB powered, 80%. Debug install-over only; personal release 0.1.4 remains unchanged.
 
@@ -618,6 +628,13 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 4:** `ClosedTabRules` + `TabManager.recentlyClosed` keep max 25 normal URLs
+  in memory. Reopen creates a fresh protected normal session; private UI and API cannot
+  consume the list. `TabsPanel` has Undo close / Recently closed / Clear in one scrollable
+  sheet. No forms, credentials, session objects or titles retained. Instrumentation
+  cleanup clears its ephemeral fixture entries. Three patch scripts include exact
+  preflight/no-op refusal; disposable baseline/application/no-op/mismatch checks PASS.
 
 - **2026-10-29 Codex Slice 3:** local `browser/PageShare` validation/cleaning and
   `ui/PageShareButton` (Tools → Share). Native chooser gets the original HTTP(S) address
@@ -1368,6 +1385,27 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-29 Slice 4, in progress:** baseline lint/unit/build PASS; initial changed build
+  lint/unit/debug/androidTest compile PASS, JVM **92/92**. First focused phone batch
+  `phone-slice4-focused`: privacy and capacity passed; two test errors (session.isOpen
+  checked off main thread; fixture's native button border invalidated pixel readiness).
+  Both corrected in the new test/fixture files; rerun pending. Profile hashes unchanged.
+  No product failure established by that batch.
+  `phone-slice4-focused2`: 4/4 phone tests, profile unchanged; media/form server
+  sequence PASS. Shield audit initially observed only one cold document because
+  the test closed the reopened session before its navigation finished; its readiness
+  check now waits for title plus Shield document state. Full run compiles that correction.
+  The first audit command incorrectly continued to launch the full runner despite its
+  nonzero exit; no audit PASS is claimed for focused2. Full evidence remains pending.
+  Synthetic tab-sheet screenshot visually inspected; phone copy removed.
+  **Final device PASS:** `run_phone_suite.py --output logs/phone-slice4-full`:
+  **184/184**, **20/20 audits**, restart **1/1 + audit**, protected profile unchanged.
+  `reopen_tabs.txt`: two `/cold.html` document arrivals, no blocked paths, and exact
+  `blocked initial → playing changed → blocked initial` sequence. Memory guard +5,163 KB
+  (`logs/slice4-perf-stream.txt`); reader stopped. This supersedes the pending statuses above.
+  **Automated PASS:** host **152/152**, JVM **92/92**; final exact-source lint/unit/build
+  PASS (`logs/slice4-final-build.txt`, 0 errors, baseline 9 warnings + 2 hints).
 
 - **2026-10-29 Codex:** baseline lint/unit/debug build PASS.
   After Slice 3: lint (0 errors, 9 warnings + 2 hints, unchanged), JVM **90/90**,
@@ -2485,6 +2523,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Slice 4:** no new confirmed product defect; BUG-077 remains Open, next free BUG-082.
+  Test implementation errors and the early readiness/audit race are documented in §4.
+
 - **2026-10-29 Codex review:** BUG-081 fixed in `eff5cae`, Verified/Closed with host
   failure-path regressions and both fixture phone audits. BUG-080 Verified/Closed for
   the sampling mitigation after a second clean full run; peak/retention uncertainty
@@ -2623,6 +2664,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Slice 4:** optional real-site undo/reopen check in debug. Form reset and autoplay
+  prevention have fixture evidence; audible sound remains owner-only. No approval blocks
+  the delivered debug feature. Daily release rebuild requires the existing owner gate.
 
 - **Slice 3:** optional real destination share/copy check after debug verification;
   no recipient or real message is automated. QR generation remains deferred. No gate
@@ -2833,6 +2878,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**Slice 4 complete (2026-10-29):** next in the agreed priority order is Slice 7,
+Shield Strict + filter-list controls + Use previous lists. Prepare optional list provenance,
+licence and memory/load measurements; retain the owner licence/new-source gate before
+bundling. Slice 5 suggestions/default choice remains later, per the plan below.
 
 **2026-10-29 Codex current:** Slice 3 is complete in the debug app. Next feature is
 Slice 4 (Reopen closed tab, URL-only, 25 normal tabs in memory,
@@ -3213,6 +3263,11 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Slice 4:** all phone batches used debug install-over with leave-APKs-installed and
+  profile guards. No release install/signing, data wipe, log clear or phone setting change.
+  All runner mappings/listeners cleaned; performance reader stopped. Public fixture
+  screenshot retained only under ignored logs; phone copy deleted. Desktop repo untouched.
 
 - **2026-10-29 Codex:** tests use guarded debug install-over and synthetic loopback
   pages. Clipboard saved/restored in copy tests; share chooser cancelled without a

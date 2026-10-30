@@ -10,6 +10,12 @@ leaves the app through Android's chooser after an explicit tap. Clean-link copie
 use reviewed parameter rules without fetching, reloading or changing the document.
 No new dependency, permission or endpoint. See [PAGE-SHARING.md](PAGE-SHARING.md).
 
+Slice 4 keeps a bounded process-local URL list in `TabManager` using
+`ClosedTabRules`; it is never serialized. `TabsPanel` exposes normal-only undo,
+selection and clear controls in a single scrolling sheet. Reopen creates a new
+normal session through the existing navigation/Shield gate. Session/media/form
+objects are never retained in the undo list. See [REOPEN-TABS.md](REOPEN-TABS.md).
+
 ## 1. Toolchain (verified 2026-10-12 against upstream release pages)
 
 | Component | Version | Source / note |

@@ -9,6 +9,14 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-29 Slice 4 — reopen closed tabs:** the tab switcher
+offers Undo close and Recently closed. Up to 25 normal URLs remain in memory for this
+process; private tabs contribute nothing and cannot access the list. Reopen makes a new
+protected normal tab without forms, POST bodies, history stacks or media state.
+See [REOPEN-TABS.md](docs/REOPEN-TABS.md). Device PASS: **184/184** phone tests,
+**20/20** audits and restart **1/1 + audit**, protected profile unchanged. Available in debug;
+the daily release 0.1.4 remains unchanged.
+
 **2026-10-29 Slice 3 — page sharing:** Tools → Share offers Android's share sheet,
 Copy link, Copy clean link and Copy title + link for a loaded web page. Cleaning is
 local, optional and uses reviewed desktop rules; unknown parameters remain intact.

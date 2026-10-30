@@ -4,6 +4,10 @@
 
 **Current unresolved (2026-10-29):** BUG-077 (low, release UI smoke assumes a New Tab) Open.
 
+Slice 4 verification (2026-10-29): no new confirmed product defect. Full phone run
+184/184, 20/20 audits, restart 1/1 + audit; profile hashes unchanged. Test-development
+failures and their corrections are retained in HANDOFF; next free ID stays BUG-082.
+
 ### BUG-081 — Fixture completion accepted network errors as server acknowledgement
 - Found 2026-10-29 (Codex review of Slice 2); severity low, test tooling.
 - Status: Verified/Closed (2026-10-29, Codex).
