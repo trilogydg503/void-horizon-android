@@ -76,7 +76,12 @@ the next completed run; a corrupt copy is refused and retained. Synthetic guard
 tests use a separate preference namespace and cache file. Existing explicit staged
 Strict restart tests keep their deliberate between-process setting.
 
-The focused Pixel 9a / Android 17 SDK 37 run passed 4/4 and its server audit;
-protected profile file hashes matched. Final full-suite results are in HANDOFF.
+Pixel 9a / Android 17 SDK 37: focused 4/4 plus selection audit, guard 4/4; final
+full3 **201/201 + 21/21 audits + restart 1/1/audit PASS**, protected profile hashes
+and original choices restored. The media observation is 6 seconds (BUG-086) to
+span at least two 2-second fixture ticks before Stop; audit requirements are kept.
+Host 155/155, JVM 92/92, Shield 17 legacy + 63 node tests, lint/build and all six
+merged-release recipes PASS. First two incomplete/failed gates are retained in
+HANDOFF and Bug Tracker. Implementation `b5cabe5`, test fix `22220bb`.
 This is debug-app behavior; personal release 0.1.5 is unchanged. Real-site breakage,
 TalkBack announcements and audible continuity remain owner checks.

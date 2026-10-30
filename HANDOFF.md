@@ -7,18 +7,29 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-10-29 — Codex resuming interrupted Slice 7c:** entered `main` at `f2fcf67`
+- **2026-10-29/30 — Codex resuming interrupted Slice 7c:** entered `main` at `f2fcf67`
   with the previous session's uncommitted BUG-084 tracker/update fix, patch/regression
   and list-selection helper. Preserved and completed those inputs. Fixed per-list
   recipes/controls, saved INIT, per-recipe update/rollback slots, exact fixture audit
-  and tests are implemented; final commit pending full verification. Focused Pixel
+  and tests are implemented in **`b5cabe5`**. Focused Pixel
   **4/4 + selection audit PASS**, protected profile unchanged; host **155/155**,
   Shield **63/63 + 17 legacy checks**, baseline/follow-up lint/JVM/debug PASS.
   First full run `logs/phone-slice7c-full` failed 1/197 (196 passed): startup expected
   Balanced but inherited saved Strict; separate update audit failed for the same
   reason. BUG-085 adds a recoverable run-level choice guard; focused guard **4/4
   device PASS**, original choices and protected profile restored. Corrected full
-  run pending. Personal release 0.1.5 unchanged. See SHIELD-LIST-SELECTION.md.
+  run `logs/phone-slice7c-full2`: **201/201**, 20/21 audits; selection media audit
+  failed because the new test stopped after 3 seconds but needs two 2-second
+  evidence ticks. BUG-086 (`22220bb`, latest implementation) lengthens only the
+  test observation to 6 seconds; full3's selection audit now PASSes.
+  `logs/phone-slice7c-full3` is **PASS: 201/201, 21/21 audits, restart 1/1 + audit**;
+  protected profile and original filter choices restored. Slice 7c is complete in
+  debug. The ensuing docs commit records the gates and leaves a clean tree.
+  Final lint/JVM **92/92**/debug build,
+  merged-release audit (all six recipes), offline notices check and host **155/155**
+  PASS. Lint: 0 errors, 13 warnings, 2 hints (includes two now-unused historical
+  Shield mode strings; retained, not a runtime defect). Personal release 0.1.5
+  unchanged. See SHIELD-LIST-SELECTION.md.
 
 - **2026-10-29 late night — Claude Code: Slice 7b Strict + BUG-082/083 + personal release
   0.1.5** (owner: "approved, bundle Fanboy's list for Strict and then rebuild daily app"):
@@ -432,6 +443,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-30 Slice 7c:** one selected USB-authorized Pixel 9a, Android 17 / SDK
+  37, awake with no playing media before batches; USB powered, battery 66% at the
+  corrected full-run start (charging). Targeted install-over debug tests only;
+  GeckoView 159.0.20261022150525, version 0.1.5-debug. Personal release 0.1.5
+  unchanged. Debug APK 223,944,335 B, SHA-256
+  `37acfd70b8ee32d7ff6234e52f59b198161ab2241124aee14f1915e69b878025`.
+
 - **2026-10-29 late night:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
   80%. Personal release **0.1.5** installed over 0.1.4 (firstInstallTime unchanged), launched
   once, left on its MainActivity, nothing playing. Debug app: `5228da3` tree via connected
@@ -670,6 +688,16 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 7c (`b5cabe5`):** fixed EasyList/EasyPrivacy/Fanboy toggles with at least
+  one core list on; Fanboy off makes Strict unavailable and returns to Balanced.
+  Native choice saved atomically with the level after apply; sent in INIT before
+  the selected engine's first READY. Private follows the global choice but cannot
+  edit it. Four extra binaries per variant, separate per-recipe update/rollback
+  records; no disabled-list download or activation. UBO stays included. Actual
+  selected list names appear in site status. No new endpoint/dependency/licence.
+  BUG-084 validates bundled digest/canaries; BUG-085 protects owner choice keys
+  while testing a deterministic baseline. [Details](docs/SHIELD-LIST-SELECTION.md).
 
 - **Slice 4:** `ClosedTabRules` + `TabManager.recentlyClosed` keep max 25 normal URLs
   in memory. Reopen creates a fresh protected normal session; private UI and API cannot
@@ -1427,6 +1455,43 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-30 Slice 7c, `b5cabe5`:** automated PASS:
+  - `npm run build` / `npm test` in `tools/shield`: deterministic generated assets;
+    **17 legacy + 63 node tests**, including all six recipes in main/debug, disabled
+    sources, integrity/rollback rejection and cached YouTube checks. Default
+    Balanced/Strict binaries unchanged. Four extra main binaries total 15,798,796 B.
+  - `python -m unittest discover -s tools/release -p "test_*.py"`: **155/155**.
+  - `gradlew.bat --no-daemon lintDebug testDebugUnitTest assembleDebug
+    :app:processReleaseMainManifest :app:mergeReleaseResources :app:mergeReleaseAssets`:
+    PASS, app JVM **92/92**, lint 0 errors / 13 warnings / 2 hints. JBR 25.0.3,
+    Gradle 9.6.1, existing pinned catalog. Logs `slice7c-final-gradle.txt`.
+  - `python tools/release/audit_release.py`: all six hashes/overlays, HTTPS-only
+    reviewed sources, release manifest/backup rules PASS. `make_notices.py
+    logs/release-deps.txt --gecko-tag FIREFOX_159_0_BUILD1 --check`: current.
+    Gecko release checker still pinned = latest. No release APK/signing/R8 run.
+  - All new patch scripts verified idempotent; `git diff --check` PASS.
+  - Focused Pixel: `run_phone_suite.py --output logs/phone-slice7c-focused
+    --class-name com.voidhorizon.browser.ListSelectionTest`: **4/4**; separate
+    `verify_list_selection.py --since-file …/start.txt` PASS. Guard follow-up
+    `logs/phone-slice7c-guard`, `FilterChoiceGuardTest`: **4/4**, including recovery
+    and corrupt-copy refusal using synthetic preferences. Four protected files
+    unchanged across completed runs. Full-run panel PNG pulled/inspected; its phone
+    copy removed, local evidence retained in ignored logs.
+  - First full `logs/phone-slice7c-full`: **FAIL 1/197** (196 passed): inherited
+    Strict conflicted with EngineStartupTest's Balanced expectation (BUG-085).
+    Separate filter-update audit FAIL 18 for the same inherited mode. Profile
+    hashes unchanged, helpers/mappings cleaned. Corrected full2: **201/201 across
+    51 suites**, 20/21 audits, protected profile/choice restoration PASS; selection
+    media audit failed for insufficient observation (BUG-086), not an extra pause.
+    `logs/phone-slice7c-full3` reruns the unchanged audit after a test-only 6-second
+    observation fix: **device PASS 201/201 across 51 suites, 21/21 audits, separate
+    HTTP restart 1/1 + audit, protected profile unchanged**. Final `summary.json`
+    status PASS. Source `b5cabe5`, test correction `22220bb`. New panel capture
+    retained locally; phone copy and three synthetic cache screenshots removed.
+    No owner session/download/filter-choice recovery copy remains; no project
+    reverse mapping or fixture-port listener remains (host listener query verified
+    outside the restricted shell after its read-only API was denied).
 
 - **2026-10-29 late night (Slice 7b + BUG-082/083, `5228da3`; release 0.1.5):**
   - automated PASS: `npm run build` (Balanced engine.bin unchanged; Strict 114,395 network
@@ -2597,6 +2662,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-30 Slice 7c:** BUG-084 bundled-engine identity and BUG-085 test baseline
+  fixed in `b5cabe5`; BUG-086 test observation fixed in `22220bb`. All three
+  Verified/Closed with final full3 201/201, 21/21 audits, restart 1/1 + audit.
+  BUG-077 remains Open (low, release UI smoke tooling).
+  Next free **BUG-087**. No claimed sensory acceptance.
+
 - **2026-10-29 late night:** BUG-082 and BUG-083 Verified/Closed (device), fixed in
   `5228da3`; both were in 0.1.4 and are fixed in 0.1.5. Open: BUG-077 (low, tooling).
   Next free **BUG-084**.
@@ -2746,6 +2817,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Slice 7c (2026-10-30):** no owner gate blocks the completed debug slice.
+  Real-site appearance/breakage, TalkBack and audible continuity are owner checks;
+  fixture playback/state is agent-observed, not sensory acceptance. Personal
+  release 0.1.5 remains installed and unchanged; no release rebuild/signing or
+  release-profile UI automation was performed for this request.
 
 - **2026-10-29 late night — owner looks on 0.1.5 (optional):** Shield panel → Protection
   level → Strict; browse a few everyday sites (cookie banners/pop-ups hidden? anything
@@ -2971,6 +3048,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-30 current:** Slice 7c complete in debug (`b5cabe5`, test correction
+`22220bb`; full3 PASS). Next in the agreed order: **Slice 5 — local address-bar
+suggestions**, using normal history/bookmarks with no typed-text network traffic
+and no normal suggestions in private tabs. Prepare the bounded design and confirm
+the owner's default on/off and Bing choice before their dependent implementation.
+BUG-077 remains separate low-priority release UI-smoke tooling.
 
 **2026-10-29 late night:** Slice 7b done and in 0.1.5. Next in the agreed order: Slice 7c
 per-list on/off (desktop rules: at least one ads/tracker list stays on; an off list is
@@ -3369,6 +3453,19 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-30 Slice 7c:** installed over debug only with the leave-installed flag;
+  no wipe/uninstall, owner account action, system setting, artwork regeneration,
+  new dependency/source, release key/build or publishing. Four protected profile
+  hashes match before/after all completed batches. Original Strict/list-choice
+  keys restored and verified; session/download/filter-choice guard copies absent.
+  Fixture helpers exited and zero listeners on reserved ports 8711–8719, 8720,
+  8723/8724; zero project reverse mappings. Panel screenshot and known synthetic
+  licence/HTTP cache images removed from the phone; ignored local logs/images
+  retained. Other existing test diagnostic captures were not deleted. Phone media
+  state NONE after cleanup; personal package still reports 0.1.5. No new owner
+  edits appeared; the interrupted session's tracked/untracked work was preserved
+  and completed. First two partial/failed reports remain as evidence, never PASS.
 
 - **Slice 4:** all phone batches used debug install-over with leave-APKs-installed and
   profile guards. No release install/signing, data wipe, log clear or phone setting change.

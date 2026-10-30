@@ -17,6 +17,11 @@ tabs, and can be changed from normal tabs only. Switching never reloads a page o
 stops media. Details and verification: [list selection](docs/SHIELD-LIST-SELECTION.md).
 BUG-084 also verifies each bundled engine’s digest before startup/rollback.
 The personal release 0.1.5 has not been rebuilt for this slice.
+**Device PASS (2026-10-30):** 201/201 phone tests, 21/21 server audits and restart
+1/1 + audit; protected profile files and original filter choices restored.
+Automated PASS: 92 JVM tests, 155 host tests, Shield checks, lint/debug build and
+all six merged-release recipes. BUG-084/085/086 are Verified/Closed. Details:
+[`HANDOFF.md`](HANDOFF.md).
 
 **2026-10-29 Slice 7a — Use previous lists (debug app):** Shield panel → Filter lists has
 **Use previous lists** when a last-known-good set exists. It switches to the earlier

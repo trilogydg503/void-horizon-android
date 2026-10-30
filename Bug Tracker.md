@@ -2,9 +2,13 @@
 
 **Next free ID:** `BUG-087`
 
+**Current unresolved (2026-10-30):** BUG-077 (low, release UI-smoke tooling) Open.
+BUG-084/085/086 Verified/Closed. Slice 7c final full3: 201/201, 21/21 audits,
+restart 1/1 + audit; protected profile and original filter choices restored.
+
 ### BUG-086 — List-selection media test can Stop before its second evidence tick
 - Found 2026-10-30, full Slice 7c run; low severity, new test tooling.
-- Status: Fixed — awaiting verification.
+- Status: Verified/Closed (device/server evidence, 2026-10-30).
 - Device/build: Pixel 9a / Android 17 SDK 37 / GeckoView 159, `b5cabe5` debug/test APKs.
 - Repro/evidence: `logs/phone-slice7c-full2` passes 201/201 tests and 20/21 audits;
   selection media audit sees only one unpaused tick at 1.6 seconds, then the deliberate
@@ -15,7 +19,10 @@
   there is no extra pause or page reload in this evidence.
 - Fix/patch: `BUG-086-list-media-observation.py` observes for 6 seconds before Stop;
   audit requirements remain unchanged. No production code change.
-- Verification: corrected phone run pending; original failed audit retained.
+- Verification: full3's corrected media test completes and its unchanged selection
+  audit PASSes (5 request scenarios, 3 exact download plans, advancing playback,
+  one deliberate pause); full3 201/201, 21/21 audits, restart 1/1 + audit PASS.
+  Fix `22220bb`. Original full2 failed audit retained.
 
 ### BUG-085 — Phone suite inherits the owner's Strict/list choices
 - Found 2026-10-29, Slice 7c full run; severity low, test tooling.
