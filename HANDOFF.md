@@ -7,6 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-30 — Claude Code: review of Codex Slice 7c, then Slice 5** (owner: "Go over
+  Codex last session work. Track any new bugs. Then lets continue on to the next slice"):
+  entered clean `main` at `6de328d`; identity verified; Gecko pinned = latest 159.
+  Review of `b5cabe5` (per-list controls, BUG-084/085) and `22220bb` (BUG-086): **no new
+  defect**; next free stays **BUG-087**. Owner decisions (2026-10-30): local suggestions
+  **on by default**; **Bing** added as a search choice. Slice 5 implementation **`5b7467f`**
+  (latest implementation). Full **203/203, 22/22 audits, restart 1/1**, profile unchanged.
+  Debug app only; personal release 0.1.5 unchanged. The ensuing docs commit leaves a clean
+  tree.
+
 - **2026-10-29/30 — Codex resuming interrupted Slice 7c:** entered `main` at `f2fcf67`
   with the previous session's uncommitted BUG-084 tracker/update fix, patch/regression
   and list-selection helper. Preserved and completed those inputs. Fixed per-list
@@ -443,6 +453,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-30 Slice 5:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
+  80%. Debug app `5b7467f` tree via connected tests (install-over); 0.1.5-debug. Personal
+  release 0.1.5 untouched. No reverse mappings left. The debug app's search settings are
+  back to DuckDuckGo with suggestions on (the default). Phone storage still holds two fixture
+  screenshots from an earlier Codex run in the debug app's external files
+  (`vh-reopen-fixture.png`, `vh-share-fixture.png`); left in place.
+
 - **2026-10-30 Slice 7c:** one selected USB-authorized Pixel 9a, Android 17 / SDK
   37, awake with no playing media before batches; USB powered, battery 66% at the
   corrected full-run start (charging). Targeted install-over debug tests only;
@@ -688,6 +705,24 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 5 (`5b7467f`), local address-bar suggestions + Bing:** while editing a normal
+  tab's address, up to five rows under the bar: bookmarks first (HTTPS, shorter), then
+  normal-tab history from the last 90 days, newest first; site roots only until the input
+  passes the host (desktop BUG-123 rule). Addresses only, never titles; host without case,
+  the rest exact; no `.onion`/`.i2p`/credentials. A tap opens the row; Go still means what
+  was typed. Never in private tabs. Switch "Suggest from bookmarks and history" in Search
+  options (pref `localSuggestions`, default true). `SearchProvider.BING` →
+  `https://www.bing.com/search?q=` on Go only. Rows instead of the desktop's inline
+  completion: rewriting the field while Gboard composes is fragile, and a row shows the
+  full address first. Files: `browser/AddressSuggestions.kt`, `ui/AddressSuggestionRows.kt`,
+  `SearchSettings`, `SearchProvider`, `SearchOptions`, `BrowserScreen` (Toolbar takes the
+  bookmark and history stores). Doc: `docs/ADDRESS-SUGGESTIONS.md`.
+- **Review of Codex Slice 7c:** read the production diff (`ListSelection`, INIT/selection,
+  `background.js` startup and `runMode`, per-recipe update keys, bundled digest checks) and
+  the test guard. No defect found. Notes, not bugs: the engine now waits for INIT before
+  loading (was parallel); the four extra binaries add ~15.8 MB of assets (documented);
+  stored update records can now exist for up to six recipes.
 
 - **Slice 7c (`b5cabe5`):** fixed EasyList/EasyPrivacy/Fanboy toggles with at least
   one core list on; Fanboy off makes Strict unavailable and returns to Balanced.
@@ -1455,6 +1490,28 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-30 Slice 5, `5b7467f`** (Pixel 9a / Android 17, debug):
+  - Baseline before changes: `lintDebug testDebugUnitTest assembleDebug` automated PASS.
+  - `testDebugUnitTest`: automated PASS, **105** JVM tests, 0 failures, including the new
+    `AddressSuggestionsTest` (12). `lintDebug`: 0 errors, 14 warnings (+1 `UseKtx` in
+    `SearchSettings`, same style as the existing line), 2 hints.
+  - `python -m unittest discover -s tools\release -p "test_*.py"`: automated PASS **157/157**
+    (new audit host tests reject typed-only arrivals, a missing tap load, extra loads and
+    stray runs).
+  - Focused `run_phone_suite.py --class-name …AddressSuggestionPhoneTest`
+    (`logs/phone-slice5-focused`): device PASS **2/2**; `verify_address_suggestions.py`
+    **8/8 PASS** (seed 2 documents, away 1, seed2 1; `sg-typed`, `sg-private`, `sg-off`,
+    `sg-seed2x` 0 requests); profile unchanged.
+  - Layout: a temporary screenshot test (deleted, never committed; shots in
+    `logs/suggestion-shots`, fixture pages only) showed rows directly under the bar above the
+    Shield strip and the site-first rows. Long addresses were cut off at the distinguishing
+    end, so the address line now wraps to two lines. The full run below includes that change.
+  - Full `run_phone_suite.py --output logs\phone-slice5-full`: device PASS **203/203**,
+    **22/22 audits** (new `address_suggestions`), profile unchanged. `--restart-only`
+    (`logs/phone-slice5-restart`): **1/1** PASS, profile unchanged.
+  - NOT RUN (owner checks): typing with Gboard on real sites (the tests type through Compose,
+    not the keyboard); TalkBack reading the rows; a real Bing search.
 
 - **2026-10-30 Slice 7c, `b5cabe5`:** automated PASS:
   - `npm run build` / `npm test` in `tools/shield`: deterministic generated assets;
@@ -2662,6 +2719,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-30 Slice 5:** no new bug from the Codex 7c review or from Slice 5. BUG-077 still
+  Open (low). Next free **BUG-087**.
+
 - **2026-10-30 Slice 7c:** BUG-084 bundled-engine identity and BUG-085 test baseline
   fixed in `b5cabe5`; BUG-086 test observation fixed in `22220bb`. All three
   Verified/Closed with final full3 201/201, 21/21 audits, restart 1/1 + audit.
@@ -2817,6 +2877,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-30 Slice 5 (optional owner look, debug app):** type the start of a site you
+  visit (e.g. `you`) and check the rows; tap one; in a private tab no rows appear; Tools →
+  Search options shows Bing and the suggestions switch. Decisions taken: suggestions on by
+  default, Bing added. The personal release does not have Slice 5 or 7c until the next
+  rebuild (same routine as 0.1.5).
 
 - **Slice 7c (2026-10-30):** no owner gate blocks the completed debug slice.
   Real-site appearance/breakage, TalkBack and audible continuity are owner checks;
@@ -3048,6 +3114,14 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-30 current:** Slice 5 done in debug (`5b7467f`). Next in the agreed order:
+**Slice 6a — bookmark folders + HTML export** (one level of folders plus Unfiled; deleting
+a folder moves its bookmarks to Unfiled; schema 1 → 2 migration keeps a backup file; export
+writes escaped Netscape HTML to a file the user picks through the Android file picker).
+Acceptance: Python patches, JVM tests for the migration and the HTML escaping, a phone test
+with the owner's bookmarks protected (a guard like BUG-085's), full suite + audits PASS.
+Then 6b (HTML import). BUG-077 remains a small tooling fix.
 
 **2026-10-30 current:** Slice 7c complete in debug (`b5cabe5`, test correction
 `22220bb`; full3 PASS). Next in the agreed order: **Slice 5 — local address-bar

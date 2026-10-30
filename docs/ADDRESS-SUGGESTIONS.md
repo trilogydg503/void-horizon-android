@@ -68,4 +68,6 @@ python tools\fixtures\verify_address_suggestions.py --since-file logs\phone-NEW\
   number of times as a document, and none of the typed-only markers (`sg-typed`,
   `sg-private`, `sg-off`, `sg-seed2x`) ever reaches the server.
 
-Results and dates: HANDOFF §4.
+Pixel 9a / Android 17, 2026-10-30, implementation `5b7467f`: focused 2/2 + audit 8/8 PASS;
+full suite 203/203 with 22/22 audits, restart 1/1, owner profile unchanged. Typing with Gboard
+on real sites, TalkBack and a real Bing search are owner checks. Details: HANDOFF §4.
