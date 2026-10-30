@@ -9,8 +9,8 @@ import { fileURLToPath } from "node:url";
 import { ENGINE_VERSION, Request } from "@ghostery/adblocker";
 import { composeEngine, composeText } from "./src/engine-compose.js";
 import {
-  canaryFailures, checkList, countProblem, expiresMs, MAX_LIST_BYTES, oldestListTime, parseHeader,
-  readBounded, RECORD_SCHEMA, recordProblem, stripUntrusted, versionTime,
+  BUNDLED_CHOICE, canaryFailures, checkList, choseBundled, countProblem, expiresMs, MAX_LIST_BYTES,
+  oldestListTime, parseHeader, readBounded, RECORD_SCHEMA, recordProblem, revertPlan, stripUntrusted, versionTime,
 } from "./src/list-update.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -149,6 +149,35 @@ test("stored records: format, composition, damage and app-shipped newer lists", 
   assert.equal(recordProblem({ ...good, lists: lists.slice(0, 1) }, i, ENGINE_VERSION), "damaged");
   const older = lists.map((l) => ({ ...l, version: "202001010000" }));
   assert.equal(recordProblem({ ...good, lists: older }, i, ENGINE_VERSION), "bundled-newer");
+});
+
+test("use previous lists: earlier download, else bundled; twice returns; the bundled choice is stored", () => {
+  const ok = (record) => record?.ok === true;
+  const a = { ok: true, id: "a" };
+  const b = { ok: true, id: "b" };
+  const bad = { ok: false };
+  let plan = revertPlan({ current: b, previous: a }, ok);
+  assert.equal(plan.record, a);
+  assert.deepEqual(plan.next, { current: a, previous: b });
+  plan = revertPlan(plan.next, ok);
+  assert.equal(plan.record, b);
+  assert.deepEqual(plan.next, { current: b, previous: a });
+  // One download: the bundled lists, recorded so a restart keeps them; then back again.
+  plan = revertPlan({ current: b, previous: null }, ok);
+  assert.equal(plan.record, null);
+  assert.ok(choseBundled(plan.next.current));
+  assert.equal(plan.next.current.choice, BUNDLED_CHOICE);
+  assert.equal(plan.next.previous, b);
+  plan = revertPlan(plan.next, ok);
+  assert.equal(plan.record, b);
+  assert.deepEqual(plan.next, { current: b, previous: null });
+  // An unusable earlier download falls back to the bundled lists.
+  assert.equal(revertPlan({ current: b, previous: bad }, ok).record, null);
+  // Nothing to go back to: unusable or missing active download, or nothing stored.
+  assert.equal(revertPlan({ current: bad, previous: a }, ok), null);
+  assert.equal(revertPlan({ current: { choice: BUNDLED_CHOICE }, previous: bad }, ok), null);
+  assert.equal(revertPlan({}, ok), null);
+  assert.equal(revertPlan(undefined, ok), null);
 });
 
 test("oldest list time covers only the updatable lists", () => {

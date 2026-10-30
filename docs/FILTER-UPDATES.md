@@ -85,6 +85,39 @@ lists in use, where they came from ("Bundled with this app build" or "Updated
 updates**, **Automatic updates** and the disclosure. Test-channel results never
 change the owner's schedule or saved status.
 
+## Use previous lists (Slice 7a, 2026-10-29)
+
+Desktop parity. The Shield panel shows **Use previous lists** whenever there is a
+last-known-good set to go back to, with a note naming it ("Previous: EasyList … ·
+EasyPrivacy … (downloaded earlier | bundled with this app)").
+
+- **What it switches to:** the stored `previous` download; if there is none (only one
+  download so far) or it fails the startup checks, the lists bundled with the app.
+  Both stored records get the full startup checks (format, composition, SHA-256,
+  deserialize, canaries) before anything changes; the swap is the same one assignment
+  as an update. Pages, tabs and media are not touched or reloaded.
+- **Twice returns:** the stored slots are swapped (`{current, previous}` →
+  `{previous, current}`), so a second use goes back to the newer lists.
+- **Kept after a restart:** choosing the bundled lists stores `{ choice: "bundled" }` in
+  the `current` slot, which the startup chooser honours instead of the newer download.
+- **The next update replaces the choice.** The schedule is unchanged, so the next due
+  automatic check (or **Check for updates**) can install newer lists again; after a
+  bundled choice, the bundled lists become that update's `previous`.
+- Nothing to go back to (no usable stored download, or a damaged one already replaced by
+  a fallback): no button; a refused attempt says "no usable previous lists are stored"
+  and keeps the current lists.
+- Same one-at-a-time guard as updates; no network request; no new permission or host.
+
+Code: `revertPlan`/`choseBundled` (`tools/shield/src/list-update.js`, Node-tested),
+`ListUpdater.revert()` and `previousChoice()` (`updates.js`), `REVERT`/`REVERT_RESULT`
+on the control port (`background.js`, `BrowserEngine`), `FilterUpdater.usePrevious()`
+and the panel (`FilterListUpdates.kt`). Patch: `tools/patches/slice7a-use-previous-lists.py`.
+Logcat: `List revert outcome=…` (the canary keeps parsing `List update outcome=…`).
+Phone tests: `FilterUpdateTest#usePreviousListsSwapsBetweenTwoDownloadsAndSurvivesRestart`,
+`#usePreviousAfterOneDownloadKeepsTheBundledListsUntilTheNextUpdate`, the media test
+(revert while the tone plays) and `FilterListsDecodeTest`; server audit
+`verify_filter_updates.py` (`fu7*` marker runs). Results: HANDOFF §4.
+
 ## Verification (Pixel 9a, Android 17, GeckoView 158, 2026-10-14)
 
 | Check | Result |
@@ -103,5 +136,6 @@ change the owner's schedule or saved status.
 - No signature exists for EasyList; trust is HTTPS to `easylist.to` plus the
   validation above.
 - Strict-mode annoyance lists are not part of this; each would need its own
-  licence check and owner approval for its host.
+  licence check and owner approval for its host. Slice 7b preparation and the
+  pending owner decision: [`SHIELD-STRICT.md`](SHIELD-STRICT.md).
 - The uBO YouTube subset is updated only with app builds.

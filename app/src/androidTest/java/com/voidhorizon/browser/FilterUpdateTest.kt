@@ -83,6 +83,13 @@ class FilterUpdateTest {
 
     private fun easyList() = updates.lists!!.lists.first { it.title == "EasyList" }.version
 
+    /** "Use previous lists" through FilterUpdater; true when Shield reports it switched. */
+    private fun usePrevious(): Boolean {
+        assertTrue("revert started", compose.runOnIdle { updates.usePrevious() })
+        compose.waitUntil(60_000) { !updates.reverting }
+        return updates.revertResult!!.ok
+    }
+
     /** Loads the marker page; returns what it observed (see list_update_server.py). */
     private fun markers(run: String, v: String, prev: String = "", ev: Char, ep: Char = 'a'): String {
         compose.runOnIdle {
@@ -184,6 +191,9 @@ class FilterUpdateTest {
         assertTrue("playing right after the swap", app.media().playing && MediaPlaybackService.running)
         SystemClock.sleep(3_000)
         assertTrue("still playing 3 s later", app.media().playing && MediaPlaybackService.running)
+        // Slice 7a: "Use previous lists" swaps engines the same way; the tone keeps playing.
+        assertTrue("use previous lists", usePrevious())
+        assertTrue("playing right after Use previous lists", app.media().playing && MediaPlaybackService.running)
         compose.runOnIdle { app.media().stop() }
         compose.waitUntil(10_000) { !MediaPlaybackService.running && !app.media().active }
     }
@@ -216,6 +226,56 @@ class FilterUpdateTest {
         }
         assertEquals(automatic, prefs.getBoolean("automatic", true))
         compose.onNodeWithTag("shield_panel_close").performScrollTo().performClick()
+    }
+
+    @Test
+    fun usePreviousListsSwapsBetweenTwoDownloadsAndSurvivesRestart() {
+        val a = "209901010009"
+        val b = "209901010010"
+        assertEquals(CheckOutcome.UPDATED, update("ok-$a").outcome)
+        assertEquals("bundled", updates.lists!!.previous!!.source)
+        assertEquals(CheckOutcome.UPDATED, update("ok-$b").outcome)
+        assertEquals("updated", updates.lists!!.previous!!.source)
+        assertEquals(a, updates.lists!!.previous!!.lists.first { it.title == "EasyList" }.version)
+        assertTrue(usePrevious())
+        assertEquals(a, easyList())
+        assertTrue((app.engine().shield as ShieldStatus.Active).lists.contains("EasyList · $a"))
+        assertEquals(ok(v = "loaded", prev = "blocked"), markers("fu7prev", b, prev = a, ev = 'a', ep = 'b'))
+        // The startup path keeps the choice, then a second use returns to the newer lists.
+        assertTrue(hook("reload"))
+        assertEquals(a, easyList())
+        assertNull(updates.lists!!.fallback)
+        assertTrue(usePrevious())
+        assertEquals(b, easyList())
+        assertEquals(ok(v = "blocked", prev = "loaded"), markers("fu7back", b, prev = a, ev = 'b', ep = 'a'))
+    }
+
+    @Test
+    fun usePreviousAfterOneDownloadKeepsTheBundledListsUntilTheNextUpdate() {
+        val v = "209901010011"
+        assertEquals(CheckOutcome.UPDATED, update("ok-$v").outcome)
+        compose.onNodeWithTag("shield_panel_open").performClick()
+        compose.onNodeWithTag("shield_lists_previous_note").performScrollTo()
+            .assertTextContains("bundled with this app", substring = true)
+        compose.onNodeWithTag("shield_lists_previous").performScrollTo().performClick()
+        compose.waitUntil(60_000) { !updates.reverting }
+        compose.onNodeWithTag("shield_lists_previous_result").performScrollTo()
+            .assertTextContains("Previous lists restored", substring = true)
+        compose.onNodeWithTag("shield_lists_source").performScrollTo().assertTextContains("Bundled", substring = true)
+        compose.onNodeWithTag("shield_panel_close").performScrollTo().performClick()
+        assertEquals("bundled", updates.lists!!.source)
+        assertNull(updates.lists!!.fallback)
+        assertEquals("updated", updates.lists!!.previous!!.source)
+        assertEquals(ok(v = "loaded"), markers("fu7bundled", v, ev = 'a'))
+        assertTrue(hook("reload"))
+        assertEquals("bundled", updates.lists!!.source)
+        assertEquals(ok(v = "loaded"), markers("fu7bundledreload", v, ev = 'a'))
+        // A new download replaces the choice; its own previous is the bundled set.
+        val w = "209901010012"
+        assertEquals(CheckOutcome.UPDATED, update("ok-$w").outcome)
+        assertEquals(w, easyList())
+        assertEquals("bundled", updates.lists!!.previous!!.source)
+        assertEquals(ok(v = "blocked"), markers("fu7next", w, ev = 'b'))
     }
 
     private fun geckoView(view: View): GeckoView? = when (view) {

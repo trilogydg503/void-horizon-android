@@ -12604,6 +12604,18 @@ ${scripts.join("\n\n")}}
     }
     return null;
   }
+  var BUNDLED_CHOICE = "bundled";
+  var choseBundled = (slot) => slot?.choice === BUNDLED_CHOICE;
+  function revertPlan(slots, usable2) {
+    const current2 = slots?.current;
+    const previous = slots?.previous;
+    if (choseBundled(current2)) {
+      return previous && usable2(previous) ? { record: previous, next: { current: previous, previous: null } } : null;
+    }
+    if (!current2 || !usable2(current2)) return null;
+    if (previous && usable2(previous)) return { record: previous, next: { current: previous, previous: current2 } };
+    return { record: null, next: { current: { choice: BUNDLED_CHOICE }, previous: current2 } };
+  }
   function oldestListTime(lists, sources) {
     const times = (sources || []).map((s) => versionTime(lists.find((l) => l.title === s.title)?.version)).filter((t) => Number.isFinite(t));
     return times.length ? Math.min(...times) : 0;
@@ -12622,7 +12634,7 @@ ${scripts.join("\n\n")}}
     return Promise.race([promise2, new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms))]);
   }
   var fixtureAllowed = (info) => Array.isArray(info.update?.fixtureSources) && info.update.fixtureSources.length > 0;
-  function describe(info, { source, channel, record, fallback }) {
+  function describe(info, { source, channel, record, fallback, previous }) {
     const versions = new Map((record?.lists || []).map((l) => [l.title, l]));
     const lists = info.lists.map((l) => ({
       title: l.title,
@@ -12637,12 +12649,22 @@ ${scripts.join("\n\n")}}
       channel,
       lists,
       fallback: fallback || null,
+      previous: previous || null,
       appliedAt: record?.appliedAt || 0,
       listsTime: oldestListTime(lists, info.update?.sources),
       expiresMs: hours.length ? Math.min(...hours.map((h) => expiresMs(h))) : expiresMs(null),
       networkFilters,
       cosmeticFilters,
       ruleCount: networkFilters + cosmeticFilters
+    };
+  }
+  function previousChoice(info, slots) {
+    const plan = revertPlan(slots, (record) => !recordProblem(record, info, ENGINE_VERSION));
+    if (!plan) return null;
+    const versions = new Map((plan.record?.lists || []).map((l) => [l.title, l.version]));
+    return {
+      source: plan.record ? "updated" : "bundled",
+      lists: info.lists.map((l) => ({ title: l.title, version: versions.get(l.title) || l.version }))
     };
   }
   async function usable(record, info) {
@@ -12666,6 +12688,10 @@ ${scripts.join("\n\n")}}
     }
     const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(info) ? "fixture" : "live";
     const slots = stored[KEYS[channel]] || {};
+    if (choseBundled(slots.current)) {
+      const blocker2 = WebExtensionBlocker.deserialize(await loadAsset2("engine.bin", "bytes"));
+      return { blocker: blocker2, state: describe(info, { source: "bundled", channel: "bundled", previous: previousChoice(info, slots) }) };
+    }
     let damaged = false;
     for (const slot of ["current", "previous"]) {
       if (!slots[slot]) continue;
@@ -12675,7 +12701,8 @@ ${scripts.join("\n\n")}}
           source: "updated",
           channel,
           record: slots[slot],
-          fallback: damaged ? "previous" : null
+          fallback: damaged ? "previous" : null,
+          previous: slot === "current" ? previousChoice(info, slots) : null
         }) };
       }
       if (DAMAGE.has(problem)) damaged = true;
@@ -12813,10 +12840,11 @@ ${scripts.join("\n\n")}}
           appliedAt: Date.now(),
           removed: result.removed
         };
+        let previous = null;
         try {
           const key = KEYS[channel];
           const slots = (await withTimeout(browser.storage.local.get(key), STORAGE_TIMEOUT_MS))[key] || {};
-          const previous = slots.current && !recordProblem(slots.current, this.info, ENGINE_VERSION) ? slots.current : slots.previous || null;
+          previous = choseBundled(slots.current) ? null : slots.current && !recordProblem(slots.current, this.info, ENGINE_VERSION) ? slots.current : slots.previous || null;
           await withTimeout(
             browser.storage.local.set({ [key]: { current: record, previous }, [KEYS.channel]: channel }),
             STORAGE_TIMEOUT_MS * 4
@@ -12824,9 +12852,53 @@ ${scripts.join("\n\n")}}
         } catch {
           return { outcome: "failed", reason: "save" };
         }
-        const state = describe(this.info, { source: "updated", channel, record });
+        const state = describe(this.info, {
+          source: "updated",
+          channel,
+          record,
+          previous: previousChoice(this.info, { current: record, previous })
+        });
         await this.activate(blocker, state);
         return { outcome: "updated", removed: result.removed, parseMs: result.parseMs, ms: Date.now() - started };
+      } catch {
+        return { outcome: "failed", reason: "internal" };
+      } finally {
+        this.busy = false;
+      }
+    }
+    /**
+     * "Use previous lists": switch the active channel to its last-known-good set (an earlier
+     * download, else the bundled lists) and store that choice, so a restart keeps it. Both
+     * stored records get the full startup checks first. Pages are not reloaded. Never throws.
+     */
+    async revert() {
+      if (this.busy) return { outcome: "failed", reason: "busy" };
+      this.busy = true;
+      try {
+        let stored;
+        try {
+          stored = await withTimeout(browser.storage.local.get([KEYS.live, KEYS.fixture, KEYS.channel]), STORAGE_TIMEOUT_MS);
+        } catch {
+          return { outcome: "failed", reason: "storage" };
+        }
+        const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(this.info) ? "fixture" : "live";
+        const slots = stored[KEYS[channel]] || {};
+        const checked = /* @__PURE__ */ new Map();
+        for (const record of [slots.current, slots.previous]) {
+          if (record && !choseBundled(record)) checked.set(record, await usable(record, this.info));
+        }
+        const plan = revertPlan(slots, (record) => !!checked.get(record)?.blocker);
+        if (!plan) return { outcome: "failed", reason: "no-previous" };
+        const blocker = plan.record ? checked.get(plan.record).blocker : WebExtensionBlocker.deserialize(await this.loadAsset("engine.bin", "bytes"));
+        try {
+          await withTimeout(browser.storage.local.set({ [KEYS[channel]]: plan.next }), STORAGE_TIMEOUT_MS * 4);
+        } catch {
+          return { outcome: "failed", reason: "save" };
+        }
+        const previous = previousChoice(this.info, plan.next);
+        const state = plan.record ? describe(this.info, { source: "updated", channel, record: plan.record, previous }) : describe(this.info, { source: "bundled", channel: "bundled", previous });
+        await this.activate(blocker, state);
+        return { outcome: "reverted" };
       } catch {
         return { outcome: "failed", reason: "internal" };
       } finally {
@@ -12898,6 +12970,8 @@ ${scripts.join("\n\n")}}
           runUpdate(command);
         } else if (command?.command === "UPDATE_TEST" && Number.isInteger(command.request)) {
           runTestHook(command);
+        } else if (command?.command === "REVERT" && Number.isInteger(command.request)) {
+          runRevert(command);
         }
       });
       port.onDisconnect.addListener(() => {
@@ -13073,6 +13147,10 @@ ${scripts.join("\n\n")}}
       timeoutMs: command.timeoutMs
     });
     filtersReport("UPDATE_RESULT", command.request, result);
+  }
+  async function runRevert(command) {
+    if (!updater) return filtersReport("REVERT_RESULT", command.request, { outcome: "failed", reason: "starting" });
+    filtersReport("REVERT_RESULT", command.request, await updater.revert());
   }
   async function runTestHook(command) {
     if (!updater?.fixtureAllowed() || updater.busy) return filtersReport("UPDATE_TEST_RESULT", command.request, { ok: false });

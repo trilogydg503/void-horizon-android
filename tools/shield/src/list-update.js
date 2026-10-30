@@ -141,6 +141,27 @@ export function recordProblem(record, bundledInfo, engineVersion) {
   return null;
 }
 
+/**
+ * "Use previous lists" (owner-chosen rollback). `slots` are one channel's stored
+ * { current, previous }; a current slot of { choice: "bundled" } records that the bundled
+ * lists were chosen over a stored download, so a restart keeps that choice. `usable(record)`
+ * says whether a stored record may be used. Returns { record (null = bundled), next slots }
+ * or null when there is nothing to go back to. Using it twice returns to the start.
+ */
+export const BUNDLED_CHOICE = "bundled";
+export const choseBundled = (slot) => slot?.choice === BUNDLED_CHOICE;
+
+export function revertPlan(slots, usable) {
+  const current = slots?.current;
+  const previous = slots?.previous;
+  if (choseBundled(current)) {
+    return previous && usable(previous) ? { record: previous, next: { current: previous, previous: null } } : null;
+  }
+  if (!current || !usable(current)) return null;
+  if (previous && usable(previous)) return { record: previous, next: { current: previous, previous: current } };
+  return { record: null, next: { current: { choice: BUNDLED_CHOICE }, previous: current } };
+}
+
 /** Oldest list version time among the updatable lists (for scheduling), or 0. */
 export function oldestListTime(lists, sources) {
   const times = (sources || []).map((s) => versionTime(lists.find((l) => l.title === s.title)?.version))

@@ -239,7 +239,7 @@ class BrowserEngine private constructor(
                     notifyReady()
                     updates.onReady(json.optJSONObject("filters"))
                 }
-                "UPDATE_RESULT", "UPDATE_TEST_RESULT" -> {
+                "UPDATE_RESULT", "UPDATE_TEST_RESULT", "REVERT_RESULT" -> {
                     updates.onEvent(json)
                     // The strip and panel show the lists actually in use after any swap.
                     val active = shield as? ShieldStatus.Active
@@ -248,6 +248,8 @@ class BrowserEngine private constructor(
                     }
                     if (json.optString("event") == "UPDATE_RESULT") {
                         Log.i(TAG, "List update outcome=${json.optString("outcome")} reason=${json.optString("reason")}")
+                    } else if (json.optString("event") == "REVERT_RESULT") {
+                        Log.i(TAG, "List revert outcome=${json.optString("outcome")} reason=${json.optString("reason")}")
                     }
                 }
                 "FAILED" -> fail("Shield could not initialize its rules and site settings")

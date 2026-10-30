@@ -55,6 +55,8 @@ function connectControls() {
         runUpdate(command);
       } else if (command?.command === 'UPDATE_TEST' && Number.isInteger(command.request)) {
         runTestHook(command);
+      } else if (command?.command === 'REVERT' && Number.isInteger(command.request)) {
+        runRevert(command);
       }
     });
     port.onDisconnect.addListener(() => {
@@ -233,6 +235,12 @@ async function runUpdate(command) {
   const result = await updater.run({ channel: command.channel === "fixture" ? "fixture" : "live",
     scenario: command.scenario, timeoutMs: command.timeoutMs });
   filtersReport("UPDATE_RESULT", command.request, result);
+}
+
+// "Use previous lists" from the Shield panel; shares the updater's one-at-a-time guard.
+async function runRevert(command) {
+  if (!updater) return filtersReport("REVERT_RESULT", command.request, { outcome: "failed", reason: "starting" });
+  filtersReport("REVERT_RESULT", command.request, await updater.revert());
 }
 
 // Debug builds only (fixture sources in engine-info): reset, damage or reload stored updates.

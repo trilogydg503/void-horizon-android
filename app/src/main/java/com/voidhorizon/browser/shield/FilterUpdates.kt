@@ -8,10 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** One filter list as Horizon Shield reports it. */
 data class FilterList(val title: String, val version: String)
+
+/** What "Use previous lists" switches to: an earlier download ("updated") or the bundled lists. */
+data class PreviousLists(val source: String, val lists: List<FilterList>)
 
 /** The filter lists Horizon Shield is using now, as reported by the extension. */
 data class FilterLists(
@@ -28,6 +32,8 @@ data class FilterLists(
     val ruleCount: Int,
     /** Set when a saved update was damaged: "previous" or "bundled" is in use instead. */
     val fallback: String?,
+    /** What "Use previous lists" switches to, or null when there is nothing to go back to. */
+    val previous: PreviousLists? = null,
 ) {
     companion object {
         private val SOURCES = setOf("bundled", "updated")
@@ -39,15 +45,8 @@ data class FilterLists(
             json ?: return null
             val source = json.optString("source")
             val channel = json.optString("channel")
-            val array = json.optJSONArray("lists") ?: return null
-            if (source !in SOURCES || channel !in CHANNELS || array.length() !in 1..8) return null
-            val lists = (0 until array.length()).map {
-                val item = array.optJSONObject(it) ?: return null
-                val title = item.optString("title")
-                val version = item.optString("version")
-                if (title.isEmpty() || title.length > 100 || version.isEmpty() || version.length > 64) return null
-                FilterList(title, version)
-            }
+            if (source !in SOURCES || channel !in CHANNELS) return null
+            val lists = decodeLists(json.optJSONArray("lists")) ?: return null
             val fallback = if (json.isNull("fallback")) null else json.optString("fallback")
             if (fallback != null && fallback !in FALLBACKS) return null
             val appliedAt = json.optLong("appliedAt", -1)
@@ -55,7 +54,23 @@ data class FilterLists(
             val expiresMs = json.optLong("expiresMs", -1)
             val ruleCount = json.optInt("ruleCount", -1)
             if (appliedAt < 0 || listsTime < 0 || expiresMs <= 0 || ruleCount < 0) return null
-            return FilterLists(source, channel, lists, appliedAt, listsTime, expiresMs, ruleCount, fallback)
+            // A malformed previous choice only hides "Use previous lists", never the lists in use.
+            val previous = json.optJSONObject("previous")?.let { p ->
+                val from = p.optString("source")
+                decodeLists(p.optJSONArray("lists"))?.takeIf { from in SOURCES }?.let { PreviousLists(from, it) }
+            }
+            return FilterLists(source, channel, lists, appliedAt, listsTime, expiresMs, ruleCount, fallback, previous)
+        }
+
+        private fun decodeLists(array: JSONArray?): List<FilterList>? {
+            if (array == null || array.length() !in 1..8) return null
+            return (0 until array.length()).map {
+                val item = array.optJSONObject(it) ?: return null
+                val title = item.optString("title")
+                val version = item.optString("version")
+                if (title.isEmpty() || title.length > 100 || version.isEmpty() || version.length > 64) return null
+                FilterList(title, version)
+            }
         }
     }
 }
@@ -63,6 +78,9 @@ data class FilterLists(
 enum class CheckOutcome { UPDATED, CURRENT, FAILED }
 
 data class CheckResult(val outcome: CheckOutcome, val reason: String?, val at: Long)
+
+/** The result of "Use previous lists"; shown in the panel, never saved or scheduled. */
+data class RevertResult(val ok: Boolean, val reason: String?, val at: Long)
 
 /** When automatic checks run. Pure, so it is unit-tested without a device. */
 object FilterUpdateRules {
@@ -122,6 +140,11 @@ class FilterUpdater(
         private set
     var automatic: Boolean by mutableStateOf(prefs.getBoolean(KEY_AUTOMATIC, true))
         private set
+    var reverting: Boolean by mutableStateOf(false)
+        private set
+    var revertResult: RevertResult? by mutableStateOf(null)
+        private set
+    private var pendingRevert: Int? = null
 
     fun changeAutomatic(on: Boolean) {
         automatic = on
@@ -137,7 +160,7 @@ class FilterUpdater(
 
     /** Called when Shield becomes ready and whenever the app comes to the foreground. */
     fun maybeAutoCheck() {
-        if (!automatic || automaticSuspended || checking) return
+        if (!automatic || automaticSuspended || checking || reverting) return
         val current = lists ?: return
         val due = FilterUpdateRules.due(clock(), current, prefs.getLong(KEY_SUCCESS, 0),
             prefs.getLong(KEY_ATTEMPT, 0), prefs.getInt(KEY_FAILURES, 0))
@@ -146,6 +169,30 @@ class FilterUpdater(
 
     /** The panel's "Check for updates": ignores the schedule and backoff. */
     fun checkNow(): Boolean = start(channelForTesting ?: LIVE, scenarioForTesting, null) != null
+
+    /**
+     * The panel's "Use previous lists": Shield switches to the last-known-good lists (an
+     * earlier download, else the bundled ones) without reloading pages, and keeps that
+     * choice across restarts until the next update or another switch.
+     */
+    fun usePrevious(): Boolean {
+        if (checking || reverting || lists?.previous == null) return false
+        val request = ++nextRequest
+        if (!send(JSONObject().put("command", "REVERT").put("request", request))) {
+            revertResult = RevertResult(false, "unavailable", clock())
+            return false
+        }
+        reverting = true
+        pendingRevert = request
+        main.postDelayed({
+            if (pendingRevert == request) {
+                pendingRevert = null
+                reverting = false
+                revertResult = RevertResult(false, "no-answer", clock())
+            }
+        }, ANSWER_TIMEOUT_MS)
+        return true
+    }
 
     /** Debug test server only (Shield refuses this channel in release builds). */
     @VisibleForTesting
@@ -162,7 +209,7 @@ class FilterUpdater(
     }
 
     private fun start(channel: String, scenario: String?, timeoutMs: Int?): Int? {
-        if (checking) return null
+        if (checking || reverting) return null
         val request = ++nextRequest
         val command = JSONObject().put("command", "UPDATE").put("request", request).put("channel", channel)
         scenario?.let { command.put("scenario", it) }
@@ -184,7 +231,7 @@ class FilterUpdater(
         return request
     }
 
-    /** Handles UPDATE_RESULT / UPDATE_TEST_RESULT from Shield's control port. */
+    /** Handles UPDATE_RESULT / REVERT_RESULT / UPDATE_TEST_RESULT from Shield's control port. */
     fun onEvent(json: JSONObject) {
         val request = json.optInt("request", -1)
         when (json.optString("event")) {
@@ -201,6 +248,15 @@ class FilterUpdater(
                 }
                 val reason = json.optString("reason").takeIf { outcome == CheckOutcome.FAILED && REASON.matches(it) }
                 record(current.channel, outcome, reason ?: if (outcome == CheckOutcome.FAILED) "internal" else null)
+            }
+            "REVERT_RESULT" -> {
+                if (pendingRevert != request) return
+                pendingRevert = null
+                reverting = false
+                FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }
+                val ok = json.optString("outcome") == "reverted"
+                val reason = json.optString("reason").takeIf { !ok && REASON.matches(it) }
+                revertResult = RevertResult(ok, reason ?: if (ok) null else "internal", clock())
             }
             "UPDATE_TEST_RESULT" -> {
                 FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }

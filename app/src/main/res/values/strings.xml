@@ -38,6 +38,13 @@
     <string name="shield_lists_check">Check for updates</string>
     <string name="shield_lists_checking">Checking for updates…</string>
     <string name="shield_lists_automatic">Automatic updates</string>
+    <string name="shield_lists_previous">Use previous lists</string>
+    <string name="shield_lists_previous_running">Restoring the previous lists…</string>
+    <string name="shield_lists_previous_note">Previous: %1$s (%2$s). Switches now without reloading open pages and is kept after a restart. The next update check can install newer lists again.</string>
+    <string name="shield_lists_previous_bundled">bundled with this app</string>
+    <string name="shield_lists_previous_downloaded">downloaded earlier</string>
+    <string name="shield_lists_previous_done">Previous lists restored %1$s.</string>
+    <string name="shield_lists_previous_failed">Could not restore the previous lists: %1$s. The current lists stay active.</string>
     <string name="shield_lists_disclosure">Checks EasyList and EasyPrivacy at easylist.to over HTTPS when they are older than their update period (4 days), and only while VOID HORIZON is open. No cookies or browsing data are sent; easylist.to and its CDN (Cloudflare) see your IP address. A failed, invalid or older download never replaces working lists.</string>
     <string name="shield_reason_network">could not connect</string>
     <string name="shield_reason_timeout">it took too long</string>
@@ -50,6 +57,7 @@
     <string name="shield_reason_busy">another check is running</string>
     <string name="shield_reason_unavailable">Shield was not ready</string>
     <string name="shield_reason_internal">an internal error occurred</string>
+    <string name="shield_reason_no_previous">no usable previous lists are stored</string>
     <string name="shield_gecko">Gecko engine data (separate): Mozilla tracker lists and URL decoration rules; certificate revocation data. Safe Browsing is off. This site choice changes Horizon Shield only.</string>
     <string name="shield_controls_unavailable">Site controls are unavailable while Shield connects.</string>
     <string name="shield_starting">Horizon Shield is starting…</string>

@@ -9,6 +9,15 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-29 Slice 7a — Use previous lists (debug app):** Shield panel → Filter lists has
+**Use previous lists** when a last-known-good set exists. It switches to the earlier
+download (or, after only one download, the lists bundled with the app) without reloading
+pages, keeps that choice after a restart, and a second tap goes back. The next update
+check can install newer lists again. No new list, host or permission. Details:
+[`docs/FILTER-UPDATES.md`](docs/FILTER-UPDATES.md). **Strict** (Slice 7b) is prepared but
+waits for the owner's approval to bundle Fanboy's Annoyance List:
+[`docs/SHIELD-STRICT.md`](docs/SHIELD-STRICT.md).
+
 **2026-10-29 Slice 4 — reopen closed tabs:** the tab switcher
 offers Undo close and Recently closed. Up to 25 normal URLs remain in memory for this
 process; private tabs contribute nothing and cannot access the list. Reopen makes a new

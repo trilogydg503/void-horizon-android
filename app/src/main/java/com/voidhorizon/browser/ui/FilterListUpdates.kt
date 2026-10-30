@@ -55,6 +55,25 @@ fun FilterListUpdates(updates: FilterUpdater, enabled: Boolean) {
             modifier = Modifier.testTag("shield_lists_check")) {
             Text(stringResource(if (updates.checking) R.string.shield_lists_checking else R.string.shield_lists_check))
         }
+        updates.lists?.let { lists ->
+            lists.previous?.let { previous ->
+                // Name only the lists that would change (the uBO subset ships with the app).
+                val changed = previous.lists.filter { p -> lists.lists.none { it.title == p.title && it.version == p.version } }
+                val names = changed.ifEmpty { previous.lists }.joinToString(" · ") { "${it.title} ${it.version}" }
+                TextButton(onClick = { updates.usePrevious() }, enabled = enabled && !updates.checking && !updates.reverting,
+                    modifier = Modifier.testTag("shield_lists_previous")) {
+                    Text(stringResource(if (updates.reverting) R.string.shield_lists_previous_running else R.string.shield_lists_previous))
+                }
+                Text(stringResource(R.string.shield_lists_previous_note, names, stringResource(
+                    if (previous.source == "bundled") R.string.shield_lists_previous_bundled else R.string.shield_lists_previous_downloaded)),
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("shield_lists_previous_note"))
+            }
+        }
+        updates.revertResult?.let { result ->
+            Text(if (result.ok) stringResource(R.string.shield_lists_previous_done, time(result.at))
+                else stringResource(R.string.shield_lists_previous_failed, reasonText(result.reason)),
+                modifier = Modifier.testTag("shield_lists_previous_result"))
+        }
         Row(verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
                 .toggleable(value = updates.automatic, role = Role.Switch, onValueChange = { updates.changeAutomatic(it) })
@@ -81,6 +100,7 @@ private fun reasonText(reason: String?): String {
         r == "save" -> stringResource(R.string.shield_reason_save)
         r == "busy" -> stringResource(R.string.shield_reason_busy)
         r == "unavailable" || r == "starting" -> stringResource(R.string.shield_reason_unavailable)
+        r == "no-previous" -> stringResource(R.string.shield_reason_no_previous)
         else -> stringResource(R.string.shield_reason_internal)
     }
 }
