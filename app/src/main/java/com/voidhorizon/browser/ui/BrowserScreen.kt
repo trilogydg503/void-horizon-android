@@ -115,7 +115,7 @@ fun BrowserScreen(
                             .verticalScroll(rememberScrollState()).testTag("browser_chrome"),
                     ) {
                         if (tab.isPrivate) PrivateTabNotice()
-                        Toolbar(tab, tabs)
+                        Toolbar(tab, tabs, bookmarks, history)
                         if (tab.httpConnection) {
                             Text(stringResource(R.string.connection_http), Modifier.padding(horizontal = 12.dp).testTag("connection_http"),
                                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
@@ -171,7 +171,7 @@ fun BrowserScreen(
 }
 
 @Composable
-private fun Toolbar(tab: BrowserTab, tabs: TabManager) {
+private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore, history: HistoryStore) {
     var tabsPanel by remember { mutableStateOf(false) }
     if (tabsPanel) TabsPanel(tabs) { tabsPanel = false }
     var editing by remember { mutableStateOf(false) }
@@ -235,6 +235,15 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager) {
             keyboard?.hide()
             focus.clearFocus(force = true)
             tabsPanel = true
+        }
+    }
+    // Slice 5: local only, never in private tabs, and only once the user changed the address.
+    if (editing && !tab.isPrivate && tab.searchSettings.suggestions && text.text != tab.url) {
+        AddressSuggestionRows(text.text, bookmarks, history) { url ->
+            tab.submit(url)
+            editing = false
+            keyboard?.hide()
+            focus.clearFocus(force = true)
         }
     }
 }

@@ -20,4 +20,13 @@ class SearchSettings(context: Context) {
         this.provider = provider
         preferences.edit().putString("provider", provider.name).apply()
     }
+
+    /** Local bookmark/history suggestions under the address bar; on by default (owner decision 2026-10-30). */
+    var suggestions: Boolean by mutableStateOf(preferences.getBoolean("localSuggestions", true))
+        private set
+
+    fun enableSuggestions(enabled: Boolean) {
+        suggestions = enabled
+        preferences.edit().putBoolean("localSuggestions", enabled).apply()
+    }
 }

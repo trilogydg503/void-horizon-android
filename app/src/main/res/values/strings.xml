@@ -191,6 +191,7 @@
     <string name="notice_invalid_address">This web address is invalid. Check it and try again; nothing was sent to search.</string>
     <string name="search_title">Search engine</string>
     <string name="search_duckduckgo" translatable="false">DuckDuckGo</string>
+    <string name="search_bing" translatable="false">Bing</string>
     <string name="search_disabled">Disabled</string>
     <string name="search_current">Search: %1$s</string>
     <string name="permissions_startup_checking">Checking saved site permissions before browsing…</string>
@@ -203,7 +204,11 @@
     <string name="licences_terms_at">Terms: %1$s (not included in the app)</string>
     <string name="licences_source">Source: %1$s</string>
     <string name="licences_close">Close</string>
-    <string name="search_disclosure">Search terms are sent to DuckDuckGo over HTTPS only when you press Go. Suggestions are off. Changing this setting does not reload the page.</string>
+    <string name="search_disclosure">Search terms are sent to the search engine you choose, over HTTPS, only when you press Go. Nothing you type is sent before that. DuckDuckGo is the default; Bing is run by Microsoft. Changing this setting does not reload the page.</string>
+    <string name="search_suggestions_title">Suggest from bookmarks and history</string>
+    <string name="search_suggestions_desc">Matches addresses from your bookmarks and the last 90 days of normal-tab history, on this phone only. Nothing you type is sent. Never in private tabs.</string>
+    <string name="suggestion_open">Open %1$s</string>
+    <string name="suggestion_bookmark">Bookmark</string>
     <string name="shield_lists_choices">Enabled filter lists</string>
     <string name="shield_lists_minimum">Keep at least one ads/tracker list enabled. Disabled lists are not used or downloaded. Changes apply to future requests without reloading pages.</string>
     <string name="shield_lists_strict_off">Enable Fanboy’s Annoyance List to make Strict available.</string>

@@ -309,10 +309,19 @@ saved-profile hashes unchanged.
     and `127.x` open over http.
   - `.onion` / `.i2p` → "needs a separate network/browser" message; never searched.
   - `javascript:`, `data:`, `file:`, `intent:`, `about:` … are refused.
-  - **DuckDuckGo search:** words/phrases search over HTTPS when you press Go.
-    Suggestions are off; typing alone sends nothing. Tap **Search: DuckDuckGo**
-    to choose DuckDuckGo or Disabled; the local preference survives restart.
-    Changing it does not reload the current page or interrupt its media.
+  - **Search:** words/phrases search over HTTPS when you press Go; typing alone
+    sends nothing. Tap **Search: DuckDuckGo** (in Tools) to choose DuckDuckGo
+    (default), **Bing** (run by Microsoft; owner decision 2026-10-30) or Disabled;
+    the local preference survives restart. Changing it does not reload the
+    current page or interrupt its media.
+  - **Local suggestions** (Slice 5, on by default; owner decision 2026-10-30):
+    while you edit the address, up to five rows under the bar offer matching
+    addresses from your bookmarks (first) and the last 90 days of normal-tab
+    history. Before you type past the host, history offers site roots
+    (`you` → `youtube.com`). Addresses only, never titles; matching happens on
+    the phone and a tap opens the row. Never in private tabs. Switch: **Suggest
+    from bookmarks and history** in Search options. See
+    [`docs/ADDRESS-SUGGESTIONS.md`](docs/ADDRESS-SUGGESTIONS.md).
   - Malformed explicit HTTP(S) URLs show a local error instead of becoming
     search queries. Malformed, encoded, trailing-dot and Unicode `.onion` /
     `.i2p` input remains local (BUG-006).
@@ -814,8 +823,10 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
   the selected saved normal tab reloads through Shield; background saved tabs
   wait until selected. Typed text never leaves
   the phone before Go. Search queries go to `https://duckduckgo.com/?q=...`
-  only on submission. There are no suggestion, prefetch or search-settings
-  network calls. DuckDuckGo's result page can make its own site requests.
+  (or `https://www.bing.com/search?q=...` if you chose Bing) only on submission.
+  Address suggestions are matched locally from bookmarks and history; there are
+  no remote suggestion, prefetch or search-settings network calls. The search
+  result page can make its own site requests.
 - No telemetry, no accounts, no Safe Browsing (off by default).
 - The engine's own traffic is limited to the three approved Mozilla Remote
   Settings hosts (certificate revocation, tracker lists, signatures). Check it
