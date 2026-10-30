@@ -1,6 +1,20 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-090`
+**Next free ID:** `BUG-091`
+
+### BUG-090 — Legacy fixture wrappers still target the old instrumentation runner
+- Found 2026-10-30 during integration review of `7e39958`; low, own test tooling regression.
+- Status: Verified/Closed (static mappings + no-Activity phone probe, 2026-10-30).
+- `Test-PrivateTabs.ps1` and `Test-SessionRestore.ps1` explicitly name the old runner,
+  which is no longer registered. The session-restore phases intentionally omit the
+  full run listener and therefore also need bookmark-only cleanup for the new guard.
+- Fix: point both wrappers at ProfileSafeRunner; attach BookmarkGuardCleanup to the
+  session wrapper. A no-Activity lifecycle probe checks that listener restores the
+  owner bytes without interfering with the session phase's separate recovery.
+- Patch: `BUG-090-fixture-runner-components.py`. Host 162/162 and both PowerShell
+  AST checks PASS. `phone-bookmark-guard-lifecycle`: synthetic refusal before JUnit
+  and bookmark-only listener 1/1 PASS; five files/absence unchanged, copy removed.
+  Legacy process-death scenarios themselves NOT RUN.
 
 ### BUG-089 — Schema-1 migration backup can be partial or unreadable and still be trusted
 - Found 2026-10-30, Codex review of `7bab509`; medium, recovery integrity.

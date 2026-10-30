@@ -12,7 +12,7 @@ if (-not $vhAdb) { $vhAdb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.ex
 if (-not (Test-Path -LiteralPath $vhAdb)) { throw 'ADB executable not found' }
 if (-not $env:ANDROID_SERIAL) { throw 'Set ANDROID_SERIAL to the authorized USB phone first' }
 $vhPackage = 'com.voidhorizon.browser.debug'
-$vhRunner = "$vhPackage.test/androidx.test.runner.AndroidJUnitRunner"
+$vhRunner = "$vhPackage.test/com.voidhorizon.browser.ProfileSafeRunner"
 $vhRepo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location -LiteralPath $vhRepo
 
@@ -27,7 +27,7 @@ function Assert-Device {
 
 function Invoke-Phase([string]$vhMethod) {
     Assert-Device
-    $vhOutput = @(& $vhAdb shell am instrument -w -r -e class "com.voidhorizon.browser.SessionRestoreTest#$vhMethod" -e vhRestorePhase true $vhRunner)
+    $vhOutput = @(& $vhAdb shell am instrument -w -r -e class "com.voidhorizon.browser.SessionRestoreTest#$vhMethod" -e vhRestorePhase true -e listener com.voidhorizon.browser.BookmarkGuardCleanup $vhRunner)
     $vhOutput | Set-Content -Encoding utf8 "logs\restore-$vhMethod.txt"
     if ($LASTEXITCODE -ne 0 -or -not ($vhOutput -match 'OK \(1 test\)')) {
         throw "Restore phase failed: $vhMethod. Inspect logs\restore-$vhMethod.txt"

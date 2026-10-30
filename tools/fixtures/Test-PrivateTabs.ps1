@@ -12,7 +12,7 @@ if (-not $vhAdb) { $vhAdb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.ex
 if (-not (Test-Path -LiteralPath $vhAdb)) { throw 'ADB not found' }
 if (-not $env:ANDROID_SERIAL) { throw 'Set ANDROID_SERIAL to the selected USB phone' }
 $vhPackage = 'com.voidhorizon.browser.debug'
-$vhRunner = "$vhPackage.test/androidx.test.runner.AndroidJUnitRunner"
+$vhRunner = "$vhPackage.test/com.voidhorizon.browser.ProfileSafeRunner"
 
 function Assert-Device {
     $vhRows = @(& $vhAdb devices -l)
