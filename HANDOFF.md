@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-29 night — Claude Code: review of Codex Slices 3/4 + BUG-081, then Slice 7a**
+  (owner: "Go over Codex recent work. Track any new bugs. Then move on to the next slice"):
+  entered clean `main` at `bf7f08a`; identity verified; Gecko pinned = latest 159.
+  Review of `7384720` (sharing), `eff5cae` (BUG-081) and `757968b` (reopen tabs): **no new
+  defect**; next free stays BUG-082. Slice 7 split: **7a Use previous lists** delivered in
+  **`c67d669`** (latest implementation); **7b Strict** prepared in `41eee78`
+  (`docs/SHIELD-STRICT.md`, `tools/shield/measure-strict.mjs`) and gated on the owner (§6).
+  Daily release 0.1.4 untouched. The ensuing docs commit leaves a clean tree.
+
 - **2026-10-29 — Slice 4 complete (Codex):** owner "Lets continue on" after Slice 3.
   Entered clean `main` at `f60b1fc`. Reopen queue is URL-only, max 25, process-local,
   normal only; private tabs cannot view/consume it. Tab-sheet Undo close / Recently closed
@@ -400,6 +409,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-10-29 night:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered, 80%.
+  Release 0.1.4 (owner's daily app) untouched; debug `c67d669` tree installed over by
+  connected tests (leave-APKs-installed). Nothing playing before/after; launcher in front at
+  entry. Profile files unchanged per runner.
 
 - **Slice 4 (2026-10-29):** USB Pixel 9a, Android 17 / SDK 37, powered at 80%.
   Debug installed over by guarded tests. Release remains 0.1.4 with update time 13:36:15.
@@ -1385,6 +1399,20 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-29 night (Slice 7a, `c67d669`):** baseline before edits: host
+  `unittest discover -s tools\release` **152/152**, `-s tools\canary` **16/16**, Shield
+  `npm test` **40/40**, lint/JVM/debug PASS — automated PASS. After: patch applied +
+  re-run "Already applied" (first attempt refused on a wrong anchor with no writes);
+  `npm run build` (engine.bin unchanged, parity test PASS), `npm test` **41/41**, lint/JVM/
+  debug + androidTest builds PASS. Phone: focused `FilterListsDecodeTest` 2/2;
+  `FilterUpdateTest` first run **0/8** — a dev error in the patch (`previous` declared
+  inside the save try-block → ReferenceError → every update "internal"), fixed in the same
+  uncommitted patch; rerun **8/8** + `verify_filter_updates.py` PASS (fu7prev/fu7back/
+  fu7bundled*/fu7next markers, 40 list requests without Cookie/Referer, media ticks through
+  update + revert). Full `run_phone_suite.py --output logs\phone-7a-full`: **188/188,
+  20/20 audits, restart 1/1, profile unchanged** — device PASS. Strict cost: PC-only
+  measurement (`logs\strict-measure.json`); phone numbers NOT RUN (gated).
 
 - **2026-10-29 Slice 4, in progress:** baseline lint/unit/build PASS; initial changed build
   lint/unit/debug/androidTest compile PASS, JVM **92/92**. First focused phone batch
@@ -2523,6 +2551,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-29 night:** review of Codex `7384720`/`eff5cae`/`757968b` found no defect;
+  Slice 7a's pre-commit ReferenceError is a test-development failure (§4), not a tracked
+  bug. Open: BUG-077 (low, release UI smoke tooling). Next free **BUG-082**.
+
 - **Slice 4:** no new confirmed product defect; BUG-077 remains Open, next free BUG-082.
   Test implementation errors and the early readiness/audit race are documented in §4.
 
@@ -2664,6 +2696,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-29 night — Slice 7b Strict decision.** Ask: "Approve bundling Fanboy's
+  Annoyance List (easylist.to, same host and dual GPL-3.0/CC BY-SA licence as EasyList)
+  for an opt-in Strict mode, including its in-app updates from easylist.to? Or defer
+  Strict and do only per-list on/off controls?" Evidence: `docs/SHIELD-STRICT.md`
+  (+4,207 network / +44,703 cosmetic rules, +2.1 MB engine on the PC).
+- **Optional:** daily-app rebuild (0.1.5) to get Slices 3, 4 and 7a; same routine as 0.1.4.
 
 - **Slice 4:** optional real-site undo/reopen check in debug. Form reset and autoplay
   prevention have fixture evidence; audible sound remains owner-only. No approval blocks
@@ -2878,6 +2917,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-29 night:** Slice 7a done. If the owner approves 7b: bundle Fanboy's list with
+provenance/hash + notices entry, prebuild `engine-strict.bin`, Balanced/Strict in the
+Shield panel (normal profile, saved; private follows), updates fetch the third list only
+in Strict, then measure APK/phone parse/memory and run a fixture annoyance marker audit +
+full suite. If deferred: Slice 7c per-list on/off (at least one ads/tracker list stays on),
+else Slice 5 per the plan below.
 
 **Slice 4 complete (2026-10-29):** next in the agreed priority order is Slice 7,
 Shield Strict + filter-list controls + Use previous lists. Prepare optional list provenance,

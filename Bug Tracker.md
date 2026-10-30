@@ -4,6 +4,10 @@
 
 **Current unresolved (2026-10-29):** BUG-077 (low, release UI smoke assumes a New Tab) Open.
 
+Claude Code review (2026-10-29 night) of Codex Slice 3 `7384720`, BUG-081 `eff5cae` and
+Slice 4 `757968b`: no new defect. Slice 7a (`c67d669`, Use previous lists) full run
+188/188, 20/20 audits; its one pre-commit test failure was fixed before commit (HANDOFF §4).
+
 Slice 4 verification (2026-10-29): no new confirmed product defect. Full phone run
 184/184, 20/20 audits, restart 1/1 + audit; profile hashes unchanged. Test-development
 failures and their corrections are retained in HANDOFF; next free ID stays BUG-082.
