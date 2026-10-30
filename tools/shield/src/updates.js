@@ -18,6 +18,9 @@ import {
 } from "./list-update.js";
 
 const KEYS = { live: "updates.v1.live", fixture: "updates.v1.fixture", channel: "updates.v1.channel" };
+// Strict keeps its own stored updates (they include Fanboy's Annoyance List).
+const keyFor = (channel, info) => KEYS[channel] + (info.mode === "strict" ? ".strict" : "");
+const engineFile = (info) => info.engineFile || "engine.bin";
 const WORKER_TIMEOUT_MS = 180_000;
 const STORAGE_TIMEOUT_MS = 5_000;
 // Problems that mean a stored update is broken (shown), not merely superseded by an app update.
@@ -44,7 +47,7 @@ function describe(info, { source, channel, record, fallback, previous }) {
   const networkFilters = record?.networkFilters ?? info.networkFilters;
   const cosmeticFilters = record?.cosmeticFilters ?? info.cosmeticFilters;
   return {
-    source, channel, lists, fallback: fallback || null, previous: previous || null,
+    source, channel, mode: info.mode || "balanced", lists, fallback: fallback || null, previous: previous || null,
     appliedAt: record?.appliedAt || 0,
     listsTime: oldestListTime(lists, info.update?.sources),
     expiresMs: hours.length ? Math.min(...hours.map((h) => expiresMs(h))) : expiresMs(null),
@@ -78,15 +81,16 @@ async function usable(record, info) {
 export async function loadStartupEngine(info, loadAsset) {
   let stored = {};
   try {
-    stored = await withTimeout(browser.storage.local.get([KEYS.live, KEYS.fixture, KEYS.channel]), STORAGE_TIMEOUT_MS);
+    stored = await withTimeout(browser.storage.local.get([keyFor("live", info), keyFor("fixture", info), KEYS.channel]),
+      STORAGE_TIMEOUT_MS);
   } catch {
     stored = {};
   }
   const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(info) ? "fixture" : "live";
-  const slots = stored[KEYS[channel]] || {};
+  const slots = stored[keyFor(channel, info)] || {};
   // "Use previous lists" chose the bundled lists over a stored download: keep that choice.
   if (choseBundled(slots.current)) {
-    const blocker = WebExtensionBlocker.deserialize(await loadAsset("engine.bin", "bytes"));
+    const blocker = WebExtensionBlocker.deserialize(await loadAsset(engineFile(info), "bytes"));
     return { blocker, state: describe(info, { source: "bundled", channel: "bundled", previous: previousChoice(info, slots) }) };
   }
   let damaged = false;
@@ -99,7 +103,7 @@ export async function loadStartupEngine(info, loadAsset) {
     }
     if (DAMAGE.has(problem)) damaged = true;
   }
-  const blocker = WebExtensionBlocker.deserialize(await loadAsset("engine.bin", "bytes"));
+  const blocker = WebExtensionBlocker.deserialize(await loadAsset(engineFile(info), "bytes"));
   return { blocker, state: describe(info, { source: "bundled", channel: "bundled", fallback: damaged ? "bundled" : null }) };
 }
 
@@ -144,6 +148,11 @@ export class ListUpdater {
     this.getActive = getActive;
     this.activate = activate;
     this.busy = false;
+  }
+
+  /** Balanced/Strict: which bundled lists, sources and stored slots the next operation uses. */
+  setInfo(info) {
+    this.info = info;
   }
 
   sources(channel, scenario) {
@@ -211,7 +220,7 @@ export class ListUpdater {
       };
       let previous = null;
       try {
-        const key = KEYS[channel];
+        const key = keyFor(channel, this.info);
         const slots = (await withTimeout(browser.storage.local.get(key), STORAGE_TIMEOUT_MS))[key] || {};
         // Last-known-good: the record being replaced, if it is still usable; else the older one.
         // After "Use previous lists" chose the bundled lists, those were the last-known-good.
@@ -245,12 +254,13 @@ export class ListUpdater {
     try {
       let stored;
       try {
-        stored = await withTimeout(browser.storage.local.get([KEYS.live, KEYS.fixture, KEYS.channel]), STORAGE_TIMEOUT_MS);
+        stored = await withTimeout(browser.storage.local.get([keyFor("live", this.info), keyFor("fixture", this.info),
+          KEYS.channel]), STORAGE_TIMEOUT_MS);
       } catch {
         return { outcome: "failed", reason: "storage" };
       }
       const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(this.info) ? "fixture" : "live";
-      const slots = stored[KEYS[channel]] || {};
+      const slots = stored[keyFor(channel, this.info)] || {};
       const checked = new Map();
       for (const record of [slots.current, slots.previous]) {
         if (record && !choseBundled(record)) checked.set(record, await usable(record, this.info));
@@ -258,9 +268,9 @@ export class ListUpdater {
       const plan = revertPlan(slots, (record) => !!checked.get(record)?.blocker);
       if (!plan) return { outcome: "failed", reason: "no-previous" };
       const blocker = plan.record ? checked.get(plan.record).blocker
-        : WebExtensionBlocker.deserialize(await this.loadAsset("engine.bin", "bytes"));
+        : WebExtensionBlocker.deserialize(await this.loadAsset(engineFile(this.info), "bytes"));
       try {
-        await withTimeout(browser.storage.local.set({ [KEYS[channel]]: plan.next }), STORAGE_TIMEOUT_MS * 4);
+        await withTimeout(browser.storage.local.set({ [keyFor(channel, this.info)]: plan.next }), STORAGE_TIMEOUT_MS * 4);
       } catch {
         return { outcome: "failed", reason: "save" };
       }
@@ -280,19 +290,20 @@ export class ListUpdater {
 
   async resetFixture() {
     if (!fixtureAllowed(this.info) || this.busy) return false;
-    await browser.storage.local.remove([KEYS.fixture, KEYS.channel]);
+    await browser.storage.local.remove([KEYS.fixture, `${KEYS.fixture}.strict`, KEYS.channel]);
     return true;
   }
 
   /** Damages one stored fixture record so the startup chooser must fall back. */
   async corruptFixture(slot) {
     if (!fixtureAllowed(this.info) || this.busy || !["current", "previous"].includes(slot)) return false;
-    const slots = (await browser.storage.local.get(KEYS.fixture))[KEYS.fixture];
+    const key = keyFor("fixture", this.info);
+    const slots = (await browser.storage.local.get(key))[key];
     const record = slots?.[slot];
     if (!record) return false;
     const bytes = new Uint8Array(record.bytes);
     bytes[bytes.length >> 1] ^= 0xff;
-    await browser.storage.local.set({ [KEYS.fixture]: { ...slots, [slot]: { ...record, bytes } } });
+    await browser.storage.local.set({ [key]: { ...slots, [slot]: { ...record, bytes } } });
     return true;
   }
 

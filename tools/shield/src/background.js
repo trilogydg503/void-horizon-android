@@ -2,7 +2,8 @@
 // into app/src/main/assets/shield/background.js — edit this file, not the bundle.
 //
 // Engine: Ghostery adblocker (MPL-2.0), deserialized from engine.bin, which
-// build.mjs serializes from the bundled EasyList + EasyPrivacy. Newer lists come
+// build.mjs serializes from the bundled EasyList + EasyPrivacy (Strict: engine-strict.bin,
+// which adds Fanboy's Annoyance List). Newer lists come
 // only from the approved sources in engine-info.json, through updates.js (validated,
 // parsed in a worker, swapped atomically); no fromPrebuilt*/fromLists helpers are used.
 //
@@ -38,7 +39,12 @@ function connectControls() {
     nativePort = port;
     port.onMessage.addListener(command => {
       if (command?.command === 'INIT' && !initialized) {
-        try { policy.initialize(command.offSites); initialized = true; initialize(); }
+        try {
+          policy.initialize(command.offSites);
+          startMode = command.mode === "strict" ? "strict" : "balanced";
+          initialized = true;
+          initialize();
+        }
         catch { rejectConfiguration(new Error('Site preferences failed validation')); }
       } else if (command?.command === 'SNAPSHOT' && Number.isInteger(command.tabId)) {
         publish(policy.pages.get(command.tabId));
@@ -57,6 +63,8 @@ function connectControls() {
         runTestHook(command);
       } else if (command?.command === 'REVERT' && Number.isInteger(command.request)) {
         runRevert(command);
+      } else if (command?.command === 'SHIELD_MODE' && Number.isInteger(command.request)) {
+        runMode(command);
       }
     });
     port.onDisconnect.addListener(() => {
@@ -92,10 +100,36 @@ async function loadAsset(name, kind) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-// The engine in use: { blocker, info, state }. A list update swaps it as one assignment.
+// The engine in use: { blocker, info (bundled engine-info), mode, state, modeFallback }.
+// A list update or a level change swaps it as one assignment.
 let current = null;
+// Balanced or Strict, from the app's INIT (its saved choice), before READY and the first page.
+let startMode = "balanced";
+const modeInfo = (info, mode) => (mode === "strict" ? info.strict || null : info);
+async function loadMode(info, mode) {
+  const target = modeInfo(info, mode);
+  if (!target) return { error: "unavailable" };
+  try {
+    return await loadStartupEngine(target, loadAsset);
+  } catch {
+    return { error: "failed" };
+  }
+}
+// Balanced loads at once, as before; Strict replaces it only when the saved choice asks for it.
 const engineLoad = loadAsset("engine-info.json", "json").then(async (info) => ({ info, ...(await loadStartupEngine(info, loadAsset)) }));
-const ready = Promise.all([engineLoad, configuration]).then(([loaded]) => { current = loaded; return loaded; });
+const ready = Promise.all([engineLoad, configuration]).then(async ([loaded]) => {
+  current = { ...loaded, mode: "balanced", modeFallback: null };
+  if (startMode === "strict") {
+    const strict = await loadMode(loaded.info, "strict");
+    // A Strict engine that cannot start leaves working Balanced rules, reported to the panel.
+    if (strict.blocker) current = { ...current, blocker: strict.blocker, state: strict.state, mode: "strict" };
+    else current = { ...current, modeFallback: "strict-unavailable" };
+  }
+  return current;
+});
+/** The state reported to the app, plus what the panel needs for the level choice. */
+const filtersState = () => ({ ...current.state, strictAvailable: !!current.info.strict,
+  modeFallback: current.modeFallback || null });
 
 browser.webRequest.onBeforeRequest.addListener(
   async (details) => {
@@ -202,11 +236,11 @@ ready.then(
     scriptletError = scriptlets.error || null;
     report({
       event: "READY",
-      ruleset: info.ruleset,
+      ruleset: modeInfo(info, current.mode).ruleset,
       ruleCount: state.ruleCount,
       lists: listLabels(state),
       scriptletHosts: scriptlets.hosts,
-      filters: state,
+      filters: filtersState(),
     });
   },
   (err) => report({ event: "FAILED", reason: String(err) })
@@ -221,12 +255,12 @@ async function activate(blocker, state) {
 }
 
 let updater = null;
-ready.then(({ info }) => {
-  updater = new ListUpdater({ info, loadAsset, getActive: () => current, activate });
+ready.then(({ info, mode }) => {
+  updater = new ListUpdater({ info: modeInfo(info, mode), loadAsset, getActive: () => current, activate });
 }, () => {});
 
 function filtersReport(event, request, extra) {
-  report({ event, request, ...extra, filters: current?.state || null,
+  report({ event, request, ...extra, filters: current ? filtersState() : null,
     ruleCount: current?.state.ruleCount || 0, lists: current ? listLabels(current.state) : [] });
 }
 
@@ -235,6 +269,33 @@ async function runUpdate(command) {
   const result = await updater.run({ channel: command.channel === "fixture" ? "fixture" : "live",
     scenario: command.scenario, timeoutMs: command.timeoutMs });
   filtersReport("UPDATE_RESULT", command.request, result);
+}
+
+// Balanced/Strict from the Shield panel (the app saves it after "applied"). The other level's
+// engine is chosen like at startup (its stored update, else its bundled engine) and swapped in
+// one assignment: no reload, no tab or media change. Shares the updater's one-at-a-time guard.
+async function runMode(command) {
+  const mode = command.mode === "strict" ? "strict" : "balanced";
+  const done = (extra) => filtersReport("SHIELD_MODE_RESULT", command.request, extra);
+  if (!updater) return done({ outcome: "failed", reason: "starting" });
+  if (updater.busy) return done({ outcome: "failed", reason: "busy" });
+  if (mode === current.mode) {
+    current = { ...current, modeFallback: null };
+    return done({ outcome: "applied" });
+  }
+  updater.busy = true;
+  try {
+    const loaded = await loadMode(current.info, mode);
+    if (!loaded.blocker) return done({ outcome: "failed", reason: loaded.error });
+    await activate(loaded.blocker, loaded.state);
+    current = { ...current, mode, modeFallback: null };
+    updater.setInfo(modeInfo(current.info, mode));
+    return done({ outcome: "applied" });
+  } catch {
+    return done({ outcome: "failed", reason: "internal" });
+  } finally {
+    updater.busy = false;
+  }
 }
 
 // "Use previous lists" from the Shield panel; shares the updater's one-at-a-time guard.
@@ -254,7 +315,7 @@ async function runTestHook(command) {
       if (ok) {
         updater.busy = true;
         try {
-          const loaded = await loadStartupEngine(current.info, loadAsset);
+          const loaded = await loadStartupEngine(modeInfo(current.info, current.mode), loadAsset);
           await activate(loaded.blocker, loaded.state);
         } finally {
           updater.busy = false;

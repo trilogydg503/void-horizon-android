@@ -14,6 +14,7 @@
     <string name="browser_tools_hide">Hide tools ▴</string>
     <string name="shield_ready_strip">Horizon Shield is ready · site status pending</string>
     <string name="shield_on_strip">Horizon Shield is on</string>
+    <string name="shield_on_strip_strict">Horizon Shield is on · Strict</string>
     <string name="shield_site_off_strip">Horizon Shield is off for this site</string>
     <string name="shield_panel_title">Horizon Shield</string>
     <string name="shield_no_page">Open a web page to view its site protection.</string>
@@ -21,6 +22,17 @@
     <string name="shield_page_count">Requests prevented this document: %1$s</string>
     <string name="shield_count_note">Counts reset on a new document request or reload. Retries with the same request ID count once; cosmetic hiding and Gecko blocks are excluded. At 4,096 the count is capped.</string>
     <string name="shield_mode_balanced">Balanced · EasyList + EasyPrivacy + uBlock YouTube rules</string>
+    <string name="shield_mode_strict">Strict · EasyList + EasyPrivacy + Fanboy\'s Annoyance List + uBlock YouTube rules</string>
+    <string name="shield_level_title">Protection level</string>
+    <string name="shield_level_balanced">Balanced</string>
+    <string name="shield_level_balanced_desc">Ads and trackers: EasyList, EasyPrivacy and the uBlock YouTube rules.</string>
+    <string name="shield_level_strict">Strict</string>
+    <string name="shield_level_strict_desc">Also hides annoyances with Fanboy\'s Annoyance List: social widgets, pop-ups, notification prompts and cookie banners.</string>
+    <string name="shield_level_note">Applies to every tab, including private tabs, and is kept after a restart. Open pages are not reloaded; use Reload to apply it there. Strict can hide useful parts of a site. Hiding a cookie banner neither accepts nor rejects cookies. In Strict, list updates also download Fanboy\'s Annoyance List from easylist.to.</string>
+    <string name="shield_level_switching">Changing the protection level…</string>
+    <string name="shield_level_failed">Could not change the protection level: %1$s. The current level stays active.</string>
+    <string name="shield_level_fallback">Strict could not start, so Balanced is in use. Your Strict choice is kept for the next start.</string>
+    <string name="shield_level_private">Change the protection level from a normal tab.</string>
     <string name="shield_mode_off">Off for this site</string>
     <string name="shield_turn_off">Turn off for this site</string>
     <string name="shield_turn_on">Turn on for this site</string>

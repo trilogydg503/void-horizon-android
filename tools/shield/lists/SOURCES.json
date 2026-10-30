@@ -1,25 +1,36 @@
 {
-    "_comment":  "Filter lists bundled into Horizon Shield. Refresh with tools/shield/update-lists.ps1, review the diff, rebuild (npm run build), retest.",
-    "lists":  [
-                  {
-                      "file":  "easylist.txt",
-                      "title":  "EasyList",
-                      "url":  "https://easylist.to/easylist/easylist.txt",
-                      "version":  "202610121919",
-                      "sha256":  "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
-                      "fetched":  "2026-10-12",
-                      "license":  "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
-                      "attribution":  "The EasyList authors (https://easylist.to/)"
-                  },
-                  {
-                      "file":  "easyprivacy.txt",
-                      "title":  "EasyPrivacy",
-                      "url":  "https://easylist.to/easylist/easyprivacy.txt",
-                      "version":  "202610121919",
-                      "sha256":  "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
-                      "fetched":  "2026-10-12",
-                      "license":  "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
-                      "attribution":  "The EasyList authors (https://easylist.to/)"
-                  }
-              ]
+  "_comment": "Filter lists bundled into Horizon Shield. Refresh with tools/shield/update-lists.ps1, review the diff, rebuild (npm run build), retest.",
+  "lists": [
+    {
+      "file": "easylist.txt",
+      "title": "EasyList",
+      "url": "https://easylist.to/easylist/easylist.txt",
+      "version": "202610121919",
+      "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+      "fetched": "2026-10-12",
+      "license": "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
+      "attribution": "The EasyList authors (https://easylist.to/)"
+    },
+    {
+      "file": "easyprivacy.txt",
+      "title": "EasyPrivacy",
+      "url": "https://easylist.to/easylist/easyprivacy.txt",
+      "version": "202610121919",
+      "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+      "fetched": "2026-10-12",
+      "license": "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
+      "attribution": "The EasyList authors (https://easylist.to/)"
+    },
+    {
+      "file": "fanboy-annoyance.txt",
+      "title": "Fanboy's Annoyance List",
+      "url": "https://easylist.to/easylist/fanboy-annoyance.txt",
+      "version": "202610300055",
+      "sha256": "b94fa78352b3635d1880671ac45987e59a5a31e4afe231d2c9834b3d3dff5b19",
+      "fetched": "2026-10-29",
+      "license": "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "mode": "strict"
+    }
+  ]
 }

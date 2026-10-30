@@ -12623,6 +12623,8 @@ ${scripts.join("\n\n")}}
 
   // src/updates.js
   var KEYS = { live: "updates.v1.live", fixture: "updates.v1.fixture", channel: "updates.v1.channel" };
+  var keyFor = (channel, info) => KEYS[channel] + (info.mode === "strict" ? ".strict" : "");
+  var engineFile = (info) => info.engineFile || "engine.bin";
   var WORKER_TIMEOUT_MS = 18e4;
   var STORAGE_TIMEOUT_MS = 5e3;
   var DAMAGE = /* @__PURE__ */ new Set(["damaged", "schema"]);
@@ -12647,6 +12649,7 @@ ${scripts.join("\n\n")}}
     return {
       source,
       channel,
+      mode: info.mode || "balanced",
       lists,
       fallback: fallback || null,
       previous: previous || null,
@@ -12682,14 +12685,17 @@ ${scripts.join("\n\n")}}
   async function loadStartupEngine(info, loadAsset2) {
     let stored = {};
     try {
-      stored = await withTimeout(browser.storage.local.get([KEYS.live, KEYS.fixture, KEYS.channel]), STORAGE_TIMEOUT_MS);
+      stored = await withTimeout(
+        browser.storage.local.get([keyFor("live", info), keyFor("fixture", info), KEYS.channel]),
+        STORAGE_TIMEOUT_MS
+      );
     } catch {
       stored = {};
     }
     const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(info) ? "fixture" : "live";
-    const slots = stored[KEYS[channel]] || {};
+    const slots = stored[keyFor(channel, info)] || {};
     if (choseBundled(slots.current)) {
-      const blocker2 = WebExtensionBlocker.deserialize(await loadAsset2("engine.bin", "bytes"));
+      const blocker2 = WebExtensionBlocker.deserialize(await loadAsset2(engineFile(info), "bytes"));
       return { blocker: blocker2, state: describe(info, { source: "bundled", channel: "bundled", previous: previousChoice(info, slots) }) };
     }
     let damaged = false;
@@ -12707,7 +12713,7 @@ ${scripts.join("\n\n")}}
       }
       if (DAMAGE.has(problem)) damaged = true;
     }
-    const blocker = WebExtensionBlocker.deserialize(await loadAsset2("engine.bin", "bytes"));
+    const blocker = WebExtensionBlocker.deserialize(await loadAsset2(engineFile(info), "bytes"));
     return { blocker, state: describe(info, { source: "bundled", channel: "bundled", fallback: damaged ? "bundled" : null }) };
   }
   async function download(url, deadline, signal) {
@@ -12764,6 +12770,10 @@ ${scripts.join("\n\n")}}
       this.getActive = getActive;
       this.activate = activate2;
       this.busy = false;
+    }
+    /** Balanced/Strict: which bundled lists, sources and stored slots the next operation uses. */
+    setInfo(info) {
+      this.info = info;
     }
     sources(channel, scenario) {
       if (channel === "live") {
@@ -12842,7 +12852,7 @@ ${scripts.join("\n\n")}}
         };
         let previous = null;
         try {
-          const key = KEYS[channel];
+          const key = keyFor(channel, this.info);
           const slots = (await withTimeout(browser.storage.local.get(key), STORAGE_TIMEOUT_MS))[key] || {};
           previous = choseBundled(slots.current) ? null : slots.current && !recordProblem(slots.current, this.info, ENGINE_VERSION) ? slots.current : slots.previous || null;
           await withTimeout(
@@ -12877,21 +12887,25 @@ ${scripts.join("\n\n")}}
       try {
         let stored;
         try {
-          stored = await withTimeout(browser.storage.local.get([KEYS.live, KEYS.fixture, KEYS.channel]), STORAGE_TIMEOUT_MS);
+          stored = await withTimeout(browser.storage.local.get([
+            keyFor("live", this.info),
+            keyFor("fixture", this.info),
+            KEYS.channel
+          ]), STORAGE_TIMEOUT_MS);
         } catch {
           return { outcome: "failed", reason: "storage" };
         }
         const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(this.info) ? "fixture" : "live";
-        const slots = stored[KEYS[channel]] || {};
+        const slots = stored[keyFor(channel, this.info)] || {};
         const checked = /* @__PURE__ */ new Map();
         for (const record of [slots.current, slots.previous]) {
           if (record && !choseBundled(record)) checked.set(record, await usable(record, this.info));
         }
         const plan = revertPlan(slots, (record) => !!checked.get(record)?.blocker);
         if (!plan) return { outcome: "failed", reason: "no-previous" };
-        const blocker = plan.record ? checked.get(plan.record).blocker : WebExtensionBlocker.deserialize(await this.loadAsset("engine.bin", "bytes"));
+        const blocker = plan.record ? checked.get(plan.record).blocker : WebExtensionBlocker.deserialize(await this.loadAsset(engineFile(this.info), "bytes"));
         try {
-          await withTimeout(browser.storage.local.set({ [KEYS[channel]]: plan.next }), STORAGE_TIMEOUT_MS * 4);
+          await withTimeout(browser.storage.local.set({ [keyFor(channel, this.info)]: plan.next }), STORAGE_TIMEOUT_MS * 4);
         } catch {
           return { outcome: "failed", reason: "save" };
         }
@@ -12908,18 +12922,19 @@ ${scripts.join("\n\n")}}
     // ---- Debug-only test hooks: available only when engine-info lists fixture sources. ----
     async resetFixture() {
       if (!fixtureAllowed(this.info) || this.busy) return false;
-      await browser.storage.local.remove([KEYS.fixture, KEYS.channel]);
+      await browser.storage.local.remove([KEYS.fixture, `${KEYS.fixture}.strict`, KEYS.channel]);
       return true;
     }
     /** Damages one stored fixture record so the startup chooser must fall back. */
     async corruptFixture(slot) {
       if (!fixtureAllowed(this.info) || this.busy || !["current", "previous"].includes(slot)) return false;
-      const slots = (await browser.storage.local.get(KEYS.fixture))[KEYS.fixture];
+      const key = keyFor("fixture", this.info);
+      const slots = (await browser.storage.local.get(key))[key];
       const record = slots?.[slot];
       if (!record) return false;
       const bytes = new Uint8Array(record.bytes);
       bytes[bytes.length >> 1] ^= 255;
-      await browser.storage.local.set({ [KEYS.fixture]: { ...slots, [slot]: { ...record, bytes } } });
+      await browser.storage.local.set({ [key]: { ...slots, [slot]: { ...record, bytes } } });
       return true;
     }
     fixtureAllowed() {
@@ -12951,6 +12966,7 @@ ${scripts.join("\n\n")}}
         if (command?.command === "INIT" && !initialized) {
           try {
             policy.initialize(command.offSites);
+            startMode = command.mode === "strict" ? "strict" : "balanced";
             initialized = true;
             initialize();
           } catch {
@@ -12972,6 +12988,8 @@ ${scripts.join("\n\n")}}
           runTestHook(command);
         } else if (command?.command === "REVERT" && Number.isInteger(command.request)) {
           runRevert(command);
+        } else if (command?.command === "SHIELD_MODE" && Number.isInteger(command.request)) {
+          runMode(command);
         }
       });
       port.onDisconnect.addListener(() => {
@@ -13006,10 +13024,31 @@ ${scripts.join("\n\n")}}
     return new Uint8Array(await response.arrayBuffer());
   }
   var current = null;
+  var startMode = "balanced";
+  var modeInfo = (info, mode) => mode === "strict" ? info.strict || null : info;
+  async function loadMode(info, mode) {
+    const target = modeInfo(info, mode);
+    if (!target) return { error: "unavailable" };
+    try {
+      return await loadStartupEngine(target, loadAsset);
+    } catch {
+      return { error: "failed" };
+    }
+  }
   var engineLoad = loadAsset("engine-info.json", "json").then(async (info) => ({ info, ...await loadStartupEngine(info, loadAsset) }));
-  var ready = Promise.all([engineLoad, configuration]).then(([loaded]) => {
-    current = loaded;
-    return loaded;
+  var ready = Promise.all([engineLoad, configuration]).then(async ([loaded]) => {
+    current = { ...loaded, mode: "balanced", modeFallback: null };
+    if (startMode === "strict") {
+      const strict = await loadMode(loaded.info, "strict");
+      if (strict.blocker) current = { ...current, blocker: strict.blocker, state: strict.state, mode: "strict" };
+      else current = { ...current, modeFallback: "strict-unavailable" };
+    }
+    return current;
+  });
+  var filtersState = () => ({
+    ...current.state,
+    strictAvailable: !!current.info.strict,
+    modeFallback: current.modeFallback || null
   });
   browser.webRequest.onBeforeRequest.addListener(
     async (details) => {
@@ -13110,11 +13149,11 @@ ${scripts.join("\n\n")}}
       scriptletError = scriptlets.error || null;
       report({
         event: "READY",
-        ruleset: info.ruleset,
+        ruleset: modeInfo(info, current.mode).ruleset,
         ruleCount: state.ruleCount,
         lists: listLabels(state),
         scriptletHosts: scriptlets.hosts,
-        filters: state
+        filters: filtersState()
       });
     },
     (err) => report({ event: "FAILED", reason: String(err) })
@@ -13125,8 +13164,8 @@ ${scripts.join("\n\n")}}
     current = { ...current, blocker, state };
   }
   var updater = null;
-  ready.then(({ info }) => {
-    updater = new ListUpdater({ info, loadAsset, getActive: () => current, activate });
+  ready.then(({ info, mode }) => {
+    updater = new ListUpdater({ info: modeInfo(info, mode), loadAsset, getActive: () => current, activate });
   }, () => {
   });
   function filtersReport(event, request, extra) {
@@ -13134,7 +13173,7 @@ ${scripts.join("\n\n")}}
       event,
       request,
       ...extra,
-      filters: current?.state || null,
+      filters: current ? filtersState() : null,
       ruleCount: current?.state.ruleCount || 0,
       lists: current ? listLabels(current.state) : []
     });
@@ -13147,6 +13186,29 @@ ${scripts.join("\n\n")}}
       timeoutMs: command.timeoutMs
     });
     filtersReport("UPDATE_RESULT", command.request, result);
+  }
+  async function runMode(command) {
+    const mode = command.mode === "strict" ? "strict" : "balanced";
+    const done = (extra) => filtersReport("SHIELD_MODE_RESULT", command.request, extra);
+    if (!updater) return done({ outcome: "failed", reason: "starting" });
+    if (updater.busy) return done({ outcome: "failed", reason: "busy" });
+    if (mode === current.mode) {
+      current = { ...current, modeFallback: null };
+      return done({ outcome: "applied" });
+    }
+    updater.busy = true;
+    try {
+      const loaded = await loadMode(current.info, mode);
+      if (!loaded.blocker) return done({ outcome: "failed", reason: loaded.error });
+      await activate(loaded.blocker, loaded.state);
+      current = { ...current, mode, modeFallback: null };
+      updater.setInfo(modeInfo(current.info, mode));
+      return done({ outcome: "applied" });
+    } catch {
+      return done({ outcome: "failed", reason: "internal" });
+    } finally {
+      updater.busy = false;
+    }
   }
   async function runRevert(command) {
     if (!updater) return filtersReport("REVERT_RESULT", command.request, { outcome: "failed", reason: "starting" });
@@ -13162,7 +13224,7 @@ ${scripts.join("\n\n")}}
         if (ok) {
           updater.busy = true;
           try {
-            const loaded = await loadStartupEngine(current.info, loadAsset);
+            const loaded = await loadStartupEngine(modeInfo(current.info, current.mode), loadAsset);
             await activate(loaded.blocker, loaded.state);
           } finally {
             updater.busy = false;

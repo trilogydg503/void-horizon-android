@@ -65,7 +65,7 @@ class BrowserEngine private constructor(
     val protection = ShieldController(context)
 
     /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */
-    val updates = FilterUpdater(context, protection::send)
+    val updates = FilterUpdater(context, protection::send, saveStrict = protection::saveStrict)
 
     /** Tap-only engine update check on the New Tab panel; never automatic (owner decision 2026-10-23). */
     val engineUpdate = EngineUpdateCheck(com.voidhorizon.browser.BuildConfig.GECKOVIEW_VERSION, ::fetchVersionList)
@@ -239,7 +239,7 @@ class BrowserEngine private constructor(
                     notifyReady()
                     updates.onReady(json.optJSONObject("filters"))
                 }
-                "UPDATE_RESULT", "UPDATE_TEST_RESULT", "REVERT_RESULT" -> {
+                "UPDATE_RESULT", "UPDATE_TEST_RESULT", "REVERT_RESULT", "SHIELD_MODE_RESULT" -> {
                     updates.onEvent(json)
                     // The strip and panel show the lists actually in use after any swap.
                     val active = shield as? ShieldStatus.Active
@@ -250,6 +250,9 @@ class BrowserEngine private constructor(
                         Log.i(TAG, "List update outcome=${json.optString("outcome")} reason=${json.optString("reason")}")
                     } else if (json.optString("event") == "REVERT_RESULT") {
                         Log.i(TAG, "List revert outcome=${json.optString("outcome")} reason=${json.optString("reason")}")
+                    } else if (json.optString("event") == "SHIELD_MODE_RESULT") {
+                        Log.i(TAG, "Shield level outcome=${json.optString("outcome")} reason=${json.optString("reason")} " +
+                            "mode=${json.optJSONObject("filters")?.optString("mode")}")
                     }
                 }
                 "FAILED" -> fail("Shield could not initialize its rules and site settings")

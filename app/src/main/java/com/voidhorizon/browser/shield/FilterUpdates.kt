@@ -34,8 +34,19 @@ data class FilterLists(
     val fallback: String?,
     /** What "Use previous lists" switches to, or null when there is nothing to go back to. */
     val previous: PreviousLists? = null,
+    /** "balanced" or "strict" (adds Fanboy's Annoyance List); one level for every tab. */
+    val mode: String = BALANCED,
+    /** Whether this build ships the Strict engine. */
+    val strictAvailable: Boolean = false,
+    /** The saved Strict choice could not start, so Balanced is in use. */
+    val modeFallback: Boolean = false,
 ) {
+    val strict: Boolean get() = mode == STRICT
+
     companion object {
+        const val BALANCED = "balanced"
+        const val STRICT = "strict"
+        private val MODES = setOf(BALANCED, STRICT)
         private val SOURCES = setOf("bundled", "updated")
         private val CHANNELS = setOf("live", "fixture", "bundled")
         private val FALLBACKS = setOf("previous", "bundled")
@@ -59,7 +70,11 @@ data class FilterLists(
                 val from = p.optString("source")
                 decodeLists(p.optJSONArray("lists"))?.takeIf { from in SOURCES }?.let { PreviousLists(from, it) }
             }
-            return FilterLists(source, channel, lists, appliedAt, listsTime, expiresMs, ruleCount, fallback, previous)
+            val mode = json.optString("mode", BALANCED).ifEmpty { BALANCED }
+            if (mode !in MODES) return null
+            return FilterLists(source, channel, lists, appliedAt, listsTime, expiresMs, ruleCount, fallback, previous,
+                mode = mode, strictAvailable = json.optBoolean("strictAvailable"),
+                modeFallback = json.optString("modeFallback") == "strict-unavailable")
         }
 
         private fun decodeLists(array: JSONArray?): List<FilterList>? {
@@ -81,6 +96,9 @@ data class CheckResult(val outcome: CheckOutcome, val reason: String?, val at: L
 
 /** The result of "Use previous lists"; shown in the panel, never saved or scheduled. */
 data class RevertResult(val ok: Boolean, val reason: String?, val at: Long)
+
+/** The result of a Balanced/Strict change; shown in the panel, saved only through the app's choice. */
+data class LevelResult(val ok: Boolean, val reason: String?, val at: Long)
 
 /** When automatic checks run. Pure, so it is unit-tested without a device. */
 object FilterUpdateRules {
@@ -123,6 +141,8 @@ class FilterUpdater(
     context: Context,
     private val send: (JSONObject) -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Saves the level once Shield applied it (ShieldController's preferences, sent in INIT). */
+    private val saveStrict: (Boolean) -> Unit = {},
 ) {
     private val prefs = context.getSharedPreferences("shield-updates-v1", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
@@ -145,6 +165,14 @@ class FilterUpdater(
     var revertResult: RevertResult? by mutableStateOf(null)
         private set
     private var pendingRevert: Int? = null
+    var switchingLevel: Boolean by mutableStateOf(false)
+        private set
+    var levelResult: LevelResult? by mutableStateOf(null)
+        private set
+    private var pendingLevel: Pair<Int, Boolean>? = null
+
+    /** One Shield list operation at a time: a check, Use previous lists or a level change. */
+    val busy: Boolean get() = checking || reverting || switchingLevel
 
     fun changeAutomatic(on: Boolean) {
         automatic = on
@@ -160,7 +188,7 @@ class FilterUpdater(
 
     /** Called when Shield becomes ready and whenever the app comes to the foreground. */
     fun maybeAutoCheck() {
-        if (!automatic || automaticSuspended || checking || reverting) return
+        if (!automatic || automaticSuspended || busy) return
         val current = lists ?: return
         val due = FilterUpdateRules.due(clock(), current, prefs.getLong(KEY_SUCCESS, 0),
             prefs.getLong(KEY_ATTEMPT, 0), prefs.getInt(KEY_FAILURES, 0))
@@ -176,7 +204,7 @@ class FilterUpdater(
      * choice across restarts until the next update or another switch.
      */
     fun usePrevious(): Boolean {
-        if (checking || reverting || lists?.previous == null) return false
+        if (busy || lists?.previous == null) return false
         val request = ++nextRequest
         if (!send(JSONObject().put("command", "REVERT").put("request", request))) {
             revertResult = RevertResult(false, "unavailable", clock())
@@ -189,6 +217,32 @@ class FilterUpdater(
                 pendingRevert = null
                 reverting = false
                 revertResult = RevertResult(false, "no-answer", clock())
+            }
+        }, ANSWER_TIMEOUT_MS)
+        return true
+    }
+
+    /**
+     * The panel's Balanced/Strict choice. Shield swaps engines without reloading pages; the
+     * choice is saved only after Shield applied it, and travels in INIT on the next start.
+     */
+    fun setStrict(strict: Boolean): Boolean {
+        val current = lists ?: return false
+        if (busy || (strict && !current.strictAvailable)) return false
+        val request = ++nextRequest
+        val command = JSONObject().put("command", "SHIELD_MODE").put("request", request)
+            .put("mode", if (strict) FilterLists.STRICT else FilterLists.BALANCED)
+        if (!send(command)) {
+            levelResult = LevelResult(false, "unavailable", clock())
+            return false
+        }
+        switchingLevel = true
+        pendingLevel = request to strict
+        main.postDelayed({
+            if (pendingLevel?.first == request) {
+                pendingLevel = null
+                switchingLevel = false
+                levelResult = LevelResult(false, "no-answer", clock())
             }
         }, ANSWER_TIMEOUT_MS)
         return true
@@ -209,7 +263,7 @@ class FilterUpdater(
     }
 
     private fun start(channel: String, scenario: String?, timeoutMs: Int?): Int? {
-        if (checking || reverting) return null
+        if (busy) return null
         val request = ++nextRequest
         val command = JSONObject().put("command", "UPDATE").put("request", request).put("channel", channel)
         scenario?.let { command.put("scenario", it) }
@@ -248,6 +302,17 @@ class FilterUpdater(
                 }
                 val reason = json.optString("reason").takeIf { outcome == CheckOutcome.FAILED && REASON.matches(it) }
                 record(current.channel, outcome, reason ?: if (outcome == CheckOutcome.FAILED) "internal" else null)
+            }
+            "SHIELD_MODE_RESULT" -> {
+                val (expected, strict) = pendingLevel ?: return
+                if (expected != request) return
+                pendingLevel = null
+                switchingLevel = false
+                FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }
+                val ok = json.optString("outcome") == "applied"
+                if (ok) saveStrict(strict)
+                val reason = json.optString("reason").takeIf { !ok && REASON.matches(it) }
+                levelResult = LevelResult(ok, reason ?: if (ok) null else "internal", clock())
             }
             "REVERT_RESULT" -> {
                 if (pendingRevert != request) return

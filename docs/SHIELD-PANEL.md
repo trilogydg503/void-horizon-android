@@ -11,8 +11,8 @@ GeckoView 158.0.20261007201254. App 0.1.0-debug, built-in Shield 0.3.4.
   attributed separately. Safe Browsing remains off; no new remote sources.
 - Balanced is the bundled baseline. Turn off/on is an explicit normal-site
   choice; private sessions do not inherit normal exceptions. List updates
-  (FILTER-UPDATES.md) and **Use previous lists** (Slice 7a) are delivered; Strict is
-  prepared and awaits an owner decision (SHIELD-STRICT.md). Nothing reloads
+  (FILTER-UPDATES.md), **Use previous lists** (Slice 7a) and the **Protection level**
+  choice Balanced/Strict (Slice 7b, SHIELD-STRICT.md) are delivered. Nothing reloads
   automatically or touches playback.
 - Site keys use `tldts-experimental` 7.4.18 (MIT, already shipped; now a pinned
   direct dependency), with private PSL suffixes enabled. `sub.example.co.uk`

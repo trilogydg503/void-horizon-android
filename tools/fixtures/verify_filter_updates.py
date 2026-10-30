@@ -63,6 +63,13 @@ def main():
                 failures.append(f"{run}: update-marker-{version} reached the server but should be blocked")
             if expect == "a" and not arrived:
                 failures.append(f"{run}: update-marker-{version} never arrived but should load")
+        es = q.get("es")
+        if es in ("a", "b"):
+            arrived = any("/strict/1-popupally-pro-code.js/" in r["path"] for r in hits)
+            if es == "b" and arrived:
+                failures.append(f"{run}: the Strict marker reached the server but Strict should block it")
+            if es == "a" and not arrived:
+                failures.append(f"{run}: the Strict marker never arrived but Balanced should allow it")
         if any(query(r).get("case") == "fu-ad" for r in hits):
             failures.append(f"{run}: the fixture ad reached the server")
         print(f"marker run {run}: v={q.get('v') or '-'} expect {q.get('ev')}, prev={q.get('prev') or '-'} expect {q.get('ep')}")
@@ -72,6 +79,14 @@ def main():
         if r.get("method") != "GET" or r.get("cookie_present") or r.get("referer_present"):
             failures.append(f"list request {r['path']}: method={r.get('method')} cookie={r.get('cookie_present')} "
                             f"referer={r.get('referer_present')}")
+    # Slice 7b: Fanboy's Annoyance List is downloaded only while Strict is on (StrictModeTest).
+    strict_scenarios = {"ok-209901010013"}
+    for r in list_rows:
+        if r.get("file") == "fanboy-annoyance.txt" and r.get("scenario") not in strict_scenarios:
+            failures.append(f"Fanboy's list requested in a Balanced update ({r.get('scenario')})")
+    for scenario in strict_scenarios & {r.get("scenario") for r in list_rows}:
+        if not any(r.get("file") == "fanboy-annoyance.txt" for r in list_rows if r.get("scenario") == scenario):
+            failures.append(f"{scenario}: the Strict update did not download Fanboy's list")
     scenarios = sorted({r.get("scenario") for r in list_rows})
     print(f"list requests: {len(list_rows)} across {len(scenarios)} scenario(s); none carried a Cookie or Referer"
           if list_rows and not any("list request" in f for f in failures) else f"list requests: {len(list_rows)}")

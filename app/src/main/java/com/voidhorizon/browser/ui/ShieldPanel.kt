@@ -38,7 +38,11 @@ fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, dismiss: () -> Unit) {
                 Text(stringResource(R.string.shield_no_page))
             } else {
                 Text(stringResource(R.string.shield_site, page.site))
-                Text(stringResource(if (page.off) R.string.shield_mode_off else R.string.shield_mode_balanced),
+                Text(stringResource(when {
+                    page.off -> R.string.shield_mode_off
+                    engine.updates.lists?.strict == true -> R.string.shield_mode_strict
+                    else -> R.string.shield_mode_balanced
+                }),
                     modifier = Modifier.testTag("shield_site_mode"))
                 Text(stringResource(R.string.shield_page_count, "${page.blocked}${if (page.capped) "+" else ""}"),
                     modifier = Modifier.testTag("shield_page_count"))
@@ -53,6 +57,7 @@ fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, dismiss: () -> Unit) {
                 }
             }
             controller.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            ShieldLevelChoice(engine.updates, enabled = active != null && controller.connected, privateTab = tab.isPrivate)
             Text(stringResource(R.string.shield_lists), style = MaterialTheme.typography.titleSmall)
             active?.lists?.forEach { Text(it, modifier = Modifier.testTag("shield_list_version")) }
             FilterListUpdates(engine.updates, enabled = active != null && controller.connected)

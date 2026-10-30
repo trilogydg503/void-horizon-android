@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Refreshes the bundled EasyList / EasyPrivacy files and their provenance (SOURCES.json).
+  Refreshes the bundled EasyList / EasyPrivacy / Fanboy's Annoyance (Strict only) files and
+  their provenance (SOURCES.json).
 
 .DESCRIPTION
   Downloads each list over HTTPS (size-bounded), prints old -> new version and
@@ -12,16 +13,24 @@
        Watch-UidSockets.ps1, then commit lists + generated assets together.
   Runtime list updates inside the app are a separate, later feature.
 
+.PARAMETER Only
+  Refresh only these files; every other entry in SOURCES.json is kept unchanged.
+
 .EXAMPLE
   .\tools\shield\update-lists.ps1
+.EXAMPLE
+  .\tools\shield\update-lists.ps1 -Only fanboy-annoyance.txt
 #>
+param([string[]]$Only)
 $ErrorActionPreference = "Stop"
 $dir = Join-Path $PSScriptRoot "lists"
 $sourcesPath = Join-Path $dir "SOURCES.json"
 $maxBytes = 20MB
 $lists = @(
     @{ file = "easylist.txt"; url = "https://easylist.to/easylist/easylist.txt" },
-    @{ file = "easyprivacy.txt"; url = "https://easylist.to/easylist/easyprivacy.txt" }
+    @{ file = "easyprivacy.txt"; url = "https://easylist.to/easylist/easyprivacy.txt" },
+    # Owner approval 2026-10-29: Strict mode only (docs/SHIELD-STRICT.md).
+    @{ file = "fanboy-annoyance.txt"; url = "https://easylist.to/easylist/fanboy-annoyance.txt"; mode = "strict" }
 )
 
 $old = @{}
@@ -31,6 +40,10 @@ if (Test-Path $sourcesPath) {
 
 $entries = @()
 foreach ($l in $lists) {
+    if ($Only -and $Only -notcontains $l.file) {
+        if ($old[$l.file]) { $entries += $old[$l.file] }
+        continue
+    }
     $target = Join-Path $dir $l.file
     $tmp = "$target.download"
     curl.exe -sSL --fail --max-time 120 --max-filesize $maxBytes -o $tmp $l.url
@@ -44,7 +57,7 @@ foreach ($l in $lists) {
     $prev = $old[$l.file]
     $prevVersion = if ($prev) { $prev.version } else { "-" }
     Write-Output ("{0,-16} {1} -> {2}  sha256 {3}" -f $l.file, $prevVersion, $versionLine.Matches[0].Groups[1].Value, $sha)
-    $entries += [ordered]@{
+    $entry = [ordered]@{
         file = $l.file
         title = $titleLine.Matches[0].Groups[1].Value
         url = $l.url
@@ -54,6 +67,8 @@ foreach ($l in $lists) {
         license = "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)"
         attribution = "The EasyList authors (https://easylist.to/)"
     }
+    if ($l.mode) { $entry.mode = $l.mode }
+    $entries += $entry
 }
 
 $doc = [ordered]@{

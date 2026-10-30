@@ -737,6 +737,13 @@
       "note": "Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with GPL-3.0-or-later). Attribution: The EasyList authors (https://easylist.to/). Newer versions are downloaded from easylist.to while the app is open."
     },
     {
+      "name": "Fanboy's Annoyance List",
+      "version": "202610300055",
+      "licence": "CC-BY-SA-3.0",
+      "source": "https://easylist.to/easylist/fanboy-annoyance.txt",
+      "note": "Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with GPL-3.0-or-later). Attribution: The EasyList authors (https://easylist.to/). Newer versions are downloaded from easylist.to while the app is open and Strict protection is on."
+    },
+    {
       "name": "com.google.android.gms:play-services-base",
       "version": "18.7.2",
       "licence": "Android-SDK",

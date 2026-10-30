@@ -3,6 +3,7 @@
 //
 // Outputs (committed, so the Gradle build needs no Node):
 //   app/src/main/assets/shield/engine.bin        EasyList + EasyPrivacy (release + debug)
+//   app/src/main/assets/shield/engine-strict.bin Strict: + Fanboy's Annoyance List (lists with mode "strict")
 //   app/src/main/assets/shield/engine-info.json
 //   app/src/main/assets/shield/background.js     bundled src/background.js
 //   app/src/main/assets/shield/content.js        bundled src/content.js
@@ -118,14 +119,17 @@ function buildEngine(name, lists, extraText, ubo, scriptletHosts, fixtureSources
   return { bytes, info };
 }
 
-function writeEngine(dir, { bytes, info }) {
+/** Balanced in engine.bin; Strict in engine-strict.bin, described under `strict` in the same info. */
+function writeEngine(dir, balanced, strict) {
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "engine.bin"), bytes);
+  writeFileSync(join(dir, "engine.bin"), balanced.bytes);
+  writeFileSync(join(dir, "engine-strict.bin"), strict.bytes);
+  const info = { ...balanced.info, strict: { ...strict.info, mode: "strict", engineFile: "engine-strict.bin" } };
   writeFileSync(join(dir, "engine-info.json"), JSON.stringify(info, null, 2) + "\n");
-  console.log(
-    `${info.ruleset}: ${info.networkFilters} network + ${info.cosmeticFilters} cosmetic filters, ` +
-      `${bytes.length} bytes -> ${dir.replace(repo, ".")}`
-  );
+  for (const { bytes, info: i } of [balanced, strict]) {
+    console.log(`${i.ruleset}: ${i.networkFilters} network + ${i.cosmeticFilters} cosmetic filters, ` +
+      `${bytes.length} bytes -> ${dir.replace(repo, ".")}`);
+  }
 }
 
 function writeInput(dir, name, text) {
@@ -159,13 +163,19 @@ const mainDir = join(repo, "app", "src", "main", "assets", "shield");
 const debugDir = join(repo, "app", "src", "debug", "assets", "shield");
 const debugExtra = read(join(here, "lists", "debug-fixture-test.txt"));
 // Debug-only list fixture server (tools/fixtures/list_update_server.py, port 8714) for updater tests.
-const FIXTURE_SOURCES = lists.map((l) => ({ title: l.title, url: `http://localhost:8714/lists/{scenario}/${l.file}` }));
-writeEngine(mainDir, buildEngine("EasyList + EasyPrivacy + uBlock YouTube", [...lists, ubo.list], null, ubo, YOUTUBE_HOSTS));
-writeEngine(
-  debugDir,
-  buildEngine("EasyList + EasyPrivacy + uBlock YouTube + debug fixture rules", [...lists, ubo.list],
-    debugExtra, ubo, [...YOUTUBE_HOSTS, "localhost"], FIXTURE_SOURCES)
-);
+const fixtureSources = (set) => set.map((l) => ({ title: l.title, url: `http://localhost:8714/lists/{scenario}/${l.file}` }));
+// Balanced: every list without a mode. Strict (owner approval 2026-10-29): those plus "strict" lists.
+const balancedLists = lists.filter((l) => !l.mode);
+const strictLists = lists.filter((l) => !l.mode || l.mode === "strict");
+writeEngine(mainDir,
+  buildEngine("EasyList + EasyPrivacy + uBlock YouTube", [...balancedLists, ubo.list], null, ubo, YOUTUBE_HOSTS),
+  buildEngine("EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock YouTube", [...strictLists, ubo.list],
+    null, ubo, YOUTUBE_HOSTS));
+writeEngine(debugDir,
+  buildEngine("EasyList + EasyPrivacy + uBlock YouTube + debug fixture rules", [...balancedLists, ubo.list],
+    debugExtra, ubo, [...YOUTUBE_HOSTS, "localhost"], fixtureSources(balancedLists)),
+  buildEngine("EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock YouTube + debug fixture rules",
+    [...strictLists, ubo.list], debugExtra, ubo, [...YOUTUBE_HOSTS, "localhost"], fixtureSources(strictLists)));
 writeInput(mainDir, "update/ubo-youtube-subset.txt", ubo.list.text);
 writeInput(mainDir, "update/resources.json", ubo.resources);
 writeInput(debugDir, "update/extra.txt", debugExtra);

@@ -11,6 +11,7 @@ Shield panel; **Automatic updates** (default on) can be switched off.
 | --- | --- | --- |
 | EasyList | `https://easylist.to/easylist/easylist.txt` | yes |
 | EasyPrivacy | `https://easylist.to/easylist/easyprivacy.txt` | yes |
+| Fanboy's Annoyance List (Strict only, 2026-10-29) | `https://easylist.to/easylist/fanboy-annoyance.txt` | yes, only while Strict is on ([SHIELD-STRICT.md](SHIELD-STRICT.md)) |
 | uBlock filters (YouTube subset) + uBO resources | pinned in the build (`tools/shield/update-ubo.ps1`) | no — ships with each app build |
 | Debug fixture rules | `tools/shield/lists/debug-fixture-test.txt` | no — debug builds only |
 
@@ -135,7 +136,7 @@ Phone tests: `FilterUpdateTest#usePreviousListsSwapsBetweenTwoDownloadsAndSurviv
   texts stored too. That is a later optimisation.
 - No signature exists for EasyList; trust is HTTPS to `easylist.to` plus the
   validation above.
-- Strict-mode annoyance lists are not part of this; each would need its own
-  licence check and owner approval for its host. Slice 7b preparation and the
-  pending owner decision: [`SHIELD-STRICT.md`](SHIELD-STRICT.md).
+- Strict (owner-approved 2026-10-29) adds Fanboy's Annoyance List from the same host,
+  with its own stored slots; see [`SHIELD-STRICT.md`](SHIELD-STRICT.md). Any other list
+  still needs its own licence check and owner approval for its host.
 - The uBO YouTube subset is updated only with app builds.

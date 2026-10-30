@@ -1,6 +1,55 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-082`
+**Next free ID:** `BUG-084`
+
+### BUG-083 — After Gecko restarts Shield, open tabs never get their Shield status again
+- Severity: medium (site line, counts and "Turn off for this site" vanish for every tab that
+  was open, until the app restarts; blocking itself continues).
+  Found 2026-10-29 by Claude Code (diagnostic full run `phone-7b-full4`).
+- Status: Verified/Closed (device, 2026-10-29).
+- Device/build: Pixel 9a, Android 17 / SDK 37, debug build of the Slice 7b tree,
+  GeckoView 159.0.20261022150525. The code is older: personal release 0.1.4 has it too.
+- Repro: `ShieldReconnectTest` (regression added): load three pages in a tab, disable and
+  re-enable Shield (the BUG-073 engine-restart path), load another page in the same tab.
+- Expected: the new page's Shield state arrives. Actual: none (15 s timeout), every time.
+- Evidence: full run diagnostic — tab 11394 bound, connected, but its state stayed the
+  pre-restart page at generation 260 while newer pages were rejected;
+  `logs\phone-bug083-before2` (focused, deterministic).
+- Root cause: page generations are counted per Shield background instance; a restarted
+  instance starts again from 1, and `ShieldController` kept the old states, so
+  `page.generation < previous.generation` rejected every newer page of an open tab.
+  (Earlier StrictModeTest full-run failures came from ShieldReconnectTest running first.)
+- Patch: `tools/patches/BUG-083-shield-restart-generations.py` (fix),
+  `tools/patches/BUG-083-reconnect-regression.py` (regression).
+- Fix: a new control port clears the page states and asks Shield for a SNAPSHOT of every
+  bound tab.
+- Verification: before fix `ShieldReconnectTest` FAIL (focused, deterministic); after PASS,
+  `ShieldPanelTest` 5/5; full `logs\phone-7b-full5` 193/193, 20/20 audits, restart 1/1.
+- Commits: fixed in the Slice 7b implementation commit (hash in the ensuing docs commit).
+
+### BUG-082 — Shield status and site controls stop after many tabs that never showed a page
+- Severity: medium (a Shield control silently disappears; blocking itself continues).
+  Found 2026-10-29 by Claude Code (Slice 7b full runs, 191/192 twice).
+- Status: Verified/Closed (device, 2026-10-29).
+- Device/build: Pixel 9a, Android 17 / SDK 37, debug build of the Slice 7b tree on `c67d669`,
+  GeckoView 159.0.20261022150525. The code is older: personal release 0.1.4 has it too.
+- Repro: in one app process, open and close 128+ tabs whose only load fails or becomes a
+  download (no document, so the content script never sends BIND), then load a normal page in
+  a new tab. `ShieldStateCapTest` does this with 140 tabs on the never-listened port 8719.
+- Expected: the new page's Shield status, site line and "Turn off for this site" appear.
+- Actual: `tab.protection.state` never arrives (15 s timeout); the panel says "Open a web
+  page to view its site protection." In the full suite, `StrictModeTest` hit the same wall.
+- Evidence: `logs\phone-bug082-before\TEST-Pixel 9a - 17.xml` (timeout at the state wait).
+- Root cause: `ShieldController.update()` keeps per-tab states in a map capped at 128 and
+  ignores new tab ids once full; entries are removed only in `unbind()` for sessions that had
+  bound. STATE arrives for every top-level load, so never-bound tabs leak one entry each.
+- Patch: `tools/patches/BUG-082-shield-state-cap.py`; regression `ShieldStateCapTest` (new).
+- Fix: at the cap, forget the oldest state of a tab with no bound session; bound tabs keep
+  theirs, and a forgotten tab that binds later uses the snapshot its BIND carries.
+- Verification: `ShieldStateCapTest` FAIL before (`logs\phone-bug082-before`), PASS after;
+  the diagnostic full run showed eviction at work (127 never-bound + 1 bound state); full
+  `logs\phone-7b-full5` 193/193, 20/20 audits, restart 1/1.
+- Commits: fixed in the Slice 7b implementation commit (hash in the ensuing docs commit).
 
 **Current unresolved (2026-10-29):** BUG-077 (low, release UI smoke assumes a New Tab) Open.
 

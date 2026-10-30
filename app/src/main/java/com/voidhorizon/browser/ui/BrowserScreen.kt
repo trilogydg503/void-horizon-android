@@ -326,6 +326,7 @@ private fun ShieldStrip(
         status is ShieldStatus.Active -> when {
             !engine.protection.connected || tab.protection.state?.url != tab.url -> stringResource(R.string.shield_ready_strip)
             tab.protection.state?.off == true -> stringResource(R.string.shield_site_off_strip)
+            engine.updates.lists?.strict == true -> stringResource(R.string.shield_on_strip_strict)
             else -> stringResource(R.string.shield_on_strip)
         }
         engine.continueWithoutShield -> stringResource(R.string.shield_unprotected)

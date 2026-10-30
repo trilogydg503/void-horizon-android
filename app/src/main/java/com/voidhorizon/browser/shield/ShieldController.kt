@@ -69,6 +69,8 @@ class ShieldController(context: Context) {
         connected = true
         // BUG-076: a working reconnection replaces the previous port's disconnect notice.
         if (error == DISCONNECTED) error = null
+        // BUG-083: generations count per Shield instance; a restarted one starts again from 1.
+        states.clear()
         candidate.setDelegate(object : WebExtension.PortDelegate {
             override fun onPortMessage(message: Any, source: WebExtension.Port) {
                 if (source !== port) return
@@ -101,7 +103,8 @@ class ShieldController(context: Context) {
         })
         candidate.postMessage(JSONObject().put("command", "INIT").put(
             "offSites", JSONArray(preferences.getStringSet("off", emptySet()).orEmpty().sorted()),
-        ))
+        ).put("mode", if (savedStrict) FilterLists.STRICT else FilterLists.BALANCED))
+        bindings.values.toSet().forEach { candidate.postMessage(JSONObject().put("command", "SNAPSHOT").put("tabId", it)) }
     }
 
     /** Sends a trusted control command to Shield's background; false when not connected. */
@@ -110,6 +113,11 @@ class ShieldController(context: Context) {
         channel.postMessage(command)
         return true
     }
+
+    /** Balanced or Strict for every tab, private ones included; sent in INIT before the first page. */
+    val savedStrict: Boolean get() = preferences.getBoolean(KEY_STRICT, false)
+
+    fun saveStrict(strict: Boolean) = preferences.edit().putBoolean(KEY_STRICT, strict).apply()
 
     fun setMode(page: PageProtection, off: Boolean) {
         val channel = port ?: return
@@ -134,7 +142,11 @@ class ShieldController(context: Context) {
     private fun update(page: PageProtection) {
         // Private snapshots are retained only while the specific live session is bound.
         if (page.private && page.tabId !in bindings.values) return
-        if (states.size >= 128 && page.tabId !in states) return
+        if (states.size >= 128 && page.tabId !in states) {
+            // BUG-082: never-bound tabs (failed loads, downloads) used to fill the map for good.
+            val bound = bindings.values.toSet()
+            states.keys.firstOrNull { it !in bound }?.let { states.remove(it) } ?: return
+        }
         val previous = states[page.tabId]
         if (previous != null && page.generation < previous.generation) return
         states[page.tabId] = page
@@ -176,6 +188,7 @@ class ShieldController(context: Context) {
 
     companion object {
         const val ID = "horizon-shield@voidhorizon.browser"
+        private const val KEY_STRICT = "strict"
         const val DISCONNECTED = "Shield controls disconnected. Site status is unavailable."
     }
 }

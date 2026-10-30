@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ENGINE_VERSION, Request } from "@ghostery/adblocker";
+import { ENGINE_VERSION, FiltersEngine, Request } from "@ghostery/adblocker";
 import { composeEngine, composeText } from "./src/engine-compose.js";
 import {
   BUNDLED_CHOICE, canaryFailures, checkList, choseBundled, countProblem, expiresMs, MAX_LIST_BYTES,
@@ -103,6 +103,24 @@ for (const variant of ["main", "debug"]) {
     assert.equal(composed.networkFilters, i.networkFilters);
     assert.deepEqual(canaryFailures(composed.engine, i.update.canaries, Request), []);
   });
+
+  test(`parity: ${variant} engine-strict.bin = recipe(lists + Fanboy's Annoyance + update inputs)`, () => {
+    const i = info(variant).strict;
+    assert.equal(i.mode, "strict");
+    assert.equal(i.engineFile, "engine-strict.bin");
+    assert.deepEqual(i.update.sources.map((s) => s.title), ["EasyList", "EasyPrivacy", "Fanboy's Annoyance List"]);
+    assert.ok(i.update.sources.every((s) => s.url.startsWith("https://easylist.to/easylist/")));
+    assert.notEqual(i.update.composition, info(variant).update.composition);
+    assert.equal(i.update.fixtureSources?.length, variant === "debug" ? 3 : undefined);
+    const inputs = i.update.inputs;
+    const read = (name) => readFileSync(name.startsWith("update/extra") ? asset("debug", name) : asset("main", name), "utf8");
+    const texts = [listText("easylist.txt"), listText("easyprivacy.txt"), listText("fanboy-annoyance.txt"), read(inputs.uboSubset)];
+    const composed = composeEngine(composeText(texts, inputs.extra ? read(inputs.extra) : null),
+      read(inputs.resources), i.resourcesSha256);
+    assert.equal(sha256(composed.bytes), i.engineSha256);
+    assert.equal(sha256(readFileSync(asset(variant, "engine-strict.bin"))), i.engineSha256);
+    assert.deepEqual(canaryFailures(composed.engine, i.update.canaries, Request), []);
+  });
 }
 
 test("update plan: release fetches only HTTPS easylist.to; debug adds localhost:8714 fixtures", () => {
@@ -178,6 +196,21 @@ test("use previous lists: earlier download, else bundled; twice returns; the bun
   assert.equal(revertPlan({ current: { choice: BUNDLED_CHOICE }, previous: bad }, ok), null);
   assert.equal(revertPlan({}, ok), null);
   assert.equal(revertPlan(undefined, ok), null);
+});
+
+test("Strict fixture marker (StrictModeTest): only the Strict engine blocks it; ads stay blocked in both", () => {
+  const engine = (file) => FiltersEngine.deserialize(new Uint8Array(readFileSync(asset("debug", file))));
+  const balanced = engine("engine.bin");
+  const strict = engine("engine-strict.bin");
+  const request = (path) => Request.fromRawDetails({ url: `http://127.0.0.1:8712${path}`,
+    sourceUrl: "http://localhost:8714/marker.html", type: "image" });
+  const marker = request("/strict/1-popupally-pro-code.js/photo.gif?run=t&case=fu-strict");
+  assert.equal(balanced.match(marker).match, false);
+  assert.equal(strict.match(marker).match, true);
+  assert.equal(strict.match(request("/ok/photo.gif?run=t&case=fu-ok")).match, false);
+  const ad = request("/ads/pixel.gif?run=t&case=fu-ad");
+  assert.equal(balanced.match(ad).match, true);
+  assert.equal(strict.match(ad).match, true);
 });
 
 test("oldest list time covers only the updatable lists", () => {

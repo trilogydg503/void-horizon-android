@@ -119,7 +119,8 @@ def list_components():
             "source": item["url"],
             "note": f"Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with "
                     f"GPL-3.0-or-later). Attribution: {item['attribution']}. Newer versions are downloaded "
-                    f"from easylist.to while the app is open.",
+                    f"from easylist.to while the app is open"
+                    + (" and Strict protection is on." if item.get("mode") == "strict" else "."),
         })
     components.append({
         "name": "uBlock Origin scriptlets, redirect resources and YouTube filter subset",

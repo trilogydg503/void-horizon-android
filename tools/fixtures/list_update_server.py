@@ -41,7 +41,7 @@ REPO = Path(__file__).resolve().parent.parent.parent
 LISTS = REPO / "tools" / "shield" / "lists"
 LOG_LOCK = threading.Lock()
 SCENARIO = re.compile(r"^(ok|trusted|truncated|nocanary|big|badheader|wrongtitle|notutf8|http500|redirect|slow)(?:-(\d{12}))?$")
-FILES = {"easylist.txt", "easyprivacy.txt"}
+FILES = {"easylist.txt", "easyprivacy.txt", "fanboy-annoyance.txt"}  # the last: Strict updates
 
 
 def with_version(text, version):
@@ -84,7 +84,10 @@ def marker_page(q):
         return value if re.fullmatch(pattern, value) else default
     run, v, prev = clean("run", default="none"), clean("v", r"\d{12}"), clean("prev", r"\d{12}")
     ev, ep = clean("ev", r"[ab]", "a"), clean("ep", r"[ab]", "a")
-    tail = f"run={run}&v={v}&prev={prev}&ev={ev}&ep={ep}"
+    es = clean("es", r"[ab]")  # Strict marker expectation (StrictModeTest); absent: not probed
+    tail = f"run={run}&v={v}&prev={prev}&ev={ev}&ep={ep}" + (f"&es={es}" if es else "")
+    strict_probe = (f"probe('strict', '{THIRD}/strict/1-popupally-pro-code.js/photo.gif?{tail}&case=fu-strict');"
+                    if es else "")
     return f"""<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>markers {run}: pending</title></head><body style="background:#05080b;color:white;font:18px sans-serif">
 <h1>List update markers</h1><p id="s">pending</p>
@@ -92,11 +95,11 @@ def marker_page(q):
 const RUN = {json.dumps(run)};
 const state = {{}};
 function done() {{
-  if (Object.keys(state).length < 4) return;
+  if (Object.keys(state).length < {5 if es else 4}) return;
   const trusted = localStorage.getItem('vhTrusted') === null ? 'unset' : 'set';
   localStorage.removeItem('vhTrusted'); // each load reports only what ran on that load
   const plain = window.vhUpdateScriptlet === true ? 'set' : 'unset';
-  const text = `v=${{state.v}} prev=${{state.prev}} ok=${{state.ok}} ad=${{state.ad}} trusted=${{trusted}} plain=${{plain}}`;
+  const text = `v=${{state.v}} prev=${{state.prev}} ok=${{state.ok}} ad=${{state.ad}} trusted=${{trusted}} plain=${{plain}}` + (state.strict ? ` strict=${{state.strict}}` : '');
   document.getElementById('s').textContent = text;
   document.title = `markers ${{RUN}}: ${{text}}`;
 }}
@@ -110,6 +113,7 @@ probe('v', '{THIRD}/update-marker-{v or "none"}/photo.gif?{tail}&case=fu-v');
 probe('prev', '{THIRD}/update-marker-{prev or "none"}/photo.gif?{tail}&case=fu-prev');
 probe('ok', '{THIRD}/ok/photo.gif?{tail}&case=fu-ok');
 probe('ad', '{THIRD}/ads/pixel.gif?{tail}&case=fu-ad');
+{strict_probe}
 </script></body></html>""".encode()
 
 
@@ -147,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
         parts = urlsplit(self.path)
         if parts.path == "/marker.html":
             return self.reply(200, "text/html; charset=utf-8", marker_page(parse_qs(parts.query)))
-        m = re.fullmatch(r"/lists/([a-z0-9-]{1,48})/([a-z]+\.txt)", parts.path)
+        m = re.fullmatch(r"/lists/([a-z0-9-]{1,48})/([a-z-]{1,40}\.txt)", parts.path)
         if not m or m.group(2) not in FILES or not SCENARIO.match(m.group(1)):
             return self.reply(404, "text/plain", b"not found\n")
         scenario, file = m.group(1), m.group(2)

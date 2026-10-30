@@ -14,8 +14,14 @@ application IDs, profiles, signing keys or network settings.
 download (or, after only one download, the lists bundled with the app) without reloading
 pages, keeps that choice after a restart, and a second tap goes back. The next update
 check can install newer lists again. No new list, host or permission. Details:
-[`docs/FILTER-UPDATES.md`](docs/FILTER-UPDATES.md). **Strict** (Slice 7b) is prepared but
-waits for the owner's approval to bundle Fanboy's Annoyance List:
+[`docs/FILTER-UPDATES.md`](docs/FILTER-UPDATES.md).
+
+**2026-10-29 Slice 7b — Horizon Shield Strict (owner-approved):** Shield panel →
+**Protection level**: Balanced (default) or **Strict**, which adds the bundled
+**Fanboy's Annoyance List** (social widgets, pop-ups, notification prompts, cookie
+banners; hiding is not consent). One level for every tab, private included; saved and
+applied before the first page after a restart; switching never reloads pages or stops
+media. Fanboy's list updates from `easylist.to` only while Strict is on. Details:
 [`docs/SHIELD-STRICT.md`](docs/SHIELD-STRICT.md).
 
 **2026-10-29 Slice 4 — reopen closed tabs:** the tab switcher
@@ -345,7 +351,8 @@ saved-profile hashes unchanged.
   request path and swapped in atomically; a bad download never replaces working
   lists, and a damaged saved update falls back to the previous one, then to the
   bundled lists. Details: [`docs/FILTER-UPDATES.md`](docs/FILTER-UPDATES.md).
-  Not yet: Strict mode, scriptlets for other sites.
+  Strict (Fanboy's Annoyance List) is opt-in in the panel ([`docs/SHIELD-STRICT.md`](docs/SHIELD-STRICT.md)).
+  Not yet: scriptlets for other sites, per-list on/off switches.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**. A missing site-control connection also
   times out; that explicit choice can release the pending page (BUG-013).

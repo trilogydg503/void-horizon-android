@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -17,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.voidhorizon.browser.R
 import com.voidhorizon.browser.shield.CheckOutcome
@@ -82,6 +86,44 @@ fun FilterListUpdates(updates: FilterUpdater, enabled: Boolean) {
             Switch(checked = updates.automatic, onCheckedChange = null)
         }
         Text(stringResource(R.string.shield_lists_disclosure), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Balanced / Strict for every tab (Slice 7b). Changing it never reloads a page or touches media. */
+@Composable
+fun ShieldLevelChoice(updates: FilterUpdater, enabled: Boolean, privateTab: Boolean) {
+    val lists = updates.lists ?: return
+    if (!lists.strictAvailable) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.shield_level_title), style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() })
+        for (strict in listOf(false, true)) {
+            val selected = lists.strict == strict
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+                .selectable(selected = selected, enabled = enabled && !privateTab && !updates.busy, role = Role.RadioButton,
+                    onClick = { if (!selected || lists.modeFallback) updates.setStrict(strict) })
+                .testTag(if (strict) "shield_level_strict" else "shield_level_balanced")) {
+                RadioButton(selected = selected, onClick = null)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(if (strict) R.string.shield_level_strict else R.string.shield_level_balanced))
+                    Text(stringResource(if (strict) R.string.shield_level_strict_desc else R.string.shield_level_balanced_desc),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        if (updates.switchingLevel) {
+            Text(stringResource(R.string.shield_level_switching), modifier = Modifier.testTag("shield_level_switching"))
+        }
+        if (lists.modeFallback) {
+            Text(stringResource(R.string.shield_level_fallback), color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("shield_level_fallback"))
+        }
+        updates.levelResult?.takeIf { !it.ok }?.let {
+            Text(stringResource(R.string.shield_level_failed, reasonText(it.reason)), color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("shield_level_failed"))
+        }
+        if (privateTab) Text(stringResource(R.string.shield_level_private), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.shield_level_note), style = MaterialTheme.typography.bodySmall)
     }
 }
 
