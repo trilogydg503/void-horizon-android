@@ -7,7 +7,7 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-10-30 — Codex review + Slice 6b (in progress):** entered clean `main` at
+- **2026-10-30 — Codex review + Slice 6b complete in debug:** entered clean `main` at
   `449ec1b`. Reviewed Claude's `5b7467f` (suggestions/Bing), `7bab509` (folders/export),
   `e4fb8c8` (0.1.6) and their local reports: full 203/203 then 207/207 with 22 audits
   and restart PASS. Bing/local-suggestion owner decisions are already settled.
@@ -19,15 +19,22 @@ milestone; commit it in a docs commit.
   trusted any existing copy; now staged/synced/atomic, with invalid-copy refusal.
   Slice 6b inert UTF-8 HTML import, preview/confirmation and atomic merge are
   implemented. Focused import **5/5 + audit PASS**, profile unchanged. Final local
-  gates: JVM **119/119**, host **161/161**, Shield 17+63, lint/debug/merged-release
+  gates: JVM **119/119**, host **162/162**, Shield 17+63, lint/debug/merged-release
   audit PASS. The intermediate `logs/phone-slice6b-full` has **213/215**, FAIL:
   LocationPermissionsTest and MediaControlsTest had targeted taps refused outside
   the app UID; attribution unknown, not established product defects. Profile hashes
   unchanged. Owner then confirmed readiness for an idle run. Final hardening:
   normalized URL length guard, BUG-089 and pre-JUnit `ProfileSafeRunner` gate.
   Synthetic refusal probe PASS, 5 files/absence unchanged, no tests started.
-  Rebuilt final phone gate `logs/phone-slice6b-final` is in progress.
-  Personal release 0.1.6 remains unchanged; next free BUG-090.
+  Final idle gate `logs/phone-slice6b-final` **PASS: 215/215, 23/23 audits,
+  restart 1/1 + audit**, protected profile unchanged. Implementation `7e39958`.
+  BUG-090 (own test-runner integration) fixed in `8520d31`: legacy wrappers use
+  ProfileSafeRunner and staged session tests get bookmark-only cleanup. Separate
+  no-Activity lifecycle probe **1/1 PASS**, refusal before JUnit PASS, five protected
+  files/absence unchanged and recovery removed. This extra test was not part of the
+  215-test main batch; the later restart compiled/installed the auxiliary test code.
+  BUG-087/088/089/090 Verified/Closed. Personal release 0.1.6 remains unchanged;
+  next free BUG-091. Next agreed slice is 9 (owner cookie-default choice).
 
 - **2026-10-30 midday — Claude Code: Slice 6a + personal release 0.1.6** (owner: "Do Slice 6a
   and then rebuild the app"): Slice 6a bookmark folders + HTML export **`7bab509`**; version
@@ -1540,6 +1547,36 @@ Previous milestones retained:
 
 ## 4. Verification
 
+- **2026-10-30 Slice 6b / Claude review**, `7e39958`, helper correction `8520d31`:
+  - Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525, USB,
+    awake/unlocked; battery 79%, charging at session start. Gecko checker: pinned = latest.
+  - `logs/slice6b-final2-gradle.txt`: `lintDebug testDebugUnitTest assembleDebug
+    :app:assembleDebugAndroidTest :app:processReleaseMainManifest
+    :app:mergeReleaseResources :app:mergeReleaseAssets` PASS, JVM **119/119**;
+    lint 0 errors, 16 warnings, 2 hints. Host **162/162**; both legacy wrapper
+    PowerShell AST checks PASS. `tools/shield` npm: 17 legacy + 63 Node checks,
+    cached YouTube **34/34** PASS. Merged-release audit PASS, all six recipes.
+  - `phone-review6a-before`: folder UI reproduced FAIL, two guard cases PASS.
+    `phone-review6a-after`: **3/3 PASS**. `phone-slice6b-focused`: **5/5 + import
+    server audit PASS**, includes failed/stale/future-schema writes and invalid
+    migration recovery refusal. Protected profile unchanged in each run.
+  - Intermediate `phone-slice6b-full`: **213/215**, two targeted-input refusals;
+    attribution unknown. Final owner-ready idle run `phone-slice6b-final`:
+    **215/215**, **23/23 server audits**, restart **1/1 + audit**, profile unchanged.
+    Counts describe the main batch, not the later auxiliary lifecycle test.
+  - `phone-bookmark-guard-lifecycle`: synthetic refusal starts zero tests as
+    intended; bookmark-only cleanup **1/1 PASS**. Five protected files/absence
+    unchanged; original recovery removed. No owner recovery copy was corrupted.
+  - Debug APK 224,040,867 bytes, SHA-256
+    `daeee2652901135c324057b3dda89de9047de06d757c99d835dcf48a593bda0f`.
+    Local import-preview screenshot inspected. Own captures pulled/removed from
+    phone; own temporary caches removed; no guard files, project reverse mappings
+    or fixture listeners remain. Other historical diagnostics retained.
+  - **NOT RUN / owner:** actual system document-picker round trip, TalkBack and
+    audible media acceptance. In-process document stream/UI and advancing fixture
+    playback are device-observed evidence. Legacy process-death wrapper scenarios
+    NOT RUN. No release APK/signing/install; daily 0.1.6 unchanged.
+
 - **2026-10-30 Slice 6a, `7bab509`** (Pixel 9a / Android 17, debug):
   - `lintDebug`: 0 errors (an earlier draft used `context.getString` in the panel; lint
     rejected it, and status strings are now resolved in composition). `testDebugUnitTest`:
@@ -2952,6 +2989,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-10-30 Slice 6b:** no owner gate blocks the completed debug slice.
+  Optional actual picker round trip: export a bookmark HTML file, then Import…,
+  review the preview and cancel or save deliberately. No real owner import was
+  automated. Daily release rebuild/signing remains a separate owner gate.
+  Slice 9 requires the owner's third-party-cookie default before implementation.
+
 - **2026-10-30 midday — 0.1.6 on the daily app (optional looks):** Bookmarks → New folder,
   move a bookmark with ✎, Export… to Downloads; type `you` in the address bar for
   suggestions; Search options → Bing; Shield panel → the list switches. Release acceptance
@@ -3196,7 +3239,14 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-10-30 midday current:** Slice 6a done and in 0.1.6. Next in the agreed order:
+**2026-10-30 current:** Slice 6b complete in debug (`7e39958`, helper `8520d31`),
+full phone gate PASS above. Next in the agreed order: **Slice 9 — third-party
+cookies**. Inspect Gecko's current cookie policy, present the supported options
+and obtain the owner's default choice before dependent implementation. BUG-077
+remains low-priority release UI-smoke tooling. Next free BUG-091. Real picker and
+release acceptance remain separately labeled owner checks.
+
+**2026-10-30 midday (historical):** Slice 6a done and in 0.1.6. Next in the agreed order:
 **Slice 6b — bookmark HTML import**: pick a file (`OpenDocument`), bounded parsing off the
 UI thread with a small Netscape tokenizer (no jsoup), a plain-text preview (counts, folders,
 skipped `.onion`/`.i2p`/unsafe entries), then **Import and save**, atomic; duplicates of

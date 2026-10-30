@@ -17,6 +17,12 @@ no imported address is opened or downloaded. Cancel keeps the store unchanged.
 The review also fixes BUG-087 (owner bookmark isolation in tests), BUG-088
 (many folders hiding the list), and BUG-089 (migration recovery-copy integrity).
 Details: [BOOKMARK-IMPORT.md](docs/BOOKMARK-IMPORT.md).
+**Device PASS:** 215/215 phone tests, 23/23 server audits, restart 1/1 + audit;
+protected profile unchanged. Separate bookmark guard lifecycle 1/1 PASS and refusal
+before JUnit verified. Automated PASS: 119 JVM, 162 host, Shield, lint/debug build
+and merged-release checks. BUG-087–090 are Verified/Closed (090 corrects legacy
+test-wrapper runner integration). The real system picker round trip remains an
+owner check.
 Personal release **0.1.6 is unchanged**; these changes are in debug.
 
 **2026-10-29 Slice 7c — per-list controls (debug app):** Shield panel → Enabled filter

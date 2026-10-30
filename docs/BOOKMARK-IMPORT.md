@@ -14,8 +14,8 @@ the file again if interrupted. No URI grant is persisted.
 ## Rules and bounds
 
 - Only HTTP(S) URLs accepted by the browser’s navigation rules are imported.
-  Relative URLs, app/data/javascript schemes, userinfo credentials, `.onion` and
-  `.i2p` inputs are skipped. Nothing is submitted to search.
+  Relative URLs, app/data/javascript schemes, `.onion` and `.i2p` inputs are
+  skipped. Userinfo credentials are not retained. Nothing is submitted to search.
 - This is a tokenizer, not an HTML renderer or XML parser. Scripts, styles,
   comments and raw-text sections are ignored. No script runs, entity declaration
   is expanded, bookmark opened, favicon fetched or resource downloaded.
@@ -76,6 +76,14 @@ a run-listener exception to stop execution. No runner/provider ships in release.
 `tools/release/check_bookmark_guard_refusal.py --install --output logs/guard-NEW`
 checks the refusal path using a separate synthetic cache directory; it does not
 corrupt an owner recovery file. Five protected files/absence are compared around it.
+It then runs a no-Activity lifecycle test with bookmark-only cleanup and verifies
+the recovery copy is removed. BUG-090 updates the legacy staged fixture wrappers
+to the registered runner and this narrow cleanup listener.
+
+**2026-10-30 verified in debug:** full Pixel 9a run 215/215, 23/23 server audits,
+restart 1/1 + audit; separate lifecycle 1/1 and pre-JUnit refusal PASS. Protected
+profile unchanged. JVM 119/119, host 162/162, Shield checks, lint/build and merged
+release audit PASS. Implementation `7e39958`; helper integration `8520d31`.
 
 Run from the project root:
 

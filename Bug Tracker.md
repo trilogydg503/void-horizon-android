@@ -15,10 +15,11 @@
   AST checks PASS. `phone-bookmark-guard-lifecycle`: synthetic refusal before JUnit
   and bookmark-only listener 1/1 PASS; five files/absence unchanged, copy removed.
   Legacy process-death scenarios themselves NOT RUN.
+  Fixing commit: `8520d31`.
 
 ### BUG-089 — Schema-1 migration backup can be partial or unreadable and still be trusted
 - Found 2026-10-30, Codex review of `7bab509`; medium, recovery integrity.
-- Status: Fixed — awaiting verification.
+- Status: Verified/Closed (device, 2026-10-30).
 - Repro (static): migration uses `Files.copy` straight to the final backup name,
   and later writes skip the copy whenever that name exists. A copy interrupted by
   I/O/process failure can leave a partial file; a later migration then replaces the
@@ -26,21 +27,26 @@
 - Fix: sync a staged copy, then atomically rename it; an existing backup must be
   bounded schema-1 bookmark JSON. Invalid existing backups are retained and the
   migration fails visibly without replacing current bookmark bytes.
-- Patch: `BUG-089-bookmark-migration-backup.py`; synthetic phone verification pending.
+- Patch: `BUG-089-bookmark-migration-backup.py`; fix `7e39958`.
+- Verification: focused import 5/5 includes invalid recovery-copy refusal, retained
+  current/recovery bytes. Final full phone 215/215 + 23 audits + restart PASS;
+  profile unchanged. Pixel 9a / Android 17 SDK 37 / GeckoView 159, debug.
 
 ### BUG-088 — Many folder chips push the bookmark list outside the manager
 - Found 2026-10-30, Codex review of `7bab509`; medium, bookmark UI.
-- Status: Fixed — awaiting verification.
+- Status: Verified/Closed (device, 2026-10-30).
 - Device/build: Pixel 9a / Android 17 SDK 37 / GeckoView 159, review debug tree.
 - Repro: create 40 folders and one bookmark, open manager. `BookmarkReviewTest`
   fails `bookmark_row_0 is not displayed` in `logs/phone-review6a-before`.
 - Root cause: every folder occupies an unbounded wrapping FlowRow in a fixed header.
 - Fix: a single horizontally scrolling folder row, with bounded chip widths.
-- Patch: `BUG-088-folder-chip-row.py`; after-fix phone check pending.
+- Patch: `BUG-088-folder-chip-row.py`; fix `7e39958`.
+- Verification: `phone-review6a-after` 3/3 PASS; the same 40-folder case shows
+  the bookmark row. Final 215/215 + 23 audits + restart PASS, profile unchanged.
 
 ### BUG-087 — Bookmark folder tests can remove owner entries that match fixture names
 - Found 2026-10-30, Codex review of `7bab509`; severity medium, test data safety.
-- Status: Fixed — awaiting verification.
+- Status: Verified/Closed (device, 2026-10-30).
 - Repro (static): `BookmarkFoldersTest` uses the real bookmark store, adds a fixed URL
   (which returns an existing entry), and its finally block removes every matching URL
   and folder name. An owner entry with either value is deleted. Existing older tests
@@ -50,13 +56,19 @@
 - Fix: a recoverable, digest-checked two-file bookmark guard runs before Activities,
   uses a blank test store, stops subsequent writes and restores exact bytes/absence.
   Synthetic guard regressions cover collisions, interruption and corrupt copies.
-- Patch: `BUG-087-owner-bookmarks.py`; verification pending. No owner loss observed.
+- Patches: `BUG-087-owner-bookmarks.py`, `BUG-087-runner-preflight.py`; fix `7e39958`.
+- Verification: review guard cases PASS, full 215/215 + 23 audits + restart PASS;
+  profile unchanged. Separate synthetic refusal before JUnit and bookmark-only
+  lifecycle 1/1 PASS, five protected files/absence restored, recovery removed.
+  Pixel 9a / Android 17 SDK 37 / GeckoView 159, debug. No owner loss observed.
 
 **2026-10-30 (Claude Code):** review of Codex Slice 7c (`b5cabe5`, `22220bb`) and Slice 5
 (`5b7467f`) found no new bug; next free stays BUG-087. Slice 6a (`7bab509`) and personal
 release 0.1.6 (`e4fb8c8`) added none.
 
 **Current unresolved (2026-10-30):** BUG-077 (low, release UI-smoke tooling) Open.
+BUG-087/088/089/090 Verified/Closed; Slice 6b final full: 215/215, 23/23 audits,
+restart 1/1 + audit; profile unchanged. Auxiliary bookmark lifecycle 1/1 PASS.
 BUG-084/085/086 Verified/Closed. Slice 7c final full3: 201/201, 21/21 audits,
 restart 1/1 + audit; protected profile and original filter choices restored.
 
