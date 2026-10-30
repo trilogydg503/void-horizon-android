@@ -7,6 +7,28 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-30 — Codex review + Slice 6b (in progress):** entered clean `main` at
+  `449ec1b`. Reviewed Claude's `5b7467f` (suggestions/Bing), `7bab509` (folders/export),
+  `e4fb8c8` (0.1.6) and their local reports: full 203/203 then 207/207 with 22 audits
+  and restart PASS. Bing/local-suggestion owner decisions are already settled.
+  New BUG-087: fixture cleanup can remove colliding owner bookmarks/folders; now
+  isolated with a recoverable two-file hash guard. BUG-088: 40 folders hide the
+  list; reproduced on Pixel (`phone-review6a-before`, 2 guard cases pass, UI case
+  FAIL), changed to horizontal folder chips. After-fix review **3/3 PASS**, profile
+  unchanged. BUG-089: migration wrote directly to the final recovery filename and
+  trusted any existing copy; now staged/synced/atomic, with invalid-copy refusal.
+  Slice 6b inert UTF-8 HTML import, preview/confirmation and atomic merge are
+  implemented. Focused import **5/5 + audit PASS**, profile unchanged. Final local
+  gates: JVM **119/119**, host **161/161**, Shield 17+63, lint/debug/merged-release
+  audit PASS. The intermediate `logs/phone-slice6b-full` has **213/215**, FAIL:
+  LocationPermissionsTest and MediaControlsTest had targeted taps refused outside
+  the app UID; attribution unknown, not established product defects. Profile hashes
+  unchanged. Owner then confirmed readiness for an idle run. Final hardening:
+  normalized URL length guard, BUG-089 and pre-JUnit `ProfileSafeRunner` gate.
+  Synthetic refusal probe PASS, 5 files/absence unchanged, no tests started.
+  Rebuilt final phone gate `logs/phone-slice6b-final` is in progress.
+  Personal release 0.1.6 remains unchanged; next free BUG-090.
+
 - **2026-10-30 midday — Claude Code: Slice 6a + personal release 0.1.6** (owner: "Do Slice 6a
   and then rebuild the app"): Slice 6a bookmark folders + HTML export **`7bab509`**; version
   **`e4fb8c8`** (0.1.6 / versionCode 7; latest implementation and the release source). Debug

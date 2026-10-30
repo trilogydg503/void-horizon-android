@@ -67,6 +67,12 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+Slice 6b adds a bounded inert `profile/BookmarkImport` tokenizer and pure merge
+plan, a content-document reader on the IO dispatcher, and trusted preview/confirm
+UI. Atomic persistence precedes publication; no engine/navigation API is invoked.
+There is no HTML renderer, new dependency or manifest component. The final write
+uses the existing synchronous bookmark writer. See [BOOKMARK-IMPORT.md](BOOKMARK-IMPORT.md).
+
 2026-10-18 landscape layout, BUG-056: short, wide available windows (at least
 480dp wide, under 480dp high) collapse
 secondary tool rows behind Tools. Shield state/details remain in a compact row;

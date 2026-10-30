@@ -75,6 +75,9 @@ class BookmarkStore(dir: File) {
     private val dir = dir.apply { mkdirs() }
     private val file = File(dir, FILE)
     private var readOnly = false
+    private var savingStopped = false
+    /** Test-run restoration prevents late callbacks from overwriting restored owner bytes. */
+    fun stopSaving() { savingStopped = true }
 
     /** Schema of the file on disk; the first schema-2 write keeps a copy of a schema-1 file. */
     private var diskVersion = 0
@@ -191,24 +194,50 @@ class BookmarkStore(dir: File) {
         }
     }
 
-    private fun save() {
+    /** Atomic import: reject stale previews; publish nothing until every byte is durable. */
+    fun import(plan: BookmarkImport.Plan): Boolean {
+        if (readOnly || savingStopped || bookmarks.toList() != plan.before || folders.toList() != plan.beforeFolders) return false
+        if (!save(plan.bookmarks, plan.folders)) return false
+        bookmarks.clear(); bookmarks.addAll(plan.bookmarks)
+        folders.clear(); folders.addAll(plan.folders)
+        return true
+    }
+
+    private fun save(saved: List<Bookmark> = bookmarks.toList(), groups: List<BookmarkFolder> = folders.toList()): Boolean {
+        if (savingStopped) return false
         // Schema 1 stays in use until a folder exists, so files without folders keep their old form.
-        val version = if (folders.isEmpty() && bookmarks.all { it.folderId == null }) 1 else VERSION
+        val version = if (groups.isEmpty() && saved.all { it.folderId == null }) 1 else VERSION
         val items = JSONArray()
-        for (b in bookmarks) {
+        for (b in saved) {
             val item = JSONObject().put("id", b.id).put("url", b.url).put("title", b.title).put("added", b.added)
             b.folderId?.let { item.put("folder", it) }
             items.put(item)
         }
         val root = JSONObject().put("version", version)
-        if (version >= 2) root.put("folders", JSONArray().apply { folders.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } })
+        if (version >= 2) root.put("folders", JSONArray().apply { groups.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } })
         val text = root.put("bookmarks", items).toString()
         val temp = File(dir, "$FILE.tmp")
         try {
             // The first schema-2 write keeps the schema-1 file as it was (once; never overwritten).
             val backup = File(dir, BACKUP_V1)
-            if (version >= 2 && diskVersion == 1 && file.exists() && !backup.exists()) {
-                Files.copy(file.toPath(), backup.toPath())
+            if (version >= 2 && diskVersion == 1 && file.exists()) {
+                if (backup.exists()) {
+                    val valid = runCatching {
+                        if (backup.length() > 32L * 1024 * 1024) false else {
+                            val kept = JSONObject(backup.readText(Charsets.UTF_8))
+                            kept.getInt("version") == 1 && kept.optJSONArray("bookmarks") != null
+                        }
+                    }.getOrDefault(false)
+                    if (!valid) throw IOException("Invalid migration recovery copy; retained")
+                } else {
+                    val stagedBackup = File(dir, "$BACKUP_V1.tmp")
+                    try {
+                        val bytes = file.readBytes()
+                        stagedBackup.outputStream().use { output -> output.write(bytes); output.fd.sync() }
+                        if (!stagedBackup.readBytes().contentEquals(bytes)) throw IOException("Recovery copy mismatch")
+                        Files.move(stagedBackup.toPath(), backup.toPath(), StandardCopyOption.ATOMIC_MOVE)
+                    } finally { stagedBackup.delete() }
+                }
             }
             temp.outputStream().use { output ->
                 output.write(text.toByteArray(Charsets.UTF_8))
@@ -217,10 +246,12 @@ class BookmarkStore(dir: File) {
             Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             diskVersion = version
             if (problem == Problem.WRITE_FAILED) problem = null
+            return true
         } catch (e: IOException) {
             Log.w(TAG, "bookmarks not saved: ${e.javaClass.simpleName}")
             temp.delete()
             problem = Problem.WRITE_FAILED
+            return false
         }
     }
 

@@ -3,6 +3,8 @@ package com.voidhorizon.browser.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -131,6 +133,7 @@ fun BookmarksPanel(store: BookmarkStore, tabs: TabManager, dismiss: () -> Unit) 
                 }, enabled = store.bookmarks.isNotEmpty() || store.folders.isNotEmpty(), modifier = Modifier.testTag("bookmarks_export")) {
                     Text(stringResource(R.string.bookmarks_export))
                 }
+                BookmarkImportButton(store)
             }
             Text(stringResource(R.string.bookmarks_export_note), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,7 +141,7 @@ fun BookmarksPanel(store: BookmarkStore, tabs: TabManager, dismiss: () -> Unit) 
                 Text(stringResource(res, count), style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("bookmarks_export_status"))
             }
             if (store.folders.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(view == null, onClick = { view = null }, label = { Text(stringResource(R.string.bookmarks_all)) },
                         modifier = Modifier.testTag("bookmark_folder_all"))
                     FilterChip(view == UNFILED, onClick = { view = UNFILED }, label = { Text(stringResource(R.string.bookmarks_unfiled)) },
@@ -146,7 +149,7 @@ fun BookmarksPanel(store: BookmarkStore, tabs: TabManager, dismiss: () -> Unit) 
                     store.folders.forEachIndexed { i, folder ->
                         FilterChip(view == folder.id, onClick = { view = folder.id },
                             label = { Text(folder.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            modifier = Modifier.testTag("bookmark_folder_$i"))
+                            modifier = Modifier.widthIn(max = 240.dp).testTag("bookmark_folder_$i"))
                     }
                 }
                 store.folder(view)?.let { folder ->

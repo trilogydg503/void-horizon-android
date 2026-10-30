@@ -8,6 +8,8 @@ Tools → **Bookmarks** opens the manager.
   characters become spaces, and spacing is collapsed. Two folders cannot share a name, ignoring
   case. At most 200 folders. There is one level of folders, as on the desktop.
 - Once a folder exists, chips switch the list between **All**, **Unfiled** and each folder.
+  BUG-088 (2026-10-30, debug): the chips scroll horizontally in one row, so many
+  folders cannot push the bookmark list out of view.
   In All, a bookmark in a folder shows `▸ folder name` under its address.
 - With a folder selected, **Rename folder** and **Delete folder** appear. Deleting asks first
   and says how many bookmarks it holds. Those bookmarks move to **Unfiled**; no bookmark is
@@ -20,6 +22,10 @@ Tools → **Bookmarks** opens the manager.
   The panel notes that the file contains your bookmark addresses and titles.
 
 ## Storage
+
+[Slice 6b](BOOKMARK-IMPORT.md) adds previewed HTML import in debug. BUG-087 also
+isolates the owner’s bookmark file and migration backup during instrumentation;
+fixture cleanup no longer operates on the owner’s real bookmark collection.
 
 `files/profile/bookmarks.json` stays app-private and excluded from backup.
 

@@ -1,6 +1,42 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-087`
+**Next free ID:** `BUG-090`
+
+### BUG-089 — Schema-1 migration backup can be partial or unreadable and still be trusted
+- Found 2026-10-30, Codex review of `7bab509`; medium, recovery integrity.
+- Status: Fixed — awaiting verification.
+- Repro (static): migration uses `Files.copy` straight to the final backup name,
+  and later writes skip the copy whenever that name exists. A copy interrupted by
+  I/O/process failure can leave a partial file; a later migration then replaces the
+  live schema-1 file without a usable rollback copy. No owner loss observed.
+- Fix: sync a staged copy, then atomically rename it; an existing backup must be
+  bounded schema-1 bookmark JSON. Invalid existing backups are retained and the
+  migration fails visibly without replacing current bookmark bytes.
+- Patch: `BUG-089-bookmark-migration-backup.py`; synthetic phone verification pending.
+
+### BUG-088 — Many folder chips push the bookmark list outside the manager
+- Found 2026-10-30, Codex review of `7bab509`; medium, bookmark UI.
+- Status: Fixed — awaiting verification.
+- Device/build: Pixel 9a / Android 17 SDK 37 / GeckoView 159, review debug tree.
+- Repro: create 40 folders and one bookmark, open manager. `BookmarkReviewTest`
+  fails `bookmark_row_0 is not displayed` in `logs/phone-review6a-before`.
+- Root cause: every folder occupies an unbounded wrapping FlowRow in a fixed header.
+- Fix: a single horizontally scrolling folder row, with bounded chip widths.
+- Patch: `BUG-088-folder-chip-row.py`; after-fix phone check pending.
+
+### BUG-087 — Bookmark folder tests can remove owner entries that match fixture names
+- Found 2026-10-30, Codex review of `7bab509`; severity medium, test data safety.
+- Status: Fixed — awaiting verification.
+- Repro (static): `BookmarkFoldersTest` uses the real bookmark store, adds a fixed URL
+  (which returns an existing entry), and its finally block removes every matching URL
+  and folder name. An owner entry with either value is deleted. Existing older tests
+  also use fixture-name cleanup. Historical empty/simple-profile hash PASS does not
+  cover collisions or interrupted cleanup.
+- Expected: owner bookmark bytes and the schema-1 backup are isolated and restored.
+- Fix: a recoverable, digest-checked two-file bookmark guard runs before Activities,
+  uses a blank test store, stops subsequent writes and restores exact bytes/absence.
+  Synthetic guard regressions cover collisions, interruption and corrupt copies.
+- Patch: `BUG-087-owner-bookmarks.py`; verification pending. No owner loss observed.
 
 **2026-10-30 (Claude Code):** review of Codex Slice 7c (`b5cabe5`, `22220bb`) and Slice 5
 (`5b7467f`) found no new bug; next free stays BUG-087. Slice 6a (`7bab509`) and personal

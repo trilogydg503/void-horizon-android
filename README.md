@@ -9,6 +9,16 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-30 Slice 6b — bookmark HTML import (debug):** Bookmarks → **Import…**
+reads bounded UTF-8 Netscape bookmark HTML locally, previews additions/skips and
+saves only after **Import and save**. Duplicates preserve existing bookmarks;
+nested folders flatten to one level. Unsafe and separate-network URLs are skipped;
+no imported address is opened or downloaded. Cancel keeps the store unchanged.
+The review also fixes BUG-087 (owner bookmark isolation in tests), BUG-088
+(many folders hiding the list), and BUG-089 (migration recovery-copy integrity).
+Details: [BOOKMARK-IMPORT.md](docs/BOOKMARK-IMPORT.md).
+Personal release **0.1.6 is unchanged**; these changes are in debug.
+
 **2026-10-29 Slice 7c — per-list controls (debug app):** Shield panel → Enabled filter
 lists lets you switch EasyList, EasyPrivacy and Fanboy’s Annoyance List on/off. At
 least one ads/tracker list stays on. Disabled lists are neither used nor downloaded;

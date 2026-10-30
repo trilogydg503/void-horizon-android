@@ -36,6 +36,7 @@ class FixtureHistoryCleanup : RunListener() {
         OwnerDownloadGuard.restore()
         OwnerSessionGuard.restore()
         OwnerFilterChoiceGuard.restore()
+        OwnerBookmarkGuard.restore()
     }
 
     companion object {

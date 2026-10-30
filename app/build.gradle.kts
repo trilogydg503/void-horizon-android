@@ -22,7 +22,7 @@ android {
         // The bundled engine version, compared by the tap-only engine update check.
         buildConfigField("String", "GECKOVIEW_VERSION", "\"${libs.versions.geckoview.get()}\"")
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "com.voidhorizon.browser.ProfileSafeRunner"
         // Tests run in the owner's real profile: remove the history entries a run's fixture visits create
         // and put the owner's saved tabs back (BUG-028). One listener only: a comma-separated value
         // keeps just its first entry in this setup.
