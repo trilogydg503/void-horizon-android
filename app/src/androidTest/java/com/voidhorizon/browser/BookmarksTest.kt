@@ -110,7 +110,7 @@ class BookmarksTest {
         assertNotNull(recovered.add("https://example.com/b", "B"))
         assertEquals(1, BookmarkStore(temp).bookmarks.size)
 
-        val newer = """{"version":2,"bookmarks":[{"id":"x","url":"https://example.com/n","title":"N","added":1}]}"""
+        val newer = """{"version":3,"bookmarks":[{"id":"x","url":"https://example.com/n","title":"N","added":1}]}"""
         File(temp, BookmarkStore.FILE).writeText(newer)
         val readOnly = BookmarkStore(temp)
         assertEquals(BookmarkStore.Problem.NEWER_VERSION, readOnly.problem)

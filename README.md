@@ -303,6 +303,12 @@ saved-profile hashes unchanged.
   delete ✕, and a filter once there are more than five. Stored only on the
   phone (`files/profile/bookmarks.json`, excluded from backup); only ordinary
   web addresses are accepted. A damaged file is kept aside, never deleted.
+  **Folders** (Slice 6a): **New folder**, one level plus **Unfiled**; chips switch
+  between All / Unfiled / a folder; ✎ edits the title and the folder; deleting a
+  folder moves its bookmarks to Unfiled. The first folder upgrades the file to
+  schema 2 and keeps the old file as `bookmarks-v1-backup.json`. **Export…**
+  writes standard Netscape bookmark HTML to a file you choose in the Android file
+  picker. See [`docs/BOOKMARK-FOLDERS.md`](docs/BOOKMARK-FOLDERS.md).
 - Each tab has an **address bar**, back / forward / reload / stop, a
   progress bar, and system back walking the page history.
   - Bare domains open over **HTTPS** (Gecko HTTPS-only mode is on); `localhost`
