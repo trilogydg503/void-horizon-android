@@ -25,7 +25,7 @@
   bound tab.
 - Verification: before fix `ShieldReconnectTest` FAIL (focused, deterministic); after PASS,
   `ShieldPanelTest` 5/5; full `logs\phone-7b-full5` 193/193, 20/20 audits, restart 1/1.
-- Commits: fixed in the Slice 7b implementation commit (hash in the ensuing docs commit).
+- Commits: fixed in `5228da3` (Slice 7b implementation); shipped in personal release 0.1.5.
 
 ### BUG-082 — Shield status and site controls stop after many tabs that never showed a page
 - Severity: medium (a Shield control silently disappears; blocking itself continues).
@@ -49,9 +49,9 @@
 - Verification: `ShieldStateCapTest` FAIL before (`logs\phone-bug082-before`), PASS after;
   the diagnostic full run showed eviction at work (127 never-bound + 1 bound state); full
   `logs\phone-7b-full5` 193/193, 20/20 audits, restart 1/1.
-- Commits: fixed in the Slice 7b implementation commit (hash in the ensuing docs commit).
+- Commits: fixed in `5228da3` (Slice 7b implementation); shipped in personal release 0.1.5.
 
-**Current unresolved (2026-10-29):** BUG-077 (low, release UI smoke assumes a New Tab) Open.
+**Current unresolved (2026-10-29):** BUG-077 (low, release UI smoke assumes a New Tab) Open. BUG-082/083 Verified/Closed (`5228da3`, in 0.1.5).
 
 Claude Code review (2026-10-29 night) of Codex Slice 3 `7384720`, BUG-081 `eff5cae` and
 Slice 4 `757968b`: no new defect. Slice 7a (`c67d669`, Use previous lists) full run

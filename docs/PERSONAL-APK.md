@@ -31,6 +31,36 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.5 — 2026-10-29 night (installed over 0.1.4)
+
+Adds Horizon Shield **Strict** with Fanboy's Annoyance List (Slice 7b, owner-approved),
+**Use previous lists** (7a), page sharing (Slice 3), reopen closed tabs (Slice 4) and the
+BUG-082/083 Shield-status fixes. Built from committed `25eccf3` (versionCode 6) with the
+same personal key (owner: "approved, bundle Fanboy's list for Strict and then rebuild
+daily app").
+
+`logs/personal-release/Void-Horizon-0.1.5-arm64.apk`, 201,112,488 bytes (+3,412,045 vs 0.1.4,
+mostly the Strict engine). SHA-256: `48187e2cc3ae50c8fd21421f141f69fe7e9abd5333674c83a750acc40e9bceb0`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1.5/`.
+
+- Gecko pinned = latest 159.0.20261022150525. `npm test` (tools\shield) **44/44**.
+- Debug suite on the same source: **193/193**, 20/20 audits, restart 1/1, profile unchanged.
+- `check_release_clean.py` on the unsigned release APK: **CLEAN**; control on the canary APK
+  from the same Gradle run found every marker.
+- Preflight `preflight-0.1.5.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN** (version 0.1.5/6,
+  certificate, 21 assets incl. `engine-strict.bin`, bound to `25eccf3`, R8 evidence).
+- YouTube canary `test-results\youtube-canary\2026-10-29_1943.json`: **5/5 PASS** (Balanced,
+  EasyList 202610300237 / EasyPrivacy 202610300232); Layer 1 exit 0. Strict is not part of
+  the canary.
+- Before install: release app not running, launcher in front, no playback.
+  `adb install -r` over 0.1.4: Success; `firstInstallTime` unchanged (2026-10-23 15:42:09).
+- First launch (device PASS, PID-scoped `first-launch-0.1.5.txt`): `Shield active` Balanced,
+  128,340 rules; media session inactive; MainActivity in front. No input was sent.
+- **Not yet on the release build:** switching to Strict (owner: Shield panel → Protection
+  level → Strict), real-site look of Strict, Use previous lists, sharing and reopen.
+  Release acceptance and UI smoke were not run on the owner's profile.
+
 ## Personal release 0.1.4 — 2026-10-29 (installed over 0.1.3)
 
 Adds page dialogs and form pickers (BUG-078), the long-press menu for links and images

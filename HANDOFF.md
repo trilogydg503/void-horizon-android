@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-29 late night — Claude Code: Slice 7b Strict + BUG-082/083 + personal release
+  0.1.5** (owner: "approved, bundle Fanboy's list for Strict and then rebuild daily app"):
+  Fanboy's Annoyance List bundled (easylist.to, pinned), Strict engine, Protection level in
+  the panel. Two older Shield-status bugs found by full runs, reproduced first and fixed:
+  BUG-082 (never-bound tabs filled the 128 page states) and BUG-083 (after Gecko restarts
+  Shield, open tabs rejected newer pages). Implementation **`5228da3`**; version **`25eccf3`**
+  (latest implementation). 0.1.5 built/signed/clean/preflight/canary PASS and installed over
+  0.1.4 (profile kept). The ensuing docs commit leaves a clean tree.
+
 - **2026-10-29 night — Claude Code: review of Codex Slices 3/4 + BUG-081, then Slice 7a**
   (owner: "Go over Codex recent work. Track any new bugs. Then move on to the next slice"):
   entered clean `main` at `bf7f08a`; identity verified; Gecko pinned = latest 159.
@@ -409,6 +418,12 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-10-29 late night:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
+  80%. Personal release **0.1.5** installed over 0.1.4 (firstInstallTime unchanged), launched
+  once, left on its MainActivity, nothing playing. Debug app: `5228da3` tree via connected
+  tests; its saved Shield level verified back to Balanced after the restart test. The canary
+  app (`com.voidhorizon.browser.canary`) remains installed with its data cleared by the script.
 
 - **2026-10-29 night:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered, 80%.
   Release 0.1.4 (owner's daily app) untouched; debug `c67d669` tree installed over by
@@ -1399,6 +1414,24 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-29 late night (Slice 7b + BUG-082/083, `5228da3`; release 0.1.5):**
+  - automated PASS: `npm run build` (Balanced engine.bin unchanged; Strict 114,395 network
+    + 69,238 cosmetic, 7,644,693 B), `npm test` **44/44** (Strict parity main/debug, Strict
+    marker), lint/JVM/debug/androidTest builds, notices regenerated (+1 component, 138).
+  - device PASS: focused `StrictModeTest` 4/4 + `verify_filter_updates.py` PASS (Strict
+    marker blocked only in Strict; Fanboy fetched only by the Strict update); restart
+    prepare/verify via gradle with `vhStrictRestartStage`: new process's first READY used the
+    Strict ruleset; saved level restored to false.
+  - Test-development failures before the final run (not product bugs): fixture path regex
+    refused `fanboy-annoyance.txt` (fixed in `slice7b-strict-lists.py`); AGP counted an
+    `assumeTrue` skip as a failure (test now returns early).
+  - Full runs 1–4 failed 1 test each in `StrictModeTest` (191/192, 191/192, 192/193,
+    191/193 incl. the new BUG-083 regression) → diagnosed as BUG-082 and BUG-083 (Bug Tracker).
+    Final `logs\phone-7b-full5`: **193/193, 20/20 audits, restart 1/1, profile unchanged**.
+  - Release 0.1.5: CLEAN + control, preflight PASS (21 assets), canary 5/5 PASS, install
+    over 0.1.4, first launch Shield active — details `docs/PERSONAL-APK.md`. Strict on the
+    release build: NOT RUN (owner choice; no input sent).
 
 - **2026-10-29 night (Slice 7a, `c67d669`):** baseline before edits: host
   `unittest discover -s tools\release` **152/152**, `-s tools\canary` **16/16**, Shield
@@ -2551,6 +2584,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-29 late night:** BUG-082 and BUG-083 Verified/Closed (device), fixed in
+  `5228da3`; both were in 0.1.4 and are fixed in 0.1.5. Open: BUG-077 (low, tooling).
+  Next free **BUG-084**.
+
 - **2026-10-29 night:** review of Codex `7384720`/`eff5cae`/`757968b` found no defect;
   Slice 7a's pre-commit ReferenceError is a test-development failure (§4), not a tracked
   bug. Open: BUG-077 (low, release UI smoke tooling). Next free **BUG-082**.
@@ -2697,7 +2734,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-29 night — Slice 7b Strict decision.** Ask: "Approve bundling Fanboy's
+- **2026-10-29 late night — owner looks on 0.1.5 (optional):** Shield panel → Protection
+  level → Strict; browse a few everyday sites (cookie banners/pop-ups hidden? anything
+  broken? Balanced or "Turn off for this site" fixes it). Release acceptance on the owner's
+  profile was not run; ask before running it.
+- ~~**2026-10-29 night — Slice 7b Strict decision.**~~ Approved and delivered. Ask: "Approve bundling Fanboy's
   Annoyance List (easylist.to, same host and dual GPL-3.0/CC BY-SA licence as EasyList)
   for an opt-in Strict mode, including its in-app updates from easylist.to? Or defer
   Strict and do only per-list on/off controls?" Evidence: `docs/SHIELD-STRICT.md`
@@ -2917,6 +2958,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-29 late night:** Slice 7b done and in 0.1.5. Next in the agreed order: Slice 7c
+per-list on/off (desktop rules: at least one ads/tracker list stays on; an off list is
+neither used nor downloaded; turning off Fanboy's list makes Strict unavailable), then
+Slice 5 (local address-bar suggestions; owner decides default on/off and Bing). BUG-077
+remains a small tooling fix.
 
 **2026-10-29 night:** Slice 7a done. If the owner approves 7b: bundle Fanboy's list with
 provenance/hash + notices entry, prebuild `engine-strict.bin`, Balanced/Strict in the

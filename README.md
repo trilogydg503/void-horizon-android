@@ -22,7 +22,9 @@ check can install newer lists again. No new list, host or permission. Details:
 banners; hiding is not consent). One level for every tab, private included; saved and
 applied before the first page after a restart; switching never reloads pages or stops
 media. Fanboy's list updates from `easylist.to` only while Strict is on. Details:
-[`docs/SHIELD-STRICT.md`](docs/SHIELD-STRICT.md).
+[`docs/SHIELD-STRICT.md`](docs/SHIELD-STRICT.md). Also fixed: BUG-082/083 (Shield status
+and site controls vanishing after many failed tabs or a Shield restart). Personal release
+**0.1.5** carries all of this and is installed ([`docs/PERSONAL-APK.md`](docs/PERSONAL-APK.md)).
 
 **2026-10-29 Slice 4 — reopen closed tabs:** the tab switcher
 offers Undo close and Recently closed. Up to 25 normal URLs remain in memory for this
