@@ -31,6 +31,35 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.6 — 2026-10-30 (installed over 0.1.5)
+
+Adds per-list Shield controls (Slice 7c, Codex), local address-bar suggestions and Bing
+(Slice 5) and bookmark folders with HTML export (Slice 6a). Built from committed `e4fb8c8`
+(versionCode 7) with the same personal key (owner: "Do Slice 6a and then rebuild the app").
+
+`logs/personal-release/Void-Horizon-0.1.6-arm64.apk`, 208,096,492 bytes (+6,984,004 vs 0.1.5,
+mostly the four extra Slice 7c list engines). SHA-256:
+`503095a02c5365e90cd10823be447fb679f64a188d6976f4a636e48af2c221e9`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 mapping/configuration/usage for this exact APK: `logs/personal-release/r8-0.1.6/`.
+
+- Gecko pinned = latest 159.0.20261022150525. `npm test` (tools\shield) **63/63**.
+- Debug suite on the same source (`7bab509`): **207/207**, 22/22 audits, restart 1/1,
+  profile unchanged.
+- `check_release_clean.py` on the unsigned release APK: **CLEAN**; control on the canary APK
+  from the same Gradle run found every marker.
+- Preflight `preflight-0.1.6.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN** (version 0.1.6/7,
+  certificate, 25 assets, bound to `e4fb8c8`, R8 evidence).
+- YouTube canary `test-results\youtube-canary\2026-10-30_1159.json`: **5/5 PASS** (Balanced,
+  EasyList 202610301856 / EasyPrivacy 202610301843).
+- Before install: release app not running, launcher in front, no playback.
+  `adb install -r` over 0.1.5: Success; `firstInstallTime` unchanged (2026-10-23 15:42:09).
+- First launch (device PASS, PID-scoped `first-launch-0.1.6.txt`): `Shield active` with the
+  owner's saved **Strict** level carried over (EasyList + EasyPrivacy + Fanboy's Annoyance +
+  uBlock YouTube, 183,633 rules); media session inactive; MainActivity in front. No input sent.
+- **Not yet on the release build:** suggestions while typing, Bing, folders/export, the
+  per-list switches. Release acceptance was not run on the owner's profile (ask first).
+
 ## Personal release 0.1.5 — 2026-10-29 night (installed over 0.1.4)
 
 Adds Horizon Shield **Strict** with Fanboy's Annoyance List (Slice 7b, owner-approved),

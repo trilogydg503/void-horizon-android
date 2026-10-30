@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-30 midday — Claude Code: Slice 6a + personal release 0.1.6** (owner: "Do Slice 6a
+  and then rebuild the app"): Slice 6a bookmark folders + HTML export **`7bab509`**; version
+  **`e4fb8c8`** (0.1.6 / versionCode 7; latest implementation and the release source). Debug
+  full **207/207, 22/22 audits, restart 1/1**, profile unchanged. 0.1.6 built, signed with
+  the same key, CLEAN, preflight PASS, canary 5/5, installed over 0.1.5 with the profile
+  kept; Shield active (owner's saved Strict carried over). No new bug; next free BUG-087.
+  The ensuing docs commit leaves a clean tree.
+
 - **2026-10-30 — Claude Code: review of Codex Slice 7c, then Slice 5** (owner: "Go over
   Codex last session work. Track any new bugs. Then lets continue on to the next slice"):
   entered clean `main` at `6de328d`; identity verified; Gecko pinned = latest 159.
@@ -453,6 +461,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-30 midday:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Personal release
+  **0.1.6** installed over 0.1.5 (firstInstallTime unchanged 2026-10-23 15:42:09), launched
+  once, left on MainActivity, nothing playing. Debug app on the `7bab509` tree via connected
+  tests. Canary app data cleared by its script. No reverse mappings left.
+
 - **2026-10-30 Slice 5:** one authorized USB Pixel 9a, Android 17 / SDK 37, USB powered,
   80%. Debug app `5b7467f` tree via connected tests (install-over); 0.1.5-debug. Personal
   release 0.1.5 untouched. No reverse mappings left. The debug app's search settings are
@@ -705,6 +718,20 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 6a (`7bab509`), bookmark folders + HTML export:** `BookmarkFolder` and an optional
+  `folderId` per bookmark; one level, max 200, names 1–80 code points with the desktop
+  cleaning rule, unique ignoring case. Delete folder → its bookmarks become Unfiled.
+  `bookmarks.json` stays schema 1 until a folder exists; the first schema-2 write copies the
+  schema-1 file to `bookmarks-v1-backup.json` once. Writes now fsync before the atomic move.
+  Damaged folder records are dropped on load; a missing folder → Unfiled. Manager: New folder,
+  Export…, All/Unfiled/folder chips, Rename/Delete folder, ✎ now edits title + folder.
+  `BookmarkExport` builds escaped Netscape HTML (Unfiled first, then folders, oldest first,
+  32 MB cap); `BookmarkExportFile` writes it with mode `wt` to the document picked through
+  `ActivityResultContracts.CreateDocument("text/html")`, off the UI thread. Doc:
+  `docs/BOOKMARK-FOLDERS.md`. Patches `slice6a-bookmark-folders.py`, `slice6a-bookmarks-panel.py`.
+- **Personal release 0.1.6 (`e4fb8c8`):** Slices 7c, 5 and 6a reach the daily app.
+  `docs/PERSONAL-APK.md` has the build record.
 
 - **Slice 5 (`5b7467f`), local address-bar suggestions + Bing:** while editing a normal
   tab's address, up to five rows under the bar: bookmarks first (HTTPS, shorter), then
@@ -1490,6 +1517,28 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-30 Slice 6a, `7bab509`** (Pixel 9a / Android 17, debug):
+  - `lintDebug`: 0 errors (an earlier draft used `context.getString` in the panel; lint
+    rejected it, and status strings are now resolved in composition). `testDebugUnitTest`:
+    **110** JVM tests, 0 failures, including `BookmarkExportTest` (5).
+  - Host `test_*.py`: automated PASS (157).
+  - Focused `BookmarkFoldersTest` (`logs/phone-slice6a-focused`): device PASS **4/4**,
+    profile unchanged, no backup file left in the owner's debug profile.
+  - Layout: a temporary screenshot test (deleted, never committed) showed the chips, the
+    folder line under a bookmark and Rename/Delete folder. One shot showed the owner's own
+    debug bookmarks in the All view; it was deleted locally. The edit-dialog shot fired too
+    early; the focused test drives that dialog.
+  - Full `run_phone_suite.py` (`logs/phone-slice6a-full`): device PASS **207/207**, **22/22
+    audits**, profile unchanged (`bookmarks.json` byte-identical). Restart **1/1**.
+  - NOT RUN (owner): Export… through the real file picker to Downloads and importing the file
+    elsewhere; TalkBack on the chips and dialogs.
+- **2026-10-30 personal release 0.1.6, `e4fb8c8`:** Gecko latest; `npm test` 63/63;
+  `assembleRelease assembleCanary`; `check_release_clean` CLEAN + control OK; signed (cert
+  `d520df8c…`); preflight PREFLIGHT_PASS_DEVICE_NOT_RUN (25 assets); YouTube canary
+  `-SkipBuild` **5/5 PASS** (`2026-10-30_1159.json`); `adb install -r` Success,
+  firstInstallTime unchanged; first launch `Shield active` Strict 183,633 rules, media session
+  inactive (device PASS). Release acceptance on the owner's profile: NOT RUN (needs a yes).
 
 - **2026-10-30 Slice 5, `5b7467f`** (Pixel 9a / Android 17, debug):
   - Baseline before changes: `lintDebug testDebugUnitTest assembleDebug` automated PASS.
@@ -2719,6 +2768,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-30 midday:** no new bug in Slice 6a or the 0.1.6 build. BUG-077 Open (low).
+  Next free **BUG-087**.
+
 - **2026-10-30 Slice 5:** no new bug from the Codex 7c review or from Slice 5. BUG-077 still
   Open (low). Next free **BUG-087**.
 
@@ -2877,6 +2929,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-30 midday — 0.1.6 on the daily app (optional looks):** Bookmarks → New folder,
+  move a bookmark with ✎, Export… to Downloads; type `you` in the address bar for
+  suggestions; Search options → Bing; Shield panel → the list switches. Release acceptance
+  on 0.1.6 is not run; on a yes:
+  `python tools/release/release_acceptance.py --mode release --preflight logs/personal-release/preflight-0.1.6.json --release-profile-is-test-profile --output logs/personal-release/phone-0.1.6`
+  (it opens and closes a fixture tab and leaves one `localhost` History visit).
 
 - **2026-10-30 Slice 5 (optional owner look, debug app):** type the start of a site you
   visit (e.g. `you`) and check the rows; tap one; in a private tab no rows appear; Tools →
@@ -3114,6 +3173,14 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-30 midday current:** Slice 6a done and in 0.1.6. Next in the agreed order:
+**Slice 6b — bookmark HTML import**: pick a file (`OpenDocument`), bounded parsing off the
+UI thread with a small Netscape tokenizer (no jsoup), a plain-text preview (counts, folders,
+skipped `.onion`/`.i2p`/unsafe entries), then **Import and save**, atomic; duplicates of
+existing addresses are skipped; nested folders are flattened to one level. Acceptance: JVM
+tokenizer tests with hostile files, a phone test on the owner-protected store, full suite +
+audits PASS. Then Slice 9 (third-party cookies; owner picks the default). BUG-077 remains.
 
 **2026-10-30 current:** Slice 5 done in debug (`5b7467f`). Next in the agreed order:
 **Slice 6a — bookmark folders + HTML export** (one level of folders plus Unfiled; deleting

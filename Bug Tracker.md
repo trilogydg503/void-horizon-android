@@ -3,7 +3,8 @@
 **Next free ID:** `BUG-087`
 
 **2026-10-30 (Claude Code):** review of Codex Slice 7c (`b5cabe5`, `22220bb`) and Slice 5
-(`5b7467f`) found no new bug; next free stays BUG-087.
+(`5b7467f`) found no new bug; next free stays BUG-087. Slice 6a (`7bab509`) and personal
+release 0.1.6 (`e4fb8c8`) added none.
 
 **Current unresolved (2026-10-30):** BUG-077 (low, release UI-smoke tooling) Open.
 BUG-084/085/086 Verified/Closed. Slice 7c final full3: 201/201, 21/21 audits,
