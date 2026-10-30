@@ -28,12 +28,14 @@ class FixtureHistoryCleanup : RunListener() {
             InstrumentationRegistry.getArguments().getString("vhHttpFixtures") == "true"
         OwnerSessionGuard.snapshot()
         OwnerDownloadGuard.snapshot()
+        OwnerFilterChoiceGuard.snapshot()
     }
 
     override fun testRunFinished(result: Result?) {
         removeTestVisits(started)
         OwnerDownloadGuard.restore()
         OwnerSessionGuard.restore()
+        OwnerFilterChoiceGuard.restore()
     }
 
     companion object {

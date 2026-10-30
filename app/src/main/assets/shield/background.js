@@ -12623,7 +12623,7 @@ ${scripts.join("\n\n")}}
 
   // src/updates.js
   var KEYS = { live: "updates.v1.live", fixture: "updates.v1.fixture", channel: "updates.v1.channel" };
-  var keyFor = (channel, info) => KEYS[channel] + (info.mode === "strict" ? ".strict" : "");
+  var keyFor = (channel, info) => KEYS[channel] + (info.mode === "strict" ? ".strict" : "") + (info.selectionKey ? "." + info.selectionKey : "");
   var engineFile = (info) => info.engineFile || "engine.bin";
   var WORKER_TIMEOUT_MS = 18e4;
   var STORAGE_TIMEOUT_MS = 5e3;
@@ -12670,6 +12670,13 @@ ${scripts.join("\n\n")}}
       lists: info.lists.map((l) => ({ title: l.title, version: versions.get(l.title) || l.version }))
     };
   }
+  async function bundledEngine(info, loadAsset2) {
+    const bytes = await loadAsset2(engineFile(info), "bytes");
+    if (await sha256Hex(bytes) !== info.engineSha256) throw new Error("bundled-integrity");
+    const blocker = WebExtensionBlocker.deserialize(bytes);
+    if (canaryFailures(blocker, info.update.canaries, Request).length) throw new Error("bundled-canary");
+    return blocker;
+  }
   async function usable(record, info) {
     const problem = recordProblem(record, info, ENGINE_VERSION);
     if (problem) return { problem };
@@ -12695,7 +12702,7 @@ ${scripts.join("\n\n")}}
     const channel = stored[KEYS.channel] === "fixture" && fixtureAllowed(info) ? "fixture" : "live";
     const slots = stored[keyFor(channel, info)] || {};
     if (choseBundled(slots.current)) {
-      const blocker2 = WebExtensionBlocker.deserialize(await loadAsset2(engineFile(info), "bytes"));
+      const blocker2 = await bundledEngine(info, loadAsset2);
       return { blocker: blocker2, state: describe(info, { source: "bundled", channel: "bundled", previous: previousChoice(info, slots) }) };
     }
     let damaged = false;
@@ -12713,7 +12720,7 @@ ${scripts.join("\n\n")}}
       }
       if (DAMAGE.has(problem)) damaged = true;
     }
-    const blocker = WebExtensionBlocker.deserialize(await loadAsset2(engineFile(info), "bytes"));
+    const blocker = await bundledEngine(info, loadAsset2);
     return { blocker, state: describe(info, { source: "bundled", channel: "bundled", fallback: damaged ? "bundled" : null }) };
   }
   async function download(url, deadline, signal) {
@@ -12903,7 +12910,7 @@ ${scripts.join("\n\n")}}
         }
         const plan = revertPlan(slots, (record) => !!checked.get(record)?.blocker);
         if (!plan) return { outcome: "failed", reason: "no-previous" };
-        const blocker = plan.record ? checked.get(plan.record).blocker : WebExtensionBlocker.deserialize(await this.loadAsset(engineFile(this.info), "bytes"));
+        const blocker = plan.record ? checked.get(plan.record).blocker : await bundledEngine(this.info, this.loadAsset);
         try {
           await withTimeout(browser.storage.local.set({ [keyFor(channel, this.info)]: plan.next }), STORAGE_TIMEOUT_MS * 4);
         } catch {
@@ -12922,7 +12929,12 @@ ${scripts.join("\n\n")}}
     // ---- Debug-only test hooks: available only when engine-info lists fixture sources. ----
     async resetFixture() {
       if (!fixtureAllowed(this.info) || this.busy) return false;
-      await browser.storage.local.remove([KEYS.fixture, `${KEYS.fixture}.strict`, KEYS.channel]);
+      await browser.storage.local.remove([
+        KEYS.fixture,
+        `${KEYS.fixture}.strict`,
+        KEYS.channel,
+        ...["10", "01"].flatMap((k) => [KEYS.fixture + "." + k, KEYS.fixture + ".strict." + k])
+      ]);
       return true;
     }
     /** Damages one stored fixture record so the startup chooser must fall back. */
@@ -12941,6 +12953,19 @@ ${scripts.join("\n\n")}}
       return fixtureAllowed(this.info);
     }
   };
+
+  // src/list-selection.js
+  var DEFAULT_SELECTION = Object.freeze({ easylist: true, easyprivacy: true, fanboy: true });
+  function listSelection(raw = DEFAULT_SELECTION) {
+    if (!raw || typeof raw !== "object" || Object.keys(raw).length !== 3 || ["easylist", "easyprivacy", "fanboy"].some((k) => typeof raw[k] !== "boolean") || !raw.easylist && !raw.easyprivacy) throw new Error("invalid-selection");
+    return { easylist: raw.easylist, easyprivacy: raw.easyprivacy, fanboy: raw.fanboy };
+  }
+  function selectedRecipe(info, mode, selection) {
+    const s = listSelection(selection);
+    if (mode === "strict" && !s.fanboy) return null;
+    if (s.easylist && s.easyprivacy) return mode === "strict" ? info.strict || null : info;
+    return info.selectionVariants?.[`${s.easylist ? "10" : "01"}-${mode}`] || null;
+  }
 
   // src/background.js
   var NATIVE_APP = "horizon";
@@ -12966,7 +12991,8 @@ ${scripts.join("\n\n")}}
         if (command?.command === "INIT" && !initialized) {
           try {
             policy.initialize(command.offSites);
-            startMode = command.mode === "strict" ? "strict" : "balanced";
+            startSelection = listSelection(command.selection);
+            startMode = command.mode === "strict" && startSelection.fanboy ? "strict" : "balanced";
             initialized = true;
             initialize();
           } catch {
@@ -13025,9 +13051,10 @@ ${scripts.join("\n\n")}}
   }
   var current = null;
   var startMode = "balanced";
-  var modeInfo = (info, mode) => mode === "strict" ? info.strict || null : info;
-  async function loadMode(info, mode) {
-    const target = modeInfo(info, mode);
+  var startSelection = DEFAULT_SELECTION;
+  var modeInfo = (info, mode, selection = current?.selection || startSelection) => selectedRecipe(info, mode, selection);
+  async function loadMode(info, mode, selection = current?.selection || startSelection) {
+    const target = modeInfo(info, mode, selection);
     if (!target) return { error: "unavailable" };
     try {
       return await loadStartupEngine(target, loadAsset);
@@ -13035,19 +13062,24 @@ ${scripts.join("\n\n")}}
       return { error: "failed" };
     }
   }
-  var engineLoad = loadAsset("engine-info.json", "json").then(async (info) => ({ info, ...await loadStartupEngine(info, loadAsset) }));
-  var ready = Promise.all([engineLoad, configuration]).then(async ([loaded]) => {
-    current = { ...loaded, mode: "balanced", modeFallback: null };
-    if (startMode === "strict") {
-      const strict = await loadMode(loaded.info, "strict");
-      if (strict.blocker) current = { ...current, blocker: strict.blocker, state: strict.state, mode: "strict" };
-      else current = { ...current, modeFallback: "strict-unavailable" };
+  var engineLoad = loadAsset("engine-info.json", "json");
+  var ready = Promise.all([engineLoad, configuration]).then(async ([info]) => {
+    let mode = startMode;
+    let loaded = await loadMode(info, mode, startSelection);
+    let modeFallback = null;
+    if (!loaded.blocker && mode === "strict") {
+      mode = "balanced";
+      modeFallback = "strict-unavailable";
+      loaded = await loadMode(info, mode, startSelection);
     }
+    if (!loaded.blocker) throw new Error("Selected filter lists did not start");
+    current = { ...loaded, info, mode, selection: startSelection, modeFallback };
     return current;
   });
   var filtersState = () => ({
     ...current.state,
-    strictAvailable: !!current.info.strict,
+    selection: current.selection,
+    strictAvailable: current.selection.fanboy && !!current.info.strict,
     modeFallback: current.modeFallback || null
   });
   browser.webRequest.onBeforeRequest.addListener(
@@ -13188,20 +13220,30 @@ ${scripts.join("\n\n")}}
     filtersReport("UPDATE_RESULT", command.request, result);
   }
   async function runMode(command) {
-    const mode = command.mode === "strict" ? "strict" : "balanced";
+    let mode = command.mode === "strict" ? "strict" : "balanced";
     const done = (extra) => filtersReport("SHIELD_MODE_RESULT", command.request, extra);
+    let selection;
+    try {
+      selection = listSelection(command.selection ?? current?.selection);
+    } catch {
+      return done({ outcome: "failed", reason: "invalid-selection" });
+    }
+    if (!selection.fanboy) {
+      if (!command.selection && mode === "strict") return done({ outcome: "failed", reason: "unavailable" });
+      mode = "balanced";
+    }
     if (!updater) return done({ outcome: "failed", reason: "starting" });
     if (updater.busy) return done({ outcome: "failed", reason: "busy" });
-    if (mode === current.mode) {
+    if (mode === current.mode && JSON.stringify(selection) === JSON.stringify(current.selection)) {
       current = { ...current, modeFallback: null };
       return done({ outcome: "applied" });
     }
     updater.busy = true;
     try {
-      const loaded = await loadMode(current.info, mode);
+      const loaded = await loadMode(current.info, mode, selection);
       if (!loaded.blocker) return done({ outcome: "failed", reason: loaded.error });
       await activate(loaded.blocker, loaded.state);
-      current = { ...current, mode, modeFallback: null };
+      current = { ...current, mode, selection, modeFallback: null };
       updater.setInfo(modeInfo(current.info, mode));
       return done({ outcome: "applied" });
     } catch {

@@ -80,7 +80,7 @@ def main():
             failures.append(f"list request {r['path']}: method={r.get('method')} cookie={r.get('cookie_present')} "
                             f"referer={r.get('referer_present')}")
     # Slice 7b: Fanboy's Annoyance List is downloaded only while Strict is on (StrictModeTest).
-    strict_scenarios = {"ok-209901010013"}
+    strict_scenarios = {"ok-209901010013", "ok-209901010023"}
     for r in list_rows:
         if r.get("file") == "fanboy-annoyance.txt" and r.get("scenario") not in strict_scenarios:
             failures.append(f"Fanboy's list requested in a Balanced update ({r.get('scenario')})")

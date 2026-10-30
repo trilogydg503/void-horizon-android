@@ -7,6 +7,19 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-29 — Codex resuming interrupted Slice 7c:** entered `main` at `f2fcf67`
+  with the previous session's uncommitted BUG-084 tracker/update fix, patch/regression
+  and list-selection helper. Preserved and completed those inputs. Fixed per-list
+  recipes/controls, saved INIT, per-recipe update/rollback slots, exact fixture audit
+  and tests are implemented; final commit pending full verification. Focused Pixel
+  **4/4 + selection audit PASS**, protected profile unchanged; host **155/155**,
+  Shield **63/63 + 17 legacy checks**, baseline/follow-up lint/JVM/debug PASS.
+  First full run `logs/phone-slice7c-full` failed 1/197 (196 passed): startup expected
+  Balanced but inherited saved Strict; separate update audit failed for the same
+  reason. BUG-085 adds a recoverable run-level choice guard; focused guard **4/4
+  device PASS**, original choices and protected profile restored. Corrected full
+  run pending. Personal release 0.1.5 unchanged. See SHIELD-LIST-SELECTION.md.
+
 - **2026-10-29 late night — Claude Code: Slice 7b Strict + BUG-082/083 + personal release
   0.1.5** (owner: "approved, bundle Fanboy's list for Strict and then rebuild daily app"):
   Fanboy's Annoyance List bundled (easylist.to, pinned), Strict engine, Protection level in

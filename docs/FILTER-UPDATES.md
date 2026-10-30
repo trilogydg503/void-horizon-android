@@ -7,6 +7,10 @@ Shield panel; **Automatic updates** (default on) can be switched off.
 
 ## What is updated
 
+Slice 7c (debug app): [per-list controls](SHIELD-LIST-SELECTION.md) restrict both
+the active engine and its downloads to enabled lists. Each enabled combination
+and level has its own update/rollback slots. The uBO subset always stays included.
+
 | List | Source | Updated in the app |
 | --- | --- | --- |
 | EasyList | `https://easylist.to/easylist/easylist.txt` | yes |

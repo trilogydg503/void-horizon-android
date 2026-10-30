@@ -14,8 +14,8 @@ list for Strict". Slice 7a (**Use previous lists**) is in [FILTER-UPDATES.md](FI
   It can be changed only from a normal tab, and is saved with the normal Shield
   preferences (`shield-sites-v1`, key `strict`) once Shield has applied it.
 - **Before the first page:** the saved level travels in `INIT`; the background picks the
-  Strict engine before `READY`, which gates the first navigation. Balanced still loads at
-  once, so the default start is unchanged.
+  selected engine before `READY`, which gates the first navigation. With Slice 7c,
+  no engine containing a disabled list is first activated.
 - **Changing it** swaps the engine in one assignment, like a list update: no reload, tabs
   and media untouched. Use **Reload** to apply it to an already loaded page.
 - **If Strict cannot start** (missing/damaged engine), Balanced stays active, the panel
@@ -24,9 +24,9 @@ list for Strict". Slice 7a (**Use previous lists**) is in [FILTER-UPDATES.md](FI
 - **Updates:** each level has its own plan and stored slots (`updates.v1.<channel>` and
   `….strict`). Fanboy's list is downloaded from `easylist.to` only while Strict is on;
   Balanced updates never fetch it. **Use previous lists** works within the active level.
-- **Not included:** Fanboy's list has no scriptlets (`+js`), so Strict adds only network
-  and element-hiding rules. Per-list on/off switches (desktop's Filter lists checkboxes)
-  are a separate later slice (7c).
+- Fanboy's list has no scriptlets (`+js`), so Strict adds only network and element-hiding
+  rules. [Slice 7c](SHIELD-LIST-SELECTION.md) adds per-list on/off switches in debug.
+  Disabling Fanboy makes Strict unavailable and returns an active Strict level to Balanced.
 
 ## Bundled list
 

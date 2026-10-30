@@ -40,6 +40,7 @@ data class FilterLists(
     val strictAvailable: Boolean = false,
     /** The saved Strict choice could not start, so Balanced is in use. */
     val modeFallback: Boolean = false,
+    val selection: ListSelection = ListSelection(),
 ) {
     val strict: Boolean get() = mode == STRICT
 
@@ -74,7 +75,8 @@ data class FilterLists(
             if (mode !in MODES) return null
             return FilterLists(source, channel, lists, appliedAt, listsTime, expiresMs, ruleCount, fallback, previous,
                 mode = mode, strictAvailable = json.optBoolean("strictAvailable"),
-                modeFallback = json.optString("modeFallback") == "strict-unavailable")
+                modeFallback = json.optString("modeFallback") == "strict-unavailable",
+                selection = if (json.has("selection")) ListSelection.decode(json.optJSONObject("selection")) ?: return null else ListSelection())
         }
 
         private fun decodeLists(array: JSONArray?): List<FilterList>? {
@@ -142,7 +144,7 @@ class FilterUpdater(
     private val send: (JSONObject) -> Boolean,
     private val clock: () -> Long = System::currentTimeMillis,
     /** Saves the level once Shield applied it (ShieldController's preferences, sent in INIT). */
-    private val saveStrict: (Boolean) -> Unit = {},
+    private val saveConfiguration: (Boolean, ListSelection) -> Unit = { _, _ -> },
 ) {
     private val prefs = context.getSharedPreferences("shield-updates-v1", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
@@ -227,11 +229,18 @@ class FilterUpdater(
      * choice is saved only after Shield applied it, and travels in INIT on the next start.
      */
     fun setStrict(strict: Boolean): Boolean {
+        val selection = lists?.selection ?: return false
+        return changeLists(strict, selection)
+    }
+
+    fun setSelection(selection: ListSelection): Boolean = changeLists(lists?.strict == true && selection.fanboy, selection)
+
+    private fun changeLists(strict: Boolean, selection: ListSelection): Boolean {
         val current = lists ?: return false
-        if (busy || (strict && !current.strictAvailable)) return false
+        if (busy || !selection.valid || (strict && !selection.fanboy) || (strict && !current.strictAvailable)) return false
         val request = ++nextRequest
         val command = JSONObject().put("command", "SHIELD_MODE").put("request", request)
-            .put("mode", if (strict) FilterLists.STRICT else FilterLists.BALANCED)
+            .put("mode", if (strict) FilterLists.STRICT else FilterLists.BALANCED).put("selection", selection.json())
         if (!send(command)) {
             levelResult = LevelResult(false, "unavailable", clock())
             return false
@@ -304,13 +313,13 @@ class FilterUpdater(
                 record(current.channel, outcome, reason ?: if (outcome == CheckOutcome.FAILED) "internal" else null)
             }
             "SHIELD_MODE_RESULT" -> {
-                val (expected, strict) = pendingLevel ?: return
+                val (expected, _) = pendingLevel ?: return
                 if (expected != request) return
                 pendingLevel = null
                 switchingLevel = false
                 FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }
                 val ok = json.optString("outcome") == "applied"
-                if (ok) saveStrict(strict)
+                if (ok) lists?.let { saveConfiguration(it.strict, it.selection) }
                 val reason = json.optString("reason").takeIf { !ok && REASON.matches(it) }
                 levelResult = LevelResult(ok, reason ?: if (ok) null else "internal", clock())
             }

@@ -103,7 +103,7 @@ class ShieldController(context: Context) {
         })
         candidate.postMessage(JSONObject().put("command", "INIT").put(
             "offSites", JSONArray(preferences.getStringSet("off", emptySet()).orEmpty().sorted()),
-        ).put("mode", if (savedStrict) FilterLists.STRICT else FilterLists.BALANCED))
+        ).put("mode", if (savedStrict) FilterLists.STRICT else FilterLists.BALANCED).put("selection", savedSelection.json()))
         bindings.values.toSet().forEach { candidate.postMessage(JSONObject().put("command", "SNAPSHOT").put("tabId", it)) }
     }
 
@@ -118,6 +118,15 @@ class ShieldController(context: Context) {
     val savedStrict: Boolean get() = preferences.getBoolean(KEY_STRICT, false)
 
     fun saveStrict(strict: Boolean) = preferences.edit().putBoolean(KEY_STRICT, strict).apply()
+
+    val savedSelection: ListSelection get() = ListSelection.decode(runCatching {
+        JSONObject(preferences.getString("listSelection", "")!!)
+    }.getOrNull()) ?: ListSelection()
+
+    fun saveConfiguration(strict: Boolean, selection: ListSelection) {
+        require(selection.valid && (!strict || selection.fanboy))
+        preferences.edit().putBoolean(KEY_STRICT, strict).putString("listSelection", selection.json().toString()).apply()
+    }
 
     fun setMode(page: PageProtection, off: Boolean) {
         val channel = port ?: return

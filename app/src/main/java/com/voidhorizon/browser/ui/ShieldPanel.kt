@@ -38,11 +38,9 @@ fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, dismiss: () -> Unit) {
                 Text(stringResource(R.string.shield_no_page))
             } else {
                 Text(stringResource(R.string.shield_site, page.site))
-                Text(stringResource(when {
-                    page.off -> R.string.shield_mode_off
-                    engine.updates.lists?.strict == true -> R.string.shield_mode_strict
-                    else -> R.string.shield_mode_balanced
-                }),
+                Text(if (page.off) stringResource(R.string.shield_mode_off) else
+                    stringResource(if (engine.updates.lists?.strict == true) R.string.shield_level_strict else R.string.shield_level_balanced) +
+                        " · " + engine.updates.lists?.lists.orEmpty().joinToString(" + ") { it.title },
                     modifier = Modifier.testTag("shield_site_mode"))
                 Text(stringResource(R.string.shield_page_count, "${page.blocked}${if (page.capped) "+" else ""}"),
                     modifier = Modifier.testTag("shield_page_count"))

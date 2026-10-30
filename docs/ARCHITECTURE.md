@@ -18,6 +18,13 @@ objects are never retained in the undo list. See [REOPEN-TABS.md](REOPEN-TABS.md
 
 ## 1. Toolchain (verified 2026-10-12 against upstream release pages)
 
+Slice 7c adds fixed list selection in native Shield preferences/INIT. Six prebuilt
+recipes per variant cover Balanced/Strict with both core lists or either core list;
+the reviewed uBO subset always remains. Startup, update and rollback use only the
+selected recipe, with separate stored slots. Bundled loads verify SHA-256 and
+canaries (BUG-084). No new list, dependency, permission or network source. See
+[SHIELD-LIST-SELECTION.md](SHIELD-LIST-SELECTION.md).
+
 | Component | Version | Source / note |
 | --- | --- | --- |
 | Android Gradle Plugin | 9.4.1 | 9.4 line: Gradle ≥ 9.6.0, JDK ≥ 17, SDK Build Tools ≥ 36.0.0; max API 37. 9.4.0 → 9.4.1 after lint reported the patch release |

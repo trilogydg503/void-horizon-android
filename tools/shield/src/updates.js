@@ -19,7 +19,7 @@ import {
 
 const KEYS = { live: "updates.v1.live", fixture: "updates.v1.fixture", channel: "updates.v1.channel" };
 // Strict keeps its own stored updates (they include Fanboy's Annoyance List).
-const keyFor = (channel, info) => KEYS[channel] + (info.mode === "strict" ? ".strict" : "");
+const keyFor = (channel, info) => KEYS[channel] + (info.mode === "strict" ? ".strict" : "") + (info.selectionKey ? "." + info.selectionKey : "");
 const engineFile = (info) => info.engineFile || "engine.bin";
 const WORKER_TIMEOUT_MS = 180_000;
 const STORAGE_TIMEOUT_MS = 5_000;
@@ -64,6 +64,14 @@ function previousChoice(info, slots) {
     lists: info.lists.map((l) => ({ title: l.title, version: versions.get(l.title) || l.version })) };
 }
 
+async function bundledEngine(info, loadAsset) {
+  const bytes = await loadAsset(engineFile(info), "bytes");
+  if (await sha256Hex(bytes) !== info.engineSha256) throw new Error("bundled-integrity");
+  const blocker = WebExtensionBlocker.deserialize(bytes);
+  if (canaryFailures(blocker, info.update.canaries, Request).length) throw new Error("bundled-canary");
+  return blocker;
+}
+
 async function usable(record, info) {
   const problem = recordProblem(record, info, ENGINE_VERSION);
   if (problem) return { problem };
@@ -90,7 +98,7 @@ export async function loadStartupEngine(info, loadAsset) {
   const slots = stored[keyFor(channel, info)] || {};
   // "Use previous lists" chose the bundled lists over a stored download: keep that choice.
   if (choseBundled(slots.current)) {
-    const blocker = WebExtensionBlocker.deserialize(await loadAsset(engineFile(info), "bytes"));
+    const blocker = await bundledEngine(info, loadAsset);
     return { blocker, state: describe(info, { source: "bundled", channel: "bundled", previous: previousChoice(info, slots) }) };
   }
   let damaged = false;
@@ -103,7 +111,7 @@ export async function loadStartupEngine(info, loadAsset) {
     }
     if (DAMAGE.has(problem)) damaged = true;
   }
-  const blocker = WebExtensionBlocker.deserialize(await loadAsset(engineFile(info), "bytes"));
+  const blocker = await bundledEngine(info, loadAsset);
   return { blocker, state: describe(info, { source: "bundled", channel: "bundled", fallback: damaged ? "bundled" : null }) };
 }
 
@@ -268,7 +276,7 @@ export class ListUpdater {
       const plan = revertPlan(slots, (record) => !!checked.get(record)?.blocker);
       if (!plan) return { outcome: "failed", reason: "no-previous" };
       const blocker = plan.record ? checked.get(plan.record).blocker
-        : WebExtensionBlocker.deserialize(await this.loadAsset(engineFile(this.info), "bytes"));
+        : await bundledEngine(this.info, this.loadAsset);
       try {
         await withTimeout(browser.storage.local.set({ [keyFor(channel, this.info)]: plan.next }), STORAGE_TIMEOUT_MS * 4);
       } catch {
@@ -290,7 +298,8 @@ export class ListUpdater {
 
   async resetFixture() {
     if (!fixtureAllowed(this.info) || this.busy) return false;
-    await browser.storage.local.remove([KEYS.fixture, `${KEYS.fixture}.strict`, KEYS.channel]);
+    await browser.storage.local.remove([KEYS.fixture, `${KEYS.fixture}.strict`, KEYS.channel,
+      ...["10", "01"].flatMap(k => [KEYS.fixture + "." + k, KEYS.fixture + ".strict." + k])]);
     return true;
   }
 

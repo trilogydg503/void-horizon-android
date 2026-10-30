@@ -65,7 +65,7 @@ class BrowserEngine private constructor(
     val protection = ShieldController(context)
 
     /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */
-    val updates = FilterUpdater(context, protection::send, saveStrict = protection::saveStrict)
+    val updates = FilterUpdater(context, protection::send, saveConfiguration = protection::saveConfiguration)
 
     /** Tap-only engine update check on the New Tab panel; never automatic (owner decision 2026-10-23). */
     val engineUpdate = EngineUpdateCheck(com.voidhorizon.browser.BuildConfig.GECKOVIEW_VERSION, ::fetchVersionList)

@@ -25,6 +25,7 @@ import { ENGINE_VERSION, Request } from "@ghostery/adblocker";
 import { extractYouTubeRules, YOUTUBE_HOSTS } from "./youtube-subset.mjs";
 import { composeEngine, composeText, ENGINE_CONFIG } from "./src/engine-compose.js";
 import { canaryFailures, parseHeader } from "./src/list-update.js";
+import { selectionCanaries } from "./src/list-selection.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
@@ -93,13 +94,13 @@ function updatePlan(lists, extraText, ubo, fixtureSources) {
       extra: extraText ? "update/extra.txt" : null },
     sources: lists.filter((l) => l.url).map((l) => ({ title: l.title, url: l.url })),
     ...(fixtureSources ? { fixtureSources } : {}),
-    canaries: CANARIES,
+    canaries: selectionCanaries(CANARIES, lists.map(l => l.title)),
   };
 }
 
 function buildEngine(name, lists, extraText, ubo, scriptletHosts, fixtureSources) {
   const composed = composeEngine(composeText(lists.map((l) => l.text), extraText), ubo.resources, ubo.resourcesSha256);
-  const failed = canaryFailures(composed.engine, CANARIES, Request);
+  const failed = canaryFailures(composed.engine, selectionCanaries(CANARIES, lists.map(l => l.title)), Request);
   if (failed.length) throw new Error(`${name}: canaries failed: ${failed.map((c) => c.url).join(", ")}`);
   const bytes = composed.bytes;
   const info = {
@@ -125,6 +126,21 @@ function writeEngine(dir, balanced, strict) {
   writeFileSync(join(dir, "engine.bin"), balanced.bytes);
   writeFileSync(join(dir, "engine-strict.bin"), strict.bytes);
   const info = { ...balanced.info, strict: { ...strict.info, mode: "strict", engineFile: "engine-strict.bin" } };
+  info.selectionVariants = {};
+  for (const bits of ["10", "01"]) {
+    for (const mode of ["balanced", "strict"]) {
+      const set = lists.filter(l => l.title === (bits === "10" ? "EasyList" : "EasyPrivacy") ||
+        (mode === "strict" && l.mode === "strict"));
+      const extra = dir === debugDir ? debugExtra : null;
+      const built = buildEngine(set.map(l => l.title).join(" + ") + " + uBlock YouTube",
+        [...set, ubo.list], extra, ubo, dir === debugDir ? [...YOUTUBE_HOSTS, "localhost"] : YOUTUBE_HOSTS,
+        dir === debugDir ? fixtureSources(set) : null);
+      const engineFile = `engine-${bits}-${mode}.bin`;
+      writeFileSync(join(dir, engineFile), built.bytes);
+      info.selectionVariants[`${bits}-${mode}`] = { ...built.info, mode, engineFile,
+        selectionKey: bits };
+    }
+  }
   writeFileSync(join(dir, "engine-info.json"), JSON.stringify(info, null, 2) + "\n");
   for (const { bytes, info: i } of [balanced, strict]) {
     console.log(`${i.ruleset}: ${i.networkFilters} network + ${i.cosmeticFilters} cosmetic filters, ` +

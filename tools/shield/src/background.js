@@ -18,6 +18,7 @@ import { parse } from "tldts-experimental";
 import { privateTransport } from "./private-transport.js";
 import { SitePolicy, offMatchPatterns } from "./site-policy.js";
 import { ListUpdater, loadStartupEngine } from "./updates.js";
+import { DEFAULT_SELECTION, listSelection, selectedRecipe } from "./list-selection.js";
 
 const NATIVE_APP = "horizon";
 
@@ -41,7 +42,8 @@ function connectControls() {
       if (command?.command === 'INIT' && !initialized) {
         try {
           policy.initialize(command.offSites);
-          startMode = command.mode === "strict" ? "strict" : "balanced";
+          startSelection = listSelection(command.selection);
+          startMode = command.mode === "strict" && startSelection.fanboy ? "strict" : "balanced";
           initialized = true;
           initialize();
         }
@@ -105,9 +107,10 @@ async function loadAsset(name, kind) {
 let current = null;
 // Balanced or Strict, from the app's INIT (its saved choice), before READY and the first page.
 let startMode = "balanced";
-const modeInfo = (info, mode) => (mode === "strict" ? info.strict || null : info);
-async function loadMode(info, mode) {
-  const target = modeInfo(info, mode);
+let startSelection = DEFAULT_SELECTION;
+const modeInfo = (info, mode, selection = current?.selection || startSelection) => selectedRecipe(info, mode, selection);
+async function loadMode(info, mode, selection = current?.selection || startSelection) {
+  const target = modeInfo(info, mode, selection);
   if (!target) return { error: "unavailable" };
   try {
     return await loadStartupEngine(target, loadAsset);
@@ -115,20 +118,24 @@ async function loadMode(info, mode) {
     return { error: "failed" };
   }
 }
-// Balanced loads at once, as before; Strict replaces it only when the saved choice asks for it.
-const engineLoad = loadAsset("engine-info.json", "json").then(async (info) => ({ info, ...(await loadStartupEngine(info, loadAsset)) }));
-const ready = Promise.all([engineLoad, configuration]).then(async ([loaded]) => {
-  current = { ...loaded, mode: "balanced", modeFallback: null };
-  if (startMode === "strict") {
-    const strict = await loadMode(loaded.info, "strict");
-    // A Strict engine that cannot start leaves working Balanced rules, reported to the panel.
-    if (strict.blocker) current = { ...current, blocker: strict.blocker, state: strict.state, mode: "strict" };
-    else current = { ...current, modeFallback: "strict-unavailable" };
+// Metadata may load early; no engine containing a disabled list is ever activated.
+const engineLoad = loadAsset("engine-info.json", "json");
+const ready = Promise.all([engineLoad, configuration]).then(async ([info]) => {
+  let mode = startMode;
+  let loaded = await loadMode(info, mode, startSelection);
+  let modeFallback = null;
+  if (!loaded.blocker && mode === "strict") {
+    mode = "balanced";
+    modeFallback = "strict-unavailable";
+    loaded = await loadMode(info, mode, startSelection);
   }
+  if (!loaded.blocker) throw new Error("Selected filter lists did not start");
+  current = { ...loaded, info, mode, selection: startSelection, modeFallback };
   return current;
 });
 /** The state reported to the app, plus what the panel needs for the level choice. */
-const filtersState = () => ({ ...current.state, strictAvailable: !!current.info.strict,
+const filtersState = () => ({ ...current.state, selection: current.selection,
+  strictAvailable: current.selection.fanboy && !!current.info.strict,
   modeFallback: current.modeFallback || null });
 
 browser.webRequest.onBeforeRequest.addListener(
@@ -275,20 +282,28 @@ async function runUpdate(command) {
 // engine is chosen like at startup (its stored update, else its bundled engine) and swapped in
 // one assignment: no reload, no tab or media change. Shares the updater's one-at-a-time guard.
 async function runMode(command) {
-  const mode = command.mode === "strict" ? "strict" : "balanced";
+  let mode = command.mode === "strict" ? "strict" : "balanced";
   const done = (extra) => filtersReport("SHIELD_MODE_RESULT", command.request, extra);
+  let selection;
+  try { selection = listSelection(command.selection ?? current?.selection); }
+  catch { return done({ outcome: "failed", reason: "invalid-selection" }); }
+  // Disabling Fanboy while Strict is active deliberately returns to Balanced.
+  if (!selection.fanboy) {
+    if (!command.selection && mode === "strict") return done({ outcome: "failed", reason: "unavailable" });
+    mode = "balanced";
+  }
   if (!updater) return done({ outcome: "failed", reason: "starting" });
   if (updater.busy) return done({ outcome: "failed", reason: "busy" });
-  if (mode === current.mode) {
+  if (mode === current.mode && JSON.stringify(selection) === JSON.stringify(current.selection)) {
     current = { ...current, modeFallback: null };
     return done({ outcome: "applied" });
   }
   updater.busy = true;
   try {
-    const loaded = await loadMode(current.info, mode);
+    const loaded = await loadMode(current.info, mode, selection);
     if (!loaded.blocker) return done({ outcome: "failed", reason: loaded.error });
     await activate(loaded.blocker, loaded.state);
-    current = { ...current, mode, modeFallback: null };
+    current = { ...current, mode, selection, modeFallback: null };
     updater.setInfo(modeInfo(current.info, mode));
     return done({ outcome: "applied" });
   } catch {

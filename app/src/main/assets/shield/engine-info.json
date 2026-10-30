@@ -238,5 +238,411 @@
     "engineSha256": "fb47382a3abab1de66822f107cef45bf814b64cbefc6fa454ec670fd89e95034",
     "mode": "strict",
     "engineFile": "engine-strict.bin"
+  },
+  "selectionVariants": {
+    "10-balanced": {
+      "ruleset": "EasyList + uBlock YouTube",
+      "lists": [
+        {
+          "title": "EasyList",
+          "version": "202610121919",
+          "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+          "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters (YouTube subset)",
+          "version": "v2.20.1 · c18718adc33e",
+          "sha256": "6ac6bbce7f039036d7539011943d6c25fe17c8f98373d5630ae5b8ac363cd62e",
+          "scriptlets": true
+        }
+      ],
+      "networkFilters": 53912,
+      "cosmeticFilters": 24394,
+      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "scriptlets": true,
+      "redirectResources": true,
+      "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
+      "scriptletHosts": [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "music.youtube.com",
+        "tv.youtube.com",
+        "youtubekids.com",
+        "www.youtubekids.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com"
+      ],
+      "update": {
+        "composition": "f7145f8c6b7c1cea131971b070349210c546405024cc7d75b2953306b935a4e3",
+        "inputs": {
+          "uboSubset": "update/ubo-youtube-subset.txt",
+          "resources": "update/resources.json",
+          "extra": null
+        },
+        "sources": [
+          {
+            "title": "EasyList",
+            "url": "https://easylist.to/easylist/easylist.txt"
+          }
+        ],
+        "canaries": [
+          {
+            "url": "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+            "sourceUrl": "https://news.example/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://example.com/",
+            "sourceUrl": "https://example.com/",
+            "type": "main_frame",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/app.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/style.css",
+            "sourceUrl": "https://example.com/",
+            "type": "stylesheet",
+            "expect": "allow"
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://m.youtube.com/youtubei/v1/player?prettyPrint=false",
+            "sourceUrl": "https://m.youtube.com/watch?v=x",
+            "type": "xmlhttprequest",
+            "expect": "allow"
+          }
+        ]
+      },
+      "engineSha256": "200ef5a9f1fa0c685fb962a2828202cbeddffb285c17a5809763b7c6d9a5f1c6",
+      "mode": "balanced",
+      "engineFile": "engine-10-balanced.bin",
+      "selectionKey": "10"
+    },
+    "10-strict": {
+      "ruleset": "EasyList + Fanboy's Annoyance List + uBlock YouTube",
+      "lists": [
+        {
+          "title": "EasyList",
+          "version": "202610121919",
+          "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+          "expiresHours": 96
+        },
+        {
+          "title": "Fanboy's Annoyance List",
+          "version": "202610300055",
+          "sha256": "b94fa78352b3635d1880671ac45987e59a5a31e4afe231d2c9834b3d3dff5b19",
+          "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters (YouTube subset)",
+          "version": "v2.20.1 · c18718adc33e",
+          "sha256": "6ac6bbce7f039036d7539011943d6c25fe17c8f98373d5630ae5b8ac363cd62e",
+          "scriptlets": true
+        }
+      ],
+      "networkFilters": 58122,
+      "cosmeticFilters": 69202,
+      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "scriptlets": true,
+      "redirectResources": true,
+      "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
+      "scriptletHosts": [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "music.youtube.com",
+        "tv.youtube.com",
+        "youtubekids.com",
+        "www.youtubekids.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com"
+      ],
+      "update": {
+        "composition": "65874a3f1cae674d543f24154cb763039c6d45734be4ebb07f0199abaf54f025",
+        "inputs": {
+          "uboSubset": "update/ubo-youtube-subset.txt",
+          "resources": "update/resources.json",
+          "extra": null
+        },
+        "sources": [
+          {
+            "title": "EasyList",
+            "url": "https://easylist.to/easylist/easylist.txt"
+          },
+          {
+            "title": "Fanboy's Annoyance List",
+            "url": "https://easylist.to/easylist/fanboy-annoyance.txt"
+          }
+        ],
+        "canaries": [
+          {
+            "url": "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+            "sourceUrl": "https://news.example/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://example.com/",
+            "sourceUrl": "https://example.com/",
+            "type": "main_frame",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/app.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/style.css",
+            "sourceUrl": "https://example.com/",
+            "type": "stylesheet",
+            "expect": "allow"
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://m.youtube.com/youtubei/v1/player?prettyPrint=false",
+            "sourceUrl": "https://m.youtube.com/watch?v=x",
+            "type": "xmlhttprequest",
+            "expect": "allow"
+          }
+        ]
+      },
+      "engineSha256": "669c3981bcc77baa99240f2cad8cf9d442a888335d5050b6b94ae0ea5ab1b855",
+      "mode": "strict",
+      "engineFile": "engine-10-strict.bin",
+      "selectionKey": "10"
+    },
+    "01-balanced": {
+      "ruleset": "EasyPrivacy + uBlock YouTube",
+      "lists": [
+        {
+          "title": "EasyPrivacy",
+          "version": "202610121919",
+          "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+          "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters (YouTube subset)",
+          "version": "v2.20.1 · c18718adc33e",
+          "sha256": "6ac6bbce7f039036d7539011943d6c25fe17c8f98373d5630ae5b8ac363cd62e",
+          "scriptlets": true
+        }
+      ],
+      "networkFilters": 56277,
+      "cosmeticFilters": 69,
+      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "scriptlets": true,
+      "redirectResources": true,
+      "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
+      "scriptletHosts": [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "music.youtube.com",
+        "tv.youtube.com",
+        "youtubekids.com",
+        "www.youtubekids.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com"
+      ],
+      "update": {
+        "composition": "6b71442105f1ebefec9540600eb84d15fa52662803368c4ad9a77cbcd6daeddd",
+        "inputs": {
+          "uboSubset": "update/ubo-youtube-subset.txt",
+          "resources": "update/resources.json",
+          "extra": null
+        },
+        "sources": [
+          {
+            "title": "EasyPrivacy",
+            "url": "https://easylist.to/easylist/easyprivacy.txt"
+          }
+        ],
+        "canaries": [
+          {
+            "url": "https://www.google-analytics.com/analytics.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://www.googletagmanager.com/gtag/js?id=G-XXXX",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://example.com/",
+            "sourceUrl": "https://example.com/",
+            "type": "main_frame",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/app.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/style.css",
+            "sourceUrl": "https://example.com/",
+            "type": "stylesheet",
+            "expect": "allow"
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://m.youtube.com/youtubei/v1/player?prettyPrint=false",
+            "sourceUrl": "https://m.youtube.com/watch?v=x",
+            "type": "xmlhttprequest",
+            "expect": "allow"
+          }
+        ]
+      },
+      "engineSha256": "62fe23e830de920d157b7c660eff3736a878698260669a17b56a3e7d02a48ee0",
+      "mode": "balanced",
+      "engineFile": "engine-01-balanced.bin",
+      "selectionKey": "01"
+    },
+    "01-strict": {
+      "ruleset": "EasyPrivacy + Fanboy's Annoyance List + uBlock YouTube",
+      "lists": [
+        {
+          "title": "EasyPrivacy",
+          "version": "202610121919",
+          "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+          "expiresHours": 96
+        },
+        {
+          "title": "Fanboy's Annoyance List",
+          "version": "202610300055",
+          "sha256": "b94fa78352b3635d1880671ac45987e59a5a31e4afe231d2c9834b3d3dff5b19",
+          "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters (YouTube subset)",
+          "version": "v2.20.1 · c18718adc33e",
+          "sha256": "6ac6bbce7f039036d7539011943d6c25fe17c8f98373d5630ae5b8ac363cd62e",
+          "scriptlets": true
+        }
+      ],
+      "networkFilters": 60487,
+      "cosmeticFilters": 44877,
+      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "scriptlets": true,
+      "redirectResources": true,
+      "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
+      "scriptletHosts": [
+        "youtube.com",
+        "www.youtube.com",
+        "m.youtube.com",
+        "music.youtube.com",
+        "tv.youtube.com",
+        "youtubekids.com",
+        "www.youtubekids.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com"
+      ],
+      "update": {
+        "composition": "d5bca0cc6540321fab0628f306f3be2d9ee4d442fb86a4c12b7ae4e8d23171f2",
+        "inputs": {
+          "uboSubset": "update/ubo-youtube-subset.txt",
+          "resources": "update/resources.json",
+          "extra": null
+        },
+        "sources": [
+          {
+            "title": "EasyPrivacy",
+            "url": "https://easylist.to/easylist/easyprivacy.txt"
+          },
+          {
+            "title": "Fanboy's Annoyance List",
+            "url": "https://easylist.to/easylist/fanboy-annoyance.txt"
+          }
+        ],
+        "canaries": [
+          {
+            "url": "https://www.google-analytics.com/analytics.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://www.googletagmanager.com/gtag/js?id=G-XXXX",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "block"
+          },
+          {
+            "url": "https://example.com/",
+            "sourceUrl": "https://example.com/",
+            "type": "main_frame",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/app.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://example.com/style.css",
+            "sourceUrl": "https://example.com/",
+            "type": "stylesheet",
+            "expect": "allow"
+          },
+          {
+            "url": "https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js",
+            "sourceUrl": "https://example.com/",
+            "type": "script",
+            "expect": "allow"
+          },
+          {
+            "url": "https://m.youtube.com/youtubei/v1/player?prettyPrint=false",
+            "sourceUrl": "https://m.youtube.com/watch?v=x",
+            "type": "xmlhttprequest",
+            "expect": "allow"
+          }
+        ]
+      },
+      "engineSha256": "029ff24e60d5d6964eb88622c016dd64cff509f300a6c7a99536cef0c40f0b0e",
+      "mode": "strict",
+      "engineFile": "engine-01-strict.bin",
+      "selectionKey": "01"
+    }
   }
 }

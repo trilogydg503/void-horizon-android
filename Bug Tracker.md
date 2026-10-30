@@ -1,6 +1,41 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-084`
+**Next free ID:** `BUG-086`
+
+### BUG-085 — Phone suite inherits the owner's Strict/list choices
+- Found 2026-10-29, Slice 7c full run; severity low, test tooling.
+- Status: Fixed — awaiting verification.
+- Device/build: Pixel 9a / Android 17 SDK 37 / GeckoView 159, Slice 7c debug tree.
+- Repro: start the full suite with saved Strict enabled. `FilterUpdateTest` never
+  selects Balanced; its `ok-209901010007` and other updates fetch Fanboy, while
+  `verify_filter_updates.py` correctly expects Balanced for those scenarios.
+  Evidence: `logs/phone-slice7c-full/list_update_server.txt`.
+- Expected: deterministic test recipes and preservation of the owner's saved choices.
+  Actual: tests/audits depend on owner preferences. New per-list choices can also
+  remove lists that older tests assume are enabled.
+- Root cause: the run listener guarded tabs/downloads but not protection-level/list choices.
+- Fix: `OwnerFilterChoiceGuard` saves the two exact preference keys (including absence)
+  to a verified, digest-bound recovery copy before selecting Balanced/all core lists;
+  restores/verifies them at run end. An interrupted run's copy is retained and recovered.
+  Existing explicit staged Strict restart tests keep their deliberate choices.
+- Patch: `BUG-085-phone-suite-filter-choice.py`. Relevant files: the run listener,
+  new test-only guard, new guard regression. No production behavior change.
+- Verification: first full run `logs/phone-slice7c-full` has 196/197 tests;
+  `EngineStartupTest` expected Balanced but received the correctly saved Strict engine.
+  The separate filter-update audit reports 18 unexpected Fanboy downloads under its
+  Balanced-only scenarios. Four protected profile files unchanged. Corrected full/guard runs pending.
+
+### BUG-084 — A valid wrong bundled engine can be reported as Strict
+- Found 2026-10-29, Codex review of `5228da3`; severity medium, bundled-engine integrity.
+- Status: Fixed — awaiting verification.
+- Repro: `node --test bundled-integrity.test.mjs` in tools/shield supplies valid Balanced
+  bytes when the Strict asset is requested. Before fix: missing expected rejection.
+- Expected: the requested bundle's pinned SHA-256 must match. Actual: the deserializer
+  accepts the valid wrong engine; its own internal integrity check cannot detect substitution.
+- Root cause: bundled startup/rollback paths did not compare `engineSha256`; downloaded
+  records already validate their digest. A packaging mismatch could silently weaken Strict.
+- Patch: `BUG-084-bundled-engine-integrity.py` requires digest + canaries on bundled paths.
+- Verification: before-fix regression FAIL; after-fix host and phone checks pending.
 
 ### BUG-083 — After Gecko restarts Shield, open tabs never get their Shield status again
 - Severity: medium (site line, counts and "Turn off for this site" vanish for every tab that

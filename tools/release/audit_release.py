@@ -110,7 +110,19 @@ def main():
                      "shield/engine-info.json", "shield/engine.bin"):
         require((assets / relative).read_bytes() == (ROOT / "app/src/main/assets" / relative).read_bytes(),
                 f"Release asset overlay changed {relative}")
-    print("PASS merged release assets: engine hash, live list sources, offline notices/prefs, no fixture inputs")
+    recipes = [info, info["strict"], *info["selectionVariants"].values()]
+    require(len(recipes) == 6, "Missing bundled list-selection recipe")
+    for recipe in recipes:
+        name = recipe.get("engineFile", "engine.bin")
+        require(name.startswith("engine") and "/" not in name and "\\" not in name and name.endswith(".bin"), "Unexpected engine filename")
+        payload = (shield / name).read_bytes()
+        require(hashlib.sha256(payload).hexdigest() == recipe["engineSha256"], "Recipe engine digest mismatch")
+        require(payload == (ROOT / "app/src/main/assets/shield" / name).read_bytes(), "Recipe release overlay mismatch")
+        update = recipe["update"]
+        require(not update.get("fixtureSources") and update["inputs"].get("extra") is None, "Recipe contains fixture inputs")
+        require(1 <= len(update["sources"]) <= 3 and all(urlsplit(s["url"]).scheme == "https" and
+                urlsplit(s["url"]).hostname == "easylist.to" for s in update["sources"]), "Unreviewed recipe source")
+    print("PASS merged release assets: 6 recipe hashes/overlays, live list sources, offline notices/prefs, no fixture inputs")
     print("LIMIT: device-protected storage is unused; adding it requires new device_* exclusions.")
     print("NOT RUN: R8 output, signed APK, OEM backup/transfer, release device/network/media checks.")
     return 0

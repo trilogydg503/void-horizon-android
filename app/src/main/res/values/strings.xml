@@ -25,7 +25,7 @@
     <string name="shield_mode_strict">Strict · EasyList + EasyPrivacy + Fanboy\'s Annoyance List + uBlock YouTube rules</string>
     <string name="shield_level_title">Protection level</string>
     <string name="shield_level_balanced">Balanced</string>
-    <string name="shield_level_balanced_desc">Ads and trackers: EasyList, EasyPrivacy and the uBlock YouTube rules.</string>
+    <string name="shield_level_balanced_desc">Uses your enabled ads and tracker lists, plus the uBlock YouTube rules.</string>
     <string name="shield_level_strict">Strict</string>
     <string name="shield_level_strict_desc">Also hides annoyances with Fanboy\'s Annoyance List: social widgets, pop-ups, notification prompts and cookie banners.</string>
     <string name="shield_level_note">Applies to every tab, including private tabs, and is kept after a restart. Open pages are not reloaded; use Reload to apply it there. Strict can hide useful parts of a site. Hiding a cookie banner neither accepts nor rejects cookies. In Strict, list updates also download Fanboy\'s Annoyance List from easylist.to.</string>
@@ -57,7 +57,7 @@
     <string name="shield_lists_previous_downloaded">downloaded earlier</string>
     <string name="shield_lists_previous_done">Previous lists restored %1$s.</string>
     <string name="shield_lists_previous_failed">Could not restore the previous lists: %1$s. The current lists stay active.</string>
-    <string name="shield_lists_disclosure">Checks EasyList and EasyPrivacy at easylist.to over HTTPS when they are older than their update period (4 days), and only while VOID HORIZON is open. No cookies or browsing data are sent; easylist.to and its CDN (Cloudflare) see your IP address. A failed, invalid or older download never replaces working lists.</string>
+    <string name="shield_lists_disclosure">Checks only enabled lists used by the current protection level at easylist.to over HTTPS when they are older than their update period (1–7 days), and only while VOID HORIZON is open. No cookies or browsing data are sent; easylist.to and its CDN (Cloudflare) see your IP address. A failed, invalid or older download never replaces working lists.</string>
     <string name="shield_reason_network">could not connect</string>
     <string name="shield_reason_timeout">it took too long</string>
     <string name="shield_reason_too_large">the list was too large</string>
@@ -204,4 +204,9 @@
     <string name="licences_source">Source: %1$s</string>
     <string name="licences_close">Close</string>
     <string name="search_disclosure">Search terms are sent to DuckDuckGo over HTTPS only when you press Go. Suggestions are off. Changing this setting does not reload the page.</string>
+    <string name="shield_lists_choices">Enabled filter lists</string>
+    <string name="shield_lists_minimum">Keep at least one ads/tracker list enabled. Disabled lists are not used or downloaded. Changes apply to future requests without reloading pages.</string>
+    <string name="shield_lists_strict_off">Enable Fanboy’s Annoyance List to make Strict available.</string>
+    <string name="shield_lists_fanboy_note">Used and downloaded only in Strict.</string>
+    <string name="shield_lists_ubo_fixed">uBlock YouTube subset — always included, updated with the app.</string>
 </resources>

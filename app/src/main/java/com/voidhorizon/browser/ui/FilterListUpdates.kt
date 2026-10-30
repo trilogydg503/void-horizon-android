@@ -93,14 +93,14 @@ fun FilterListUpdates(updates: FilterUpdater, enabled: Boolean) {
 @Composable
 fun ShieldLevelChoice(updates: FilterUpdater, enabled: Boolean, privateTab: Boolean) {
     val lists = updates.lists ?: return
-    if (!lists.strictAvailable) return
+    // Keep the level visible when Fanboy is off, with Strict disabled.
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.shield_level_title), style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.semantics { heading() })
         for (strict in listOf(false, true)) {
             val selected = lists.strict == strict
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
-                .selectable(selected = selected, enabled = enabled && !privateTab && !updates.busy, role = Role.RadioButton,
+                .selectable(selected = selected, enabled = enabled && !privateTab && !updates.busy && (!strict || lists.strictAvailable), role = Role.RadioButton,
                     onClick = { if (!selected || lists.modeFallback) updates.setStrict(strict) })
                 .testTag(if (strict) "shield_level_strict" else "shield_level_balanced")) {
                 RadioButton(selected = selected, onClick = null)
@@ -124,6 +124,8 @@ fun ShieldLevelChoice(updates: FilterUpdater, enabled: Boolean, privateTab: Bool
         }
         if (privateTab) Text(stringResource(R.string.shield_level_private), style = MaterialTheme.typography.bodySmall)
         Text(stringResource(R.string.shield_level_note), style = MaterialTheme.typography.bodySmall)
+        ListChoices(updates, enabled && !privateTab && !updates.busy)
+        if (!lists.selection.fanboy) Text(stringResource(R.string.shield_lists_strict_off), style = MaterialTheme.typography.bodySmall)
     }
 }
 

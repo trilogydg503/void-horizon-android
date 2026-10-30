@@ -149,6 +149,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parts = urlsplit(self.path)
+        if parts.path == "/selection.html":
+            from list_selection_fixture import page
+            return self.reply(200, "text/html; charset=utf-8", page(parts.query))
         if parts.path == "/marker.html":
             return self.reply(200, "text/html; charset=utf-8", marker_page(parse_qs(parts.query)))
         m = re.fullmatch(r"/lists/([a-z0-9-]{1,48})/([a-z-]{1,40}\.txt)", parts.path)

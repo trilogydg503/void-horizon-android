@@ -9,6 +9,15 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-29 Slice 7c — per-list controls (debug app):** Shield panel → Enabled filter
+lists lets you switch EasyList, EasyPrivacy and Fanboy’s Annoyance List on/off. At
+least one ads/tracker list stays on. Disabled lists are neither used nor downloaded;
+turning off Fanboy returns Strict to Balanced. Selection is saved, applies to all
+tabs, and can be changed from normal tabs only. Switching never reloads a page or
+stops media. Details and verification: [list selection](docs/SHIELD-LIST-SELECTION.md).
+BUG-084 also verifies each bundled engine’s digest before startup/rollback.
+The personal release 0.1.5 has not been rebuilt for this slice.
+
 **2026-10-29 Slice 7a — Use previous lists (debug app):** Shield panel → Filter lists has
 **Use previous lists** when a last-known-good set exists. It switches to the earlier
 download (or, after only one download, the lists bundled with the app) without reloading
