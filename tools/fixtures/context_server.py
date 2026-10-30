@@ -125,6 +125,9 @@ def link_page(run, kind):
 
 def pages(path, run, query):
     """First-party pages; returns the HTML body or None."""
+    if path == "/reopen.html":
+        from reopen_fixtures import page as reopen_page
+        return reopen_page(run)
     if path == "/link.html":
         return link_page(run, query.get("kind", ["same"])[0])
     if path == "/media.html":

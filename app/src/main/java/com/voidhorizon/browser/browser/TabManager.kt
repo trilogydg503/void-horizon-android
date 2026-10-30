@@ -36,6 +36,24 @@ class TabManager(
     var selected: BrowserTab by mutableStateOf(create(opener = null, fromPage = false))
         private set
 
+    /** Process-local only; private tabs never contribute or consume this list. */
+    var recentlyClosed: List<String> by mutableStateOf(emptyList())
+        private set
+
+    fun clearRecentlyClosed() { recentlyClosed = emptyList() }
+
+    fun reopenClosed(address: String? = recentlyClosed.firstOrNull()): BrowserTab? {
+        if (selected.isPrivate || !canOpen || address == null || address !in recentlyClosed) return null
+        val safe = PageShare.url(address) ?: return null
+        val index = recentlyClosed.indexOf(address)
+        val tab = newTab() ?: return null
+        recentlyClosed = recentlyClosed.toMutableList().also { it.removeAt(index) }
+        tab.prepareRestore(safe, "")
+        tab.activateRestored()
+        saveSession()
+        return tab
+    }
+
     private var initializing = true
 
     init {
@@ -131,8 +149,10 @@ class TabManager(
         val index = tabs.indexOf(tab)
         if (index < 0) return
         val wasSelected = tab === selected
+        val closedAddress = tab.savedAddress()
         tabs.removeAt(index)
         tab.close()
+        recentlyClosed = ClosedTabRules.push(recentlyClosed, closedAddress, tab.isPrivate)
         if (tab.isPrivate && tabs.none { it.isPrivate }) downloads?.endPrivateSession()
         if (tabs.isEmpty()) tabs += create(opener = null, fromPage = false)
         if (wasSelected) {

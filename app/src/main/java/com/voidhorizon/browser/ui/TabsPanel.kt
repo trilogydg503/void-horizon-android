@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -35,8 +36,10 @@ import com.voidhorizon.browser.browser.TabManager
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabsPanel(tabs: TabManager, dismiss: () -> Unit) {
+    var recent by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.tabs_title, tabs.tabs.size),
@@ -60,7 +63,27 @@ fun TabsPanel(tabs: TabManager, dismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            LazyColumn(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            if (!tabs.selected.isPrivate) {
+                TextButton(onClick = { if (tabs.reopenClosed() != null) dismiss() },
+                    enabled = tabs.canOpen && tabs.recentlyClosed.isNotEmpty(),
+                    modifier = Modifier.testTag("tabs_undo_close")) { Text("Undo close · reopen last tab") }
+                TextButton(onClick = { recent = !recent }, modifier = Modifier.testTag("tabs_recent")) {
+                    Text(if (recent) "Show open tabs" else "Recently closed (${tabs.recentlyClosed.size})")
+                }
+            }
+            } }
+            if (recent && !tabs.selected.isPrivate) {
+                item { Column {
+                    Text("Recently closed · this run only", modifier = Modifier.semantics { heading() })
+                    TextButton(onClick = tabs::clearRecentlyClosed, modifier = Modifier.testTag("tabs_recent_clear")) { Text("Clear recently closed") }
+                } }
+                    itemsIndexed(tabs.recentlyClosed) { index, address ->
+                        TextButton(onClick = { if (tabs.reopenClosed(address) != null) dismiss() },
+                            enabled = tabs.canOpen, modifier = Modifier.fillMaxWidth().testTag("tabs_reopen_$index")) {
+                            Text(com.voidhorizon.browser.prompts.PromptValues.text(address, 500), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+            } else {
                 itemsIndexed(tabs.tabs, key = { _, tab -> System.identityHashCode(tab) }) { index, tab ->
                     TabRow(index, tab, selected = tab === tabs.selected, onSelect = {
                         tabs.select(tab)

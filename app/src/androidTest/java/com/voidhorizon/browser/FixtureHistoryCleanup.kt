@@ -56,6 +56,7 @@ class FixtureHistoryCleanup : RunListener() {
             val app = instrumentation.targetContext.applicationContext as VoidHorizonApp
             var store: HistoryStore? = null
             instrumentation.runOnMainSync {
+                app.tabs().clearRecentlyClosed() // Tests start a new process; never leave fixture undo entries.
                 store = app.history().also { history ->
                     history.entries.filter { it.lastVisited >= since && isTestVisit(it.url) }.forEach { history.remove(it.id) }
                 }
