@@ -168,7 +168,8 @@ class ListSelectionTest {
         select(ListSelection(easylist = false))
         select(ListSelection(easyprivacy = false))
         select(ListSelection(fanboy = false))
-        SystemClock.sleep(3_000)
+        // The server audit requires two distinct 2-second ticks before Stop.
+        SystemClock.sleep(6_000)
         assertTrue(app.media().playing && MediaPlaybackService.running)
         compose.runOnIdle { app.media().stop() }
         compose.waitUntil(10_000) { !app.media().active && !MediaPlaybackService.running }

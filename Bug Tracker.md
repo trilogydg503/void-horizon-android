@@ -1,10 +1,25 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-086`
+**Next free ID:** `BUG-087`
+
+### BUG-086 — List-selection media test can Stop before its second evidence tick
+- Found 2026-10-30, full Slice 7c run; low severity, new test tooling.
+- Status: Fixed — awaiting verification.
+- Device/build: Pixel 9a / Android 17 SDK 37 / GeckoView 159, `b5cabe5` debug/test APKs.
+- Repro/evidence: `logs/phone-slice7c-full2` passes 201/201 tests and 20/21 audits;
+  selection media audit sees only one unpaused tick at 1.6 seconds, then the deliberate
+  Stop at 3.5 seconds. The next 2-second timer tick arrives after Stop, already paused.
+- Expected: at least two distinct playing positions and exactly one pause at Stop.
+  Actual: a 3-second observation cannot always span two 2-second ticks.
+- Root cause: the newly added media test's observation duration was too short;
+  there is no extra pause or page reload in this evidence.
+- Fix/patch: `BUG-086-list-media-observation.py` observes for 6 seconds before Stop;
+  audit requirements remain unchanged. No production code change.
+- Verification: corrected phone run pending; original failed audit retained.
 
 ### BUG-085 — Phone suite inherits the owner's Strict/list choices
 - Found 2026-10-29, Slice 7c full run; severity low, test tooling.
-- Status: Fixed — awaiting verification.
+- Status: Verified/Closed (device, 2026-10-30).
 - Device/build: Pixel 9a / Android 17 SDK 37 / GeckoView 159, Slice 7c debug tree.
 - Repro: start the full suite with saved Strict enabled. `FilterUpdateTest` never
   selects Balanced; its `ok-209901010007` and other updates fetch Fanboy, while
@@ -23,11 +38,13 @@
 - Verification: first full run `logs/phone-slice7c-full` has 196/197 tests;
   `EngineStartupTest` expected Balanced but received the correctly saved Strict engine.
   The separate filter-update audit reports 18 unexpected Fanboy downloads under its
-  Balanced-only scenarios. Four protected profile files unchanged. Corrected full/guard runs pending.
+  Balanced-only scenarios. Four protected profile files unchanged. Corrected full2:
+  201/201, filter-update audit PASS; focused guard 4/4; exact owner choice restoration
+  and profile checks PASS. Fix `b5cabe5`. Full2's separate media observation gap is BUG-086.
 
 ### BUG-084 — A valid wrong bundled engine can be reported as Strict
 - Found 2026-10-29, Codex review of `5228da3`; severity medium, bundled-engine integrity.
-- Status: Fixed — awaiting verification.
+- Status: Verified/Closed (host fault injection + relevant device paths, 2026-10-30).
 - Repro: `node --test bundled-integrity.test.mjs` in tools/shield supplies valid Balanced
   bytes when the Strict asset is requested. Before fix: missing expected rejection.
 - Expected: the requested bundle's pinned SHA-256 must match. Actual: the deserializer
@@ -35,7 +52,10 @@
 - Root cause: bundled startup/rollback paths did not compare `engineSha256`; downloaded
   records already validate their digest. A packaging mismatch could silently weaken Strict.
 - Patch: `BUG-084-bundled-engine-integrity.py` requires digest + canaries on bundled paths.
-- Verification: before-fix regression FAIL; after-fix host and phone checks pending.
+- Verification: `logs/bug084-before.txt` fails before the fix. Host substitution tests
+  now pass for startup, explicit bundled choice and rollback (bad rollback leaves
+  storage/active rules untouched). Pixel full2 201/201 includes selected recipes,
+  Strict, reload and rollback; fault injection itself is host-only. Fix `b5cabe5`.
 
 ### BUG-083 — After Gecko restarts Shield, open tabs never get their Shield status again
 - Severity: medium (site line, counts and "Turn off for this site" vanish for every tab that
