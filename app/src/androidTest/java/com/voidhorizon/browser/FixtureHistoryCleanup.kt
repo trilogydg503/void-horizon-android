@@ -1,6 +1,7 @@
 package com.voidhorizon.browser
 
 import android.net.Uri
+import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.voidhorizon.browser.profile.HistoryStore
 import com.voidhorizon.browser.shield.FilterUpdater
@@ -31,6 +32,12 @@ class FixtureHistoryCleanup : RunListener() {
         OwnerFilterChoiceGuard.snapshot()
     }
 
+    // BUG-092: all classes share one process. A private tab a failed test left open would stay
+    // selected for every later class, so each test ends with none.
+    override fun testFinished(description: Description?) {
+        closeLeftoverPrivateTabs(description?.displayName)
+    }
+
     override fun testRunFinished(result: Result?) {
         removeTestVisits(started)
         OwnerDownloadGuard.restore()
@@ -52,6 +59,18 @@ class FixtureHistoryCleanup : RunListener() {
             if (host in fixtureHosts) return true
             val search = host == "duckduckgo.com" || host.endsWith(".duckduckgo.com")
             return search && runCatching { uri.getQueryParameter("q") }.getOrNull() == SEARCH_TEST_QUERY
+        }
+
+        /** Uses only an existing tab manager: never starts the engine for a no-Activity test. */
+        fun closeLeftoverPrivateTabs(test: String?) {
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val app = instrumentation.targetContext.applicationContext as VoidHorizonApp
+            instrumentation.runOnMainSync {
+                val manager = app.tabsOrNull() ?: return@runOnMainSync
+                val left = manager.tabs.filter { it.isPrivate }
+                left.forEach { manager.close(it) }
+                if (left.isNotEmpty()) Log.w("VHTest", "$test left ${left.size} private tab(s) open; closed")
+            }
         }
 
         fun removeTestVisits(since: Long) {

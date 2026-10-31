@@ -9,6 +9,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -51,6 +57,7 @@ class AccessibilityLayoutTest {
     private var width by mutableStateOf(390.dp)
     private var height by mutableStateOf(700.dp)
     private var fontScale by mutableStateOf(1f)
+    private var fontWeightAdjustment by mutableStateOf(0)
     private val density get() = compose.activity.resources.displayMetrics.density
 
     @Before fun setup() {
@@ -61,12 +68,22 @@ class AccessibilityLayoutTest {
         compose.runOnIdle { owned.toList().forEach { app.tabs().close(it) } }
     }
 
-    private fun render(w: Int, h: Int, scale: Float) {
+    private fun render(w: Int, h: Int, scale: Float, weight: Int = 0) {
         compose.runOnIdle {
-            width = w.dp; height = h.dp; fontScale = scale
+            width = w.dp; height = h.dp; fontScale = scale; fontWeightAdjustment = weight
             compose.activity.setContent {
                 val physical = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(physical.density, fontScale)) {
+                // A density override alone inherits the host's font-weight resolver. Build a
+                // resolver from an app-only configuration; never change the phone's settings.
+                val resolver = remember(fontWeightAdjustment) {
+                    val config = Configuration(compose.activity.resources.configuration)
+                    if (android.os.Build.VERSION.SDK_INT >= 31) config.fontWeightAdjustment = fontWeightAdjustment
+                    createFontFamilyResolver(compose.activity.createConfigurationContext(config))
+                }
+                CompositionLocalProvider(
+                    LocalDensity provides Density(physical.density, fontScale),
+                    LocalFontFamilyResolver provides resolver,
+                ) {
                     VoidHorizonTheme {
                         Box(Modifier.requiredSize(width, height).testTag("a11y_fixture")) {
                             BrowserScreen(app.engine(), app.tabs(), app.bookmarks(), app.history(), app.downloads(), "test")
@@ -109,17 +126,41 @@ class AccessibilityLayoutTest {
         assertTrue("Find field must retain at least 240dp, got ${field.width / density}", field.width / density >= 240f)
     }
 
+    @Test fun bug092NarrowGeometryWithRegularAndBoldText() {
+        load("a11yboldgeometry")
+        for (weight in listOf(0, 300)) {
+            render(280, 700, 2f, weight)
+            val address = compose.onNodeWithTag("address_bar").performScrollTo().fetchSemanticsNode()
+            assertTrue("weight=$weight address=${address.boundsInRoot.width / density}",
+                address.boundsInRoot.width / density >= 180f)
+            compose.runOnIdle { app.tab().find.show() }
+            compose.waitForIdle()
+            val find = compose.onNodeWithTag("find_field").performScrollTo().fetchSemanticsNode()
+            assertTrue("weight=$weight find=${find.boundsInRoot.width / density}",
+                find.boundsInRoot.width / density >= 240f)
+            compose.runOnIdle { app.tab().find.close() }
+        }
+    }
+
+    private fun scrollToTab(index: Int) {
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("tab_row_$index"))
+    }
+
     @Test fun bug043TabSwitcherExposesTheSelectedTab() {
         val first = app.tab()
         val second = compose.runOnIdle { app.tabs().newTab()!!.also { owned += it } }
         compose.onNodeWithTag("tabs_open").performClick()
         val firstIndex = app.tabs().tabs.indexOf(first)
         val secondIndex = app.tabs().tabs.indexOf(second)
+        scrollToTab(secondIndex)
         compose.onNodeWithTag("tab_row_$secondIndex").assertIsSelected()
+        scrollToTab(firstIndex)
         compose.onNodeWithTag("tab_row_$firstIndex").assertIsNotSelected()
         compose.onNodeWithTag("tab_row_$firstIndex").performClick()
         compose.onNodeWithTag("tabs_open").performClick()
+        scrollToTab(firstIndex)
         compose.onNodeWithTag("tab_row_$firstIndex").assertIsSelected()
+        scrollToTab(secondIndex)
         compose.onNodeWithTag("tab_row_$secondIndex").assertIsNotSelected()
     }
 

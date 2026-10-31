@@ -166,8 +166,10 @@ class FramePageStopProbeTest {
             val home = main { app.tab() }
             repeat(times(15)) { i ->
                 val private = main { app.tabs().newTab(privateMode = true)!! }
-                load(private, "bug035p$nonce${i}a", "private-first")
-                val normal = main { app.tabs().close(private); app.tabs().newTab()!! }
+                val normal = try {
+                    load(private, "bug035p$nonce${i}a", "private-first")
+                    main { app.tabs().close(private); app.tabs().newTab()!! }
+                } finally { main { app.tabs().close(private) } } // BUG-092: never left open on failure
                 load(normal, "bug035p$nonce${i}b", "private-then-normal")
                 closeAllBut(home)
             }

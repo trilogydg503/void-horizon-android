@@ -51,6 +51,17 @@ No dependency, endpoint or service is added.
 
 ## Verification
 
+2026-10-31 BUG-092: geometry fixtures use `createFontFamilyResolver` with an
+app-only Configuration to pin font weight (0 by default, plus explicit 300 in
+the new regular/bold case), alongside their existing density/font-scale override.
+This follows the [Compose font-resolver API](https://developer.android.com/develop/ui/compose/text/fonts).
+No system text/accessibility setting changes. The selected-tab test scrolls the
+lazy list to each row before asserting its state. The historical narrow-width
+failure was not reproduced in the unchanged tests with system Bold text enabled;
+its original trigger remains unattributed. These are test changes, with no app
+layout change. Focused Pixel 9a checks: 8/8 plus resize/rotation server audit PASS.
+The per-test private-tab cleanup has a contained failing-JUnit regression (1/1 PASS).
+
 BUG-056 adds `LandscapeLayoutTest` (five scenarios) and the loopback-only
 `tools/fixtures/landscape_server.py` on port **8720** (BUG-061 moved it off 8719,
 which stays never-listened for LoadErrorTest/HistoryTest). It checks actual Activity

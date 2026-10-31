@@ -5,7 +5,7 @@
 ### BUG-092 — With system Bold text on, the BUG-042 layout guarantees fail and the phone suite cascades
 - Found 2026-10-30, Claude Code, Slice 8 full run; severity medium (accessibility layout;
   test-suite reliability).
-- Status: Open.
+- Status: Fixed — awaiting verification (2026-10-31; full Bold-text run in progress).
 - Device/build: Pixel 9a / Android 17 / SDK 37, debug. Reproduced on both the uncommitted
   Slice 8 tree and committed `8fe9a0a` (built separately), so not caused by Slice 8. The same
   tests passed in the Slice 9 full run earlier the same day.
@@ -27,9 +27,26 @@
 - Control: after the owner turned Bold text off and set the font size to 0.85, the same
   tree passed 225/225 with 25/25 audits (`logs/phone-slice8-full2`). The settings are the
   trigger. The owner chooses whether to turn Bold text back on.
-- Root cause: not yet established. The layout needs checking under bold text, and the tests
-  depend on the phone's text settings and do not clean up after an early failure.
-- Fix: none yet.
+- Follow-up (2026-10-31, Codex): the unchanged geometry tests pass **7/7** with the
+  phone's Bold text enabled (adjustment 300, font scale 1.15), matching Claude's later
+  `bug092-a11y-bold115` and `bug092-a11y13` reports (both 7/7). Bold text alone is
+  therefore not an established cause of the historical geometry failures. No application
+  layout change is justified by the current reproduction evidence.
+- Established tooling causes: geometry fixtures override scale but inherit the system font
+  resolver's weight; the tab-state assertion queries a lazy row without scrolling it into
+  view; the shared process can inherit private tabs after an earlier failure.
+- Fix: retain Claude's `BUG-092-private-tab-cascade.py`: per-test listener closes leftover
+  private tabs without starting an unused engine; download and frame-probe tests also own
+  their cleanup. `BUG-092-deterministic-accessibility.py` pins an app-only font resolver,
+  exercises regular/300 weight at 280dp/2x text, and scrolls lazy tab rows before assertions.
+  No phone settings changed. The temporary intentionally failing diagnostic is preserved
+  locally in ignored `logs/claude-TempBoldDiag.kt.txt`, outside test discovery.
+- Verification so far: `codex-bug092-geometry` **8/8 device PASS**, accessibility server
+  audit PASS (one resize/rotation document each, allowed controls present, zero leaks).
+  `PrivateTabCleanupTest` **1/1 device PASS** (`codex-bug092-cleanup`): an inner JUnit
+  test actually fails after opening two private tabs; the following test sees none and a
+  normal selected tab. Protected profile hashes unchanged in all three focused runs.
+  Automated PASS: lint (0 errors), JVM/debug build, host **169/169**, Shield **17 + 66**.
 
 ### BUG-091 — Bookmark test guard keeps the only owner copy in purgeable cache during a run
 - Found 2026-10-30, Claude Code review of Codex `7e39958`; low, test data safety (debug

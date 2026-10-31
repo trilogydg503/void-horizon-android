@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-31 — Codex resuming Claude's unfinished BUG-092 work:** entered `main`
+  at `bcf8293` with three modified androidTest files, the private-tab-cascade patch,
+  and `TempBoldDiag.kt`. Preserved those inputs; temporary diagnostic moved to ignored
+  `logs/claude-TempBoldDiag.kt.txt`. Reviewed Slices 8/9 and BUG-091 guard integration;
+  no new product defect established. Current focused phone gates: original accessibility
+  **7/7**, expanded regular/bold geometry **8/8 + server audit**, failure isolation **1/1**,
+  protected profile unchanged. Full Bold-text run `logs/codex-bug092-full` in progress.
+  No app/build/dependency/engine/assets/signing change; personal release 0.1.6 untouched.
+
 - **2026-10-30 night — Claude Code: BUG-091 fix, then Slice 8** (owner: "Fix BUG-091 then do
   Slice 8"). Branch `main`.
   - BUG-091 fix: `8fe9a0a`. Now Verified/Closed by the full run.

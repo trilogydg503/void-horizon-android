@@ -9,6 +9,16 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-31 BUG-092 follow-up (debug test tooling):** geometry fixtures now pin
+font weight as well as scale and test both regular/bold text at 280dp/2x. Lazy
+tab rows are scrolled into view before selected-state assertions. Every test
+closes leftover private tabs, preventing an early failure from changing later
+tests' browsing mode; a contained failing-JUnit regression checks this path.
+The original geometry tests also pass with Bold text enabled before these changes,
+so the historical width failures are not established as a browser-layout defect.
+Focused phone checks **8/8 + 1/1 PASS**, profile unchanged; full run pending.
+No phone settings or personal release changed. See [accessibility](docs/ACCESSIBILITY.md).
+
 **2026-10-30 Slice 6b — bookmark HTML import (debug):** Bookmarks → **Import…**
 reads bounded UTF-8 Netscape bookmark HTML locally, previews additions/skips and
 saves only after **Import and save**. Duplicates preserve existing bookmarks;

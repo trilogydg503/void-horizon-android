@@ -35,6 +35,8 @@ class DownloadManagerTest {
     private var beforeIds = emptySet<String>()
     private val extraUris = mutableListOf<android.net.Uri>()
     private val syntheticIds = mutableSetOf<String>()
+    // BUG-092: closed in after() even when the test fails before closing them itself.
+    private val privateTabs = mutableListOf<com.voidhorizon.browser.browser.BrowserTab>()
 
     @Before fun before() {
         compose.runOnIdle { beforeIds = app.downloads().items.map { it.id }.toSet() }
@@ -43,6 +45,7 @@ class DownloadManagerTest {
     @After fun after() {
         compose.onNodeWithTag("downloads_close").let { runCatching { it.performClick() } }
         compose.runOnIdle {
+            privateTabs.forEach { app.tabs().close(it) }
             // Synthetic RUNNING rows never owned a worker or file.
             app.downloads().items.removeAll { it.id in syntheticIds }
         }
@@ -52,7 +55,7 @@ class DownloadManagerTest {
 
     private fun download(path: String, privateMode: Boolean = false): DownloadItem {
         compose.waitUntil(30_000) { app.engine().shield is ShieldStatus.Active }
-        compose.runOnIdle { if (privateMode) app.tabs().newTab(privateMode = true) }
+        compose.runOnIdle { if (privateMode) app.tabs().newTab(privateMode = true)?.let { privateTabs += it } }
         compose.runOnIdle { app.tab().submit("localhost:8711/download/$path") }
         compose.waitUntil(20_000) { app.downloads().pending != null }
         assertEquals(privateMode, app.downloads().pending!!.isPrivate)
