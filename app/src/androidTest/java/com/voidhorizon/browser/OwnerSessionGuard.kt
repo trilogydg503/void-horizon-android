@@ -20,7 +20,7 @@ import java.nio.file.StandardCopyOption
  * (SessionStore.stopSaving), drains queued writes and writes the copy back atomically, so
  * the next launch restores the owner's own tabs. It never creates the engine.
  * The tests run inside the app process, which ends with the run. A run killed midway
- * leaves the tests' tabs (or none); its copy stays in `cache/vh-owner-session.json` and
+ * leaves the tests' tabs (or none); its copy stays in `no_backup/vh-owner-session.json` and
  * the next completed run restores that copy.
  *
  * Called by FixtureHistoryCleanup, the one registered run listener: in this setup a
@@ -31,7 +31,7 @@ object OwnerSessionGuard {
     private const val TAG = "VHOwnerSession"
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val sessionFile get() = File(File(context.filesDir, "profile"), SessionStore.FILE)
-    private val backup get() = File(context.cacheDir, "vh-owner-session.json")
+    private val backup get() = OwnerCopies.file(context, OwnerCopies.SESSION)
     private var original: ByteArray? = null
 
     fun snapshot() {

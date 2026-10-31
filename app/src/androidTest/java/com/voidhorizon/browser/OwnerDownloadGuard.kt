@@ -52,7 +52,7 @@ object OwnerDownloadGuard {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
     private val guard by lazy {
-        DownloadJournalGuard(File(context.filesDir, "profile/downloads.json"), File(context.cacheDir, "vh-owner-downloads.bin"))
+        DownloadJournalGuard(File(context.filesDir, "profile/downloads.json"), OwnerCopies.file(context, OwnerCopies.DOWNLOADS))
     }
 
     fun snapshot() = guard.snapshot()

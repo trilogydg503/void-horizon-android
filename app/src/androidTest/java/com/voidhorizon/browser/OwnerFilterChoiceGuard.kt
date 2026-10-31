@@ -10,7 +10,7 @@ import java.security.MessageDigest
 /** BUG-085: deterministic suite configuration; retain the owner's two choice keys across interrupted runs. */
 object OwnerFilterChoiceGuard {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
-    private val backup get() = File(context.cacheDir, "vh-owner-filter-choice.json")
+    private val backup get() = OwnerCopies.file(context, OwnerCopies.FILTER_CHOICE)
     private var guard: FilterChoiceGuard? = null
 
     fun snapshot() {

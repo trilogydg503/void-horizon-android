@@ -830,7 +830,13 @@ on a blank tab and never load your own pages or add visits to them. Keep it a si
 listener: in this setup a comma-separated runner
 argument keeps only its first entry (also true for `class=` lists). A run that is killed
 midway leaves the tests' tabs (or none); the next completed run restores the copy it
-kept in the app's cache (`cache/vh-owner-session.json`). Intermittent UI failures save evidence through
+kept in `no_backup/vh-owner-session.json`. All four run-wide owner copies are kept in the debug app's
+`no_backup` folder, which Android never clears to free space (BUG-091). The bookmark copy is
+stricter: if an interrupted run left one that differs from your current bookmark files, the
+next run refuses to start (`REFUSED: bookmark isolation failed; an interrupted run …`) until
+you choose `python tools/release/resolve_bookmark_guard.py --choice restore|keep-current
+--output logs/<new folder>`. The version not kept is set aside on the phone, never deleted.
+Intermittent UI failures save evidence through
 `FailureCapture` (`adb pull /sdcard/Android/data/com.voidhorizon.browser.debug/files/test-failures`).
 
 With exactly one phone connected, `installDebug` installs over the existing

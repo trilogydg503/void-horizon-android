@@ -12,7 +12,7 @@ import java.io.File
 class BookmarkGuardLifecycleTest {
     @Test fun verifiedOwnerCopyExistsBeforeTestsExecute() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertTrue(File(context.cacheDir, "vh-owner-bookmarks.bin").isFile)
+        assertTrue(OwnerCopies.file(context, OwnerCopies.BOOKMARKS).isFile)
         if (InstrumentationRegistry.getArguments().getString("vhBookmarkLifecycleProbe") == "true") {
             assertFalse(File(context.filesDir, "profile/bookmarks.json").exists())
             assertFalse(File(context.filesDir, "profile/bookmarks-v1-backup.json").exists())

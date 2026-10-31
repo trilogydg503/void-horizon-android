@@ -65,7 +65,7 @@ def main():
         (out / 'lifecycle.txt').write_text(positive, encoding='utf-8')
         report['lifecycle_pass'] = 'OK (1 test)' in positive
         retained = subprocess.run([str(ADB), '-s', ready[0], 'shell', 'run-as', PACKAGE,
-                                   'test', '-e', 'cache/vh-owner-bookmarks.bin'], capture_output=True).returncode == 0
+                                   'test', '-e', 'no_backup/vh-owner-bookmarks.bin'], capture_output=True).returncode == 0
         report['recovery_removed'] = not retained
         if not report['lifecycle_pass'] or retained:
             raise RuntimeError('Bookmark-only listener did not complete recovery')

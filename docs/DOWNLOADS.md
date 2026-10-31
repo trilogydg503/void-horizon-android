@@ -105,7 +105,8 @@ The one run listener also snapshots the owner's exact download journal before
 tests (BUG-041). At run end it stops/drains writes and restores the original bytes,
 including an originally absent file. This prevents fixture downloads from evicting
 older owner records at the 100-record cap. An interrupted run's snapshot remains
-in `cache/vh-owner-downloads.bin` for the next completed run to recover.
+in `no_backup/vh-owner-downloads.bin` for the next completed run to recover (moved out of
+the purgeable cache by BUG-091).
 
 Background-safe/resumable transfers remain a later slice: keep the app open
 for long downloads. This slice adds no foreground download service.

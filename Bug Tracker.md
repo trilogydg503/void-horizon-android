@@ -5,7 +5,7 @@
 ### BUG-091 — Bookmark test guard keeps the only owner copy in purgeable cache during a run
 - Found 2026-10-30, Claude Code review of Codex `7e39958`; low, test data safety (debug
   profile only).
-- Status: Open.
+- Status: Fixed — awaiting verification (focused device PASS; full suite pending).
 - Device/build: static review of the `7e39958` debug test tree (Pixel 9a / Android 17 /
   GeckoView 159). Not reproduced on the phone; no owner loss observed.
 - Repro (static): `ProfileSafeRunner` → `OwnerBookmarkGuard.snapshot()` copies the debug
@@ -23,7 +23,28 @@
 - Affected: `app/src/androidTest/.../OwnerBookmarkGuard.kt`, `ProfileSafeRunner.kt`. The other
   owner guards (session, downloads, filter choice) also keep their copies in `cacheDir`. Their
   run-time behaviour was not re-checked for this entry.
-- Fix: not started.
+- Fix (patch `tools/patches/BUG-091-owner-copies.py`, new `OwnerCopies.kt`):
+  - The four run-wide owner copies (bookmarks, session, downloads, filter choice) live in
+    `no_backup`. `ProfileSafeRunner` moves copies left in `cache` by older test builds before
+    JUnit starts, and refuses if both places hold one.
+  - A bookmark copy left by an interrupted run is reused only when the current files are
+    absent or identical. Otherwise the runner refuses and changes nothing, until
+    `tools/release/resolve_bookmark_guard.py --choice restore|keep-current` is run. That tool
+    runs the no-Activity lifecycle test with the choice. The version not kept goes to
+    `no_backup/vh-bookmarks-set-aside-<time>/`; nothing is deleted.
+  - Not changed: the session copy's documented reuse after a killed run, and the separate
+    wrappers' own copies (`cache/vh-perf-session.json`, `cache/vh-restore-original.json`).
+- Verification (Pixel 9a / Android 17 / SDK 37, debug):
+  - `BookmarkGuardLeftoverTest` 5/5 on synthetic dirs (`phone-bug091-leftover`): reuse,
+    refusal, restore, keep-current, legacy move / both-places refusal.
+  - `BookmarkReviewTest` 3/3 (`phone-bug091-review`).
+  - `check_bookmark_guard_refusal.py` PASS (`phone-bug091-refusal`): refused before JUnit,
+    lifecycle 1/1, copy removed from `no_backup`.
+  - Resolver correctly reports "nothing to resolve".
+  - Profile unchanged in each run. No `vh-owner-*` copy left in `cache` or `no_backup`.
+  - Automated PASS: host 167/167, lint 0 errors.
+  - NOT RUN: a real interrupted run on the owner's profile, and the resolver's two choices
+    on the real profile (covered on synthetic dirs only).
 
 ### BUG-090 — Legacy fixture wrappers still target the old instrumentation runner
 - Found 2026-10-30 during integration review of `7e39958`; low, own test tooling regression.

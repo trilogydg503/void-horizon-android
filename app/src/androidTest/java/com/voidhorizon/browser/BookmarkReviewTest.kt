@@ -27,7 +27,7 @@ class BookmarkReviewTest {
             assertFalse(File(dir, BookmarkStore.FILE).exists())
             File(dir, BookmarkStore.FILE).writeText("test changed bytes")
             val next = BookmarkFilesGuard(dir, copy)
-            next.snapshot() // recover original copy, never the test's current data
+            next.snapshot("restore") // BUG-091: only on an explicit choice; current bytes are set aside
             next.restore()
             assertArrayEquals(original, File(dir, BookmarkStore.FILE).readBytes())
             assertArrayEquals(kept, File(dir, BookmarkStore.BACKUP_V1).readBytes())

@@ -22,10 +22,15 @@ class ProfileSafeRunner : AndroidJUnitRunner() {
                 } finally { probe.deleteRecursively() }
             }
             // The Application keeps engine/profile stores lazy; this accesses only fixed files.
-            OwnerBookmarkGuard.snapshot()
-        } catch (_: Exception) {
+            OwnerCopies.migrateLegacy(targetContext)
+            val leftover = InstrumentationRegistry.getArguments().getString("vhBookmarkGuardLeftover")
+                ?.takeIf { it == "restore" || it == "keep-current" }
+            OwnerBookmarkGuard.snapshot(leftover)
+        } catch (e: Exception) {
+            val detail = if (e !is BookmarkLeftoverException) "" else "an interrupted run left a bookmark copy " +
+                "that differs from the current bookmark files; choose with tools/release/resolve_bookmark_guard.py; "
             finish(Activity.RESULT_CANCELED, Bundle().apply {
-                putString("stream", "REFUSED: bookmark isolation failed; recovery files retained. No tests started.\n")
+                putString("stream", "REFUSED: bookmark isolation failed; ${detail}recovery files retained. No tests started.\n")
             })
             return
         }
