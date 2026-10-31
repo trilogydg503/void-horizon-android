@@ -7,6 +7,20 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-31 afternoon — Claude Code: review of Codex's BUG-092/093 session, then Slice
+  10a** (owner: "Go over Codex last session. Then lets continue on"). Entered clean `main` at
+  `4d391dc`; local identity verified; Gecko pinned = latest 159.
+  - Review of `3a71948`, `65f1e8d`, `4d391dc`: per-test private-tab cleanup, the font
+    resolver built from an app-only configuration, and the redirect-state wait are correct.
+    **No new defect**; next free stays **BUG-094**.
+  - Owner decisions (2026-10-31): the image fetch sends **no cookies** (and no Referer);
+    **Copy image is allowed in private tabs** (marked sensitive, deleted with the session);
+    Slice 10 is split, with **10a images now and 10b "Ask where to save" next**.
+  - Slice 10a Download image / Copy image: implementation **`0295a84`** (latest
+    implementation). Full phone gate **231/231, 26/26 audits, restart 1/1 + audit**; protected
+    profile unchanged. Debug app only; personal release 0.1.6 unchanged. The ensuing docs
+    commit leaves a clean tree.
+
 - **2026-10-31 — Codex finished Claude's interrupted BUG-092 session:** entered `main`
   at `bcf8293` with three modified androidTest files, the private-tab-cascade patch,
   and `TempBoldDiag.kt`. Preserved those inputs; temporary diagnostic moved to ignored
@@ -536,6 +550,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-31 afternoon:** Pixel 9a, Android 17 / SDK 37, USB powered, 80% at start and end.
+  Debug/test APKs on the `0295a84` tree installed over via connected tests, with the
+  leave-installed flag. Font/Bold settings not touched. No reverse mappings left. Release 0.1.6
+  untouched.
+
 - **2026-10-31:** one authorized USB Pixel 9a, Android 17 / SDK 37; USB powered,
   charging, 65% at startup. Read-only settings: font scale **1.15**, Bold text adjustment
   **300**; neither setting changed. Debug/test APKs installed over via connected tests,
@@ -811,6 +830,38 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 10a (`0295a84`), Download image / Copy image** (`docs/IMAGE-ACTIONS.md`):
+  - The long-press image menu now offers Open image · **Download image** · **Copy image** ·
+    Copy image address, in normal and private tabs.
+  - GeckoView has no save-image API, so the app fetches the picture again through
+    `GeckoWebExecutor`. Before that, Shield receives a new port command
+    **`CHECK {request, tabId, generation, private, url}`** and answers `CHECK_RESULT`
+    (`tools/shield/src/fetch-check.js`). The decision is the one the page's own image request
+    would get: private transport, Off for this site, then the active engine with the page as
+    the source. A `$redirect` result counts as blocked; no rules means unavailable.
+  - On the app side, `FetchCheck.parse` accepts only that vocabulary and the asked URL or its
+    HTTPS upgrade. Open checks time out at 5 s, at most 4 are open, and a port change answers
+    them Unavailable.
+  - `ImageFetch`:
+    - anonymous fetch with no redirects (`FETCH_FLAGS_ANONYMOUS | NO_REDIRECTS`, plus
+      `PRIVATE` in private tabs); the app follows each hop itself after a fresh CHECK, at most
+      5;
+    - no downgrade to plain HTTP (`ImageRules.schemeAllowed`);
+    - one fetch at a time, 45 s overall.
+  - Download hands the response to `DownloadController.offer`, which now returns false when
+    another offer is waiting.
+  - Copy reads at most 10 MiB, recognizes PNG/JPEG/GIF/WebP by their first bytes, and writes
+    `cache/copied-images/{normal,private}/image-<uuid>.<ext>` (`CopiedImages`). It is shared
+    through a non-exported FileProvider `<applicationId>.images`. A private copy is marked
+    sensitive. The private directory is deleted when the last private tab closes
+    (`DownloadController.endPrivateSession`) and when the process starts.
+  - Outcomes show as `TabNotice.Image(ImageNotice)`, which go away after 8 s.
+  - No dependency, permission or endpoint was added. The manifest gains only the provider.
+  - Patches: `slice10a-image-check-shield.py`, `slice10a-image-actions-app.py`,
+    `slice10a-image-fixtures.py`, `slice10a-image-audit-runner.py`. Fixture: `/pic/…` and
+    `/beacon.js` on `context_server.py` (8724). Audit: `verify_image_actions.py`, the 26th.
+  - Not included: request-inspector rows for app fetches; Slice 10b "Ask where to save".
 
 - **2026-10-31, interrupted BUG-092 session completed in source:** `3a71948` retains
   Claude's per-test private-tab cleanup and explicit download/frame-probe ownership,
@@ -1668,6 +1719,33 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-31 afternoon — Claude Code, Slice 10a `0295a84`** (Pixel 9a / Android 17 / SDK 37,
+  GeckoView 159, JBR 25.0.3, Gradle 9.6.1):
+  - Baseline at `4d391dc`: `lintDebug testDebugUnitTest assembleDebug` automated PASS
+    (`logs/claude-baseline-1031.txt`).
+  - Automated PASS:
+    - lint **0 errors / 17 warnings** (unchanged; none in the new code);
+    - JVM **131/131** (new `ImageRulesTest` 5, `FetchCheckTest` 2; `LinkMenuTest` 7);
+    - host **171/171** (`test_image_actions_audit.py` 2);
+    - Shield `npm test` **17 legacy + 74** (new `fetch-check.test.mjs` 8, against the shipped
+      release and debug engines);
+    - each patch was applied and then rerun as "Already applied";
+    - `npm run build` changed only `background.js` (the engines are byte-identical).
+  - First focused run `logs/claude-slice10a-focused`: **3/4**. The failing case was the new
+    test's own helper, which asserted that a refused plain-HTTP address starts a fetch. The
+    product correctly refused it before any request. The helper was corrected before the
+    commit, so this is not a product bug and has no tracker entry.
+  - Focused `logs/claude-slice10a-focused2`: **device PASS (agent-observed) 4/4**, plus
+    `verify_image_actions.py` **19/19 PASS**. Each app fetch arrived once with no cookie and
+    no Referer, while the page's own image load carried the cookie. Blocked `/beacon.js`
+    (direct, and as a redirect's second hop) never arrived. The redirect loop stopped at 6
+    arrivals, and the refused plain-HTTP and busy fetches never arrived. Profile unchanged.
+  - Full `logs/claude-slice10a-full`: **device PASS (agent-observed) 231/231, 26/26 audits,
+    restart 1/1 + audit**; protected profile unchanged; no reverse mappings left.
+  - NOT RUN (owner): a real paste of a copied image into another app (Messages, Notes …); real
+    sites; the private copy's hidden clipboard preview. Release build/canary not run (debug
+    scope).
 
 - **2026-10-31 — Codex BUG-092/093:**
   - Toolchain: JBR 25.0.3, Gradle 9.6.1, AGP 9.4.1, Kotlin/compiler 2.4.21,
@@ -3023,6 +3101,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-31 afternoon:** no new bug from the Codex review or Slice 10a. Open: BUG-077
+  (release UI-smoke tooling). Next free **BUG-094**.
+
 - **2026-10-31 current:** BUG-092 and BUG-093 Verified/Closed in test tooling after the
   full Bold-text gate. BUG-077 remains Open (release UI-smoke tooling). Next free
   **BUG-094**. No new product defect established; historical width trigger unconfirmed.
@@ -3199,6 +3280,17 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-31 afternoon (optional looks, debug app):**
+  1. Long-press a picture on a site you use, tap **Copy image**, then paste it into another app
+     (Messages, Keep …).
+  2. Try **Download image** and check the file in Files → Downloads.
+  3. In a private tab, copy an image, close the last private tab, and confirm the paste no
+     longer works.
+
+  Slice 10a reaches the daily app only with a new personal release (a separate gate). Slice
+  10b "Ask where to save each file" (off by default, via the Android file picker) is next and
+  needs no further decision.
 
 - **2026-10-31 current:** no owner decision blocks this debug test work. The phone already
   has Bold text on; no settings change was requested or made. The older instruction to
@@ -3470,6 +3562,24 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-31 afternoon current:** Slice 10a is done in debug (`0295a84`). Next is **Slice 10b,
+"Ask where to save each file"**: an optional switch in Downloads, **off by default** (desktop
+parity). When it is on, each accepted download opens Android's `CreateDocument` picker with
+the cleaned name and MIME type, and Gecko's response streams into the chosen document. Cancel
+saves nothing and closes the body. While the picker is open, the transfer must stay bounded
+and must not leak (time limit; closing the body). Private tabs follow the switch without
+remembering anything. Not included: a persistent custom folder (SAF tree), which would need
+the owner's decision.
+
+Acceptance:
+- a Python patch and JVM tests;
+- a focused phone test using the debug `pickerForTesting`-style seam, plus a download server
+  audit;
+- the full suite plus all audits PASS;
+- a real picker round trip as an owner check.
+
+After that comes Slice 11 (PDF in a tab). BUG-077 remains.
 
 **2026-10-31 current:** BUG-092/093 complete; final full gate, audits/restart/profile
 checks PASS. The agreed next feature is **Slice 10, download choices**,

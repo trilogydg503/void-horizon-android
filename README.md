@@ -21,7 +21,7 @@ deleted when the last private tab closes. Details: [`docs/IMAGE-ACTIONS.md`](doc
 Focused **device PASS: 4/4** (real long-presses) with a server audit **19/19**: each app fetch
 arrived once without cookie or Referer, and blocked targets never arrived. Protected profile
 unchanged. Automated PASS: **131 JVM**, **171 host**, Shield **17 + 74**, lint 0 errors.
-Full-run result: [`HANDOFF.md`](HANDOFF.md) §4. Next: Slice 10b, optional *Ask where to save
+Full **device PASS: 231/231** phone tests, **26/26** server audits, restart **1/1 + audit**. Next: Slice 10b, optional *Ask where to save
 each file*. Personal release **0.1.6 unchanged**.
 
 **2026-10-31 BUG-092 follow-up (debug test tooling):** geometry fixtures now pin
