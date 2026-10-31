@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slice 10a: only the Copy image directory is shareable (download/CopiedImages). -->
+<paths>
+    <cache-path name="copied" path="copied-images/" />
+</paths>

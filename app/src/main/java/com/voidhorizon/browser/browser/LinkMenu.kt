@@ -22,7 +22,10 @@ data class LinkMenu(
     /** Set when the link needs a separate network: it is never opened here. */
     val separateNetwork: AddressResult.Network?,
 ) {
-    enum class Action { OPEN_TAB, OPEN_PRIVATE_TAB, COPY_LINK, COPY_LINK_TEXT, OPEN_IMAGE, COPY_IMAGE }
+    /** COPY_IMAGE copies the picture (Slice 10a); COPY_IMAGE_ADDRESS its address (Slice 2). */
+    enum class Action {
+        OPEN_TAB, OPEN_PRIVATE_TAB, COPY_LINK, COPY_LINK_TEXT, OPEN_IMAGE, DOWNLOAD_IMAGE, COPY_IMAGE, COPY_IMAGE_ADDRESS,
+    }
 
     /** The trusted heading: the link's host, or what kind of address it is. */
     val heading: String
@@ -43,7 +46,9 @@ data class LinkMenu(
         if (link != null && linkText.isNotEmpty()) add(Action.COPY_LINK_TEXT)
         if (image != null) {
             add(Action.OPEN_IMAGE)
+            add(Action.DOWNLOAD_IMAGE)
             add(Action.COPY_IMAGE)
+            add(Action.COPY_IMAGE_ADDRESS)
         }
     }
 

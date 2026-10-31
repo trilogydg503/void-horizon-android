@@ -58,10 +58,12 @@ class LinkMenuTest {
         val image = LinkMenu.from(null, null, "https://cdn.example/pic.png")!!
         assertEquals("cdn.example", image.heading)
         assertEquals("", image.linkText)
-        assertEquals(listOf(Action.OPEN_IMAGE, Action.COPY_IMAGE), image.actions(false))
+        assertEquals(listOf(Action.OPEN_IMAGE, Action.DOWNLOAD_IMAGE, Action.COPY_IMAGE, Action.COPY_IMAGE_ADDRESS), image.actions(false))
+        // Private tabs keep every image action (owner decision 2026-10-31: Copy image is marked sensitive).
+        assertEquals(image.actions(false), image.actions(true))
         val both = LinkMenu.from("https://example.com/page", "", "https://cdn.example/pic.png")!!
         assertEquals("example.com", both.heading)
-        assertEquals(listOf(Action.OPEN_TAB, Action.OPEN_PRIVATE_TAB, Action.COPY_LINK, Action.OPEN_IMAGE, Action.COPY_IMAGE), both.actions(false))
+        assertEquals(listOf(Action.OPEN_TAB, Action.OPEN_PRIVATE_TAB, Action.COPY_LINK, Action.OPEN_IMAGE, Action.DOWNLOAD_IMAGE, Action.COPY_IMAGE, Action.COPY_IMAGE_ADDRESS), both.actions(false))
         val pageMade = LinkMenu.from("https://example.com/page", "", "blob:https://example.com/1")!!
         assertNull(pageMade.image)
     }
@@ -78,7 +80,7 @@ class LinkMenuTest {
         val longImage = LinkMenu.from(long, "text", "https://cdn.example/a.png")!!
         assertNull(longImage.link)
         assertEquals("", longImage.linkText)
-        assertEquals(listOf(Action.OPEN_IMAGE, Action.COPY_IMAGE), longImage.actions(false))
+        assertEquals(listOf(Action.OPEN_IMAGE, Action.DOWNLOAD_IMAGE, Action.COPY_IMAGE, Action.COPY_IMAGE_ADDRESS), longImage.actions(false))
         assertEquals("example.com", LinkMenu.site("https://example.com/" + "y".repeat(9000)))
     }
 }

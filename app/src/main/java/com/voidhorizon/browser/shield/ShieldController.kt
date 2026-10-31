@@ -33,6 +33,8 @@ class ShieldController(context: Context) {
     private val states = mutableMapOf<Int, PageProtection>()
     private var nextRequest = 0
     private var pendingRequest: Int? = null
+    /** Slice 10a: open CHECKs for app image fetches (asked address, callback), at most [MAX_CHECKS]. */
+    private val checks = mutableMapOf<Int, Pair<String, (FetchCheck) -> Unit>>()
 
     var changing: Boolean by mutableStateOf(false)
         private set
@@ -71,6 +73,7 @@ class ShieldController(context: Context) {
         port = candidate
         connected = true
         inspector.reset()
+        failChecks()
         // BUG-076: a working reconnection replaces the previous port's disconnect notice.
         if (error == DISCONNECTED) error = null
         // BUG-083: generations count per Shield instance; a restarted one starts again from 1.
@@ -82,6 +85,9 @@ class ShieldController(context: Context) {
                 when (json.optString("event")) {
                     "STATE" -> decode(json.optJSONObject("page"))?.let { update(it) }
                     "REQUEST" -> inspector.onEvent(json)
+                    "CHECK_RESULT" -> checks.remove(json.optInt("request", -1))?.let { (asked, done) ->
+                        done(FetchCheck.parse(json.optString("decision"), json.optString("url").takeIf { json.has("url") }, asked))
+                    }
                     "MODE_RESULT" -> {
                         if (json.optInt("request", -1) != pendingRequest) return
                         pendingRequest = null
@@ -102,6 +108,7 @@ class ShieldController(context: Context) {
                 port = null
                 connected = false
                 inspector.reset()
+                failChecks()
                 changing = false
                 pendingRequest = null
                 error = DISCONNECTED
@@ -118,6 +125,27 @@ class ShieldController(context: Context) {
         val channel = port ?: return false
         channel.postMessage(command)
         return true
+    }
+
+    /**
+     * Slice 10a: may the app fetch [url] for [page]? Shield decides it as the page's own image
+     * request. [done] runs once on the main thread; no answer within 5 s means Unavailable.
+     */
+    fun check(page: PageProtection, url: String, done: (FetchCheck) -> Unit) {
+        val channel = port
+        if (channel == null || checks.size >= MAX_CHECKS) return done(FetchCheck.Unavailable)
+        val request = ++nextRequest
+        checks[request] = url to done
+        channel.postMessage(JSONObject().put("command", "CHECK").put("request", request).put("tabId", page.tabId)
+            .put("generation", page.generation).put("private", page.private).put("url", url))
+        main.postDelayed({ checks.remove(request)?.second?.invoke(FetchCheck.Unavailable) }, 5_000)
+    }
+
+    /** A port change answers every open CHECK with Unavailable: nothing is fetched on a stale answer. */
+    private fun failChecks() {
+        val open = checks.values.toList()
+        checks.clear()
+        open.forEach { (_, done) -> main.post { done(FetchCheck.Unavailable) } }
     }
 
     /** Balanced or Strict for every tab, private ones included; sent in INIT before the first page. */
@@ -204,6 +232,7 @@ class ShieldController(context: Context) {
     companion object {
         const val ID = "horizon-shield@voidhorizon.browser"
         private const val KEY_STRICT = "strict"
+        private const val MAX_CHECKS = 4
         const val DISCONNECTED = "Shield controls disconnected. Site status is unavailable."
     }
 }

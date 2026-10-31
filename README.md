@@ -9,6 +9,21 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-31 Slice 10a — Download image / Copy image (debug app; owner decisions):**
+long-press a picture for **Download image** (an ordinary download: same confirmation,
+Download folder and list) or **Copy image** (the picture itself on the clipboard; PNG, JPEG,
+GIF or WebP up to 10 MB). GeckoView has no save-image call, so the app fetches the picture
+again. **Horizon Shield decides that fetch first** (`CHECK`), exactly as the page's own image
+request: Off for this site, private HTTPS rules, Balanced/Strict lists, and every redirect hop
+again (at most 5). The fetch is anonymous, with **no cookies and no Referer**, and never
+downgrades to plain HTTP. Private tabs offer both. A private copy is marked sensitive and
+deleted when the last private tab closes. Details: [`docs/IMAGE-ACTIONS.md`](docs/IMAGE-ACTIONS.md).
+Focused **device PASS: 4/4** (real long-presses) with a server audit **19/19**: each app fetch
+arrived once without cookie or Referer, and blocked targets never arrived. Protected profile
+unchanged. Automated PASS: **131 JVM**, **171 host**, Shield **17 + 74**, lint 0 errors.
+Full-run result: [`HANDOFF.md`](HANDOFF.md) §4. Next: Slice 10b, optional *Ask where to save
+each file*. Personal release **0.1.6 unchanged**.
+
 **2026-10-31 BUG-092 follow-up (debug test tooling):** geometry fixtures now pin
 font weight as well as scale and test both regular/bold text at 280dp/2x. Lazy
 tab rows are scrolled into view before selected-state assertions. Every test
@@ -135,7 +150,8 @@ Long-press an image for **Open image in new tab** and **Copy image address**. `m
 - **Text selection:** Copy / Select all / Paste was already provided by GeckoView's own
   selection toolbar and is unchanged.
 
-Details and limits (no Download image yet): [`docs/LINK-MENU.md`](docs/LINK-MENU.md).
+Details and limits: [`docs/LINK-MENU.md`](docs/LINK-MENU.md). Download image and Copy image
+were added in Slice 10a ([`docs/IMAGE-ACTIONS.md`](docs/IMAGE-ACTIONS.md)).
 Fixture: `tools\fixtures\context_server.py` (port **8724**), audit `verify_link_menu.py`.
 Verification (2026-10-29, Pixel 9a / Android 17):
 - **device PASS:** `PageContextMenuTest` 9/9 with real long-presses, plus its server audit
@@ -896,6 +912,11 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
   explicitly); the Shield panel can block them entirely. No per-site cookie exceptions.
 - The request inspector is off until opened, covers one tab, shows only a scheme plus site
   (or a generic label), and keeps at most 200 rows in memory. Nothing is saved or logged.
+- Download image / Copy image fetch the picture again only on your tap, after Horizon Shield
+  allowed it. The fetch is anonymous: no cookies, no Referer. It uses HTTPS (plain HTTP only
+  for this device or a site whose page is already plain HTTP), and each redirect is checked
+  again. A copied picture is shared only through a temporary read grant to the app that
+  pastes it. A private copy is deleted when the last private tab closes.
 - The engine's own traffic is limited to the three approved Mozilla Remote
   Settings hosts (certificate revocation, tracker lists, signatures). Check it
   on the phone with

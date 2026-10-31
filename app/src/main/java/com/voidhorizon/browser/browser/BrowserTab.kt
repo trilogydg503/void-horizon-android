@@ -40,6 +40,15 @@ sealed interface TabNotice {
 
     /** A long-press open found every tab slot in use. */
     data object OpenTabLimit : TabNotice
+
+    /** Slice 10a: progress or outcome of a long-press Download image / Copy image. */
+    data class Image(val kind: ImageNotice, val code: Int = 0) : TabNotice
+}
+
+/** What a long-press image fetch reports (Slice 10a); [HTTP_ERROR] carries the status code. */
+enum class ImageNotice {
+    FETCHING, COPIED, BLOCKED, SHIELD_UNAVAILABLE, PAGE_CHANGED, INSECURE, HTTP_ERROR, FAILED,
+    NOT_COPYABLE, TOO_LARGE, BUSY, DOWNLOAD_WAITING,
 }
 
 /**
@@ -280,6 +289,16 @@ class BrowserTab(
     /** Result of a long-press open: the new tab, or null at the tab limit. */
     fun notifyOpened(tab: BrowserTab?) {
         notice = if (tab == null) TabNotice.OpenTabLimit else TabNotice.OpenedInTab(tab)
+    }
+
+    /** Slice 10a: an image fetch's progress or outcome; nothing once the tab closed. */
+    fun notifyImage(kind: ImageNotice, code: Int = 0) {
+        if (open) notice = TabNotice.Image(kind, code)
+    }
+
+    /** Clears only an image fetch's notice, never another one shown since. */
+    fun clearImageNotice() {
+        if (notice is TabNotice.Image) notice = null
     }
 
     /** Replace a crashed/killed session. Nothing reloads (or plays) until the user asks. */

@@ -64,6 +64,8 @@ import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.LoadFailure
 import com.voidhorizon.browser.browser.TabManager
 import com.voidhorizon.browser.download.DownloadController
+import com.voidhorizon.browser.download.ImageFetch
+import com.voidhorizon.browser.browser.ImageNotice
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
@@ -94,7 +96,9 @@ fun BrowserScreen(
     DownloadPrompt(downloads)
     CapturePermissionPrompt(tab)
     PagePromptDialog(tab)
-    LinkMenuDialog(tab, tabs)
+    // Slice 10a: Download image / Copy image, one fetch at a time.
+    val images = remember(engine, downloads) { ImageFetch(engine, downloads) }
+    LinkMenuDialog(tab, tabs, images)
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(
@@ -416,6 +420,7 @@ private fun NoticeCard(
         TabNotice.PrivateHttpBlocked -> stringResource(R.string.notice_private_http)
         is TabNotice.OpenedInTab -> stringResource(if (notice.tab.isPrivate) R.string.notice_opened_private_tab else R.string.notice_opened_tab)
         TabNotice.OpenTabLimit -> stringResource(R.string.notice_open_tab_limit, TabManager.MAX_TABS)
+        is TabNotice.Image -> imageMessage(notice)
         TabNotice.Crashed -> stringResource(R.string.notice_crashed)
         is TabNotice.LoadFailed -> when (notice.kind) {
             LoadFailure.OFFLINE -> stringResource(R.string.notice_load_offline)
@@ -429,6 +434,9 @@ private fun NoticeCard(
     }
     if (notice is TabNotice.OpenedInTab) {
         // Informational only: it goes away by itself; the new tab stays in the tab list.
+        LaunchedEffect(notice) { kotlinx.coroutines.delay(8_000); onDismiss() }
+    }
+    if (notice is TabNotice.Image && notice.kind != ImageNotice.FETCHING) {
         LaunchedEffect(notice) { kotlinx.coroutines.delay(8_000); onDismiss() }
     }
     Surface(
@@ -463,6 +471,22 @@ private fun NoticeCard(
             }
         }
     }
+}
+
+@Composable
+private fun imageMessage(notice: TabNotice.Image): String = when (notice.kind) {
+    ImageNotice.FETCHING -> stringResource(R.string.notice_image_fetching)
+    ImageNotice.COPIED -> stringResource(R.string.notice_image_copied)
+    ImageNotice.BLOCKED -> stringResource(R.string.notice_image_blocked)
+    ImageNotice.SHIELD_UNAVAILABLE -> stringResource(R.string.notice_image_shield)
+    ImageNotice.PAGE_CHANGED -> stringResource(R.string.notice_image_page_changed)
+    ImageNotice.INSECURE -> stringResource(R.string.notice_image_insecure)
+    ImageNotice.HTTP_ERROR -> stringResource(R.string.notice_image_http, notice.code)
+    ImageNotice.FAILED -> stringResource(R.string.notice_image_failed)
+    ImageNotice.NOT_COPYABLE -> stringResource(R.string.notice_image_not_copyable)
+    ImageNotice.TOO_LARGE -> stringResource(R.string.notice_image_too_large)
+    ImageNotice.BUSY -> stringResource(R.string.notice_image_busy)
+    ImageNotice.DOWNLOAD_WAITING -> stringResource(R.string.notice_image_download_waiting)
 }
 
 /**

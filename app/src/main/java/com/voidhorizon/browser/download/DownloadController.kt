@@ -77,6 +77,8 @@ class DownloadController(private val context: Context) {
 
     val ledger = DownloadLedger(File(context.filesDir, "profile"))
     val files = DownloadFiles(context)
+    /** Slice 10a: the picture Copy image last put on the clipboard. */
+    val copiedImages = CopiedImages(context)
     var actionProblem: Boolean by mutableStateOf(false)
         private set
     private val actions = Executors.newSingleThreadExecutor()
@@ -84,13 +86,16 @@ class DownloadController(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
 
-    /** From a tab's ContentDelegate.onExternalResponse. One offer at a time: a page cannot stack prompts. */
-    fun offer(response: WebResponse, isPrivate: Boolean = false) {
+    /**
+     * From a tab's ContentDelegate.onExternalResponse, or a long-press Download image (Slice 10a).
+     * One offer at a time: a page cannot stack prompts. False (body closed) when refused.
+     */
+    fun offer(response: WebResponse, isPrivate: Boolean = false): Boolean {
         val body = response.body
         if (body == null || pending != null || response.statusCode !in 200..299 ||
             items.count { it.state == DownloadItem.State.RUNNING } >= MAX_ITEMS) {
             closeQuietly(body)
-            return
+            return false
         }
         val headers = response.headers.mapKeys { it.key.lowercase() }
         val mime = DownloadNames.mime(headers["content-type"])
@@ -100,6 +105,7 @@ class DownloadController(private val context: Context) {
         val size = headers["content-length"]?.toLongOrNull()?.takeIf { it >= 0 }
         val host = runCatching { URI(response.uri).host }.getOrNull().orEmpty()
         pending = PendingDownload(name, mime, size, host, DownloadNames.risky(name, mime), body, isPrivate)
+        return true
     }
 
     fun decline() {
@@ -282,6 +288,7 @@ class DownloadController(private val context: Context) {
         if (pending?.isPrivate == true) decline()
         items.removeAll { it.isPrivate && it.state != DownloadItem.State.RUNNING }
         items.forEach { if (it.isPrivate) it.forgetWhenDone = true }
+        copiedImages.endPrivateSession() // Slice 10a: a private Copy image no longer pastes.
     }
 
     private fun post(block: () -> Unit) {

@@ -84,6 +84,20 @@
             android:name=".media.MediaPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!--
+            Slice 10a: Copy image shares only the picture it just copied (cache/copied-images),
+            through a temporary read grant to the app that pastes it. Not exported.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.images"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/copied_images" />
+        </provider>
     </application>
 
 </manifest>

@@ -33,6 +33,7 @@ import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.LinkMenu
 import com.voidhorizon.browser.browser.LinkMenu.Action
 import com.voidhorizon.browser.browser.TabManager
+import com.voidhorizon.browser.download.ImageFetch
 import com.voidhorizon.browser.prompts.PromptValues
 
 /**
@@ -41,10 +42,10 @@ import com.voidhorizon.browser.prompts.PromptValues
  * adds a tab that loads only when selected; nothing here touches the current page or its media.
  */
 @Composable
-fun LinkMenuDialog(tab: BrowserTab, tabs: TabManager) {
+fun LinkMenuDialog(tab: BrowserTab, tabs: TabManager, images: ImageFetch?) {
     val menu = tab.linkMenu ?: return
     val context = LocalContext.current
-    val actions = menu.actions(tab.isPrivate)
+    val actions = menu.actions(tab.isPrivate).filter { images != null || it !in FETCHES }
     AlertDialog(
         onDismissRequest = tab::dismissLinkMenu,
         modifier = Modifier.testTag("ctx_menu"),
@@ -71,7 +72,7 @@ fun LinkMenuDialog(tab: BrowserTab, tabs: TabManager) {
                 actions.forEach { action ->
                     MenuRow(label(action, menu, tab.isPrivate), tag(action)) {
                         tab.dismissLinkMenu()
-                        perform(action, menu, tab, tabs, context)
+                        perform(action, menu, tab, tabs, images, context)
                     }
                 }
                 if (tab.isPrivate && actions.any { it in COPIES }) {
@@ -87,7 +88,10 @@ fun LinkMenuDialog(tab: BrowserTab, tabs: TabManager) {
     )
 }
 
-private val COPIES = setOf(Action.COPY_LINK, Action.COPY_LINK_TEXT, Action.COPY_IMAGE)
+private val COPIES = setOf(Action.COPY_LINK, Action.COPY_LINK_TEXT, Action.COPY_IMAGE, Action.COPY_IMAGE_ADDRESS)
+
+/** Slice 10a: actions that fetch the picture again (ImageFetch). */
+private val FETCHES = setOf(Action.DOWNLOAD_IMAGE, Action.COPY_IMAGE)
 
 @Composable
 private fun MenuRow(label: String, tag: String, onClick: () -> Unit) {
@@ -110,7 +114,9 @@ private fun label(action: Action, menu: LinkMenu, inPrivateTab: Boolean): String
     }
     Action.COPY_LINK_TEXT -> "Copy link text"
     Action.OPEN_IMAGE -> if (inPrivateTab) "Open image in new private tab" else "Open image in new tab"
-    Action.COPY_IMAGE -> "Copy image address"
+    Action.DOWNLOAD_IMAGE -> "Download image"
+    Action.COPY_IMAGE -> "Copy image"
+    Action.COPY_IMAGE_ADDRESS -> "Copy image address"
 }
 
 private fun tag(action: Action): String = when (action) {
@@ -119,17 +125,21 @@ private fun tag(action: Action): String = when (action) {
     Action.COPY_LINK -> "ctx_copy_link"
     Action.COPY_LINK_TEXT -> "ctx_copy_text"
     Action.OPEN_IMAGE -> "ctx_open_image"
-    Action.COPY_IMAGE -> "ctx_copy_image"
+    Action.DOWNLOAD_IMAGE -> "ctx_download_image"
+    Action.COPY_IMAGE -> "ctx_copy_picture"
+    Action.COPY_IMAGE_ADDRESS -> "ctx_copy_image"
 }
 
-private fun perform(action: Action, menu: LinkMenu, tab: BrowserTab, tabs: TabManager, context: Context) {
+private fun perform(action: Action, menu: LinkMenu, tab: BrowserTab, tabs: TabManager, images: ImageFetch?, context: Context) {
     when (action) {
         Action.OPEN_TAB -> menu.openLink?.let { tabs.openInBackground(it, privateMode = false, from = tab) }
         Action.OPEN_PRIVATE_TAB -> menu.openLink?.let { tabs.openInBackground(it, privateMode = true, from = tab) }
         Action.OPEN_IMAGE -> menu.image?.let { tabs.openInBackground(it, privateMode = tab.isPrivate, from = tab) }
         Action.COPY_LINK -> menu.link?.let { copy(context, "Link", LinkMenu.copyText(it), tab.isPrivate) }
         Action.COPY_LINK_TEXT -> copy(context, "Link text", menu.linkText, tab.isPrivate)
-        Action.COPY_IMAGE -> menu.image?.let { copy(context, "Image address", it, tab.isPrivate) }
+        Action.DOWNLOAD_IMAGE -> menu.image?.let { images?.start(tab, it, ImageFetch.Purpose.DOWNLOAD) }
+        Action.COPY_IMAGE -> menu.image?.let { images?.start(tab, it, ImageFetch.Purpose.COPY) }
+        Action.COPY_IMAGE_ADDRESS -> menu.image?.let { copy(context, "Image address", it, tab.isPrivate) }
     }
 }
 

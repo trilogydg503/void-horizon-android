@@ -20,6 +20,7 @@ import { SitePolicy, offMatchPatterns } from "./site-policy.js";
 import { ListUpdater, loadStartupEngine } from "./updates.js";
 import { DEFAULT_SELECTION, listSelection, selectedRecipe } from "./list-selection.js";
 import { Inspection } from "./inspector.js";
+import { checkImageFetch } from "./fetch-check.js";
 
 const NATIVE_APP = "horizon";
 
@@ -72,6 +73,8 @@ function connectControls() {
         runMode(command);
       } else if (command?.command === 'INSPECT') {
         inspection.set(command);
+      } else if (command?.command === 'CHECK' && Number.isInteger(command.request)) {
+        runCheck(command);
       }
     });
     port.onDisconnect.addListener(() => {
@@ -271,6 +274,18 @@ ready.then(
   },
   (err) => report({ event: "FAILED", reason: String(err) })
 );
+
+// Slice 10a: an app image fetch is decided before it starts; no rules means no fetch.
+async function runCheck(command) {
+  let result;
+  try {
+    await ready;
+    result = checkImageFetch(command, policy, current.blocker);
+  } catch {
+    result = { decision: "unavailable" };
+  }
+  report({ event: "CHECK_RESULT", request: command.request, ...result });
+}
 
 // In-app list updates (updates.js). Started only by the app's control port; one at a time.
 async function activate(blocker, state) {

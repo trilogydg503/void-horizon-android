@@ -38,6 +38,10 @@ WORDS = "alpha beta gamma delta epsilon zeta theta kappa lambda sigma omega "
 
 _lock = threading.Lock()
 
+# Slice 10a: a JPEG header is all Copy image's sniffing needs; SVG is never copyable.
+JPEG = bytes([0xFF, 0xD8, 0xFF, 0xE0]) + b"\x00\x10JFIF\x00" + b"\x00" * 24 + bytes([0xFF, 0xD9])
+SVG = b"<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'><rect width='8' height='8'/></svg>"
+
 
 def png(width=32, height=32, rgb=(11, 61, 46)):
     """A solid-colour RGB PNG (the stage colour, so a test can find the image on screen)."""
@@ -221,6 +225,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(204, "text/plain", b"")
         if p == "/favicon.ico":
             return self.send(404, "text/plain", b"")
+        if p.startswith("/pic/") or p == "/beacon.js":
+            return self.picture(p, query)
         if p == "/img.png" and self.first_party():
             return self.send(200, "image/png", png())
         if p == "/tone.wav" and self.first_party():
@@ -230,6 +236,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(404, "text/plain", b"not found")
         extra = {"Set-Cookie": "vhctx=1; Path=/; SameSite=Lax"} if p == "/link.html" else None
         return self.send(200, "text/html; charset=utf-8", body, extra)
+
+    def picture(self, p, query):
+        """Slice 10a image-fetch targets (both origins). The log shows cookie/Referer per arrival."""
+        if p in ("/pic/ok.png", "/beacon.js"):
+            return self.send(200, "image/png", png())
+        if p == "/pic/photo":
+            return self.send(200, "image/jpeg", JPEG)
+        if p == "/pic/drawing.svg":
+            return self.send(200, "image/svg+xml", SVG)
+        if p == "/pic/big.png":
+            return self.send(200, "image/png", png() + b"\x00" * (11 * 1024 * 1024))
+        if p == "/pic/signin.png":
+            return self.send(401, "text/plain", b"sign in first")
+        if p == "/pic/loop":
+            return self.send(302, "text/plain", b"", {"Location": self.path})
+        if p == "/pic/redirect":
+            to = query.get("to", [""])[0]
+            if not (to.startswith("/") or to.startswith(FIRST + "/") or to.startswith(SECOND + "/")):
+                return self.send(400, "text/plain", b"fixture targets only")
+            return self.send(302, "text/plain", b"", {"Location": to})
+        return self.send(404, "text/plain", b"not found")
 
     def do_HEAD(self):
         self.do_GET()

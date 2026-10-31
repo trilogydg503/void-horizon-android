@@ -24,7 +24,7 @@ block screenshots, so seeing the toolbar itself is an owner check.
 | Long-press on | Normal tab | Private tab |
 | --- | --- | --- |
 | web link (`http`/`https`) | Open in new tab · Open in private tab · Copy link · Copy link text | Open in new private tab · Copy link · Copy link text |
-| image (`http`/`https`) | Open image in new tab · Copy image address | Open image in new private tab · Copy image address |
+| image (`http`/`https`) | Open image in new tab · Download image · Copy image · Copy image address | Open image in new private tab · Download image · Copy image · Copy image address |
 | image inside a link | both sets | both sets (private only) |
 | `mailto:` / `tel:` link | Copy email address / Copy phone number | the same |
 | `.onion` / `.i2p` link | Copy link, plus the separate-network message; never opened | the same |
@@ -61,8 +61,8 @@ outside closes the menu. Switching tabs, navigating, a crash or closing the tab 
 
 ## Not included
 
-- **Download image** and **Copy image** (the picture itself). These need a fetch path that
-  goes through Horizon Shield, which is planned with download choices (Slice 10).
+- ~~**Download image** and **Copy image**~~: delivered in Slice 10a, through a fetch that
+  Horizon Shield decides first. See [`IMAGE-ACTIONS.md`](IMAGE-ACTIONS.md).
 - **Share link** (Slice 3).
 - Video and audio elements get no menu of their own unless they are inside a link.
 

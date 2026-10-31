@@ -208,6 +208,19 @@
     <string name="notice_opened_tab">Opened in a new tab. It loads when you switch to it.</string>
     <string name="notice_opened_private_tab">Opened in a new private tab. It loads when you switch to it.</string>
     <string name="notice_open_tab_limit">No more tabs can be opened (limit: %1$d). Close a tab and try again.</string>
+    <!-- Slice 10a: long-press Download image / Copy image. -->
+    <string name="notice_image_fetching">Getting the image…</string>
+    <string name="notice_image_copied">Image copied.</string>
+    <string name="notice_image_blocked">Horizon Shield blocks this image, so it was not fetched.</string>
+    <string name="notice_image_shield">Horizon Shield could not check this image, so it was not fetched.</string>
+    <string name="notice_image_page_changed">The page changed. Long-press the image again.</string>
+    <string name="notice_image_insecure">This image can only be fetched over a secure (HTTPS) connection.</string>
+    <string name="notice_image_http">The site did not send the image (HTTP %1$d). Images are fetched without your cookies or sign-in.</string>
+    <string name="notice_image_failed">Could not get the image. Check the connection and try again.</string>
+    <string name="notice_image_not_copyable">Only PNG, JPEG, GIF and WebP images can be copied. Use Download image instead.</string>
+    <string name="notice_image_too_large">This image is larger than 10 MB, so it cannot be copied. Use Download image instead.</string>
+    <string name="notice_image_busy">Another image is still being fetched. Try again in a moment.</string>
+    <string name="notice_image_download_waiting">Answer the download that is waiting first, then try again.</string>
     <string name="notice_switch">Switch</string>
     <string name="notice_invalid_address">This web address is invalid. Check it and try again; nothing was sent to search.</string>
     <string name="search_title">Search engine</string>
