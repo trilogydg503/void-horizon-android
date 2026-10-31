@@ -16,11 +16,15 @@ closes leftover private tabs, preventing an early failure from changing later
 tests' browsing mode; a contained failing-JUnit regression checks this path.
 The original geometry tests also pass with Bold text enabled before these changes,
 so the historical width failures are not established as a browser-layout defect.
-Focused phone checks **8/8 + 1/1 PASS**, profile unchanged; full run pending.
+Focused phone checks **8/8 + 1/1 PASS**, protected profile unchanged.
 No phone settings or personal release changed. See [accessibility](docs/ACCESSIBILITY.md).
 First full run: **226/227**, sole failure logged as BUG-093 (HTTP test reading redirect
 state before its target was awaited). The corrected test keeps exact HTTPS URL/error
-checks and passes **4/4 + HTTP server audit**. Final full gate pending.
+checks and passes **4/4 + HTTP server audit**.
+**Final device PASS (Bold text on): 227/227**, **25/25 server audits**, restart
+**1/1 + audit**; protected profile files unchanged across the session. BUG-092/093
+Verified/Closed; BUG-077 remains release UI-smoke tooling. Automated PASS: **124 JVM**,
+**169 host**, Shield **17 + 66**, lint/debug build. Personal release **0.1.6 unchanged**.
 
 **2026-10-30 Slice 6b — bookmark HTML import (debug):** Bookmarks → **Import…**
 reads bounded UTF-8 Netscape bookmark HTML locally, previews additions/skips and

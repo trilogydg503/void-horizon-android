@@ -61,6 +61,11 @@ failure was not reproduced in the unchanged tests with system Bold text enabled;
 its original trigger remains unattributed. These are test changes, with no app
 layout change. Focused Pixel 9a checks: 8/8 plus resize/rotation server audit PASS.
 The per-test private-tab cleanup has a contained failing-JUnit regression (1/1 PASS).
+Final full gate `logs/codex-bug092-final`: **227/227**, all **25 server audits**,
+separate restart **1/1 + audit**, protected profile unchanged. Actual system Bold
+text 300 / font scale 1.15 stayed unchanged throughout; app-only geometry cases
+cover regular and bold resolvers at 2x. BUG-092/093 Verified/Closed for test tooling;
+no application-layout cause was established for the historical width failure.
 
 BUG-056 adds `LandscapeLayoutTest` (five scenarios) and the loopback-only
 `tools/fixtures/landscape_server.py` on port **8720** (BUG-061 moved it off 8719,

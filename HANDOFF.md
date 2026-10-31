@@ -7,23 +7,30 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-10-31 — Codex resuming Claude's unfinished BUG-092 work:** entered `main`
+- **2026-10-31 — Codex finished Claude's interrupted BUG-092 session:** entered `main`
   at `bcf8293` with three modified androidTest files, the private-tab-cascade patch,
   and `TempBoldDiag.kt`. Preserved those inputs; temporary diagnostic moved to ignored
   `logs/claude-TempBoldDiag.kt.txt`. Reviewed Slices 8/9 and BUG-091 guard integration;
-  no new product defect established. Current focused phone gates: original accessibility
+  no new product defect established. Focused phone gates: original accessibility
   **7/7**, expanded regular/bold geometry **8/8 + server audit**, failure isolation **1/1**,
-  protected profile unchanged. Full Bold-text run `logs/codex-bug092-full` in progress.
+  protected profile unchanged. Implementation **`3a71948`**; HTTP test follow-up
+  **`65f1e8d`** (latest implementation).
   No app/build/dependency/engine/assets/signing change; personal release 0.1.6 untouched.
-  - Implementation saved as **`3a71948`**. First full run finished **226/227**;
-    sole failure: HTTP redirect address assertion (new **BUG-093**, Investigating).
+  - First full run `logs/codex-bug092-full` finished **226/227**;
+    sole failure: HTTP redirect address assertion (new **BUG-093**, now Verified/Closed).
     All eight accessibility cases and failure-isolation regression passed. Profile unchanged.
     The runner correctly refused the failed XML, so audits/restart were not run.
-    Focused actual-value diagnostic `logs/codex-bug093-evidence` is in progress.
+    Diagnostics-only focused rerun `logs/codex-bug093-evidence` passed **1/1**.
   - Diagnostics-only rerun **1/1 PASS**. BUG-093 now awaits exact redirect/error state on
     the UI thread; browser/network policy unchanged. HTTP class **4/4 + server audit PASS**
     (`codex-bug093-fixed`), profile unchanged. Final local lint/JVM/debug build PASS;
-    host 169/169, Shield 17 + 66 PASS. Final full Bold-text gate is next.
+    host 169/169, Shield 17 + 66 PASS.
+  - Final `logs/codex-bug092-final`: **227/227, 25/25 audits, restart 1/1 + audit PASS**,
+    actual system Bold text on. Protected profile files identical across the entire session;
+    no reverse mappings or owner-recovery copies left. BUG-092/093 Verified/Closed;
+    BUG-077 remains Open, next free **BUG-094**. Original width trigger remains unattributed;
+    no application-layout fix claimed. Next agreed feature: Slice 10 download choices.
+    The ensuing docs commit leaves a clean tree.
 
 - **2026-10-30 night — Claude Code: BUG-091 fix, then Slice 8** (owner: "Fix BUG-091 then do
   Slice 8"). Branch `main`.
@@ -529,6 +536,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-31:** one authorized USB Pixel 9a, Android 17 / SDK 37; USB powered,
+  charging, 65% at startup. Read-only settings: font scale **1.15**, Bold text adjustment
+  **300**; neither setting changed. Debug/test APKs installed over via connected tests,
+  always with `leaveApksInstalledAfterRun=true`. Latest test implementation `65f1e8d`.
+  Personal release **0.1.6 unchanged**. Final full run/restart PASS; final USB power true,
+  battery 80%. Font scale/Bold text still 1.15/300. No reverse mappings or guard copies left.
+
 - **2026-10-30 night:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%, portrait. Debug app
   on the `1b1805c` tree via connected tests, with the leave-installed flag. Release 0.1.6
   untouched.
@@ -797,6 +811,18 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-31, interrupted BUG-092 session completed in source:** `3a71948` retains
+  Claude's per-test private-tab cleanup and explicit download/frame-probe ownership,
+  adds a contained JUnit-failure regression, pins geometry font resolvers and exercises
+  regular/300 weight at 280dp/2x, and scrolls lazy tab rows before selected assertions.
+  `65f1e8d` hardens BUG-093's HTTP test: read the complete redirect-error state on the
+  UI thread, exact HTTPS target and failure-kind assertions. No application/build,
+  dependency, engine, Shield asset, permission, endpoint or artwork change.
+  Reviewed Claude's Slices 8/9 and BUG-091 guard integration; no new product defect
+  established. The old width failure's exact trigger is still unattributed; current
+  unchanged and expanded tests pass with Bold text on. Temporary diagnostic preserved
+  outside discovery in ignored `logs/claude-TempBoldDiag.kt.txt`.
 
 - **Slice 8 (`1b1805c`), request inspector:**
   - Shield panel → **Open request inspector**: Shield's decision for each request of the
@@ -1642,6 +1668,38 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-31 — Codex BUG-092/093:**
+  - Toolchain: JBR 25.0.3, Gradle 9.6.1, AGP 9.4.1, Kotlin/compiler 2.4.21,
+    Compose BOM 2026.09.00; Pixel 9a / Android 17 / SDK 37, GeckoView
+    159.0.20261022150525. `Get-GeckoRelease.ps1`: pinned = latest. Mozilla advisory
+    index, AGP compatibility and Compose compiler primary docs rechecked; no bump.
+  - Automated PASS: `.\gradlew.bat --no-daemon lintDebug testDebugUnitTest assembleDebug`
+    (baseline and final; final `logs/codex-bug093-final-gradle.txt`), **124 app JVM tests**,
+    lint **0 errors / 17 warnings / 2 hints**. Java uses Android Studio JBR and the
+    established project `logs/java-tmp` TEMP/TMP and `java.io.tmpdir` workaround.
+  - Automated PASS: `python -m unittest discover -s tools/release -p "test_*.py"`
+    **169/169** (`codex-bug092-host.txt`); `npm.cmd test` in `tools/shield`:
+    **17 legacy + 66 tests**, cached YouTube cases **34/34** (`codex-bug092-shield.txt`).
+  - Phone runner for every batch:
+    `python tools/release/run_phone_suite.py --output logs/<new> --class-name <class>`.
+    `codex-bug092-before`: unchanged accessibility **7/7** with actual system Bold on.
+    `codex-bug092-geometry`: expanded accessibility **8/8**, plus
+    `verify_accessibility.py --since-file logs/codex-bug092-geometry/start.txt` PASS.
+    `codex-bug092-cleanup`: failure-isolation **1/1** (inner expected failure contained).
+    `codex-bug093-evidence`: unchanged strict HTTP scenario + diagnostics **1/1**.
+    `codex-bug093-fixed`: full HTTP class **4/4**, plus `verify_http_exceptions.py`
+    server audit PASS. All protected profile hashes unchanged. Narrow screenshot inspected.
+  - First full `--output logs/codex-bug092-full`: **226/227**, FAIL solely at BUG-093's
+    old redirect URL assertion. XML correctly refused; audits/restart NOT RUN. Owner
+    profile unchanged. This failed run is retained separately from the final gate.
+  - Final `--output logs/codex-bug092-final`: **device PASS (agent-observed), 227/227**,
+    0 failures/errors/skips, **25/25 audits**, separate restart **1/1 + audit PASS**;
+    system Bold still on. Four protected files match both this batch and the session's
+    first baseline. Runner helpers/mappings removed; no `vh-owner-*` copies left in
+    `cache` or `no_backup`. Summary and separate restart XML retained under that log folder.
+    Release build/signing/install, release acceptance, live YouTube canary and sensory
+    acceptance NOT RUN for this test-only scope.
 
 - **2026-10-30 night, Slice 8 `1b1805c` + BUG-091 `8fe9a0a`** (Pixel 9a / Android 17 / SDK
   37, GeckoView 159):
@@ -2965,6 +3023,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-31 current:** BUG-092 and BUG-093 Verified/Closed in test tooling after the
+  full Bold-text gate. BUG-077 remains Open (release UI-smoke tooling). Next free
+  **BUG-094**. No new product defect established; historical width trigger unconfirmed.
+
 - **2026-10-30 night:** BUG-091 Verified/Closed (`8fe9a0a`, full run). New **BUG-092**
   (medium, Open): with system Bold text the BUG-042/043 layout checks fail, and the suite
   cascades through a leftover private tab. Reproduced without Slice 8; not caused by it.
@@ -3137,6 +3199,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-31 current:** no owner decision blocks this debug test work. The phone already
+  has Bold text on; no settings change was requested or made. The older instruction to
+  turn Bold text off for full runs is superseded by this follow-up. Daily-release
+  generation/signing and real-site/TalkBack/sensory acceptance remain separate gates.
 
 - **2026-10-30 night:**
   1. Text settings: turn Bold text back on (and pick your font size) if you use them. Until
@@ -3403,6 +3470,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-31 current:** BUG-092/093 complete; final full gate, audits/restart/profile
+checks PASS. The agreed next feature is **Slice 10, download choices**,
+including Download image / Copy image through a Shield-filtered
+fetch path. BUG-077 remains separate release UI-smoke tooling. No release rebuild is
+part of this session.
 
 **2026-10-30 night current:** Slice 8 is done in debug (`1b1805c`).
 
@@ -3864,6 +3937,17 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-31:** all original partial changes preserved and completed. The untracked
+  temporary diagnostic is retained as ignored `logs/claude-TempBoldDiag.kt.txt`, not
+  committed or discovered as a test. No profile clearing, uninstall, system settings,
+  other-app UI, signing, release generation, publishing or artwork regeneration.
+  Every device operation selects the authorized USB target. The runner owns only
+  fixture ports 8711–8718, 8720, 8723, 8724; 8719 stays unlistened. Each completed batch
+  removes only its mappings and stops its own helpers. Final batch cleanup confirmed:
+  no reverse mappings or owner-recovery copies remain; four protected files identical
+  to the session's first baseline. Fixture screenshots remain local test artifacts.
+  Logs/XML/screenshots remain local and ignored. No owner keys or browsing data committed.
 
 - **2026-10-30 Slice 7c:** installed over debug only with the leave-installed flag;
   no wipe/uninstall, owner account action, system setting, artwork regeneration,

@@ -2,10 +2,12 @@
 
 **Next free ID:** `BUG-094`
 
+**Open:** `BUG-077` (release UI-smoke tooling). Engine/upstream gaps remain separately documented.
+
 ### BUG-093 — HTTP redirect/isolation test fails its redirected-address assertion
 - Found 2026-10-31, Codex, full Bold-text follow-up of BUG-092; low test reliability
-  pending triage (no security bypass or product cause established).
-- Status: Fixed — awaiting verification (2026-10-31; strict synchronized test in progress).
+  (no security bypass or product cause established).
+- Status: Verified/Closed (2026-10-31, focused class + final full phone gate).
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525,
   debug at `3a71948`, system Bold text 300 and font scale 1.15.
 - Repro: full `logs/codex-bug092-full`, `HttpExceptionTest.normalScopeAndPrivateIsolation`,
@@ -14,7 +16,7 @@
   address starts with `https://two.vh-http.invalid` fails. The assertion has no actual-value
   diagnostic. Later phases in this test are therefore not exercised in that run.
 - Expected: no HTTP document reaches the redirected origin without consent, and the
-  warning identifies the failed target. Actual cause/target value still to be captured.
+  warning identifies the failed target. The original failure's actual value was not captured.
 - Evidence: PID-scoped TestRunner error, fixture `/redirect?run=httpredirect` arrived once;
   no redirected `/page` observed. Full run finished **226/227**, with only this failure,
   profile unchanged. The runner refused the failed XML and did not run audits/restart.
@@ -30,13 +32,15 @@
   Application/engine/network policy unchanged; no HTTP exception is added.
 - Verification: full HTTP class `codex-bug093-fixed` **4/4 device PASS**, server audit
   PASS (including cross-origin redirect refusal and private transport); profile unchanged.
-  Final lint/JVM/debug build PASS. Final full Bold-text gate pending.
+  Final lint/JVM/debug build PASS. Final `codex-bug092-final`: **227/227**, **25/25
+  audits**, restart **1/1 + audit**, system Bold text on; protected profile unchanged.
+- Fixing commit: `65f1e8d` (test synchronization; no app policy change).
 - Affected: `app/src/androidTest/.../HttpExceptionTest.kt`.
 
-### BUG-092 — With system Bold text on, the BUG-042 layout guarantees fail and the phone suite cascades
+### BUG-092 — Historical Bold-text geometry failures and private-tab test cascade
 - Found 2026-10-30, Claude Code, Slice 8 full run; severity medium (accessibility layout;
   test-suite reliability).
-- Status: Fixed — awaiting verification (2026-10-31; full Bold-text run in progress).
+- Status: Verified/Closed (2026-10-31, regular/bold fixtures + full Bold-text phone gate).
 - Device/build: Pixel 9a / Android 17 / SDK 37, debug. Reproduced on both the uncommitted
   Slice 8 tree and committed `8fe9a0a` (built separately), so not caused by Slice 8. The same
   tests passed in the Slice 9 full run earlier the same day.
@@ -56,8 +60,8 @@
   a private pending download, history recorded nothing, the private session outlived its tabs).
   `RequestInspectorTest` and `ThirdPartyCookiesTest` passed in that run; profile unchanged.
 - Control: after the owner turned Bold text off and set the font size to 0.85, the same
-  tree passed 225/225 with 25/25 audits (`logs/phone-slice8-full2`). The settings are the
-  trigger. The owner chooses whether to turn Bold text back on.
+  tree passed 225/225 with 25/25 audits (`logs/phone-slice8-full2`). This coincided with
+  the settings change; the later follow-up below does not establish Bold text as its cause.
 - Follow-up (2026-10-31, Codex): the unchanged geometry tests pass **7/7** with the
   phone's Bold text enabled (adjustment 300, font scale 1.15), matching Claude's later
   `bug092-a11y-bold115` and `bug092-a11y13` reports (both 7/7). Bold text alone is
@@ -72,12 +76,19 @@
   exercises regular/300 weight at 280dp/2x text, and scrolls lazy tab rows before assertions.
   No phone settings changed. The temporary intentionally failing diagnostic is preserved
   locally in ignored `logs/claude-TempBoldDiag.kt.txt`, outside test discovery.
-- Verification so far: `codex-bug092-geometry` **8/8 device PASS**, accessibility server
+- Verification: `codex-bug092-geometry` **8/8 device PASS**, accessibility server
   audit PASS (one resize/rotation document each, allowed controls present, zero leaks).
   `PrivateTabCleanupTest` **1/1 device PASS** (`codex-bug092-cleanup`): an inner JUnit
   test actually fails after opening two private tabs; the following test sees none and a
   normal selected tab. Protected profile hashes unchanged in all three focused runs.
   Automated PASS: lint (0 errors), JVM/debug build, host **169/169**, Shield **17 + 66**.
+- Final `logs/codex-bug092-final`: **227/227 device PASS (agent-observed)**, **25/25
+  server audits**, restart **1/1 + audit**. Actual system Bold text **300**, font scale
+  **1.15**, unchanged. App-only fixtures separately cover regular and 300 weight at 2x.
+  Four protected profile files match both this run's start and the session's first baseline.
+  No recovery copies or reverse mappings remain. No application-layout cause established;
+  the historical geometry trigger remains unattributed rather than claimed fixed in app code.
+- Fixing commit: `3a71948`.
 
 ### BUG-091 — Bookmark test guard keeps the only owner copy in purgeable cache during a run
 - Found 2026-10-30, Claude Code review of Codex `7e39958`; low, test data safety (debug
