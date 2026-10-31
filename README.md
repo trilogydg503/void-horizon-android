@@ -9,6 +9,20 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-31 YouTube Y1–Y3 (debug app; follow-up to desktop BUG-128):** the Shield panel has a
+**Remove YouTube video ads** switch, **on by default**. Off stops only uBO's YouTube page scripts,
+which may let video ads play; use it if YouTube refuses to play while you are signed in. It never
+reloads the page or stops playback, and private tabs follow it. The YouTube canary now reports
+YouTube's ad-blocker refusal as **FAIL "REFUSED"**. `node tools\shield\ubo-freshness.mjs` shows
+how old the uBO YouTube rules are and what a newer Ghostery release would change. Details:
+[`docs/YOUTUBE-VIDEO-ADS.md`](docs/YOUTUBE-VIDEO-ADS.md).
+- **Device PASS:** full **238/238**, **27/27** server audits, restart **1/1 + audit**, protected
+  profile unchanged.
+- **Canary:** **5/5 PASS** (no ad seen in 5 plays).
+- **Not checked yet:** your signed-in on/off check on the phone.
+
+Personal release 0.1.6 is unchanged. Next: Slice 10b.
+
 **2026-10-31 Slice 10a — Download image / Copy image (debug app; owner decisions):**
 long-press a picture for **Download image** (an ordinary download: same confirmation,
 Download folder and list) or **Copy image** (the picture itself on the clipboard; PNG, JPEG,

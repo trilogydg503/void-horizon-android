@@ -7,6 +7,18 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-31 evening — Claude Code: YouTube slices Y1–Y3, after reviewing desktop BUG-128**
+  (owner: plan the Android follow-up to desktop's YouTube work, then "Go with all your
+  recommendations for this slice. and before 10b first"). Entered clean `main` at `857c4fe`;
+  local identity verified; Gecko pinned = latest 159.
+  - Owner decisions 2026-10-31: Y1–Y3 go **before Slice 10b**. **Remove YouTube video ads**
+    is its own Shield setting, **on by default** on Android. The uBO source stays the Ghostery
+    mirror; taking uAssets directly is still an open owner choice.
+  - Implementation **`e768bbe`** (latest implementation). Full phone gate **238/238, 27/27
+    audits, restart 1/1 + audit**; protected profile unchanged; canary **5/5 PASS twice**.
+    Debug app only; personal release 0.1.6 unchanged. No new tracked bug; next free stays
+    **BUG-094**. The ensuing docs commit leaves a clean tree.
+
 - **2026-10-31 afternoon — Claude Code: review of Codex's BUG-092/093 session, then Slice
   10a** (owner: "Go over Codex last session. Then lets continue on"). Entered clean `main` at
   `4d391dc`; local identity verified; Gecko pinned = latest 159.
@@ -550,6 +562,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-31 evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 79–80%. Debug/test APKs
+  of the `e768bbe` work installed over via `run_phone_suite.py` (leave-installed flag). The
+  canary app (`com.voidhorizon.browser.canary`) was built, installed and cleared by its own
+  script twice. At the start the debug app held a **paused** media session (not playing); the
+  install restarted that process. No reverse mappings left. Release 0.1.6 untouched.
+
 - **2026-10-31 afternoon:** Pixel 9a, Android 17 / SDK 37, USB powered, 80% at start and end.
   Debug/test APKs on the `0295a84` tree installed over via connected tests, with the
   leave-installed flag. Font/Bold settings not touched. No reverse mappings left. Release 0.1.6
@@ -830,6 +848,32 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **YouTube Y1–Y3 (`e768bbe`)** (`docs/YOUTUBE-VIDEO-ADS.md`):
+  - **Why:** desktop BUG-128. With its own player-data pruning on, YouTube refused signed-in
+    playback; desktop moved that pruning to an off-by-default setting. Android uses uBO's YouTube
+    scriptlets instead, and owner-confirmed signed-in playback (BUG-005). But it had no way out
+    short of "Off for this site", its canary could not see a refusal, and its rules are pinned.
+  - **Y1, canary:** `probe.js` reports `refusal` signal names (`enforcement-element`,
+    `ad-blocker-text`); `canary_report.py` turns any into **FAIL "REFUSED: …"**.
+    `VariantHooks.sanitize` (canary only) now relays those two names. The first live run showed
+    that this whitelist was dropping the field (`youtube-refusal-canary-relay.py`), and
+    `RelayTests` keeps the three files in step.
+  - **Y2, setting:** Shield panel → YouTube → **Remove YouTube video ads**, on by default.
+    - Off registers no MAIN-world scriptlets (`src/youtube-ads.js`). The registered hosts are
+      YouTube's only, enforced by `youtube-ads.test.mjs`. Network and cosmetic rules are unchanged.
+    - Saved as `youtubeAds` in `shield-sites-v1` (absent = on) and sent in INIT before READY. A
+      panel change sends `YOUTUBE_ADS` and gets `YOUTUBE_ADS_RESULT`, which is saved only when
+      applied. It shares the updater's one-at-a-time guard; a failed registration keeps the
+      previous state. No reload or media change. Private tabs follow it read-only.
+    - The BUG-085 run guard also keeps the owner's `youtubeAds` key. Old 4-field recovery copies
+      are read as "absent".
+  - **Y3, freshness:** `tools/shield/ubo-freshness.mjs` (developer tool; the npm registry plus the
+    existing Ghostery mirror) reports the pinned inputs' age and a newer release's YouTube rule
+    diff. First run: Ghostery **2.20.3** exists, with **+0/−0 YouTube rules and identical
+    resources**, so an engine bump brings nothing for YouTube today.
+  - AGENTS.md §10B and CLAUDE.md now carry the refusal verdict, the setting and the freshness
+    check, kept in sync.
 
 - **Slice 10a (`0295a84`), Download image / Copy image** (`docs/IMAGE-ACTIONS.md`):
   - The long-press image menu now offers Open image · **Download image** · **Copy image** ·
@@ -1719,6 +1763,36 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-31 evening — Claude Code, YouTube Y1–Y3 `e768bbe`** (Pixel 9a / Android 17 / SDK 37,
+  GeckoView 159, JBR 25.0.3):
+  - Baseline at `857c4fe`: `lintDebug testDebugUnitTest assembleDebug` PASS
+    (`logs/yt-baseline-gradle.txt`); Shield `npm test` 17 legacy + 74; canary host 16/16.
+  - Automated PASS after the change:
+    - `lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest assembleCanary`;
+    - lint 0 errors / 18 warnings. The one new warning is UseKtx on `saveYouTubeAds`, written
+      in the same `edit().apply()` style as its neighbours;
+    - Shield `npm test` **17 legacy + 83** (new `youtube-ads.test.mjs` 5,
+      `ubo-freshness.test.mjs` 4); rebuilt engines byte-identical;
+    - canary host **24/24** (new `test_canary_refusal.py` 8); release host **171/171**;
+    - each patch was applied, then rerun as "Already applied".
+  - Device PASS (agent-observed):
+    - focused `YouTubeVideoAdsTest` **3/3** with `verify_youtube_video_ads.py` PASS (5 scriptlet
+      runs; switch during playback without a reload);
+    - `YouTubeAdsSettingTest` **4/4**; `FilterChoiceGuardTest` **4/4**; `ScriptletTest`
+      **2/2** + `verify_scriptlets.py` PASS;
+    - full `logs/phone-yt-full`: **238/238, 27/27 audits** (new `youtube_video_ads`);
+    - `logs/phone-yt-restart`: **1/1 + audit**;
+    - protected profile unchanged in every batch. The owner's Strict level and lists were
+      restored, there is no `youtubeAds` key (= on), and no recovery copy remains.
+  - Canary: automated **5/5 PASS** at 13:30 and 13:38 (`test-results/youtube-canary/
+    2026-10-31_1323`, `_1331`), with Layer 1 34/34 bundled and cached. The 13:30 run predates
+    the relay fix, so it could not see a refusal. 13:38: `refusal: []` in 310/310 samples and
+    `Shield active … youtubeAds=true` logged. `check_release_clean.py --expect-present` on the
+    canary APK: CONTROL OK.
+  - `node ubo-freshness.mjs`: exit 2 (2.20.3 newer, +0/−0 YouTube rules, resources unchanged).
+  - NOT RUN: release build / `check_release_clean.py` on a release APK (no release this
+    session; canary code stays in `src/canary`); owner signed-in on/off check (§6).
 
 - **2026-10-31 afternoon — Claude Code, Slice 10a `0295a84`** (Pixel 9a / Android 17 / SDK 37,
   GeckoView 159, JBR 25.0.3, Gradle 9.6.1):
@@ -3101,6 +3175,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-31 evening:** no new tracked bug. The canary whitelist drop was found and fixed
+  before the commit, in this session's own uncommitted Y1 work (a test-development failure, like
+  Slice 7a's). Open: BUG-077 (release UI-smoke tooling). Next free **BUG-094**. Upstream limit:
+  the Ghostery mirror's uBO assets lag uAssets, so newer YouTube fixes wait for a Ghostery release.
+
 - **2026-10-31 afternoon:** no new bug from the Codex review or Slice 10a. Open: BUG-077
   (release UI-smoke tooling). Next free **BUG-094**.
 
@@ -3280,6 +3359,14 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-31 evening (debug app, signed in on `m.youtube.com`):** Shield panel → YouTube →
+  **Remove YouTube video ads** should be on. Play a usual video and note content, ad or refusal.
+  Turn it off, reload and play (ads may appear). Turn it on, reload and play. Leave it on.
+  Report what you saw. The setting reaches the daily app only with a new personal release
+  (a separate gate).
+- **Optional owner choice:** keep the uBO inputs on Ghostery's mirror (current; no new host), or
+  approve taking `uBlockOrigin/uAssets` directly at build time for faster YouTube fixes.
 
 - **2026-10-31 afternoon (optional looks, debug app):**
   1. Long-press a picture on a site you use, tap **Copy image**, then paste it into another app
@@ -3562,6 +3649,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-31 evening current:** YouTube Y1–Y3 are done in debug (`e768bbe`). Next is
+**Slice 10b, "Ask where to save each file"**, unchanged as described below. At session start,
+also run `node tools\shield\ubo-freshness.mjs` in `tools\shield` alongside the Gecko check.
+A Ghostery bump (2.20.1 → 2.20.3) is ordinary dependency work, with no YouTube rule change today.
 
 **2026-10-31 afternoon current:** Slice 10a is done in debug (`0295a84`). Next is **Slice 10b,
 "Ask where to save each file"**: an optional switch in Downloads, **off by default** (desktop
@@ -4047,6 +4139,12 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-31 evening:** fixture ports and mappings were owned and removed by the runner; the
+  canary script cleared only its own package. No uninstall, profile clearing, settings change,
+  signing, release build or publishing. Canary screenshots stay in ignored `test-results`. The
+  new `youtubeAds` preference is covered by the run guard; an interrupted run keeps a verified
+  recovery copy in the existing guard location.
 
 - **2026-10-31:** all original partial changes preserved and completed. The untracked
   temporary diagnostic is retained as ignored `logs/claude-TempBoldDiag.kt.txt`, not
