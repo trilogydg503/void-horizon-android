@@ -14,6 +14,8 @@ object OwnerCopies {
     const val SESSION = "vh-owner-session.json"
     const val DOWNLOADS = "vh-owner-downloads.bin"
     const val FILTER_CHOICE = "vh-owner-filter-choice.json"
+    /** Slice 10b; never written to cache, so not part of the legacy move. */
+    const val DOWNLOAD_SETTING = "vh-owner-download-setting.txt"
     private val NAMES = listOf(BOOKMARKS, SESSION, DOWNLOADS, FILTER_CHOICE)
 
     fun file(context: Context, name: String) = File(context.noBackupFilesDir, name)

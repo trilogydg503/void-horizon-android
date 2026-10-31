@@ -390,6 +390,37 @@ class FixtureHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass  # the browser cancelled
 
+    def send_held(self, run):
+        """Slice 10b: 16 MiB of a known pattern, paced (~19 s), then logs how the transfer ended.
+
+        The end row (path /_transfer_end) says "complete" when every byte was written and
+        "aborted" when the browser closed the response early (Cancel, picker limit).
+        """
+        size = 16 * 1024 * 1024
+        self.record(200)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(size))
+        self.send_header("Content-Disposition", 'attachment; filename="held.bin"')
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        chunk = bytes(range(256)) * 256
+        sent = 0
+        ended = "complete"
+        try:
+            while sent < size and self.command != "HEAD":
+                self.wfile.write(chunk[: min(len(chunk), size - sent)])
+                self.wfile.flush()
+                sent += min(len(chunk), size - sent)
+                time.sleep(0.075)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            ended = "aborted"
+        entry = {"t": round(time.time(), 3), "port": self.server.server_port, "path": f"/_transfer_end?run={run}",
+                 "transfer": ended, "sent": sent}
+        with LOG_LOCK:
+            with self.log_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, sort_keys=True) + "\n")
+
     def do_HEAD(self):
         self.do_GET()
 
@@ -419,6 +450,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                                  {"Content-Disposition": 'attachment; filename="../../etc/passwd.txt"'})
             if p == "/download/slow.bin":
                 return self.send_slow(6 * 1024 * 1024, 'attachment; filename="slow.bin"')
+            if p == "/download/held.bin":
+                return self.send_held(run)
             from youtube_controls_fixtures import response as youtube_controls_response
             youtube_controls = youtube_controls_response(p, run, THIRD)
             if youtube_controls is not None:

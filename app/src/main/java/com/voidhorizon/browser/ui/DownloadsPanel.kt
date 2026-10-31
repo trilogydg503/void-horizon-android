@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
@@ -17,18 +18,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -79,6 +83,18 @@ fun DownloadsPanel(downloads: DownloadController, dismiss: () -> Unit) {
                 }
             }
             Text(stringResource(R.string.downloads_disclosure), style = MaterialTheme.typography.bodySmall)
+            // Slice 10b: Ask where to save each file (off by default).
+            val askWhere = downloads.settings.askWhere
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+                .toggleable(askWhere, role = Role.Switch, onValueChange = downloads.settings::enableAskWhere)
+                .testTag("downloads_ask_where")) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.downloads_ask_where))
+                    Text(stringResource(if (askWhere) R.string.downloads_ask_where_on else R.string.downloads_ask_where_off),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(askWhere, onCheckedChange = null)
+            }
             if (Build.VERSION.SDK_INT < 29) Text(stringResource(R.string.downloads_old_android))
             if (downloads.ledger.problem) Text(stringResource(R.string.downloads_journal_problem), color = MaterialTheme.colorScheme.error)
             if (downloads.actionProblem) {
@@ -114,6 +130,9 @@ fun DownloadsPanel(downloads: DownloadController, dismiss: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall)
                         val risky = record.risky || DownloadNames.risky(record.name, null)
                         if (risky) Text(stringResource(R.string.downloads_risky_no_open), style = MaterialTheme.typography.bodySmall)
+                        if (record.fileId == null && record.outcome == "DONE" && Build.VERSION.SDK_INT >= 29) {
+                            Text(stringResource(R.string.downloads_saved_elsewhere), style = MaterialTheme.typography.bodySmall)
+                        }
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (record.fileId != null && !risky) {
                                 TextButton(onClick = { downloads.open(record) { context.startActivity(it) } },

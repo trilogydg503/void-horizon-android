@@ -94,6 +94,7 @@ fun BrowserScreen(
     FullScreenWindow(tab.fullScreen, tab.fullScreenLandscape)
     PrivateWindow(tabs.tabs.any { it.isPrivate })
     DownloadPrompt(downloads)
+    DownloadSaveAsPicker(downloads)
     CapturePermissionPrompt(tab)
     PagePromptDialog(tab)
     // Slice 10a: Download image / Copy image, one fetch at a time.

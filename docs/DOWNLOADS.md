@@ -5,6 +5,41 @@ confirmation. It never re-fetches the URL, copies cookies into a second client,
 or bypasses Horizon Shield. On Android 10+, files go to MediaStore Download;
 Android 8–9 uses the app's external Download folder without a storage permission.
 
+## Ask where to save each file (Slice 10b, 2026-10-31)
+
+A switch at the top of **Downloads**, **off by default** (desktop parity). Off: unchanged,
+files go to Download. On:
+
+- **Download** in the confirmation no longer starts a transfer. Android's own save-as picker
+  (`ACTION_CREATE_DOCUMENT`, `CATEGORY_OPENABLE`) opens once, with the cleaned name and type
+  (unknown type → `application/octet-stream`). The choice lives in `DownloadController`
+  (`SaveAsGate`), so rotation neither loses nor repeats it.
+- **A picked place** receives Gecko's response exactly like the Download path: progress,
+  Cancel, and a cancelled or failed transfer deletes the partial document. Replacing an existing
+  file opens it with `"wt"` (truncate). The status says "Saved where you chose"; the list keeps
+  the picked name without Open/Delete, because the app keeps no lasting permission for that
+  document ("Saved outside Download").
+- **Cancel in the picker** saves nothing, closes the response and lists nothing.
+- **Time limit:** 5 minutes. Then the response is closed and the download is listed as
+  cancelled. While the picker is open the response is unread; GeckoView suspends the channel
+  until the app reads, so it stays held (phone evidence below), not buffered without bound.
+- **Late answers:** if the picker answers after the limit, or after the last private tab
+  closed, the empty document it created is deleted.
+- **Private tabs** follow the switch. Nothing about the choice is stored; a private download
+  is never listed or journaled. Android's picker may itself reopen in the folder you used last,
+  which is the system's own memory.
+- No persistent folder (SAF tree) is kept; that would need an owner decision.
+
+Phone evidence (`SaveAsDownloadsTest`, audit `verify_save_as.py`, fixture
+`/download/held.bin`: 16 MiB paced over ~19 s, the server logs how each transfer ended). The
+debug seam `pickerForTesting` takes the request instead of the system picker, and the test answers
+with a Downloads document it created itself. A picked place gets every byte ("complete");
+picker Cancel, the time limit and closing the last private tab end the transfer early
+("aborted"). The time-limit test waits 25 s and the server had sent only 7.7 MB of 16 MiB,
+so the unread response was held. Every phone-test run starts with the switch off and restores
+the owner's choice at the end (`OwnerDownloadSettingGuard`, recovery copy in
+`no_backup/vh-owner-download-setting.txt`). The real picker round trip is an owner check.
+
 ## List and controls
 
 **Downloads**, beside Find, shows active normal downloads with Cancel, followed

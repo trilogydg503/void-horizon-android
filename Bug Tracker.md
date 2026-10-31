@@ -1,8 +1,28 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-094`
+**Next free ID:** `BUG-095`
 
-**Open:** `BUG-077` (release UI-smoke tooling). Engine/upstream gaps remain separately documented.
+**Open:** `BUG-077` (release UI-smoke tooling), `BUG-094` (YouTube-controls audit report race).
+Engine/upstream gaps remain separately documented.
+
+### BUG-094 — YouTube-controls audit can miss the "playing" report of a run whose tab closes at once
+- Found 2026-10-31, Claude Code, Slice 10b full phone gate; low (test tooling; no product cause).
+- Status: **Open**.
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525, debug on the
+  uncommitted Slice 10b tree (no media or YouTube code changed).
+- Repro: full `logs/slice10b-full2` **244/244 tests PASS**, 27/28 audits; `youtube_controls`
+  FAIL "a fixture run never played". Run 1 (seek test) has all reports. Run 2
+  (`closingTheYouTubePlayerReleasesControlsAndAStaleControllerCannotRestartIt`) has its three
+  `handler-*` reports but no `playing`, although the test observed `app.media().playing` before
+  closing the tab.
+- Expected: every fixture run that played leaves a server-side `playing` report.
+- Root cause (likely, from source): the fixture page reports with `new Image().src`; the test
+  closes the tab right after `play()` returns, so the in-flight report request can be cancelled
+  with the document. Timing-dependent, like BUG-075.
+- Evidence: focused rerun `logs/slice10b-ytc-rerun` 2/2 + `verify_youtube_controls.py` device
+  PASS (agent-observed), run 2 had its `playing` report.
+- Proposed fix (not applied): in the closing test, wait for the page title's `playing=` count
+  before closing the tab, or have the fixture page report with `navigator.sendBeacon`.
 
 ### BUG-093 — HTTP redirect/isolation test fails its redirected-address assertion
 - Found 2026-10-31, Codex, full Bold-text follow-up of BUG-092; low test reliability

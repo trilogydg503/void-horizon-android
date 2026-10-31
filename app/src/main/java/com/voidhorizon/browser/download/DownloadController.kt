@@ -7,7 +7,10 @@ import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.OpenableColumns
 import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
@@ -16,6 +19,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.voidhorizon.browser.BuildConfig
 import org.mozilla.geckoview.WebResponse
 import java.io.File
 import java.io.IOException
@@ -36,7 +40,21 @@ class PendingDownload internal constructor(
     val isPrivate: Boolean,
 )
 
-class DownloadItem internal constructor(val name: String, val size: Long?, val risky: Boolean, val isPrivate: Boolean = false) {
+/** Slice 10b: an accepted offer waiting for Android's save-as picker. */
+class SaveChoice internal constructor(internal val offer: PendingDownload) {
+    val name: String get() = offer.name
+    val mime: String get() = SaveAsRules.pickerMime(offer.mime)
+    val isPrivate: Boolean get() = offer.isPrivate
+}
+
+class DownloadItem internal constructor(
+    val name: String,
+    val size: Long?,
+    val risky: Boolean,
+    val isPrivate: Boolean = false,
+    /** Slice 10b: saved to a document the user picked, not the Download folder. */
+    val chosenPlace: Boolean = false,
+) {
     val id: String = UUID.randomUUID().toString()
     val time: Long = System.currentTimeMillis()
     enum class State { RUNNING, DONE, FAILED, CANCELLED }
@@ -86,13 +104,30 @@ class DownloadController(private val context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
 
+    /** Slice 10b: "Ask where to save each file". */
+    val settings = DownloadSettings(context)
+
+    /** Debug-only seam for phone tests: takes the save-as request; the test answers with [chosen]. */
+    var pickerForTesting: ((SaveChoice) -> Unit)? = null
+
+    /** Debug-only: a shorter picker time limit for phone tests. */
+    var pickerLimitMsForTesting: Long? = null
+
+    private val saveAs = SaveAsGate<SaveChoice> {
+        pickerLimitMsForTesting.takeIf { BuildConfig.DEBUG } ?: SaveAsRules.PICKER_LIMIT_MS
+    }
+
+    /** The accepted offer whose save-as picker is open (or about to open). */
+    var choosing: SaveChoice? by mutableStateOf(null)
+        private set
+
     /**
      * From a tab's ContentDelegate.onExternalResponse, or a long-press Download image (Slice 10a).
      * One offer at a time: a page cannot stack prompts. False (body closed) when refused.
      */
     fun offer(response: WebResponse, isPrivate: Boolean = false): Boolean {
         val body = response.body
-        if (body == null || pending != null || response.statusCode !in 200..299 ||
+        if (body == null || pending != null || choosing != null || response.statusCode !in 200..299 ||
             items.count { it.state == DownloadItem.State.RUNNING } >= MAX_ITEMS) {
             closeQuietly(body)
             return false
@@ -117,7 +152,21 @@ class DownloadController(private val context: Context) {
     fun accept() {
         val offer = pending ?: return
         pending = null
-        val item = DownloadItem(offer.name, offer.size, offer.risky, offer.isPrivate).also { it.body = offer.body }
+        if (settings.askWhere) {
+            ask(offer)
+            return
+        }
+        start(offer, null)
+    }
+
+    private fun start(offer: PendingDownload, document: Uri?) {
+        val item = DownloadItem(offer.name, offer.size, offer.risky, offer.isPrivate, document != null)
+            .also { it.body = offer.body }
+        add(item)
+        worker.execute { save(item, offer, document) }
+    }
+
+    private fun add(item: DownloadItem) {
         items.add(0, item)
         // BUG-038: an active transfer must never lose its Cancel control.
         while (items.size > MAX_ITEMS) {
@@ -125,8 +174,65 @@ class DownloadController(private val context: Context) {
             check(index >= 0)
             items.removeAt(index)
         }
-        worker.execute { save(item, offer) }
     }
+
+    // --- Slice 10b: Ask where to save each file -------------------------------------------
+
+    private fun ask(offer: PendingDownload) {
+        val choice = SaveChoice(offer)
+        check(saveAs.start(choice, SystemClock.elapsedRealtime()))
+        choosing = choice
+        val limit = pickerLimitMsForTesting.takeIf { BuildConfig.DEBUG } ?: SaveAsRules.PICKER_LIMIT_MS
+        main.postDelayed({ checkExpiry() }, limit)
+    }
+
+    /** The UI is about to open the picker for [choosing]; true if it should (once per choice). */
+    fun startChoosing(): Boolean {
+        val choice = choosing ?: return false
+        if (!saveAs.launch()) return false
+        val seam = pickerForTesting.takeIf { BuildConfig.DEBUG }
+        if (seam != null) {
+            seam(choice)
+            return false
+        }
+        return true
+    }
+
+    /** The picker's answer: a document to save into, or null (Cancel). */
+    fun chosen(document: Uri?) {
+        val now = SystemClock.elapsedRealtime()
+        checkExpiry(now) // first: an overdue choice is closed and listed, never dropped silently
+        val choice = saveAs.answer(now)
+        choosing = saveAs.current
+        if (choice == null) {
+            // The choice is gone; the picker may still have created an empty document.
+            if (document != null) actions.execute { runCatching { deleteDocument(document) } }
+            return
+        }
+        if (document == null) closeQuietly(choice.offer.body) else start(choice.offer, document)
+    }
+
+    private fun checkExpiry(now: Long = SystemClock.elapsedRealtime()) {
+        val choice = saveAs.expire(now) ?: return
+        choosing = saveAs.current
+        closeQuietly(choice.offer.body)
+        val offer = choice.offer
+        val item = DownloadItem(offer.name, offer.size, offer.risky, offer.isPrivate)
+        item.state = DownloadItem.State.CANCELLED
+        add(item)
+        remember(item, null)
+    }
+
+    private fun deleteDocument(uri: Uri): Boolean {
+        val resolver = context.contentResolver
+        return if (DocumentsContract.isDocumentUri(context, uri)) DocumentsContract.deleteDocument(resolver, uri)
+        else resolver.delete(uri, null, null) == 1
+    }
+
+    private fun displayName(uri: Uri): String? =
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
 
     fun cancel(item: DownloadItem) {
         if (item.state != DownloadItem.State.RUNNING) return
@@ -138,18 +244,19 @@ class DownloadController(private val context: Context) {
         if (item.state != DownloadItem.State.RUNNING) items.remove(item)
     }
 
-    private fun save(item: DownloadItem, offer: PendingDownload) {
+    private fun save(item: DownloadItem, offer: PendingDownload, document: Uri?) {
         var target: Target? = null
         try {
-            target = open(offer)
+            target = if (document != null) openDocument(document) else open(offer)
             target.output.use { out -> copy(offer.body, out, item) }
             if (item.cancelRequested) throw CancelledException()
             target.publish()
             item.uri = target.uri
-            val reference = if (!item.isPrivate) runCatching { files.reference(target.uri) }.getOrNull() else null
+            val reference = if (!item.isPrivate && document == null) runCatching { files.reference(target.uri) }.getOrNull() else null
+            val picked = document?.let { SaveAsRules.savedName(runCatching { displayName(it) }.getOrNull(), item.name) }
             post {
                 item.state = DownloadItem.State.DONE
-                remember(item, reference)
+                remember(item, reference, picked)
                 if (item.forgetWhenDone) items.remove(item)
             }
         } catch (e: Exception) {
@@ -227,6 +334,22 @@ class DownloadController(private val context: Context) {
         }
     }
 
+    /** Slice 10b: the document the picker created (or the existing one the user chose to replace). */
+    private fun openDocument(uri: Uri): Target {
+        val resolver = context.contentResolver
+        val output = runCatching { resolver.openOutputStream(uri, "wt") }.getOrNull()
+            ?: resolver.openOutputStream(uri, "w") ?: throw IOException("no output")
+        return object : Target {
+            override val uri = uri
+            override val output = output
+            override fun publish() = Unit
+            override fun discard() {
+                closeQuietly(output)
+                runCatching { deleteDocument(uri) }
+            }
+        }
+    }
+
     private fun openAppFolder(offer: PendingDownload): Target {
         val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: throw IOException("no storage")
         dir.mkdirs()
@@ -247,9 +370,9 @@ class DownloadController(private val context: Context) {
         }
     }
 
-    private fun remember(item: DownloadItem, reference: DownloadFiles.Reference?) {
+    private fun remember(item: DownloadItem, reference: DownloadFiles.Reference?, picked: String? = null) {
         if (item.isPrivate) return
-        ledger.add(SavedDownload(item.id, reference?.name ?: item.name, item.received, item.time,
+        ledger.add(SavedDownload(item.id, reference?.name ?: picked ?: item.name, item.received, item.time,
             item.state.name, item.risky, reference?.id, reference?.added, reference?.version))
     }
 
@@ -286,6 +409,9 @@ class DownloadController(private val context: Context) {
      */
     fun endPrivateSession() {
         if (pending?.isPrivate == true) decline()
+        // Slice 10b: a private save-as choice ends too; a late picker answer deletes its document.
+        saveAs.drop { it.isPrivate }?.let { closeQuietly(it.offer.body) }
+        choosing = saveAs.current
         items.removeAll { it.isPrivate && it.state != DownloadItem.State.RUNNING }
         items.forEach { if (it.isPrivate) it.forgetWhenDone = true }
         copiedImages.endPrivateSession() // Slice 10a: a private Copy image no longer pastes.

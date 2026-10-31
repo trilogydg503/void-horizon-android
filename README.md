@@ -9,6 +9,10 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-31 late evening — Slice 10b, Ask where to save each file (debug app):** a switch in
+Downloads, off by default. When on, each download opens Android's save-as picker; Cancel saves
+nothing, and there is a 5-minute limit. Private tabs follow it.
+
 **2026-10-31 late evening — uBO YouTube rules from uAssets (debug app):** the uBlock YouTube
 rules now come directly from uBlockOrigin/uAssets at a pinned commit (49 rules) instead of
 waiting for a Ghostery release; the scriptlet code is unchanged. Your on/off check of
@@ -521,6 +525,11 @@ saved-profile hashes unchanged.
   sign-in and Horizon Shield apply; a blocked download is never requested).
   Limits: keep the app open for long downloads (Android may pause a
   backgrounded app), one download prompt at a time, at most 20 active/queued transfers.
+  **Ask where to save each file** (top of Downloads, off by default): after you tap Download,
+  Android's save-as picker opens with the file's name; the file goes where you choose. Cancel
+  there saves nothing; after 5 minutes without a choice nothing is saved. Private tabs follow
+  the switch. Files saved this way are listed without Open/Delete
+  ([`docs/DOWNLOADS.md`](docs/DOWNLOADS.md)).
   **Downloads** beside Find opens the list: active normal transfers have **Cancel**;
   up to 100 finished normal downloads keep name, bytes received, start time and outcome
   across restarts. **Remove entry** keeps the file; **Delete file** asks first and

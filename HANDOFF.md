@@ -14,10 +14,14 @@ milestone; commit it in a docs commit.
   - Owner check of Y2 recorded: **owner-confirmed PASS** (no ad, no refusal, switch on and off).
   - Owner decision 2026-10-31: the uBO filter files come **directly from uBlockOrigin/uAssets**
     (pinned commit `54f9fa9ce2a5`); the scriptlet resources stay Ghostery's at v2.20.1.
-  - The uAssets implementation commit is this session's latest implementation (hash recorded in
-    the next docs commit). Full phone gate **238/238, 27/27 audits**, restart **1/1 + audit**,
-    profile unchanged. No new tracked bug; next free stays **BUG-094**. Slice 10b follows in
-    its own commit.
+  - uAssets implementation **`9ba2c65`**: full phone gate **238/238, 27/27 audits**, restart
+    **1/1 + audit**, profile unchanged; canary 5/5 PASS.
+  - **Slice 10b "Ask where to save each file"**: the commit containing this entry is the
+    latest implementation. Final full phone run **244/244 tests**, 27/28 audits (only
+    `youtube_controls`, BUG-094 test-tooling race; focused rerun 2/2 + audit PASS), restart
+    **1/1 + audit**, profile unchanged; the owner's download setting restored (unset = off).
+    Debug app only; personal release 0.1.6 unchanged. New **BUG-094** (Open, low, test
+    tooling); next free **BUG-095**. Clean tree after the commit.
 
 - **2026-10-31 evening — Claude Code: YouTube slices Y1–Y3, after reviewing desktop BUG-128**
   (owner: plan the Android follow-up to desktop's YouTube work, then "Go with all your
@@ -575,7 +579,7 @@ Previous snapshot (2026-10-13, evening, Codex):
 ## 2. Device
 
 - **2026-10-31 late evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Debug/test APKs
-  of the uAssets tree installed over via `run_phone_suite.py`; the canary app built, installed
+  of the uAssets tree, then of the 10b tree, installed over via `run_phone_suite.py`; the canary app built, installed
   and cleared by its own script. No reverse mappings left. Release 0.1.6 untouched.
 
 - **2026-10-31 evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 79–80%. Debug/test APKs
@@ -865,7 +869,31 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 3. What changed
 
-- **uBO filter files from uBlockOrigin/uAssets** (owner decision 2026-10-31;
+- **Slice 10b, Ask where to save each file** (`docs/DOWNLOADS.md`; patch
+  `slice10b-ask-where-to-save.py`):
+  - Downloads → **Ask where to save each file**, off by default (`DownloadSettings`,
+    `download-settings` prefs, excluded from backup). On: Download in the prompt makes the offer
+    the one open save-as choice (`SaveAsGate`, JVM-tested); `DownloadSaveAsPicker` opens
+    `ACTION_CREATE_DOCUMENT` once (`SaveAsDocument`) with the cleaned name and type.
+  - A picked document receives the response through the normal save path (progress, Cancel,
+    partial document deleted on cancel/failure; `"wt"`, then `"w"`). Listed by its picked name,
+    without Open/Delete (no lasting document permission). Status "Saved where you chose".
+  - Picker Cancel: response closed, nothing saved or listed. 5-minute limit: response closed,
+    listed as cancelled. A late answer (after the limit or after the last private tab closed)
+    deletes the empty document the picker created. Private tabs follow the switch.
+  - Debug seams `pickerForTesting`, `pickerLimitMsForTesting`. Run guard
+    `OwnerDownloadSettingGuard` starts every phone run with the switch off and restores the
+    owner's value. Fixture `/download/held.bin` logs complete/aborted; audit `verify_save_as.py`
+    is the suite's 28th.
+  - Finding: GeckoView suspends an unread response's channel until the app reads. The 25 s
+    time-limit run stopped at 7.7 MB of a 16 MiB, ~19 s transfer (earlier 8 MiB runs: 6.1 and
+    7.3 MB, too close to the total, hence `slice10b-held-fixture-margin.py`), so a response
+    waiting on the picker stays held.
+  - Review fix before commit (`slice10b-expire-before-answer.py`): `chosen()` runs the expiry
+    check before taking an answer, so an answer arriving after the 5-minute limit but before
+    the timer fired can no longer drop the choice without closing the response.
+
+- **uBO filter files from uBlockOrigin/uAssets** (`9ba2c65`) (owner decision 2026-10-31;
   `docs/YOUTUBE-VIDEO-ADS.md` Y3, `docs/FILTER-ENGINE.md`):
   - `update-ubo.ps1 -FiltersCommit` (default: current uAssets master via `git ls-remote`, printed)
     fetches the filter files from `raw.githubusercontent.com/uBlockOrigin/uAssets/<commit>/filters`.
@@ -1801,6 +1829,27 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-31 late evening — Claude Code, Slice 10b** (Pixel 9a / Android 17 / SDK 37, 80%,
+  USB powered):
+  - Automated PASS: `lintDebug testDebugUnitTest assembleDebug assembleDebugAndroidTest`
+    (`logs/slice10b-gradle.txt`; lint 0 errors / 19 warnings, the new one UseKtx in the same
+    style as `SearchSettings`; unit **138/138**, new `SaveAsGateTest` 7). Patch rerun "Already
+    applied".
+  - Device PASS: focused `SaveAsDownloadsTest` **6/6** + `verify_save_as.py` 5/5
+    (`logs/phone-10b-focused2`; the first focused run failed on a test matcher, which read the
+    merged status node, fixed in the test); 25 s limit rerun `logs/phone-10b-limit` PASS; full
+    `logs/phone-10b-full` **244/244, 28/28 audits**, restart **1/1 + audit**, profile unchanged.
+  - After the review fix and the 16 MiB fixture, final full `logs/slice10b-full2`: **244/244
+    tests**, `save_as` audit 5/5 (picked places 16777216 bytes complete; Cancel and last
+    private tab aborted at 1.2 MB; time limit aborted at 7.7 MB), **27/28 audits**: the
+    `youtube_controls` audit FAILED once, "a fixture run never played" (BUG-094, test tooling;
+    no media code changed). Focused rerun `logs/slice10b-ytc-rerun` **2/2 +
+    `verify_youtube_controls.py` PASS**. Restart phase (skipped by the refused full run) rerun
+    `logs/slice10b-restart2` **1/1 + audit PASS**. Profile unchanged in all three;
+    `download-settings` back to the owner's value (unset), no recovery copy left.
+  - NOT RUN (owner check, §6): a real Android picker round trip.
+  - Agent did not drive the system picker (another app; human gate).
 
 - **2026-10-31 late evening — Claude Code, uAssets as the uBO source** (Pixel 9a / Android 17 /
   SDK 37, GeckoView 159):
@@ -3231,6 +3280,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-31 late evening (Slice 10b):** new **BUG-094** (Open, low, test tooling): the
+  `youtube_controls` audit missed the `playing` report of the run whose test closes the tab
+  right after playback starts (fixture reports via `new Image().src`). Tests 244/244 passed;
+  focused rerun passed. Proposed fix in the tracker, not applied. Open: BUG-077, BUG-094.
+  Next free **BUG-095**. The uAssets switch (`9ba2c65`) removed the Ghostery-mirror lag below.
+
 - **2026-10-31 evening:** no new tracked bug. The canary whitelist drop was found and fixed
   before the commit, in this session's own uncommitted Y1 work (a test-development failure, like
   Slice 7a's). Open: BUG-077 (release UI-smoke tooling). Next free **BUG-094**. Upstream limit:
@@ -3416,6 +3471,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-10-31 late evening — Slice 10b real picker round trip (debug app):** Downloads → turn
+  on **Ask where to save each file**. On any site, start a download, tap **Download**, and
+  Android's picker opens with the file name: save it somewhere (e.g. Documents) and check the
+  file in Files. Repeat and tap Cancel in the picker: nothing should be saved. Optionally turn
+  the switch off again (off is the default). Reaches the daily app only with a new personal
+  release (a separate gate).
 - **2026-10-31 late evening (debug app, signed in, optional):** the uBO YouTube rules now come
   from uAssets (49 rules, new player-request edits on www.youtube.com). Play a few usual videos
   on `m.youtube.com` with **Remove YouTube video ads** on and report any ad or refusal.
@@ -3704,10 +3765,12 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-10-31 late evening current:** uAssets is the uBO filter source. Slice 10b ("Ask where to
-save each file") is in progress next in this session; if it is not committed, its spec below
-still stands. At session start, `node tools\shield\ubo-freshness.mjs` now also reports when
-uAssets master moved (exit 2); a refresh is a rule change (phone suite + canary).
+**2026-10-31 late evening current:** uAssets is the uBO filter source (`9ba2c65`) and Slice 10b
+is done in debug. Next in the agreed order is **Slice 11, PDF in a tab**: inspect what
+GeckoView 159 offers for PDFs (pdf.js availability, downloads vs inline), present options to
+the owner before implementing. BUG-077 remains. At session start, `node
+tools\shield\ubo-freshness.mjs` also reports when uAssets master moved (exit 2); a refresh is a
+rule change (phone suite + canary).
 
 **2026-10-31 evening current:** YouTube Y1–Y3 are done in debug (`e768bbe`). Next is
 **Slice 10b, "Ask where to save each file"**, unchanged as described below. At session start,

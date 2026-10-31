@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Slice 10b: Ask where to save each file. -->
+    <string name="downloads_ask_where">Ask where to save each file</string>
+    <string name="downloads_ask_where_on">On: after you tap Download, Android asks where to save it. If you don\'t choose within 5 minutes, nothing is saved.</string>
+    <string name="downloads_ask_where_off">Off: files are saved to your phone\'s Download folder.</string>
+    <string name="downloads_saved_elsewhere">Saved outside Download. Open it from where you saved it.</string>
+    <string name="download_where_ask">Next, Android asks where to save it. Cancel there saves nothing. VOID HORIZON never opens downloaded files by itself.</string>
+    <string name="download_done_chosen">Saved where you chose: %1$s</string>
+</resources>
