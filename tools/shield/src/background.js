@@ -21,12 +21,15 @@ import { ListUpdater, loadStartupEngine } from "./updates.js";
 import { DEFAULT_SELECTION, listSelection, selectedRecipe } from "./list-selection.js";
 import { Inspection } from "./inspector.js";
 import { checkImageFetch } from "./fetch-check.js";
+import { DEFAULT_YOUTUBE_ADS, scriptletHostsFor, youtubeAdsSetting } from "./youtube-ads.js";
 
 const NATIVE_APP = "horizon";
 
 const policy = new SitePolicy();
 // Slice 8: the app's request inspector; off until the app asks, for one tab at a time.
 const inspection = new Inspection();
+// YouTube Y2: "Remove YouTube video ads" (INIT, then YOUTUBE_ADS from the panel). Off: no scriptlets.
+let removeYouTubeAds = DEFAULT_YOUTUBE_ADS;
 let nativePort = null;
 let initialize;
 let rejectConfiguration;
@@ -47,6 +50,7 @@ function connectControls() {
         try {
           policy.initialize(command.offSites);
           startSelection = listSelection(command.selection);
+          removeYouTubeAds = youtubeAdsSetting(command.youtubeAds);
           startMode = command.mode === "strict" && startSelection.fanboy ? "strict" : "balanced";
           initialized = true;
           initialize();
@@ -75,6 +79,8 @@ function connectControls() {
         inspection.set(command);
       } else if (command?.command === 'CHECK' && Number.isInteger(command.request)) {
         runCheck(command);
+      } else if (command?.command === 'YOUTUBE_ADS' && Number.isInteger(command.request)) {
+        runYouTubeAds(command);
       }
     });
     port.onDisconnect.addListener(() => {
@@ -150,7 +156,7 @@ const ready = Promise.all([engineLoad, configuration]).then(async ([info]) => {
 /** The state reported to the app, plus what the panel needs for the level choice. */
 const filtersState = () => ({ ...current.state, selection: current.selection,
   strictAvailable: current.selection.fanboy && !!current.info.strict,
-  modeFallback: current.modeFallback || null });
+  modeFallback: current.modeFallback || null, youtubeAds: removeYouTubeAds });
 
 browser.webRequest.onBeforeRequest.addListener(
   async (details) => {
@@ -215,6 +221,7 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
 // outside its CSP (YouTube: nonce + strict-dynamic + Trusted Types), so each host's
 // scriptlets are registered as a document_start content script in the page world.
 // Normal browsing excludes the user's Off sites; private sessions keep protection.
+// "Remove YouTube video ads" off registers none (YouTube Y2).
 let scriptletHandles = [];
 let scriptletQueue = Promise.resolve({ hosts: 0 });
 
@@ -230,7 +237,8 @@ function scriptletCode(blocker, host) {
 
 function refreshScriptlets(blocker, hosts) {
   scriptletQueue = scriptletQueue.then(async () => {
-    const plans = hosts.map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);
+    const plans = scriptletHostsFor(hosts, removeYouTubeAds)
+      .map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);
     const excludeMatches = offMatchPatterns(policy.off);
     const next = [];
     try {
@@ -341,6 +349,34 @@ async function runMode(command) {
     updater.setInfo(modeInfo(current.info, mode));
     return done({ outcome: "applied" });
   } catch {
+    return done({ outcome: "failed", reason: "internal" });
+  } finally {
+    updater.busy = false;
+  }
+}
+
+// YouTube Y2: "Remove YouTube video ads" from the Shield panel. Registrations change before the
+// result, so a Reload sees them; open pages keep what already ran (no reload, media continues).
+// Shares the updater's one-at-a-time guard; a failed registration keeps the previous state.
+async function runYouTubeAds(command) {
+  const done = (extra) => filtersReport("YOUTUBE_ADS_RESULT", command.request, extra);
+  if (typeof command.enabled !== "boolean") return done({ outcome: "failed", reason: "invalid" });
+  if (!updater) return done({ outcome: "failed", reason: "starting" });
+  if (updater.busy) return done({ outcome: "failed", reason: "busy" });
+  const previous = removeYouTubeAds;
+  if (command.enabled === previous) return done({ outcome: "applied" });
+  updater.busy = true;
+  try {
+    removeYouTubeAds = command.enabled;
+    const scriptlets = await refreshScriptlets(current.blocker, current.info.scriptletHosts || []);
+    if (scriptlets.error) {
+      removeYouTubeAds = previous;
+      return done({ outcome: "failed", reason: "scriptlets" });
+    }
+    scriptletError = null;
+    return done({ outcome: "applied", scriptletHosts: scriptlets.hosts });
+  } catch {
+    removeYouTubeAds = previous;
     return done({ outcome: "failed", reason: "internal" });
   } finally {
     updater.busy = false;

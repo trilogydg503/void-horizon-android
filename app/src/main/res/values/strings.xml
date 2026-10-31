@@ -247,7 +247,15 @@
     <string name="shield_lists_minimum">Keep at least one ads/tracker list enabled. Disabled lists are not used or downloaded. Changes apply to future requests without reloading pages.</string>
     <string name="shield_lists_strict_off">Enable Fanboy’s Annoyance List to make Strict available.</string>
     <string name="shield_lists_fanboy_note">Used and downloaded only in Strict.</string>
-    <string name="shield_lists_ubo_fixed">uBlock YouTube subset — always included, updated with the app.</string>
+    <string name="shield_lists_ubo_fixed">uBlock YouTube subset — always included, updated with the app. Its YouTube page scripts follow Remove YouTube video ads.</string>
+    <string name="youtube_ads_title">YouTube</string>
+    <string name="youtube_ads_switch">Remove YouTube video ads</string>
+    <string name="youtube_ads_state_on">On: Shield removes the video-ad entries from YouTube’s player data before the page reads it (uBlock Origin’s YouTube rules). If YouTube refuses to play while you are signed in, turn this off and reload.</string>
+    <string name="youtube_ads_state_off">Off: YouTube video ads may play. EasyList, EasyPrivacy and the uBlock YouTube network rules still block the ad requests they cover.</string>
+    <string name="youtube_ads_switching">Changing YouTube video-ad removal…</string>
+    <string name="youtube_ads_failed">Could not change YouTube video-ad removal: %1$s. The current setting stays active.</string>
+    <string name="youtube_ads_private">Change this setting from a normal tab.</string>
+    <string name="youtube_ads_note">Applies to every tab, including private tabs, and is kept after a restart. It takes effect on YouTube pages loaded after the change; open pages are not reloaded and playback is not interrupted. Off for this site still turns all of Shield off for that site.</string>
     <string name="bookmarks_import">Import…</string>
     <string name="bookmarks_import_reading">Reading bookmark file…</string>
     <string name="bookmarks_import_invalid">Could not read this file. Choose UTF-8 Netscape bookmark HTML, up to 32 MiB. No bookmarks were changed.</string>

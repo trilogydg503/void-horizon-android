@@ -41,6 +41,8 @@ data class FilterLists(
     /** The saved Strict choice could not start, so Balanced is in use. */
     val modeFallback: Boolean = false,
     val selection: ListSelection = ListSelection(),
+    /** YouTube Y2: Shield registers the YouTube video-ad page scripts (on unless turned off). */
+    val youtubeAds: Boolean = true,
 ) {
     val strict: Boolean get() = mode == STRICT
 
@@ -76,7 +78,8 @@ data class FilterLists(
             return FilterLists(source, channel, lists, appliedAt, listsTime, expiresMs, ruleCount, fallback, previous,
                 mode = mode, strictAvailable = json.optBoolean("strictAvailable"),
                 modeFallback = json.optString("modeFallback") == "strict-unavailable",
-                selection = if (json.has("selection")) ListSelection.decode(json.optJSONObject("selection")) ?: return null else ListSelection())
+                selection = if (json.has("selection")) ListSelection.decode(json.optJSONObject("selection")) ?: return null else ListSelection(),
+                youtubeAds = when (val ads = json.opt("youtubeAds")) { null -> true; is Boolean -> ads; else -> return null })
         }
 
         private fun decodeLists(array: JSONArray?): List<FilterList>? {
@@ -145,6 +148,8 @@ class FilterUpdater(
     private val clock: () -> Long = System::currentTimeMillis,
     /** Saves the level once Shield applied it (ShieldController's preferences, sent in INIT). */
     private val saveConfiguration: (Boolean, ListSelection) -> Unit = { _, _ -> },
+    /** Saves "Remove YouTube video ads" once Shield applied it (sent in INIT). */
+    private val saveYouTubeAds: (Boolean) -> Unit = {},
 ) {
     private val prefs = context.getSharedPreferences("shield-updates-v1", Context.MODE_PRIVATE)
     private val main = Handler(Looper.getMainLooper())
@@ -172,9 +177,14 @@ class FilterUpdater(
     var levelResult: LevelResult? by mutableStateOf(null)
         private set
     private var pendingLevel: Pair<Int, Boolean>? = null
+    var switchingYouTubeAds: Boolean by mutableStateOf(false)
+        private set
+    var youtubeAdsResult: LevelResult? by mutableStateOf(null)
+        private set
+    private var pendingYouTubeAds: Int? = null
 
-    /** One Shield list operation at a time: a check, Use previous lists or a level change. */
-    val busy: Boolean get() = checking || reverting || switchingLevel
+    /** One Shield list operation at a time: a check, Use previous lists, a level or YouTube change. */
+    val busy: Boolean get() = checking || reverting || switchingLevel || switchingYouTubeAds
 
     fun changeAutomatic(on: Boolean) {
         automatic = on
@@ -257,6 +267,29 @@ class FilterUpdater(
         return true
     }
 
+    /**
+     * YouTube Y2: the panel's "Remove YouTube video ads". Shield changes its page-script
+     * registrations without reloading pages; the choice is saved only after Shield applied it.
+     */
+    fun setYouTubeAds(on: Boolean): Boolean {
+        if (busy || lists == null) return false
+        val request = ++nextRequest
+        if (!send(JSONObject().put("command", "YOUTUBE_ADS").put("request", request).put("enabled", on))) {
+            youtubeAdsResult = LevelResult(false, "unavailable", clock())
+            return false
+        }
+        switchingYouTubeAds = true
+        pendingYouTubeAds = request
+        main.postDelayed({
+            if (pendingYouTubeAds == request) {
+                pendingYouTubeAds = null
+                switchingYouTubeAds = false
+                youtubeAdsResult = LevelResult(false, "no-answer", clock())
+            }
+        }, YOUTUBE_ADS_TIMEOUT_MS)
+        return true
+    }
+
     /** Debug test server only (Shield refuses this channel in release builds). */
     @VisibleForTesting
     fun checkFixture(scenario: String, timeoutMs: Int? = null): Int? = start(FIXTURE, scenario, timeoutMs)
@@ -294,7 +327,7 @@ class FilterUpdater(
         return request
     }
 
-    /** Handles UPDATE_RESULT / REVERT_RESULT / UPDATE_TEST_RESULT from Shield's control port. */
+    /** Handles UPDATE_RESULT / REVERT_RESULT / UPDATE_TEST_RESULT / *_RESULT from Shield's control port. */
     fun onEvent(json: JSONObject) {
         val request = json.optInt("request", -1)
         when (json.optString("event")) {
@@ -322,6 +355,16 @@ class FilterUpdater(
                 if (ok) lists?.let { saveConfiguration(it.strict, it.selection) }
                 val reason = json.optString("reason").takeIf { !ok && REASON.matches(it) }
                 levelResult = LevelResult(ok, reason ?: if (ok) null else "internal", clock())
+            }
+            "YOUTUBE_ADS_RESULT" -> {
+                if (pendingYouTubeAds != request) return
+                pendingYouTubeAds = null
+                switchingYouTubeAds = false
+                FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }
+                val ok = json.optString("outcome") == "applied"
+                if (ok) lists?.let { saveYouTubeAds(it.youtubeAds) }
+                val reason = json.optString("reason").takeIf { !ok && REASON.matches(it) }
+                youtubeAdsResult = LevelResult(ok, reason ?: if (ok) null else "internal", clock())
             }
             "REVERT_RESULT" -> {
                 if (pendingRevert != request) return
@@ -371,6 +414,8 @@ class FilterUpdater(
         private const val KEY_RESULT_AT = "lastResultAt"
         /** Download (60 s) + parse in the worker (180 s) + margin. */
         private const val ANSWER_TIMEOUT_MS = 5 * 60_000L
+        /** Registering page scripts takes well under a second; Shield answers busy at once. */
+        private const val YOUTUBE_ADS_TIMEOUT_MS = 30_000L
         private val REASON = Regex("[a-z0-9-]{1,32}")
 
         /** Set by the instrumented-test run listener so automatic checks never race fixture tests. */

@@ -442,7 +442,11 @@ saved-profile hashes unchanged.
   YouTube rules and scriptlets (GPL-3.0, owner-approved) remove ad data from
   YouTube's player before the page reads it. They run as page-world scripts at
   document start, only on YouTube hosts, and follow "Off for this site" (private
-  sessions keep them). **List updates (Shield 0.5.0):** EasyList and
+  sessions keep them). Since 2026-10-31 they also follow **Remove YouTube video
+  ads** (Shield panel → YouTube, **on by default**). If YouTube refuses to play
+  while you are signed in, turn it off and reload. Video ads may then play, but
+  EasyList/EasyPrivacy and uBO's YouTube network rules stay on
+  ([`docs/YOUTUBE-VIDEO-ADS.md`](docs/YOUTUBE-VIDEO-ADS.md)). **List updates (Shield 0.5.0):** EasyList and
   EasyPrivacy update from `easylist.to` inside the app — automatically when
   they are older than their 4-day period (only while the app is open), or with
   **Check for updates** in the Shield panel; **Automatic updates** can be
@@ -636,7 +640,14 @@ out, 3/3 signed in). YouTube
 changes its ad delivery often; the uBO YouTube rules are a pinned snapshot that
 ships with each app build (the in-app updater refreshes only EasyList and
 EasyPrivacy; refresh the uBO part with `.\tools\shield\update-ubo.ps1`).
-This is not a promise of ad-free YouTube.
+This is not a promise of ad-free YouTube. To see whether a newer Ghostery release
+would change the YouTube rules (exit 2 = newer release, with the rule diff):
+
+```powershell
+Set-Location tools\shield
+node ubo-freshness.mjs
+Set-Location ..\..
+```
 
 Background-playback fixture check (fixture servers running, 8711/8712 mapped):
 open `localhost:8711/media-bg.html?run=bg1`, tap **Play tone**, press Home,

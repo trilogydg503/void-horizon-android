@@ -129,6 +129,39 @@ fun ShieldLevelChoice(updates: FilterUpdater, enabled: Boolean, privateTab: Bool
     }
 }
 
+/**
+ * YouTube Y2: "Remove YouTube video ads" (on by default). Off stops uBO's YouTube page scripts
+ * only; changing it never reloads a page or touches media. Read-only in private tabs.
+ */
+@Composable
+fun YouTubeVideoAds(updates: FilterUpdater, enabled: Boolean, privateTab: Boolean) {
+    val lists = updates.lists ?: return
+    val allowed = enabled && !privateTab && !updates.busy
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.youtube_ads_title), style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() })
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+            .toggleable(lists.youtubeAds, enabled = allowed, role = Role.Switch,
+                onValueChange = { updates.setYouTubeAds(it) }).testTag("shield_youtube_ads")) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.youtube_ads_switch))
+                Text(stringResource(if (lists.youtubeAds) R.string.youtube_ads_state_on else R.string.youtube_ads_state_off),
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("shield_youtube_ads_state"))
+            }
+            Switch(lists.youtubeAds, onCheckedChange = null, enabled = allowed)
+        }
+        if (updates.switchingYouTubeAds) {
+            Text(stringResource(R.string.youtube_ads_switching), modifier = Modifier.testTag("shield_youtube_ads_switching"))
+        }
+        updates.youtubeAdsResult?.takeIf { !it.ok }?.let {
+            Text(stringResource(R.string.youtube_ads_failed, reasonText(it.reason)), color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("shield_youtube_ads_failed"))
+        }
+        if (privateTab) Text(stringResource(R.string.youtube_ads_private), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.youtube_ads_note), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
 @Composable
 private fun reasonText(reason: String?): String {
     val r = reason.orEmpty()

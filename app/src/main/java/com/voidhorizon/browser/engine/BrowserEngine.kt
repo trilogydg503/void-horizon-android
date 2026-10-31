@@ -67,7 +67,8 @@ class BrowserEngine private constructor(
     val protection = ShieldController(context)
 
     /** In-app EasyList/EasyPrivacy updates: Shield panel, automatic while the app is open. */
-    val updates = FilterUpdater(context, protection::send, saveConfiguration = protection::saveConfiguration)
+    val updates = FilterUpdater(context, protection::send, saveConfiguration = protection::saveConfiguration,
+        saveYouTubeAds = protection::saveYouTubeAds)
 
     /** Tap-only engine update check on the New Tab panel; never automatic (owner decision 2026-10-23). */
     val engineUpdate = EngineUpdateCheck(com.voidhorizon.browser.BuildConfig.GECKOVIEW_VERSION, ::fetchVersionList)
@@ -237,11 +238,12 @@ class BrowserEngine private constructor(
             when (json.optString("event")) {
                 "READY" -> {
                     shield = ShieldStatus.Active(json.optString("ruleset", "unknown"), json.optInt("ruleCount", 0), labels(json))
-                    Log.i(TAG, "Shield active ruleset=${json.optString("ruleset")} rules=${json.optInt("ruleCount")}")
+                    Log.i(TAG, "Shield active ruleset=${json.optString("ruleset")} rules=${json.optInt("ruleCount")} " +
+                        "youtubeAds=${json.optJSONObject("filters")?.optBoolean("youtubeAds", true)}")
                     notifyReady()
                     updates.onReady(json.optJSONObject("filters"))
                 }
-                "UPDATE_RESULT", "UPDATE_TEST_RESULT", "REVERT_RESULT", "SHIELD_MODE_RESULT" -> {
+                "UPDATE_RESULT", "UPDATE_TEST_RESULT", "REVERT_RESULT", "SHIELD_MODE_RESULT", "YOUTUBE_ADS_RESULT" -> {
                     updates.onEvent(json)
                     // The strip and panel show the lists actually in use after any swap.
                     val active = shield as? ShieldStatus.Active
@@ -255,6 +257,9 @@ class BrowserEngine private constructor(
                     } else if (json.optString("event") == "SHIELD_MODE_RESULT") {
                         Log.i(TAG, "Shield level outcome=${json.optString("outcome")} reason=${json.optString("reason")} " +
                             "mode=${json.optJSONObject("filters")?.optString("mode")}")
+                    } else if (json.optString("event") == "YOUTUBE_ADS_RESULT") {
+                        Log.i(TAG, "YouTube video ads outcome=${json.optString("outcome")} reason=${json.optString("reason")} " +
+                            "youtubeAds=${json.optJSONObject("filters")?.optBoolean("youtubeAds", true)}")
                     }
                 }
                 "FAILED" -> fail("Shield could not initialize its rules and site settings")

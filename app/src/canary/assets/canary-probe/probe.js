@@ -2,7 +2,8 @@
 // document_start on YouTube pages:
 //   1. keeps every media element muted (backup for mute-guard.js, which runs in the page);
 //   2. once per second for 60 s, samples the player's ad state ("ad-showing" class, ad
-//      overlay/badge elements), the video position, error/consent screens, and ad
+//      overlay/badge elements), the video position, error/consent screens, YouTube's
+//      ad-blocker refusal (signal names only), and ad
 //      endpoints the page loaded (from the page's own Resource Timing, host + path only);
 //   3. while the player waits for a tap, reports where its own play button is in the page view
 //      (`tap`, device pixels); the canary script taps there, because VOID HORIZON starts
@@ -26,6 +27,11 @@
   };
   const ERROR_SCREENS = ".ytp-error, ytm-player-error-message-renderer, .player-error-message-container, yt-playability-error-supported-renderers";
   const CONSENT = "ytm-consent-bump-v2-renderer, ytd-consent-bump-v2-lightbox";
+  // YouTube's ad-blocker refusal (desktop BUG-128, 2026-10-31). Only the names in
+  // refusalSignals() are reported; the page text never leaves the probe.
+  const ENFORCEMENT = "ytm-enforcement-message-view-model, ytd-enforcement-message-view-model, yt-enforcement-message-view-model";
+  const REFUSAL_CONTAINERS = `${ERROR_SCREENS}, ${ENFORCEMENT}, tp-yt-paper-dialog, ytd-popup-container, ytm-popup-container, bottom-sheet-container, #movie_player`;
+  const REFUSAL_TEXT = /ad ?blockers? (?:violate|are not allowed)|allow youtube ads/i;
 
   const started = Date.now();
   let patterns = [];
@@ -85,6 +91,15 @@
     return "error";
   }
 
+  function refusalSignals() {
+    const out = [];
+    if (anyVisible(ENFORCEMENT)) out.push("enforcement-element");
+    const text = [...document.querySelectorAll(REFUSAL_CONTAINERS)].filter(visible)
+      .map((e) => (e.innerText || "").slice(0, 2000)).join(" ");
+    if (REFUSAL_TEXT.test(text)) out.push("ad-blocker-text");
+    return out;
+  }
+
   function newLeaks() {
     const out = [];
     let entries = [];
@@ -129,6 +144,7 @@
       ad: !!player && (player.classList.contains("ad-showing") || player.classList.contains("ad-interrupting")),
       adEls,
       state: screenState(),
+      refusal: refusalSignals(),
       leaks: newLeaks(),
     };
     if (video) {

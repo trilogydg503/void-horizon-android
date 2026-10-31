@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ADB = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe')
 FILES = ('session.json', 'bookmarks.json', 'downloads.json', 'history.json')
 PORTS = (*range(8711, 8719), 8720, 8723, 8724)
-AUDITS = ('permission_startup','shield_panel','scriptlets','tabs','downloads','session_restore','youtube_controls','private_tabs','filter_updates','capture_permissions','location_permissions','incoming_links','download_manager','accessibility','http_exceptions','frame_probe','page_prompts','link_menu','page_share','reopen_tabs','list_selection','address_suggestions','bookmark_import','third_party_cookies','request_inspector','image_actions')
+AUDITS = ('permission_startup','shield_panel','scriptlets','tabs','downloads','session_restore','youtube_controls','private_tabs','filter_updates','capture_permissions','location_permissions','incoming_links','download_manager','accessibility','http_exceptions','frame_probe','page_prompts','link_menu','page_share','reopen_tabs','list_selection','address_suggestions','bookmark_import','third_party_cookies','request_inspector','image_actions','youtube_video_ads')
 
 def require(condition, message):
     """Explicit check: unlike assert, it also runs under `python -O`."""

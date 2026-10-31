@@ -398,6 +398,11 @@ Details: `docs/YOUTUBE-CANARY.md`.
   `tools\canary\check_release_clean.py`. On FAIL: refresh lists, rerun once (automatic),
   then a Bug Tracker filter-gap/upstream entry. Never weaken Shield or add broad exceptions
   to pass. Video-list changes and an owner-watched confirmation run are owner gates.
+- Since 2026-10-31 (`docs/YOUTUBE-VIDEO-ADS.md`): YouTube's ad-blocker refusal is a canary
+  **FAIL "REFUSED"**. The uBO scriptlets follow the Shield setting **Remove YouTube video ads**
+  (on by default; its scriptlet hosts must stay YouTube's only). Run
+  `node tools\shield\ubo-freshness.mjs` with the Gecko check at session start and before
+  release builds. Exit 2 = a newer Ghostery release, and it prints the YouTube rule diff.
 
 ## 11. Android trust boundaries and privacy
 

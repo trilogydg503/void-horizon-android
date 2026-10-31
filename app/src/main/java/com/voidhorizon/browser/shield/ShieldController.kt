@@ -116,7 +116,8 @@ class ShieldController(context: Context) {
         })
         candidate.postMessage(JSONObject().put("command", "INIT").put(
             "offSites", JSONArray(preferences.getStringSet("off", emptySet()).orEmpty().sorted()),
-        ).put("mode", if (savedStrict) FilterLists.STRICT else FilterLists.BALANCED).put("selection", savedSelection.json()))
+        ).put("mode", if (savedStrict) FilterLists.STRICT else FilterLists.BALANCED).put("selection", savedSelection.json())
+            .put("youtubeAds", savedYouTubeAds))
         bindings.values.toSet().forEach { candidate.postMessage(JSONObject().put("command", "SNAPSHOT").put("tabId", it)) }
     }
 
@@ -161,6 +162,11 @@ class ShieldController(context: Context) {
         require(selection.valid && (!strict || selection.fanboy))
         preferences.edit().putBoolean(KEY_STRICT, strict).putString("listSelection", selection.json().toString()).apply()
     }
+
+    /** YouTube Y2: "Remove YouTube video ads"; on unless the user turned it off. Sent in INIT. */
+    val savedYouTubeAds: Boolean get() = preferences.getBoolean(KEY_YOUTUBE_ADS, true)
+
+    fun saveYouTubeAds(on: Boolean) = preferences.edit().putBoolean(KEY_YOUTUBE_ADS, on).apply()
 
     fun setMode(page: PageProtection, off: Boolean) {
         val channel = port ?: return
@@ -232,6 +238,7 @@ class ShieldController(context: Context) {
     companion object {
         const val ID = "horizon-shield@voidhorizon.browser"
         private const val KEY_STRICT = "strict"
+        private const val KEY_YOUTUBE_ADS = "youtubeAds"
         private const val MAX_CHECKS = 4
         const val DISCONNECTED = "Shield controls disconnected. Site status is unavailable."
     }

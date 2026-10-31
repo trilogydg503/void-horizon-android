@@ -135,7 +135,12 @@ Owner decision: option A — uBlock Origin parts under GPL-3.0 are acceptable.
 - **Maintenance:** YouTube changes ad delivery often. The in-app updater
   refreshes only EasyList/EasyPrivacy; the uBO subset ships with each build, so
   refresh it with `update-ubo.ps1` (keep the commit at the engine's
-  release) and rerun the fixture and real-site checks.
+  release) and rerun the fixture and real-site checks. `node ubo-freshness.mjs`
+  shows the age of the pinned inputs and what a newer Ghostery release would
+  change for YouTube.
+- **Setting (2026-10-31, YouTube Y2):** "Remove YouTube video ads", on by
+  default, decides whether these scriptlets are registered at all. Off leaves
+  network and cosmetic rules in place. See [`YOUTUBE-VIDEO-ADS.md`](YOUTUBE-VIDEO-ADS.md).
 
 ## Acceptance results (Pixel 9a, Android 17, GeckoView 158, 2026-10-12)
 

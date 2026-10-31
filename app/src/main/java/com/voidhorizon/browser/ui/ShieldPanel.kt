@@ -59,6 +59,7 @@ fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, inspect: () -> Unit = {}
             }
             controller.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             ShieldLevelChoice(engine.updates, enabled = active != null && controller.connected, privateTab = tab.isPrivate)
+            YouTubeVideoAds(engine.updates, enabled = active != null && controller.connected, privateTab = tab.isPrivate)
             Text(stringResource(R.string.shield_lists), style = MaterialTheme.typography.titleSmall)
             active?.lists?.forEach { Text(it, modifier = Modifier.testTag("shield_list_version")) }
             FilterListUpdates(engine.updates, enabled = active != null && controller.connected)

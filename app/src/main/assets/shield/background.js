@@ -13092,10 +13092,20 @@ ${scripts.join("\n\n")}}
     return { decision: "allow", url: target };
   }
 
+  // src/youtube-ads.js
+  var DEFAULT_YOUTUBE_ADS = true;
+  function youtubeAdsSetting(value) {
+    if (value === void 0) return DEFAULT_YOUTUBE_ADS;
+    if (typeof value !== "boolean") throw new Error("invalid YouTube video-ad setting");
+    return value;
+  }
+  var scriptletHostsFor = (hosts, removeYouTubeAds2) => removeYouTubeAds2 ? hosts : [];
+
   // src/background.js
   var NATIVE_APP = "horizon";
   var policy = new SitePolicy();
   var inspection = new Inspection();
+  var removeYouTubeAds = DEFAULT_YOUTUBE_ADS;
   var nativePort = null;
   var initialize;
   var rejectConfiguration;
@@ -13118,6 +13128,7 @@ ${scripts.join("\n\n")}}
           try {
             policy.initialize(command.offSites);
             startSelection = listSelection(command.selection);
+            removeYouTubeAds = youtubeAdsSetting(command.youtubeAds);
             startMode = command.mode === "strict" && startSelection.fanboy ? "strict" : "balanced";
             initialized = true;
             initialize();
@@ -13146,6 +13157,8 @@ ${scripts.join("\n\n")}}
           inspection.set(command);
         } else if (command?.command === "CHECK" && Number.isInteger(command.request)) {
           runCheck(command);
+        } else if (command?.command === "YOUTUBE_ADS" && Number.isInteger(command.request)) {
+          runYouTubeAds(command);
         }
       });
       port.onDisconnect.addListener(() => {
@@ -13218,7 +13231,8 @@ ${scripts.join("\n\n")}}
     ...current.state,
     selection: current.selection,
     strictAvailable: current.selection.fanboy && !!current.info.strict,
-    modeFallback: current.modeFallback || null
+    modeFallback: current.modeFallback || null,
+    youtubeAds: removeYouTubeAds
   });
   browser.webRequest.onBeforeRequest.addListener(
     async (details) => {
@@ -13290,7 +13304,7 @@ ${scripts.join("\n\n")}}
   }
   function refreshScriptlets(blocker, hosts) {
     scriptletQueue = scriptletQueue.then(async () => {
-      const plans = hosts.map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);
+      const plans = scriptletHostsFor(hosts, removeYouTubeAds).map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);
       const excludeMatches = offMatchPatterns(policy.off);
       const next = [];
       try {
@@ -13403,6 +13417,30 @@ ${scripts.join("\n\n")}}
       updater.setInfo(modeInfo(current.info, mode));
       return done({ outcome: "applied" });
     } catch {
+      return done({ outcome: "failed", reason: "internal" });
+    } finally {
+      updater.busy = false;
+    }
+  }
+  async function runYouTubeAds(command) {
+    const done = (extra) => filtersReport("YOUTUBE_ADS_RESULT", command.request, extra);
+    if (typeof command.enabled !== "boolean") return done({ outcome: "failed", reason: "invalid" });
+    if (!updater) return done({ outcome: "failed", reason: "starting" });
+    if (updater.busy) return done({ outcome: "failed", reason: "busy" });
+    const previous = removeYouTubeAds;
+    if (command.enabled === previous) return done({ outcome: "applied" });
+    updater.busy = true;
+    try {
+      removeYouTubeAds = command.enabled;
+      const scriptlets = await refreshScriptlets(current.blocker, current.info.scriptletHosts || []);
+      if (scriptlets.error) {
+        removeYouTubeAds = previous;
+        return done({ outcome: "failed", reason: "scriptlets" });
+      }
+      scriptletError = null;
+      return done({ outcome: "applied", scriptletHosts: scriptlets.hosts });
+    } catch {
+      removeYouTubeAds = previous;
       return done({ outcome: "failed", reason: "internal" });
     } finally {
       updater.busy = false;

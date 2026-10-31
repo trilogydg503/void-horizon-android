@@ -28,6 +28,8 @@ internal object VariantHooks {
     private val HOSTS = setOf("m.youtube.com", "www.youtube.com", "consent.youtube.com")
     private val STATES = setOf("ok", "consent", "bot", "unavailable", "error")
     private val AD_ELEMENTS = setOf("overlay", "preview", "badge", "skip", "companion", "slot", "promoted")
+    /** YouTube Y1: names only (canary_report.py REFUSAL_SIGNALS); page text is never logged. */
+    private val REFUSAL = setOf("enforcement-element", "ad-blocker-text")
     private val VIDEO_ID = Regex("^[A-Za-z0-9_-]{11}$")
     private val LEAK = Regex("^[a-z0-9.-]{1,80}/[A-Za-z0-9_.~/-]{0,100}$")
 
@@ -91,6 +93,7 @@ internal object VariantHooks {
         input.optString("v").takeIf { VIDEO_ID.matches(it) }?.let { out.put("v", it) }
         out.put("adEls", JSONArray(strings(input.optJSONArray("adEls"), 8).filter { it in AD_ELEMENTS }))
         out.put("leaks", JSONArray(strings(input.optJSONArray("leaks"), 10).filter { LEAK.matches(it) }))
+        out.put("refusal", JSONArray(strings(input.optJSONArray("refusal"), 4).filter { it in REFUSAL }.distinct()))
         if (input.has("pos")) {
             out.put("pos", finite(input.optDouble("pos")))
                 .put("dur", finite(input.optDouble("dur")))

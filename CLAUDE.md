@@ -384,7 +384,11 @@ Gecko bump. PASS means "no ad seen in N plays". The probe exists only in `src/ca
 prove release is clean with `tools\canary\check_release_clean.py`. On FAIL: lists are
 refreshed and failures rerun once automatically; a persisting FAIL is a Bug Tracker
 filter-gap/upstream entry. Never weaken Shield or add a broad exception to pass it.
-Video list changes need the owner.
+Video list changes need the owner. Since 2026-10-31 (`docs/YOUTUBE-VIDEO-ADS.md`, shared
+with AGENTS.md §10B): a YouTube ad-blocker refusal is a canary **FAIL "REFUSED"**; the uBO
+scriptlets follow **Remove YouTube video ads** (on by default; YouTube hosts only); run
+`node tools\shield\ubo-freshness.mjs` with the Gecko check (exit 2 = newer Ghostery release
+plus its YouTube rule diff).
 
 ## Audio is King — Android checks
 

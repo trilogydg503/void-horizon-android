@@ -6,7 +6,8 @@ each video's time window). This module turns that into per-video and overall ver
 
   PASS          the video played (position advanced) and no ad was observed in this run
   FAIL          an ad was observed: player ad state, a visible ad element, or an ad request
-                the page loaded (an ad endpoint missing from Shield's BLOCK log)
+                the page loaded (an ad endpoint missing from Shield's BLOCK log); or YouTube
+                refused playback because of the ad blocker ("REFUSED: ...")
   INCONCLUSIVE  consent page, bot check, unavailable/error screen, player did not start,
                 no probe samples. Never counted as PASS.
 
@@ -34,6 +35,8 @@ INCONCLUSIVE_STATES = {
     "unavailable": "video unavailable",
     "error": "player error screen",
 }
+# Signal names the probe may report for YouTube's ad-blocker refusal; anything else is ignored.
+REFUSAL_SIGNALS = ("enforcement-element", "ad-blocker-text")
 
 
 def redact(url):
@@ -100,6 +103,11 @@ def video_verdict(video_id, samples, blocks, patterns):
         result.update(verdict="INCONCLUSIVE", reason="no probe samples (page or probe did not run)")
         return result
     detected = []
+    refusal = sorted({r for s in samples if isinstance(s.get("refusal"), list)
+                      for r in s["refusal"] if r in REFUSAL_SIGNALS})
+    if refusal:
+        # A refusal is a broken video, never INCONCLUSIVE (desktop BUG-128).
+        detected.append({"how": "REFUSED: YouTube ad-blocker refusal", "signals": refusal})
     ad_state = [s for s in samples if s.get("ad")]
     if ad_state:
         detected.append({"how": "player ad state (#movie_player ad-showing/ad-interrupting)",

@@ -46,6 +46,10 @@ node youtube-regression.mjs --lists <dir>  # a candidate list folder instead of 
 Set-Location ..\..
 ```
 
+Rule freshness (Y3): `node ubo-freshness.mjs` in `tools\shield` reports how old the pinned uBO
+inputs are and, when a newer Ghostery release exists, which YouTube rules it would add or remove
+(exit 2). See [`YOUTUBE-VIDEO-ADS.md`](YOUTUBE-VIDEO-ADS.md).
+
 Known engine gap **GAP-SH-1**: uBO's stale-expiry `googlevideo.com/videoplayback` rule
 (`quick-fixes.txt:95`, `$method=get`) is in our list, but Ghostery 2.20.1 drops `$method`
 rules at parse time. The case is kept as `unsupported`; the check fails when a Ghostery update
@@ -85,8 +89,14 @@ AGENTS.md bump routine step 6 and the release gate). About 10 minutes.
 | Verdict | Meaning |
 | --- | --- |
 | PASS | the video played (≥ 15 s of content position) and no ad was observed **in this run** |
-| FAIL | an ad was observed; the JSON says how (player ad state, visible ad element, or an ad request Shield did not block) |
-| INCONCLUSIVE | consent page, bot check, unavailable/error screen, player did not start, no probe samples. Never counted as PASS |
+| FAIL | an ad was observed; the JSON says how (player ad state, visible ad element, or an ad request Shield did not block). Also **`REFUSED: YouTube ad-blocker refusal`**: the probe saw YouTube's enforcement element or its refusal wording (Y1, desktop BUG-128; signal names only, never page text) |
+| INCONCLUSIVE | consent page, bot check, unavailable/error screen without a refusal, player did not start, no probe samples. Never counted as PASS |
+
+A fresh canary profile has **Remove YouTube video ads** on (the default, Y2), which is the
+configuration the canary measures. The app logs it in the `Shield active … youtubeAds=` line of
+the run's log. A refusal FAIL goes to Bug Tracker like any other FAIL. Its first workaround is
+the setting, not a weaker Shield ([`YOUTUBE-VIDEO-ADS.md`](YOUTUBE-VIDEO-ADS.md)). The canary
+runs signed out, so it cannot rule out a refusal for a signed-in account.
 
 Overall: FAIL if any video failed, PASS only if every video passed, otherwise INCONCLUSIVE.
 **A PASS means "no ad seen in N plays", never "all ads blocked".**
@@ -114,9 +124,15 @@ the run and the verdicts match what they saw), **NOT RUN**.
 
 ## Runs
 
+The 2026-10-31 13:30 run had the Y1 probe, but the canary app still dropped its `refusal` field
+(fixed by `youtube-refusal-canary-relay.py`). Its ad verdicts stand, but it could not have seen a
+refusal. The 13:38 run logged `refusal: []` in all 310 samples.
+
 | Date | Build | Engine | Lists on the phone (in-app update) | Videos | PASS | FAIL | INCONCLUSIVE | Overall | Label |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-27 19:40 | 79c67a7+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610280227; EasyPrivacy · 202610280231; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
 | 2026-10-29 13:35 | 1ee40c3 | GeckoView 159.0.20261022150525 | EasyList · 202610292024; EasyPrivacy · 202610292024; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
 | 2026-10-29 19:49 | 25eccf3 | GeckoView 159.0.20261022150525 | EasyList · 202610300237; EasyPrivacy · 202610300232; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
 | 2026-10-30 12:05 | e4fb8c8 | GeckoView 159.0.20261022150525 | EasyList · 202610301856; EasyPrivacy · 202610301843; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
+| 2026-10-31 13:30 | 857c4fe+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312013; EasyPrivacy · 202610312020; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
+| 2026-10-31 13:38 | 857c4fe+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312023; EasyPrivacy · 202610312020; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
