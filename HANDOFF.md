@@ -15,6 +15,15 @@ milestone; commit it in a docs commit.
   **7/7**, expanded regular/bold geometry **8/8 + server audit**, failure isolation **1/1**,
   protected profile unchanged. Full Bold-text run `logs/codex-bug092-full` in progress.
   No app/build/dependency/engine/assets/signing change; personal release 0.1.6 untouched.
+  - Implementation saved as **`3a71948`**. First full run finished **226/227**;
+    sole failure: HTTP redirect address assertion (new **BUG-093**, Investigating).
+    All eight accessibility cases and failure-isolation regression passed. Profile unchanged.
+    The runner correctly refused the failed XML, so audits/restart were not run.
+    Focused actual-value diagnostic `logs/codex-bug093-evidence` is in progress.
+  - Diagnostics-only rerun **1/1 PASS**. BUG-093 now awaits exact redirect/error state on
+    the UI thread; browser/network policy unchanged. HTTP class **4/4 + server audit PASS**
+    (`codex-bug093-fixed`), profile unchanged. Final local lint/JVM/debug build PASS;
+    host 169/169, Shield 17 + 66 PASS. Final full Bold-text gate is next.
 
 - **2026-10-30 night — Claude Code: BUG-091 fix, then Slice 8** (owner: "Fix BUG-091 then do
   Slice 8"). Branch `main`.

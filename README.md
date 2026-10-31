@@ -18,6 +18,9 @@ The original geometry tests also pass with Bold text enabled before these change
 so the historical width failures are not established as a browser-layout defect.
 Focused phone checks **8/8 + 1/1 PASS**, profile unchanged; full run pending.
 No phone settings or personal release changed. See [accessibility](docs/ACCESSIBILITY.md).
+First full run: **226/227**, sole failure logged as BUG-093 (HTTP test reading redirect
+state before its target was awaited). The corrected test keeps exact HTTPS URL/error
+checks and passes **4/4 + HTTP server audit**. Final full gate pending.
 
 **2026-10-30 Slice 6b — bookmark HTML import (debug):** Bookmarks → **Import…**
 reads bounded UTF-8 Netscape bookmark HTML locally, previews additions/skips and

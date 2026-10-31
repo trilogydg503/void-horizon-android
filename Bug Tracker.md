@@ -1,6 +1,37 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-093`
+**Next free ID:** `BUG-094`
+
+### BUG-093 — HTTP redirect/isolation test fails its redirected-address assertion
+- Found 2026-10-31, Codex, full Bold-text follow-up of BUG-092; low test reliability
+  pending triage (no security bypass or product cause established).
+- Status: Fixed — awaiting verification (2026-10-31; strict synchronized test in progress).
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525,
+  debug at `3a71948`, system Bold text 300 and font scale 1.15.
+- Repro: full `logs/codex-bug092-full`, `HttpExceptionTest.normalScopeAndPrivateIsolation`,
+  line 132. After the HTTP-only fixture redirects from one synthetic origin to another,
+  the test observes a trusted HTTPS-only failure page but the assertion that the visible
+  address starts with `https://two.vh-http.invalid` fails. The assertion has no actual-value
+  diagnostic. Later phases in this test are therefore not exercised in that run.
+- Expected: no HTTP document reaches the redirected origin without consent, and the
+  warning identifies the failed target. Actual cause/target value still to be captured.
+- Evidence: PID-scoped TestRunner error, fixture `/redirect?run=httpredirect` arrived once;
+  no redirected `/page` observed. Full run finished **226/227**, with only this failure,
+  profile unchanged. The runner refused the failed XML and did not run audits/restart.
+- Follow-up: diagnostics-only focused rerun (`codex-bug093-evidence`) **1/1 PASS**,
+  profile unchanged; original failure is intermittent. Source review finds that
+  `onLoadError` sets the notice and warning flags before the visible URL, while the test
+  polls the flags off the UI thread and immediately asserts the URL. That permits an
+  intermediate-state read; the exact original interleaving/actual URL was not captured.
+- Fix: `BUG-093-http-redirect-evidence.py` adds actual-value diagnostics; subsequent
+  `BUG-093-wait-for-redirect-target.py` reads on the UI thread and waits for the full
+  redirected target/error state. The test now requires the exact HTTPS URL (host, port,
+  path and query) and NO_SECURE_VERSION, strengthening the original prefix assertion.
+  Application/engine/network policy unchanged; no HTTP exception is added.
+- Verification: full HTTP class `codex-bug093-fixed` **4/4 device PASS**, server audit
+  PASS (including cross-origin redirect refusal and private transport); profile unchanged.
+  Final lint/JVM/debug build PASS. Final full Bold-text gate pending.
+- Affected: `app/src/androidTest/.../HttpExceptionTest.kt`.
 
 ### BUG-092 — With system Bold text on, the BUG-042 layout guarantees fail and the phone suite cascades
 - Found 2026-10-30, Claude Code, Slice 8 full run; severity medium (accessibility layout;
