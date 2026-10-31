@@ -57,6 +57,7 @@ class SourceBundleTest(unittest.TestCase):
             "tools/shield/lists/SOURCES.json": json_bytes({"lists": [{"file": "easylist.txt", "title": "EasyList", "version": "1",
                 "url": "https://easylist.to/easylist/easylist.txt", "sha256": digest(b"filter")}]}),
             "tools/shield/lists/ubo/SOURCES.json": json_bytes({"commit": revision, "source": "https://github.com/fixture/tree/" + revision,
+                "filters": {"commit": "b" * 40, "source": "https://github.com/uassets/tree/" + "b" * 40},
                 "files": [{"file": "resources.json", "sha256": digest(b"{}")}]}),
             "tools/shield/package-lock.json": json_bytes({"lockfileVersion": 3, "packages": {"": {}, "node_modules/fixture": {
                 "version": "1.0.0", "license": "MIT", "resolved": "https://registry.npmjs.org/fixture/-/fixture-1.0.0.tgz",
@@ -66,6 +67,7 @@ class SourceBundleTest(unittest.TestCase):
                 {"name": "fixture", "version": "1.0.0", "licence": "MIT", "source": "https://www.npmjs.com/package/fixture/v/1.0.0"},
                 {"name": "EasyList", "version": "1", "source": "https://easylist.to/easylist/easylist.txt"},
                 {"name": "uBO", "version": revision[:12], "licence": "GPL-3.0", "source": "https://github.com/fixture/tree/" + revision},
+                {"name": "uAssets", "version": "b" * 12, "licence": "GPL-3.0", "source": "https://github.com/uassets/tree/" + "b" * 40},
                 {"name": "org.mozilla.geckoview:geckoview-arm64-v8a", "version": version,
                  "source": "https://github.com/mozilla-firefox/firefox/tree/FIREFOX_158_0_BUILD2/mobile/android/geckoview"}]}),
         }

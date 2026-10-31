@@ -24,8 +24,9 @@ These desktop gaps did apply:
 1. The canary called a refusal screen a generic "player error", so the video counted as INCONCLUSIVE.
 2. There was no way out short of "Off for this site", which also drops EasyList/EasyPrivacy on
    YouTube. Turning EasyList off (the desktop workaround) does not stop the uBO scriptlets here.
-3. The uBO rules are pinned to the Ghostery mirror at the engine's release commit and change only
-   with an app build.
+3. The uBO rules were pinned to the Ghostery mirror at the engine's release commit and changed only
+   with an app build. Since 2026-10-31 the filter files come straight from uBlockOrigin/uAssets
+   (still pinned, still shipped with the app; see Y3).
 
 ## Y1 — the canary reports a refusal as FAIL (test tooling)
 
@@ -83,26 +84,39 @@ Shield panel → **YouTube** → **Remove YouTube video ads**.
 
 ```powershell
 Set-Location tools\shield
-node ubo-freshness.mjs            # exit 0 up to date, 2 newer Ghostery release, 1 error
-node ubo-freshness.mjs --offline  # pinned version, commit, age and rule count only
+node ubo-freshness.mjs            # exit 0 up to date, 2 uAssets moved or newer Ghostery release, 1 error
+node ubo-freshness.mjs --offline  # pinned commits, age and rule count only
 Set-Location ..\..
 ```
 
-It reads the pinned engine version, `lists/ubo/SOURCES.json` and the committed subset. It asks
-`registry.npmjs.org` for the latest `@ghostery/adblocker` release (npm is already used by
-`npm ci`). When that release is newer, it reads that release's uBO filter files and
-`resources.json` from the same Ghostery mirror `update-ubo.ps1` uses (`raw.githubusercontent.com`,
-`ghostery/adblocker` at the release tag), with the same bounds (5 MiB, 60 s, UTF-8, list header).
-It runs the YouTube selection and prints the rules that release would add or remove, any new
-`!#include`, and whether the scriptlet resources changed. It writes nothing; the app never runs it.
+It reads the pinned engine version, `lists/ubo/SOURCES.json` and the committed subset, then:
 
-The source stays **Ghostery's mirror at the engine's release** (no new host). Taking
-`uBlockOrigin/uAssets` directly would bring YouTube fixes sooner, but it is a new source and
-format check, so it remains an **owner decision**.
+- **uAssets (the filter files):** `git ls-remote` for `uBlockOrigin/uAssets` master. When master
+  moved, it reads the filter files at that commit from `raw.githubusercontent.com` (the host
+  `update-ubo.ps1` uses; 5 MiB, 60 s, UTF-8, list header), runs the YouTube selection and argument
+  conversion, and prints the rules a refresh would add or remove, any new `!#include`, and any
+  scriptlet the pinned resources lack (that needs a Ghostery bump first).
+- **Ghostery (the scriptlet resources):** `registry.npmjs.org` for the latest
+  `@ghostery/adblocker` (npm is already used by `npm ci`), and whether that release's
+  `resources.json` differs from ours.
 
-First run, 2026-10-31: pinned 2.20.1, inputs fetched 2026-10-12 (19 days). Latest **2.20.3**,
-with **+0 / −0 YouTube rules and unchanged scriptlet resources**. The newer engine brings nothing
-for YouTube today. An engine bump is separate dependency work.
+It writes nothing; the app never runs it.
+
+**Source, owner decision 2026-10-31:** the filter files come **directly from
+`uBlockOrigin/uAssets`** at a pinned commit (`update-ubo.ps1 -FiltersCommit`), so YouTube fixes no
+longer wait for a Ghostery release. `resources.json` stays Ghostery's conversion at the engine's
+release, because that is the format the engine reads. uAssets writes scriptlet arguments in uBO's
+own syntax, so the build re-encodes them the way Ghostery's mirror does
+([`FILTER-ENGINE.md`](FILTER-ENGINE.md), "Argument conversion"). Rules that need HTML filtering
+(`replace=`, `##^`) are left out.
+
+First refresh, 2026-10-31: uAssets `54f9fa9ce2a5`, **49 YouTube rules** (was 39 from the mirror's
+2026-10-12 snapshot). New: uBO's current `trusted-edit-inbound-object` player-request rules and
+`trusted-replace-xhr-response` / `trusted-rpfr` fallbacks (www and tv), `json-edit-fetch-response`
+on m.youtube.com, two notification-toast hiding rules. Dropped upstream: the older
+`trusted-json-edit-xhr-request`, `trusted-prevent-dom-bypass` and two `EXPERIMENT_FLAGS` rules.
+Left out here: two `get_watch` `replace=` rules. Ghostery **2.20.3** exists, with unchanged
+scriptlet resources; an engine bump is separate dependency work.
 
 Run it at session start alongside `Get-GeckoRelease.ps1`, and before release builds.
 
@@ -116,3 +130,8 @@ On the phone, signed in, on the app that has this build:
 
 This repeats desktop's 12:08/12:11 on/off comparison on Android. It is an owner check; the
 automated suite runs on fixtures and the canary runs signed out.
+
+**Result, 2026-10-31 (build e768bbe): owner-confirmed PASS.** With the switch on, and again
+with it off, the owner saw no ad and no refusal across several reloads. "No ad with it off"
+only means EasyList/EasyPrivacy and the uBO network/cosmetic rules were enough for those
+plays. It does not prove the scriptlets are unnecessary. The setting stays on by default.

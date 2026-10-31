@@ -716,11 +716,18 @@
       "note": "Bundled unmodified into Horizon Shield"
     },
     {
-      "name": "uBlock Origin scriptlets, redirect resources and YouTube filter subset",
+      "name": "uBlock filters (uAssets), YouTube subset",
+      "version": "54f9fa9ce2a5",
+      "licence": "GPL-3.0",
+      "source": "https://github.com/uBlockOrigin/uAssets/tree/54f9fa9ce2a57cc725b97e9a7a7f010768aeddb8/filters",
+      "note": "Filter data in Horizon Shield, YouTube rules only, updated with the app. Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
+    },
+    {
+      "name": "uBlock Origin scriptlets and redirect resources",
       "version": "v2.20.1 · c18718adc33e",
       "licence": "GPL-3.0",
       "source": "https://github.com/ghostery/adblocker/tree/c18718adc33e82a086d996d0b0f75deb3d01745a/packages/adblocker/assets/ublock-origin",
-      "note": "Data in Horizon Shield, run as page scripts on YouTube. Upstream: https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters). Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
+      "note": "Data in Horizon Shield (Ghostery's resources.json conversion), run as page scripts on YouTube. Upstream: https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters). Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
     },
     {
       "name": "EasyList",

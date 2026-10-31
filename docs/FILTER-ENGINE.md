@@ -107,17 +107,31 @@ evidence and limitations: [`SHIELD-PANEL.md`](SHIELD-PANEL.md).
 Owner decision: option A — uBlock Origin parts under GPL-3.0 are acceptable.
 
 - **Inputs:** `tools/shield/update-ubo.ps1` fetches `resources.json` (uBO
-  scriptlets/redirects in Ghostery's format) and the uBlock filter files from
-  `github.com/ghostery/adblocker` at the **v2.20.1 release commit**, the same
-  version as the engine, size-bounded, into `tools/shield/lists/ubo/` with
-  `SOURCES.json` hashes. Build time only; the app never downloads them.
+  scriptlets/redirects in Ghostery's format) from `github.com/ghostery/adblocker`
+  at the **v2.20.1 release commit**, the same version as the engine, and, since
+  2026-10-31 (owner decision), the uBlock filter files directly from
+  `github.com/uBlockOrigin/uAssets` at a pinned commit (`-FiltersCommit`; default
+  the current master, printed). Size-bounded, into `tools/shield/lists/ubo/` with
+  `SOURCES.json` hashes and both commits. Build time only; the app never
+  downloads them.
 - **Selection:** `tools/shield/youtube-subset.mjs` resolves uBO `!#if` for
   this app (env_firefox, env_mobile; not mv3/chromium/ubol/html-filtering) and
   keeps only rules whose positive domain or request host is YouTube, with
-  shared domain lists narrowed to YouTube. Currently 39 rules; review copy
-  `lists/ubo/youtube-subset.txt`. `replace=` and `##^` HTML-filter variants are
-  excluded (not supported here). uBO "trusted" scriptlets are included; Ghostery
-  does not gate them, so only the bundled first-party uBO lists may supply them.
+  shared domain lists narrowed to YouTube. Currently 49 rules; review copy
+  `lists/ubo/youtube-subset.txt`. `replace=` and `##^` HTML-filter rules are
+  left out (HTML filtering is off here; the engine would store them unused).
+  uBO "trusted" scriptlets are included; Ghostery does not gate them, so only
+  the bundled first-party uBO lists may supply them.
+- **Argument conversion:** uAssets writes scriptlet arguments in uBO syntax
+  (quotes, `\,`). Ghostery parses them differently and then runs
+  `decodeURIComponent` on each, so `ubo-scriptlets.mjs` splits them exactly like
+  uBO's `ArglistParser` and writes each with `encodeURIComponent` — the form
+  Ghostery's own mirror uses. Checked on 2026-10-31: of 8,403 uAssets scriptlet
+  rules, 8,125 came out byte-identical to the mirror and the rest differed only
+  in content uAssets had changed since (no encoding difference). `npm run build`
+  refuses a subset that calls a scriptlet `resources.json` lacks, and
+  `ubo-scriptlets.test.mjs` checks that every scriptlet injected on a YouTube
+  host compiles.
 - **Execution:** Ghostery's Firefox path (content script → background →
   `blob:` script) is disabled. YouTube's CSP (allowlist without `blob:`, nonce +
   `strict-dynamic`, Trusted Types) would refuse it, and inline player data would

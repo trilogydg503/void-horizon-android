@@ -16,7 +16,7 @@ are normalized to regular 0644 files; this bundle targets Windows x64.
 | Content | Validation |
 | --- | --- |
 | Committed sources, build scripts, wrapper/catalog, artwork, docs, notices and prepared Shield assets | Git objects; private/untracked/modified working-tree files are not read; sensitive/generated paths, symlinks/submodules and case collisions rejected |
-| EasyList/EasyPrivacy snapshots and uBO mirror inputs | Every committed SOURCES.json SHA-256 checked; uBO's exact mirror commit retained |
+| EasyList/EasyPrivacy snapshots and uBO inputs | Every committed SOURCES.json SHA-256 checked; uBO's exact mirror commit (resources) and uAssets commit (filter files) retained |
 | npm runtime packages plus Windows x64 esbuild build packages | 17 published tarballs from the existing npm cache; lockfile SHA-512, tarball name/version and safe regular-file layout checked |
 | GeckoView provenance | Cached POM/module included; cached AAR size/SHA-256 checked against resolved module metadata; catalog and notice versions reconciled |
 | Component/notices index | npm identity/licences/source links, filter versions and uBO pointer reconciled against offline notices; all notice components indexed |

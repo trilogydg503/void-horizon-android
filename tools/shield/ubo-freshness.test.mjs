@@ -25,7 +25,7 @@ test("the subset's rules are compared without its comments", () => {
 
 test("the committed subset and filter files are the ones the check compares", () => {
   const rules = subsetRules(readFileSync(join(here, "lists", "ubo", "youtube-subset.txt"), "utf8"));
-  assert.equal(rules.length, 39);
+  assert.equal(rules.length, 49);
   const sources = JSON.parse(readFileSync(join(here, "lists", "ubo", "SOURCES.json"), "utf8"));
   assert.deepEqual(sources.files.map((f) => f.file).filter((f) => f !== "resources.json"), FILTER_FILES);
   assert.ok(includesOf(readFileSync(join(here, "lists", "ubo", "filters.txt"), "utf8")).includes("filters-2026.txt"));

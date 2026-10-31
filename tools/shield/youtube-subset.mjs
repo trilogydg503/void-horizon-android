@@ -13,7 +13,12 @@
 //    host (narrowed the same way), or, without such an option, when the
 //    request pattern itself targets a YouTube or googlevideo.com host.
 //  - Generic rules (no domain) are never taken from these files.
+//  - The input is uBlockOrigin/uAssets as published (owner decision 2026-10-31). Scriptlet rules
+//    are rewritten by ubo-scriptlets.mjs into the percent-encoded form Ghostery reads, and rules
+//    that need HTML filtering (`$replace=`, `##^`) are left out: this app keeps it off
+//    (ENGINE_CONFIG.enableHtmlFiltering), so the engine would store them and never use them.
 import { evaluatePreprocessor } from "@ghostery/adblocker";
+import { toGhosteryScriptlet } from "./ubo-scriptlets.mjs";
 
 export const YOUTUBE_SITES = ["youtube.com", "youtubekids.com", "youtube-nocookie.com"];
 
@@ -40,6 +45,8 @@ export const isYouTubeHost = (host) =>
 const NETWORK_HOST = /^(?:@@)?(?:\|\|)?(?:[a-z0-9-]+\.)*(?:youtube\.com|youtubekids\.com|youtube-nocookie\.com|googlevideo\.com)[\^/|]/;
 const NETWORK_REGEX_HOST = /^(?:@@)?\/.*(?:youtube\\\.com|googlevideo\\\.com)/;
 const COSMETIC_SEPARATOR = /#@?[?$%]?#/;
+const HTML_COSMETIC = /^#@?#\^/;
+const HTML_REPLACE = /[$,]replace=/;
 
 function narrowDomains(entries, separator) {
   const positive = entries.filter((d) => !d.startsWith("~") && isYouTubeHost(d));
@@ -52,10 +59,11 @@ export function selectRule(line) {
   const cosmetic = line.match(COSMETIC_SEPARATOR);
   if (cosmetic && !line.startsWith("/") && !line.startsWith("|") && !line.startsWith("@@")) {
     const domains = line.slice(0, cosmetic.index);
-    if (domains === "") return null;
+    if (domains === "" || HTML_COSMETIC.test(line.slice(cosmetic.index))) return null;
     const narrowed = narrowDomains(domains.split(","), ",");
-    return narrowed === null ? null : narrowed + line.slice(cosmetic.index);
+    return narrowed === null ? null : toGhosteryScriptlet(narrowed + line.slice(cosmetic.index));
   }
+  if (HTML_REPLACE.test(line)) return null;
   const optionsAt = line.startsWith("/") || line.startsWith("@@/") ? line.lastIndexOf("/$") + 1 : line.lastIndexOf("$");
   const pattern = optionsAt > 0 ? line.slice(0, optionsAt) : line;
   const options = optionsAt > 0 ? line.slice(optionsAt + 1).split(",") : [];

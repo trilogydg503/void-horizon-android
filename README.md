@@ -9,6 +9,11 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-31 late evening — uBO YouTube rules from uAssets (debug app):** the uBlock YouTube
+rules now come directly from uBlockOrigin/uAssets at a pinned commit (49 rules) instead of
+waiting for a Ghostery release; the scriptlet code is unchanged. Your on/off check of
+**Remove YouTube video ads** is recorded as owner-confirmed PASS.
+
 **2026-10-31 YouTube Y1–Y3 (debug app; follow-up to desktop BUG-128):** the Shield panel has a
 **Remove YouTube video ads** switch, **on by default**. Off stops only uBO's YouTube page scripts,
 which may let video ads play; use it if YouTube refuses to play while you are signed in. It never
@@ -653,9 +658,11 @@ and monetized videos started without a pre-roll on the Pixel 9a (2/2 signed
 out, 3/3 signed in). YouTube
 changes its ad delivery often; the uBO YouTube rules are a pinned snapshot that
 ships with each app build (the in-app updater refreshes only EasyList and
-EasyPrivacy; refresh the uBO part with `.\tools\shield\update-ubo.ps1`).
-This is not a promise of ad-free YouTube. To see whether a newer Ghostery release
-would change the YouTube rules (exit 2 = newer release, with the rule diff):
+EasyPrivacy; refresh the uBO part with `.\tools\shield\update-ubo.ps1`). Since
+2026-10-31 the uBO filter files come directly from uBlockOrigin/uAssets at a
+pinned commit; the scriptlet code stays Ghostery's conversion at the engine's
+release. This is not a promise of ad-free YouTube. To see whether uAssets or a
+newer Ghostery release would change the YouTube rules (exit 2, with the rule diff):
 
 ```powershell
 Set-Location tools\shield
@@ -667,7 +674,9 @@ Background-playback fixture check (fixture servers running, 8711/8712 mapped):
 open `localhost:8711/media-bg.html?run=bg1`, tap **Play tone**, press Home,
 then `python tools\fixtures\media_report.py --run bg1 --expect-playing-after 5`.
 
-To refresh the uBlock Origin inputs (developer machine, then rebuild/test):
+To refresh the uBlock Origin inputs (developer machine, then rebuild/test). Without
+`-FiltersCommit` it pins the current uAssets master and prints the commit; the phone
+suite and the YouTube canary follow any rule change:
 
 ```powershell
 .\tools\shield\update-ubo.ps1

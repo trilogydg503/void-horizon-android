@@ -110,6 +110,9 @@ def validate_inputs(files):
     sources = document(files, "tools/shield/lists/SOURCES.json")
     ubo = document(files, "tools/shield/lists/ubo/SOURCES.json")
     require(re.fullmatch(r"[0-9a-f]{40}", ubo["commit"]) and ubo["commit"] in ubo["source"], "Unpinned uBO mirror")
+    filters = ubo.get("filters") or {}
+    require(re.fullmatch(r"[0-9a-f]{40}", filters.get("commit", "")) and filters["commit"] in filters.get("source", ""),
+            "Unpinned uAssets filters")
     for folder, entries in (("tools/shield/lists/", sources["lists"]), ("tools/shield/lists/ubo/", ubo["files"])):
         for item in entries:
             safe_name(item["file"])
@@ -133,6 +136,8 @@ def validate_inputs(files):
                     c.get("source") == item["url"] for c in notices["components"]), "Offline filter notice mismatch")
     require(any(c.get("source") == ubo["source"] and c["licence"] == "GPL-3.0" and
                 ubo["commit"][:12] in c["version"] for c in notices["components"]), "Offline uBO source notice mismatch")
+    require(any(c.get("source") == filters["source"] and c["licence"] == "GPL-3.0" and
+                filters["commit"][:12] in c["version"] for c in notices["components"]), "Offline uAssets notice mismatch")
     return sources, ubo, notices
 
 

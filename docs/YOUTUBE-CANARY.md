@@ -47,8 +47,10 @@ Set-Location ..\..
 ```
 
 Rule freshness (Y3): `node ubo-freshness.mjs` in `tools\shield` reports how old the pinned uBO
-inputs are and, when a newer Ghostery release exists, which YouTube rules it would add or remove
-(exit 2). See [`YOUTUBE-VIDEO-ADS.md`](YOUTUBE-VIDEO-ADS.md).
+inputs are and, when uAssets master moved (the uBO filter files' source since 2026-10-31), which
+YouTube rules a refresh would add or remove; it also flags a newer Ghostery release (exit 2). After
+a refresh the uBO cases' `file:line` origins move with uAssets; update them in `youtube-cases.json`.
+See [`YOUTUBE-VIDEO-ADS.md`](YOUTUBE-VIDEO-ADS.md).
 
 Known engine gap **GAP-SH-1**: uBO's stale-expiry `googlevideo.com/videoplayback` rule
 (`quick-fixes.txt:95`, `$method=get`) is in our list, but Ghostery 2.20.1 drops `$method`
@@ -136,3 +138,4 @@ refusal. The 13:38 run logged `refusal: []` in all 310 samples.
 | 2026-10-30 12:05 | e4fb8c8 | GeckoView 159.0.20261022150525 | EasyList · 202610301856; EasyPrivacy · 202610301843; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
 | 2026-10-31 13:30 | 857c4fe+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312013; EasyPrivacy · 202610312020; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
 | 2026-10-31 13:38 | 857c4fe+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312023; EasyPrivacy · 202610312020; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
+| 2026-10-31 15:21 | ead7d80+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312205; EasyPrivacy · 202610312205; uBlock filters (YouTube subset) · uAssets 54f9fa9ce2a5 · resources v2.20.1 (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |

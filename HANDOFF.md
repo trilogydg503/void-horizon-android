@@ -7,6 +7,18 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-31 late evening — Claude Code: owner YouTube check, uAssets as the uBO source**
+  (owner: "With the switch on and of, didn't see one ad. Reloaded it multiple times and no
+  ads! Also, add in the extra download source 🤖🦾🌍 then on to Slice 10b"). Entered clean
+  `main` at `ead7d80`.
+  - Owner check of Y2 recorded: **owner-confirmed PASS** (no ad, no refusal, switch on and off).
+  - Owner decision 2026-10-31: the uBO filter files come **directly from uBlockOrigin/uAssets**
+    (pinned commit `54f9fa9ce2a5`); the scriptlet resources stay Ghostery's at v2.20.1.
+  - The uAssets implementation commit is this session's latest implementation (hash recorded in
+    the next docs commit). Full phone gate **238/238, 27/27 audits**, restart **1/1 + audit**,
+    profile unchanged. No new tracked bug; next free stays **BUG-094**. Slice 10b follows in
+    its own commit.
+
 - **2026-10-31 evening — Claude Code: YouTube slices Y1–Y3, after reviewing desktop BUG-128**
   (owner: plan the Android follow-up to desktop's YouTube work, then "Go with all your
   recommendations for this slice. and before 10b first"). Entered clean `main` at `857c4fe`;
@@ -562,6 +574,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-31 late evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Debug/test APKs
+  of the uAssets tree installed over via `run_phone_suite.py`; the canary app built, installed
+  and cleared by its own script. No reverse mappings left. Release 0.1.6 untouched.
+
 - **2026-10-31 evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 79–80%. Debug/test APKs
   of the `e768bbe` work installed over via `run_phone_suite.py` (leave-installed flag). The
   canary app (`com.voidhorizon.browser.canary`) was built, installed and cleared by its own
@@ -848,6 +864,28 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **uBO filter files from uBlockOrigin/uAssets** (owner decision 2026-10-31;
+  `docs/YOUTUBE-VIDEO-ADS.md` Y3, `docs/FILTER-ENGINE.md`):
+  - `update-ubo.ps1 -FiltersCommit` (default: current uAssets master via `git ls-remote`, printed)
+    fetches the filter files from `raw.githubusercontent.com/uBlockOrigin/uAssets/<commit>/filters`.
+    `resources.json` stays Ghostery's conversion at the engine release. `SOURCES.json` carries a
+    `filters` block (source + commit); the quick-fixes/unbreak titles are now read as UTF-8.
+  - `ubo-scriptlets.mjs` (new) splits scriptlet arguments like uBO's ArglistParser and
+    percent-encodes each, the form Ghostery's mirror uses. Checked against the mirror:
+    8,125/8,403 uAssets scriptlet rules byte-identical, 0 encoding-only differences.
+  - `youtube-subset.mjs` converts selected scriptlet rules and leaves out `replace=` and `##^`
+    (HTML filtering is off). `build.mjs` refuses a subset calling a scriptlet the resources lack;
+    the list version is now `uAssets <12hex> · resources v2.20.1`.
+  - Subset: **49 rules** (was 39). New: `trusted-edit-inbound-object` player-request rules,
+    `trusted-replace-xhr-response`/`trusted-rpfr` fallbacks (www/tv), `json-edit-fetch-response`
+    on m.youtube.com, two toast-hiding rules, `||ads.youtube.com^$badfilter` (no-op here).
+    Dropped upstream: `trusted-json-edit-xhr-request`, `trusted-prevent-dom-bypass`, two
+    `EXPERIMENT_FLAGS` sets. Layer 1 case origins moved; one case's rule changed upstream.
+  - `ubo-freshness.mjs` compares the pinned uAssets commit with master (and still reports a
+    newer Ghostery release). Notices list the uAssets subset as its own GPL-3.0 component; the
+    source bundle requires a pinned uAssets commit and its notice.
+  - Patches: `ubo-uassets-source.py`, `ubo-uassets-cases.py`.
 
 - **YouTube Y1–Y3 (`e768bbe`)** (`docs/YOUTUBE-VIDEO-ADS.md`):
   - **Why:** desktop BUG-128. With its own player-data pruning on, YouTube refused signed-in
@@ -1763,6 +1801,24 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-31 late evening — Claude Code, uAssets as the uBO source** (Pixel 9a / Android 17 /
+  SDK 37, GeckoView 159):
+  - Automated PASS: Shield `npm test` **17 legacy + 90** (new `ubo-scriptlets.test.mjs` 8,
+    incl. every injected YouTube scriptlet compiles; Layer 1 34/34 bundled and cached);
+    `lintDebug testDebugUnitTest assembleDebug` (lint 0 errors / 18 warnings, unit 131/131);
+    `test_source_bundle.py` 17/17; canary host 24/24; `make_notices.py … --check` current
+    (139 components); both patches rerun as "Already applied".
+  - Device PASS: full `logs/phone-suite-uassets-20261031` **238/238, 27/27 audits**, profile
+    unchanged. Its restart phase rebuilt the tree and failed to compile an uncommitted 10b
+    draft file (not part of this change; fixed and parked), so the restart phase was rerun:
+    `logs/phone-suite-uassets-restart-20261031` **1/1 + audit PASS**, profile unchanged.
+  - Canary: automated **5/5 PASS** at 15:21 (`test-results/youtube-canary/2026-10-31_1514`),
+    lists `uAssets 54f9fa9ce2a5 · resources v2.20.1`; `refusal: []` in 312/312 samples.
+  - `node ubo-freshness.mjs`: uAssets master = pinned; exit 2 only for Ghostery 2.20.3
+    (resources unchanged).
+  - Owner-confirmed PASS (earlier build `e768bbe`): Remove YouTube video ads on/off, signed in.
+  - NOT RUN: owner signed-in play on the uAssets rules (optional, §6); release build.
 
 - **2026-10-31 evening — Claude Code, YouTube Y1–Y3 `e768bbe`** (Pixel 9a / Android 17 / SDK 37,
   GeckoView 159, JBR 25.0.3):
@@ -3360,13 +3416,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-10-31 evening (debug app, signed in on `m.youtube.com`):** Shield panel → YouTube →
-  **Remove YouTube video ads** should be on. Play a usual video and note content, ad or refusal.
-  Turn it off, reload and play (ads may appear). Turn it on, reload and play. Leave it on.
-  Report what you saw. The setting reaches the daily app only with a new personal release
-  (a separate gate).
-- **Optional owner choice:** keep the uBO inputs on Ghostery's mirror (current; no new host), or
-  approve taking `uBlockOrigin/uAssets` directly at build time for faster YouTube fixes.
+- **2026-10-31 late evening (debug app, signed in, optional):** the uBO YouTube rules now come
+  from uAssets (49 rules, new player-request edits on www.youtube.com). Play a few usual videos
+  on `m.youtube.com` with **Remove YouTube video ads** on and report any ad or refusal.
+- ~~2026-10-31 evening on/off check~~ **done: owner-confirmed PASS** (no ad, no refusal, on and
+  off). ~~uAssets choice~~ **done: approved**, implemented.
 
 - **2026-10-31 afternoon (optional looks, debug app):**
   1. Long-press a picture on a site you use, tap **Copy image**, then paste it into another app
@@ -3649,6 +3703,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-31 late evening current:** uAssets is the uBO filter source. Slice 10b ("Ask where to
+save each file") is in progress next in this session; if it is not committed, its spec below
+still stands. At session start, `node tools\shield\ubo-freshness.mjs` now also reports when
+uAssets master moved (exit 2); a refresh is a rule change (phone suite + canary).
 
 **2026-10-31 evening current:** YouTube Y1–Y3 are done in debug (`e768bbe`). Next is
 **Slice 10b, "Ask where to save each file"**, unchanged as described below. At session start,

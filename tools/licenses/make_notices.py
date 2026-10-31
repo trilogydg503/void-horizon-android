@@ -123,10 +123,17 @@ def list_components():
                     + (" and Strict protection is on." if item.get("mode") == "strict" else "."),
         })
     components.append({
-        "name": "uBlock Origin scriptlets, redirect resources and YouTube filter subset",
+        "name": "uBlock Origin scriptlets and redirect resources",
         "version": f"{ubo['release']} · {ubo['commit'][:12]}", "licence": "GPL-3.0",
         "source": ubo["source"],
-        "note": f"Data in Horizon Shield, run as page scripts on YouTube. Upstream: {ubo['upstream']}. "
+        "note": f"Data in Horizon Shield (Ghostery's resources.json conversion), run as page scripts on "
+                f"YouTube. Upstream: {ubo['upstream']}. Attribution: {ubo['attribution']}.",
+    })
+    components.append({
+        "name": "uBlock filters (uAssets), YouTube subset",
+        "version": ubo["filters"]["commit"][:12], "licence": "GPL-3.0",
+        "source": ubo["filters"]["source"],
+        "note": f"Filter data in Horizon Shield, YouTube rules only, updated with the app. "
                 f"Attribution: {ubo['attribution']}.",
     })
     return components

@@ -387,8 +387,10 @@ filter-gap/upstream entry. Never weaken Shield or add a broad exception to pass 
 Video list changes need the owner. Since 2026-10-31 (`docs/YOUTUBE-VIDEO-ADS.md`, shared
 with AGENTS.md §10B): a YouTube ad-blocker refusal is a canary **FAIL "REFUSED"**; the uBO
 scriptlets follow **Remove YouTube video ads** (on by default; YouTube hosts only); run
-`node tools\shield\ubo-freshness.mjs` with the Gecko check (exit 2 = newer Ghostery release
-plus its YouTube rule diff).
+`node tools\shield\ubo-freshness.mjs` with the Gecko check (exit 2 = uAssets master moved or a
+newer Ghostery release, plus the YouTube rule diff). Since 2026-10-31 the uBO filter files come
+directly from uBlockOrigin/uAssets (owner decision); resources stay Ghostery's at the engine
+release.
 
 ## Audio is King — Android checks
 

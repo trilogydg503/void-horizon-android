@@ -402,7 +402,10 @@ Details: `docs/YOUTUBE-CANARY.md`.
   **FAIL "REFUSED"**. The uBO scriptlets follow the Shield setting **Remove YouTube video ads**
   (on by default; its scriptlet hosts must stay YouTube's only). Run
   `node tools\shield\ubo-freshness.mjs` with the Gecko check at session start and before
-  release builds. Exit 2 = a newer Ghostery release, and it prints the YouTube rule diff.
+  release builds. Exit 2 = uAssets master moved (the uBO filter files come directly from
+  uBlockOrigin/uAssets since 2026-10-31, owner decision) or a newer Ghostery release; it prints
+  the YouTube rule diff. A uAssets refresh (`update-ubo.ps1`) is a rule change: phone suite and
+  YouTube canary before it ships.
 
 ## 11. Android trust boundaries and privacy
 
