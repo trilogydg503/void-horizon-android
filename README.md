@@ -39,6 +39,13 @@ Automated PASS: 92 JVM tests, 155 host tests, Shield checks, lint/debug build an
 all six merged-release recipes. BUG-084/085/086 are Verified/Closed. Details:
 [`HANDOFF.md`](HANDOFF.md).
 
+**2026-10-30 Slice 9 — third-party cookies (debug app; owner decisions):** embedded content
+from other sites keeps Gecko's cookie isolation by default (a separate cookie jar per site
+you visit), now set explicitly. Shield panel → **Block all third-party cookies** (off by
+default) refuses them entirely, for normal and private tabs, for pages loaded after the
+change. It can break embedded sign-ins, comments, captchas and some payment checks.
+Details: [`docs/THIRD-PARTY-COOKIES.md`](docs/THIRD-PARTY-COOKIES.md).
+
 **2026-10-29 Slice 7a — Use previous lists (debug app):** Shield panel → Filter lists has
 **Use previous lists** when a last-known-good set exists. It switches to the earlier
 download (or, after only one download, the lists bundled with the app) without reloading
@@ -850,6 +857,8 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
   no remote suggestion, prefetch or search-settings network calls. The search
   result page can make its own site requests.
 - No telemetry, no accounts, no Safe Browsing (off by default).
+- Third-party cookies are isolated per site by default (Gecko's cookie isolation, set
+  explicitly); the Shield panel can block them entirely. No per-site cookie exceptions.
 - The engine's own traffic is limited to the three approved Mozilla Remote
   Settings hosts (certificate revocation, tracker lists, signatures). Check it
   on the phone with

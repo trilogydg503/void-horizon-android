@@ -67,6 +67,12 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+Slice 9 adds `engine/CookiePolicy`: `BrowserEngine.create` sets `cookieBehavior` and
+`cookieBehaviorPrivateMode` explicitly (5 = isolate, the default; 1 = block third-party on the
+owner's opt-in) before the runtime starts, and the Shield-panel switch updates the live
+`ContentBlocking.Settings`. No new pref in `engine-prefs.json`; the GeckoView API is
+compile-checked on every bump. See [THIRD-PARTY-COOKIES.md](THIRD-PARTY-COOKIES.md).
+
 Slice 6b adds a bounded inert `profile/BookmarkImport` tokenizer and pure merge
 plan, a content-document reader on the IO dispatcher, and trusted preview/confirm
 UI. Atomic persistence precedes publication; no engine/navigation API is invoked.

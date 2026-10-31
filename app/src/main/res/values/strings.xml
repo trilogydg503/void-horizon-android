@@ -245,4 +245,9 @@
     <string name="bookmarks_import_counts">Add: %1$d bookmarks, %2$d folders
 Skip: %3$d duplicates, %4$d unsafe entries, %5$d separate-network addresses, %6$d over the limits.</string>
     <string name="bookmarks_import_note">Adds to normal bookmarks; existing entries stay unchanged. Nested folders become one level. Nothing is opened, executed or downloaded. Cancel to keep your bookmarks unchanged.</string>
+    <string name="cookies_title">Third-party cookies</string>
+    <string name="cookies_block_title">Block all third-party cookies</string>
+    <string name="cookies_state_isolated">Off: content embedded from other sites gets a separate cookie jar for each site you visit (Gecko’s cookie isolation), so its cookies can’t follow you from site to site.</string>
+    <string name="cookies_state_blocked">On: content embedded from other sites gets no cookies and no site storage.</string>
+    <string name="cookies_note">Applies to normal and private tabs, for pages loaded after the change; use Reload for this page. Blocking can break embedded sign-in buttons, comments, captchas and some payment checks. Sites you open directly keep their own cookies. Shield’s Off for this site does not change this setting.</string>
 </resources>

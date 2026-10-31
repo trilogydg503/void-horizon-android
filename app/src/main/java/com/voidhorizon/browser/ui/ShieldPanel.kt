@@ -59,6 +59,7 @@ fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, dismiss: () -> Unit) {
             Text(stringResource(R.string.shield_lists), style = MaterialTheme.typography.titleSmall)
             active?.lists?.forEach { Text(it, modifier = Modifier.testTag("shield_list_version")) }
             FilterListUpdates(engine.updates, enabled = active != null && controller.connected)
+            ThirdPartyCookies(engine.cookies)
             Text(stringResource(R.string.shield_count_note), style = MaterialTheme.typography.bodySmall)
             Text(stringResource(R.string.shield_gecko), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = dismiss, modifier = Modifier.testTag("shield_panel_close")) {

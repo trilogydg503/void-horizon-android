@@ -38,6 +38,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from session_fixtures import restore_media_page
 from private_fixtures import private_response
+from cookie_fixtures import FRAME as COOKIE_FRAME, frame_response as cookie_frame, observed as cookie_observed, \
+    top_response as cookie_top
 from history_fixtures import history_response
 from media_controls_fixtures import media_controls_response
 
@@ -348,6 +350,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             values = dict(part.strip().split("=", 1) for part in self.headers.get("Cookie", "").split(";") if "=" in part)
             value = values.get(key, "empty")
             entry["private_cookie"] = value if value in {"empty", "normal", "secret", "shared"} else "unexpected"
+        if urlsplit(self.path).path == COOKIE_FRAME:
+            # Only the run's synthetic cookie, as empty/1/unexpected; never other Cookie content.
+            entry["tp_cookie"] = cookie_observed(self.headers.get("Cookie", ""), parse_qs(urlsplit(self.path).query))
         line = json.dumps(entry, sort_keys=True)
         with LOG_LOCK:
             with self.log_path.open("a", encoding="utf-8") as fh:
@@ -399,6 +404,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             private = private_response(p, query, run, THIRD)
             if private is not None:
                 return self.send(*private)
+            top = cookie_top(p, query, run, THIRD)
+            if top is not None:
+                return self.send(*top)
             if p == "/download/report.txt":
                 body = (f"VOID HORIZON download fixture run={run}\n" * 8000).encode()
                 return self.send(200, "text/plain; charset=utf-8", body,
@@ -451,6 +459,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return self.send(404, "text/plain", b"not found\n")
 
         # Third-party server.
+        cookie = cookie_frame(p, query, run)
+        if cookie is not None:
+            return self.send(*cookie)
         if p.endswith("/redirect") or p.endswith("/redirect-nav"):
             target = f"{THIRD}/ads/after-redirect?{parts.query}"
             return self.send(302, "text/plain", b"", {"Location": target})
