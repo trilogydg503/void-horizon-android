@@ -765,7 +765,7 @@ Previous snapshot (2026-10-13, evening, Codex):
 - **Slice 9 (`645bc51`), third-party cookies:**
   - **Before:** GeckoView 159's default was already cookie isolation
     (`ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS`, 5, confirmed from `ContentBlocking.java` at
-    `FIRST_PARTY_159_0_BUILD1`), and the app set nothing.
+    `FIREFOX_159_0_BUILD1`), and the app set nothing.
   - **Owner decisions (2026-10-30):**
     - keep isolation as the default;
     - add the Shield panel switch **Block all third-party cookies** (`ACCEPT_FIRST_PARTY`, 1),
