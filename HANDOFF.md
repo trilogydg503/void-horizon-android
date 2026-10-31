@@ -7,6 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-30 evening — Claude Code: review of Codex Slice 6b, then Slice 9** (owner: "Go
+  over codex last session work. then continue onto the next slice"). Entered clean `main` at
+  `8202300`. Codex's `7e39958`/`8520d31`/`8202300` reviewed. The import tokenizer is bounded
+  and fails closed; there is no defect in the import code. New **BUG-091** (low, Open): the
+  bookmark test guard keeps the only owner copy in `cacheDir` while the originals are deleted
+  for the run. Slice 9 third-party cookies **`645bc51`**: owner decisions are to keep
+  isolation as the default, with an opt-in switch that also covers private tabs. Debug full
+  **218/218, 24/24 audits, restart 1/1**, profile unchanged. Daily release 0.1.6 is unchanged.
+  Next free BUG-092. The ensuing docs commit leaves a clean tree.
+
 - **2026-10-30 — Codex review + Slice 6b complete in debug:** entered clean `main` at
   `449ec1b`. Reviewed Claude's `5b7467f` (suggestions/Bing), `7bab509` (folders/export),
   `e4fb8c8` (0.1.6) and their local reports: full 203/203 then 207/207 with 22 audits
@@ -490,6 +500,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-30 evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Debug app on the
+  `645bc51` tree via connected tests, with the leave-installed flag. Release 0.1.6 untouched.
+  The tests restored the owner's saved third-party-cookie choice (off). No reverse mappings left.
+
 - **2026-10-30 midday:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Personal release
   **0.1.6** installed over 0.1.5 (firstInstallTime unchanged 2026-10-23 15:42:09), launched
   once, left on MainActivity, nothing playing. Debug app on the `7bab509` tree via connected
@@ -747,6 +761,29 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 9 (`645bc51`), third-party cookies:**
+  - **Before:** GeckoView 159's default was already cookie isolation
+    (`ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS`, 5, confirmed from `ContentBlocking.java` at
+    `FIRST_PARTY_159_0_BUILD1`), and the app set nothing.
+  - **Owner decisions (2026-10-30):**
+    - keep isolation as the default;
+    - add the Shield panel switch **Block all third-party cookies** (`ACCEPT_FIRST_PARTY`, 1),
+      off by default;
+    - use the same choice for private tabs.
+  - **`engine/CookiePolicy`:**
+    - applies the stored choice to `cookieBehavior` and `cookieBehaviorPrivateMode` in
+      `BrowserEngine.create`, before the runtime starts;
+    - updates the live settings on toggle, so pages loaded afterwards use the new choice; an open
+      page keeps its rules until reloaded.
+  - **Not included:** per-site exceptions, network requests, dependencies and manifest changes.
+  - Storage-access requests stay denied by the existing permission rules.
+  - Desktop parity: desktop also has an opt-in switch, but its default (Chromium's) is weaker.
+  - **Fixtures:** `cookie_fixtures.py` serves `/cookies/top.html` on localhost, which embeds
+    `/ok/cookie3p.html` from 127.0.0.1. The server logs only the run's synthetic cookie, as
+    `tp_cookie`.
+  - **Audit:** `third_party_cookies` (24th), 15 phases plus a check for stray requests.
+  - **Doc:** `docs/THIRD-PARTY-COOKIES.md`.
 
 - **Slice 6a (`7bab509`), bookmark folders + HTML export:** `BookmarkFolder` and an optional
   `folderId` per bookmark; one level, max 200, names 1–80 code points with the desktop
@@ -1546,6 +1583,29 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-30 Slice 9, `645bc51`** (Pixel 9a / Android 17 / SDK 37, GeckoView 159 = latest,
+  pref checker against `FIREFOX_159_0_BUILD1` ok):
+  - `lintDebug testDebugUnitTest assembleDebug :app:assembleDebugAndroidTest`
+    (`logs/slice9-gradle.txt`): PASS.
+    - JVM **121/121**, including `CookiePolicyTest`.
+    - Lint 0 errors, 17 warnings. The new one is `UseKtx` in `CookiePolicy`, the same style
+      as `SearchSettings`.
+  - Host `test_*.py`: automated PASS, **165**, including `test_third_party_cookies_audit.py`.
+  - Focused `ThirdPartyCookiesTest`:
+    - `phone-slice9-focused`: 1/2. The state-line finder needed the unmerged tree, a test-only
+      issue that was fixed. The cookie test in that run: server audit 16/16 PASS.
+    - `phone-slice9-focused3`: device PASS **2/2 + audit 16/16**, profile unchanged.
+    - Evidence:
+      - isolation: the embedded cookie returns under the same top site, but never to
+        127.0.0.1 opened directly;
+      - block: no third-party cookie is stored or sent, first-party still works and is
+        not sent when embedded;
+      - private tabs follow the switch.
+  - Full `run_phone_suite.py` (`logs/phone-slice9-full`): device PASS **218/218**, **24/24
+    audits**, profile unchanged. Restart (`phone-slice9-restart`) **1/1**, profile unchanged.
+  - NOT RUN / owner: a look at the switch in the Shield panel, and real-site breakage with
+    blocking on. TalkBack on the switch not run.
 
 - **2026-10-30 Slice 6b / Claude review**, `7e39958`, helper correction `8520d31`:
   - Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525, USB,
@@ -2827,6 +2887,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-30 evening:** new **BUG-091** (low, Open), found in the review of Codex's
+  `7e39958`. If a run is killed, the bookmark test guard leaves the debug profile's bookmarks
+  deleted, with the only copy in purgeable `cacheDir`. A later run would also discard
+  bookmarks added in the meantime. Slice 9 added no bug. Open: BUG-077, BUG-091. Next free
+  **BUG-092**.
+
 - **2026-10-30 midday:** no new bug in Slice 6a or the 0.1.6 build. BUG-077 Open (low).
   Next free **BUG-087**.
 
@@ -2988,6 +3054,14 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-30 evening (optional look, debug app):**
+  1. Open Shield panel → Third-party cookies and try **Block all third-party cookies** on
+     sites you use.
+  2. Note anything that breaks, such as embedded sign-in, comments or payment checks.
+  3. Turn it back off if you prefer.
+
+  Slice 9 reaches the daily app only with a new personal release (a separate gate).
 
 - **2026-10-30 Slice 6b:** no owner gate blocks the completed debug slice.
   Optional actual picker round trip: export a bookmark HTML file, then Import…,
@@ -3238,6 +3312,23 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-30 evening current:** Slice 9 is done in debug (`645bc51`). Next in the agreed order
+is **Slice 8, request inspector**:
+- a read-only per-tab list of the requests Shield saw (blocked and allowed, bounded, redacted,
+  local only, nothing stored on disk);
+- desktop parity.
+
+Prepare the bounded design first: what Shield reports, the size cap, query-string
+redaction, and private tabs (show or exclude).
+
+Acceptance:
+- Python patches and JVM tests;
+- a focused phone test with a server audit;
+- the full suite plus all audits PASS.
+
+BUG-091 (move the guard copy out of `cacheDir`; refuse a stale leftover) is a small tooling
+fix that can come first. BUG-077 remains.
 
 **2026-10-30 current:** Slice 6b complete in debug (`7e39958`, helper `8520d31`),
 full phone gate PASS above. Next in the agreed order: **Slice 9 — third-party

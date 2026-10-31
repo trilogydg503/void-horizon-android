@@ -1,6 +1,29 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-091`
+**Next free ID:** `BUG-092`
+
+### BUG-091 — Bookmark test guard keeps the only owner copy in purgeable cache during a run
+- Found 2026-10-30, Claude Code review of Codex `7e39958`; low, test data safety (debug
+  profile only).
+- Status: Open.
+- Device/build: static review of the `7e39958` debug test tree (Pixel 9a / Android 17 /
+  GeckoView 159). Not reproduced on the phone; no owner loss observed.
+- Repro (static): `ProfileSafeRunner` → `OwnerBookmarkGuard.snapshot()` copies the debug
+  profile's `bookmarks.json` and `bookmarks-v1-backup.json` into
+  `cacheDir/vh-owner-bookmarks.bin`, then deletes both originals for the whole run. Only the
+  end-of-run listener puts them back. If a run is killed (cable pulled, process killed,
+  instrumentation crash):
+  1. the debug app shows no bookmarks until the next instrumented run;
+  2. Android may clear `cacheDir` under storage pressure, which would delete the only copy;
+  3. bookmarks the owner adds in the debug app meanwhile are deleted without notice by
+     the next run, whose snapshot reuses the old copy and then deletes the current files.
+- Expected: the recovery copy is kept in storage Android does not purge (for example
+  `noBackupFilesDir`). A leftover copy is never applied over files changed since it was
+  taken; the runner refuses visibly instead, as BUG-089 does for the migration copy.
+- Affected: `app/src/androidTest/.../OwnerBookmarkGuard.kt`, `ProfileSafeRunner.kt`. The other
+  owner guards (session, downloads, filter choice) also keep their copies in `cacheDir`. Their
+  run-time behaviour was not re-checked for this entry.
+- Fix: not started.
 
 ### BUG-090 — Legacy fixture wrappers still target the old instrumentation runner
 - Found 2026-10-30 during integration review of `7e39958`; low, own test tooling regression.
@@ -66,7 +89,11 @@
 (`5b7467f`) found no new bug; next free stays BUG-087. Slice 6a (`7bab509`) and personal
 release 0.1.6 (`e4fb8c8`) added none.
 
-**Current unresolved (2026-10-30):** BUG-077 (low, release UI-smoke tooling) Open.
+**Current unresolved (2026-10-30, Claude Code review of Codex Slice 6b):** BUG-077 (low,
+release UI-smoke tooling) and BUG-091 (low, bookmark test-guard copy in purgeable cache)
+Open. Slice 9 (third-party cookies) added none.
+
+**Earlier (2026-10-30):** BUG-077 (low, release UI-smoke tooling) Open.
 BUG-087/088/089/090 Verified/Closed; Slice 6b final full: 215/215, 23/23 audits,
 restart 1/1 + audit; profile unchanged. Auxiliary bookmark lifecycle 1/1 PASS.
 BUG-084/085/086 Verified/Closed. Slice 7c final full3: 201/201, 21/21 audits,
