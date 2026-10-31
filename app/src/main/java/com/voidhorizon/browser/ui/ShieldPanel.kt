@@ -24,7 +24,7 @@ import com.voidhorizon.browser.engine.ShieldStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, dismiss: () -> Unit) {
+fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, inspect: () -> Unit = {}, dismiss: () -> Unit) {
     val controller = engine.protection
     val page = tab.protection.state
     val active = engine.shield as? ShieldStatus.Active
@@ -52,6 +52,9 @@ fun ShieldPanel(engine: BrowserEngine, tab: BrowserTab, dismiss: () -> Unit) {
                 Text(stringResource(R.string.shield_choice_note))
                 TextButton(onClick = { dismiss(); tab.reload() }, modifier = Modifier.testTag("shield_reload")) {
                     Text(stringResource(R.string.shield_reload))
+                }
+                TextButton(onClick = inspect, modifier = Modifier.testTag("inspector_open")) {
+                    Text(stringResource(R.string.inspector_open))
                 }
             }
             controller.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

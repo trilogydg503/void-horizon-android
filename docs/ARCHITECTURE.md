@@ -67,6 +67,13 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+Slice 8 adds the request inspector. The Shield background keeps one optional inspected tab
+(`inspector.js`) and, only for that tab, reports each `onBeforeRequest` decision as a `REQUEST`
+event on the existing native port, already reduced to a scheme plus registrable site or a
+generic label. `shield/RequestInspector` validates it against that closed vocabulary and keeps
+at most 200 rows in memory; the port reconnecting, tab changes and tab close end it. No new
+port, permission or network path. See [REQUEST-INSPECTOR.md](REQUEST-INSPECTOR.md).
+
 Slice 9 adds `engine/CookiePolicy`: `BrowserEngine.create` sets `cookieBehavior` and
 `cookieBehaviorPrivateMode` explicitly (5 = isolate, the default; 1 = block third-party on the
 owner's opt-in) before the runtime starts, and the Shield-panel switch updates the live

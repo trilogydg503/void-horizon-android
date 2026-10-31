@@ -19,10 +19,13 @@ import { privateTransport } from "./private-transport.js";
 import { SitePolicy, offMatchPatterns } from "./site-policy.js";
 import { ListUpdater, loadStartupEngine } from "./updates.js";
 import { DEFAULT_SELECTION, listSelection, selectedRecipe } from "./list-selection.js";
+import { Inspection } from "./inspector.js";
 
 const NATIVE_APP = "horizon";
 
 const policy = new SitePolicy();
+// Slice 8: the app's request inspector; off until the app asks, for one tab at a time.
+const inspection = new Inspection();
 let nativePort = null;
 let initialize;
 let rejectConfiguration;
@@ -67,10 +70,13 @@ function connectControls() {
         runRevert(command);
       } else if (command?.command === 'SHIELD_MODE' && Number.isInteger(command.request)) {
         runMode(command);
+      } else if (command?.command === 'INSPECT') {
+        inspection.set(command);
       }
     });
     port.onDisconnect.addListener(() => {
       if (nativePort === port) nativePort = null;
+      inspection.stop(); // a reconnected app starts with its inspector closed
       setTimeout(connectControls, 250);
     });
   } catch { setTimeout(connectControls, 250); }
@@ -80,10 +86,15 @@ connectControls();
 function publish(page) {
   if (page) report({ event: 'STATE', page: policy.snapshot(page) });
 }
-browser.tabs.onRemoved.addListener(id => policy.pages.delete(id));
+browser.tabs.onRemoved.addListener(id => { policy.pages.delete(id); inspection.stop(id); });
 browser.tabs.onUpdated.addListener((id, changes) => {
   if (changes.url) publish(policy.sameDocumentUrl(id, changes.url));
 });
+
+function inspect(details, action, page) {
+  const event = inspection.record(details, action, page);
+  if (event) report(event);
+}
 
 function report(msg) {
   try {
@@ -142,7 +153,10 @@ browser.webRequest.onBeforeRequest.addListener(
   async (details) => {
     // Transport policy is independent of filters, initialization and site exceptions.
     const transport = privateTransport(details);
-    if (transport) return transport;
+    if (transport) {
+      inspect(details, transport.cancel ? "transport-blocked" : "transport-upgraded", policy.pages.get(details.tabId));
+      return transport;
+    }
     const page = policy.observe(details);
     if (details.type === "main_frame") publish(page);
     let blocker;
@@ -151,10 +165,15 @@ browser.webRequest.onBeforeRequest.addListener(
       ({ blocker } = current); // whichever engine is active now, after any list update
     } catch (e) {
       // FAILED was reported; the app keeps navigation gated until the user decides.
+      inspect(details, "unavailable", page);
       return {};
     }
-    if (policy.disabled(page)) return {};
+    if (policy.disabled(page)) {
+      inspect(details, "off", page);
+      return {};
+    }
     const response = blocker.onBeforeRequest(browser, details) || {};
+    inspect(details, response.cancel ? "blocked" : response.redirectUrl ? "replaced" : "allowed", page);
     if (response.cancel || response.redirectUrl) {
       policy.count(page, details.requestId);
       publish(page);

@@ -250,4 +250,25 @@ Skip: %3$d duplicates, %4$d unsafe entries, %5$d separate-network addresses, %6$
     <string name="cookies_state_isolated">Off: content embedded from other sites gets a separate cookie jar for each site you visit (Gecko’s cookie isolation), so its cookies can’t follow you from site to site.</string>
     <string name="cookies_state_blocked">On: content embedded from other sites gets no cookies and no site storage.</string>
     <string name="cookies_note">Applies to normal and private tabs, for pages loaded after the change; use Reload for this page. Blocking can break embedded sign-in buttons, comments, captchas and some payment checks. Sites you open directly keep their own cookies. Shield’s Off for this site does not change this setting.</string>
+    <string name="inspector_open">Open request inspector</string>
+    <string name="inspector_title">Request inspector</string>
+    <string name="inspector_note">Horizon Shield’s decisions for requests this tab makes while the inspector is open, newest first, up to 200. Allowed means Shield let a request through, not that the server answered. Addresses show only the site; paths, queries and sign-in details are never shown. Cosmetic hiding and requests not tied to this tab are not listed. Nothing is saved: closing the inspector, switching tabs or closing the tab clears it.</string>
+    <string name="inspector_pause">Pause</string>
+    <string name="inspector_resume">Resume</string>
+    <string name="inspector_clear">Clear</string>
+    <string name="inspector_reload">Reload page</string>
+    <string name="inspector_close">Close inspector</string>
+    <string name="inspector_counts">Shown: %1$d · Older, discarded: %2$d</string>
+    <string name="inspector_paused">Paused: new requests are not recorded. Shield keeps protecting this tab.</string>
+    <string name="inspector_empty">No requests yet. Use Reload page to see a page load from the start.</string>
+    <string name="inspector_party_first">first-party</string>
+    <string name="inspector_party_third">third-party</string>
+    <string name="inspector_party_unknown">party unknown</string>
+    <string name="inspector_action_blocked">Blocked</string>
+    <string name="inspector_action_replaced">Replaced with a neutral stand-in</string>
+    <string name="inspector_action_allowed">Allowed</string>
+    <string name="inspector_action_off">Not filtered: Shield is off for this site</string>
+    <string name="inspector_action_upgraded">Private tab: upgraded to HTTPS</string>
+    <string name="inspector_action_transport_blocked">Private tab: insecure request blocked</string>
+    <string name="inspector_action_unavailable">Not filtered: Shield rules unavailable</string>
 </resources>

@@ -39,6 +39,18 @@ Automated PASS: 92 JVM tests, 155 host tests, Shield checks, lint/debug build an
 all six merged-release recipes. BUG-084/085/086 are Verified/Closed. Details:
 [`HANDOFF.md`](HANDOFF.md).
 
+**2026-10-30 Slice 8 — request inspector (debug app):** Shield panel → **Open request
+inspector** lists Horizon Shield's decision (Blocked, Replaced, Allowed, Off for this site,
+private-tab HTTPS upgrade/block) for each request the current tab makes while it is open:
+newest first, up to 200, with type, first-/third-party and only the scheme plus site (no
+path, query, port or subdomain). Opening never reloads; **Reload page** shows a load from
+the start. Pause, Clear and Close; switching or closing the tab clears it. In memory only,
+private tabs included. Allowed means Shield let it through, not that the server answered; no
+rule attribution, cosmetics or tab-less requests. Details:
+[`docs/REQUEST-INSPECTOR.md`](docs/REQUEST-INSPECTOR.md).
+**Device PASS (2026-10-30):** 225/225 phone tests, 25/25 server audits, restart 1/1 + audit;
+protected profile unchanged. Automated PASS: 124 JVM, 169 host, Shield 66, lint 0 errors.
+
 **2026-10-30 Slice 9 — third-party cookies (debug app; owner decisions):** embedded content
 from other sites keeps Gecko's cookie isolation by default (a separate cookie jar per site
 you visit), now set explicitly. Shield panel → **Block all third-party cookies** (off by
@@ -865,6 +877,8 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
 - No telemetry, no accounts, no Safe Browsing (off by default).
 - Third-party cookies are isolated per site by default (Gecko's cookie isolation, set
   explicitly); the Shield panel can block them entirely. No per-site cookie exceptions.
+- The request inspector is off until opened, covers one tab, shows only a scheme plus site
+  (or a generic label), and keeps at most 200 rows in memory. Nothing is saved or logged.
 - The engine's own traffic is limited to the three approved Mozilla Remote
   Settings hosts (certificate revocation, tracker lists, signatures). Check it
   on the phone with

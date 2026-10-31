@@ -41,6 +41,9 @@ class ShieldController(context: Context) {
     var connected: Boolean by mutableStateOf(false)
         private set
 
+    /** Slice 8: opt-in, in-memory decisions for one tab; cleared whenever the port changes. */
+    val inspector = RequestInspector { send(it) }
+
     fun bind(session: GeckoSession): ShieldPage = sessions.getOrPut(session) { ShieldPage() }.also {
         extension?.let { installSessionDelegate(session, it) }
     }
@@ -67,6 +70,7 @@ class ShieldController(context: Context) {
         port?.disconnect()
         port = candidate
         connected = true
+        inspector.reset()
         // BUG-076: a working reconnection replaces the previous port's disconnect notice.
         if (error == DISCONNECTED) error = null
         // BUG-083: generations count per Shield instance; a restarted one starts again from 1.
@@ -77,6 +81,7 @@ class ShieldController(context: Context) {
                 val json = message as? JSONObject ?: return
                 when (json.optString("event")) {
                     "STATE" -> decode(json.optJSONObject("page"))?.let { update(it) }
+                    "REQUEST" -> inspector.onEvent(json)
                     "MODE_RESULT" -> {
                         if (json.optInt("request", -1) != pendingRequest) return
                         pendingRequest = null
@@ -96,6 +101,7 @@ class ShieldController(context: Context) {
                 if (source !== port) return
                 port = null
                 connected = false
+                inspector.reset()
                 changing = false
                 pendingRequest = null
                 error = DISCONNECTED

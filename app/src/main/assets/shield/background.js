@@ -12967,9 +12967,98 @@ ${scripts.join("\n\n")}}
     return info.selectionVariants?.[`${s.easylist ? "10" : "01"}-${mode}`] || null;
   }
 
+  // src/inspector.js
+  var TYPES = /* @__PURE__ */ new Set([
+    "main_frame",
+    "sub_frame",
+    "stylesheet",
+    "script",
+    "image",
+    "imageset",
+    "font",
+    "object",
+    "object_subrequest",
+    "xmlhttprequest",
+    "ping",
+    "beacon",
+    "csp_report",
+    "media",
+    "websocket",
+    "web_manifest",
+    "speculative",
+    "xslt",
+    "other"
+  ]);
+  var SCHEMES = /* @__PURE__ */ new Set(["http", "https", "ws", "wss"]);
+  var ACTIONS = /* @__PURE__ */ new Set([
+    "blocked",
+    "replaced",
+    "allowed",
+    "off",
+    "transport-upgraded",
+    "transport-blocked",
+    "unavailable"
+  ]);
+  function inspectType(type) {
+    return TYPES.has(type) ? type : "other";
+  }
+  function inspectTarget(input) {
+    let url;
+    try {
+      url = new URL(input);
+    } catch {
+      return "unreadable address";
+    }
+    const scheme = url.protocol.slice(0, -1).toLowerCase();
+    if (!SCHEMES.has(scheme)) return scheme === "data" || scheme === "blob" ? scheme : "other scheme";
+    const host = url.hostname.toLowerCase().replace(/\.$/, "");
+    if (host.endsWith(".onion") || host.endsWith(".i2p")) return `${scheme} \xB7 separate network`;
+    if (host.startsWith("[") || /^[0-9.]+$/.test(host)) return `${scheme} \xB7 IP address`;
+    if (!host.includes(".")) return `${scheme} \xB7 local name`;
+    const parsed = parse(host, { allowPrivateDomains: true });
+    if (parsed.isIp) return `${scheme} \xB7 IP address`;
+    if (!parsed.domain || !/^[a-z0-9.-]{1,253}$/.test(parsed.domain)) return `${scheme} \xB7 unlisted site`;
+    return `${scheme}://${parsed.domain}`;
+  }
+  function party(details, page) {
+    if (details.type === "main_frame") return "first";
+    const request = siteKey(details.url.replace(/^ws/, "http"));
+    const top = page && siteKey(page.url);
+    if (!request || !top) return "unknown";
+    return request === top ? "first" : "third";
+  }
+  var Inspection = class {
+    constructor() {
+      this.tabId = null;
+    }
+    /** INSPECT {tabId, on}: starts for one tab (replacing any other), or stops. */
+    set(command) {
+      if (command?.on === true && Number.isInteger(command.tabId) && command.tabId >= 0) this.tabId = command.tabId;
+      else if (command?.on === false) this.tabId = null;
+    }
+    stop(tabId) {
+      if (tabId === void 0 || tabId === this.tabId) this.tabId = null;
+    }
+    /** The REQUEST event for this decision, or null when the tab is not being inspected. */
+    record(details, action, page) {
+      if (this.tabId === null || details.tabId !== this.tabId || !ACTIONS.has(action)) return null;
+      const time = Number.isFinite(details.timeStamp) ? Math.round(details.timeStamp) : Date.now();
+      return {
+        event: "REQUEST",
+        tabId: details.tabId,
+        t: time,
+        action,
+        type: inspectType(details.type),
+        target: inspectTarget(details.url),
+        party: party(details, page)
+      };
+    }
+  };
+
   // src/background.js
   var NATIVE_APP = "horizon";
   var policy = new SitePolicy();
+  var inspection = new Inspection();
   var nativePort = null;
   var initialize;
   var rejectConfiguration;
@@ -13016,10 +13105,13 @@ ${scripts.join("\n\n")}}
           runRevert(command);
         } else if (command?.command === "SHIELD_MODE" && Number.isInteger(command.request)) {
           runMode(command);
+        } else if (command?.command === "INSPECT") {
+          inspection.set(command);
         }
       });
       port.onDisconnect.addListener(() => {
         if (nativePort === port) nativePort = null;
+        inspection.stop();
         setTimeout(connectControls, 250);
       });
     } catch {
@@ -13030,10 +13122,17 @@ ${scripts.join("\n\n")}}
   function publish(page) {
     if (page) report({ event: "STATE", page: policy.snapshot(page) });
   }
-  browser.tabs.onRemoved.addListener((id) => policy.pages.delete(id));
+  browser.tabs.onRemoved.addListener((id) => {
+    policy.pages.delete(id);
+    inspection.stop(id);
+  });
   browser.tabs.onUpdated.addListener((id, changes) => {
     if (changes.url) publish(policy.sameDocumentUrl(id, changes.url));
   });
+  function inspect(details, action, page) {
+    const event = inspection.record(details, action, page);
+    if (event) report(event);
+  }
   function report(msg) {
     try {
       if (nativePort) nativePort.postMessage(msg);
@@ -13085,7 +13184,10 @@ ${scripts.join("\n\n")}}
   browser.webRequest.onBeforeRequest.addListener(
     async (details) => {
       const transport = privateTransport(details);
-      if (transport) return transport;
+      if (transport) {
+        inspect(details, transport.cancel ? "transport-blocked" : "transport-upgraded", policy.pages.get(details.tabId));
+        return transport;
+      }
       const page = policy.observe(details);
       if (details.type === "main_frame") publish(page);
       let blocker;
@@ -13093,10 +13195,15 @@ ${scripts.join("\n\n")}}
         await ready;
         ({ blocker } = current);
       } catch (e) {
+        inspect(details, "unavailable", page);
         return {};
       }
-      if (policy.disabled(page)) return {};
+      if (policy.disabled(page)) {
+        inspect(details, "off", page);
+        return {};
+      }
       const response = blocker.onBeforeRequest(browser, details) || {};
+      inspect(details, response.cancel ? "blocked" : response.redirectUrl ? "replaced" : "allowed", page);
       if (response.cancel || response.redirectUrl) {
         policy.count(page, details.requestId);
         publish(page);

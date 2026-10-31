@@ -324,9 +324,11 @@ private fun ShieldStrip(
     onToggleTools: () -> Unit,
 ) {
     var panel by remember { mutableStateOf(false) }
+    var inspecting by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    if (panel) ShieldPanel(engine, tab) { panel = false }
+    if (panel) ShieldPanel(engine, tab, inspect = { panel = false; inspecting = true }) { panel = false }
+    if (inspecting) RequestInspectorSheet(engine, tab) { inspecting = false }
     val openPanel = { keyboard?.hide(); focus.clearFocus(force = true); panel = true }
     val status = engine.shield
     val text = when {
