@@ -7,6 +7,17 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-30 night — Claude Code: BUG-091 fix, then Slice 8** (owner: "Fix BUG-091 then do
+  Slice 8"). Branch `main`.
+  - BUG-091 fix: `8fe9a0a`. Now Verified/Closed by the full run.
+  - Slice 8 request inspector: **`1b1805c`**.
+  - Debug full **225/225, 25/25 audits, restart 1/1**; protected profile unchanged.
+  - The first full run (187/225) failed because the phone had Bold text on and font size 1.3.
+    The committed tree without Slice 8 failed the same way, so it is environmental; logged as
+    **BUG-092** (Open). It passed after the owner turned Bold text off.
+  - Daily release 0.1.6 unchanged. Next free BUG-093. The ensuing docs commit leaves a clean
+    tree.
+
 - **2026-10-30 evening — Claude Code: review of Codex Slice 6b, then Slice 9** (owner: "Go
   over codex last session work. then continue onto the next slice"). Entered clean `main` at
   `8202300`. Codex's `7e39958`/`8520d31`/`8202300` reviewed. The import tokenizer is bounded
@@ -500,6 +511,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-30 night:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%, portrait. Debug app
+  on the `1b1805c` tree via connected tests, with the leave-installed flag. Release 0.1.6
+  untouched.
+  - Text settings: the owner turned Bold text off and set font size 0.85 for the run (gate A).
+    Whether to turn Bold text back on is the owner's choice.
+  - No reverse mappings left; no `vh-owner-*` guard copies left in `cache` or `no_backup`.
+
 - **2026-10-30 evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Debug app on the
   `645bc51` tree via connected tests, with the leave-installed flag. Release 0.1.6 untouched.
   The tests restored the owner's saved third-party-cookie choice (off). No reverse mappings left.
@@ -761,6 +779,29 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 8 (`1b1805c`), request inspector:**
+  - Shield panel → **Open request inspector**: Shield's decision for each request of the
+    current tab while it is open. Decisions: blocked, replaced, allowed, off for site,
+    private-tab upgrade/block, unavailable. Newest first, at most 200 rows, with a discarded
+    count.
+  - **Redaction in the background script** (`tools/shield/src/inspector.js`): scheme plus
+    registrable site, or a label (IP address, local name, separate network, unlisted site,
+    data, blob, other scheme). The app accepts only that closed vocabulary
+    (`InspectorBuffer.parse`).
+  - **Opt-in, one tab:** the `INSPECT {tabId, on}` command over the existing port. It stops on
+    close, tab switch, tab close and port disconnect. Opening never reloads; **Reload page**
+    is explicit. Pause keeps Shield protecting.
+  - **Storage:** in memory only, private tabs included; nothing saved or logged.
+  - **Layout:** the sheet is a single LazyColumn, so rows keep their room in landscape
+    (checked by screenshot).
+  - **Not included:** rule attribution, cosmetics, tab-less requests. Also no network
+    request, dependency, permission or manifest change.
+  - **Files:** patches `slice8-request-inspector-shield.py` and `slice8-request-inspector-app.py`;
+    the 25th audit is `request_inspector`; doc `docs/REQUEST-INSPECTOR.md`.
+- **BUG-091 (`8fe9a0a`):** owner test copies live in `no_backup`. A stale bookmark copy
+  makes the runner refuse until `tools/release/resolve_bookmark_guard.py` is run (details in
+  Bug Tracker).
 
 - **Slice 9 (`645bc51`), third-party cookies:**
   - **Before:** GeckoView 159's default was already cookie isolation
@@ -1583,6 +1624,25 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-30 night, Slice 8 `1b1805c` + BUG-091 `8fe9a0a`** (Pixel 9a / Android 17 / SDK
+  37, GeckoView 159):
+  - Automated PASS:
+    - lint 0 errors / 17 warnings (unchanged);
+    - JVM **124/124** (incl. `InspectorBufferTest`);
+    - host **169/169** + canary 16/16;
+    - Shield `npm test` **66/66** (incl. `inspector.test.mjs`);
+    - patch scripts re-run "already applied".
+  - Focused `RequestInspectorTest` (`phone-slice8-focused2`, after the LazyColumn change):
+    device PASS **2/2**, `verify_request_inspector.py` **31/31**, profile unchanged.
+  - Full `phone-slice8-full`: **FAIL 187/225**, refused before the audits. Cause: phone Bold
+    text + font 1.3 (BUG-092). The committed `8fe9a0a` built separately failed
+    `AccessibilityLayoutTest` identically. Profile unchanged.
+  - Full `phone-slice8-full2`, after owner gate A (Bold off, font 0.85): device PASS
+    **225/225, 25/25 audits**, profile unchanged. Restart `phone-slice8-restart`: **1/1 +
+    audit**.
+  - BUG-091 focused results: see the Bug Tracker.
+  - NOT RUN / owner (optional): the inspector on real sites; TalkBack reading rows.
 
 - **2026-10-30 Slice 9, `645bc51`** (Pixel 9a / Android 17 / SDK 37, GeckoView 159 = latest,
   pref checker against `FIREFOX_159_0_BUILD1` ok):
@@ -2887,6 +2947,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-30 night:** BUG-091 Verified/Closed (`8fe9a0a`, full run). New **BUG-092**
+  (medium, Open): with system Bold text the BUG-042/043 layout checks fail, and the suite
+  cascades through a leftover private tab. Reproduced without Slice 8; not caused by it.
+  Open: BUG-077, BUG-092. Next free **BUG-093**.
+
 - **2026-10-30 evening:** new **BUG-091** (low, Open), found in the review of Codex's
   `7e39958`. If a run is killed, the bookmark test guard leaves the debug profile's bookmarks
   deleted, with the only copy in purgeable `cacheDir`. A later run would also discard
@@ -3054,6 +3119,14 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-30 night:**
+  1. Text settings: turn Bold text back on (and pick your font size) if you use them. Until
+     BUG-092 is fixed, a full phone run needs Bold text off.
+  2. Optional look (debug app): Shield panel → Open request inspector on sites you use, then
+     Reload page. Optionally try TalkBack on the rows.
+
+  Slice 8 reaches the daily app only with a new personal release (a separate gate).
 
 - **2026-10-30 evening (optional look, debug app):**
   1. Open Shield panel → Third-party cookies and try **Block all third-party cookies** on
@@ -3312,6 +3385,22 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-30 night current:** Slice 8 is done in debug (`1b1805c`).
+
+Do **BUG-092** first, because the owner may use Bold text daily:
+1. Reproduce `AccessibilityLayoutTest` with Bold text on, which is an owner gate. Find out
+   why the address and Find fields shrink below the BUG-042 minimums, and fix the layout.
+2. Make the tests independent of the phone's text settings. Pin font weight as well as
+   scale in the geometry fixtures.
+3. Make tests that open private tabs close them even on failure.
+
+Acceptance:
+- `AccessibilityLayoutTest` passes with Bold text on and off;
+- the full suite passes with Bold text on.
+
+Then, in the agreed order, comes **Slice 10, download choices**. It includes Download image
+and Copy image through a Shield-filtered fetch path (deferred from Slice 2). BUG-077 remains.
 
 **2026-10-30 evening current:** Slice 9 is done in debug (`645bc51`). Next in the agreed order
 is **Slice 8, request inspector**:

@@ -1,11 +1,40 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-092`
+**Next free ID:** `BUG-093`
+
+### BUG-092 — With system Bold text on, the BUG-042 layout guarantees fail and the phone suite cascades
+- Found 2026-10-30, Claude Code, Slice 8 full run; severity medium (accessibility layout;
+  test-suite reliability).
+- Status: Open.
+- Device/build: Pixel 9a / Android 17 / SDK 37, debug. Reproduced on both the uncommitted
+  Slice 8 tree and committed `8fe9a0a` (built separately), so not caused by Slice 8. The same
+  tests passed in the Slice 9 full run earlier the same day.
+- Phone state at the time (read only, not changed): **Bold text on**
+  (`secure font_weight_adjustment` = 300), **font size 1.3**, portrait, one saved debug tab.
+- Repro: turn on Settings → Display → Bold text, then
+  `python tools\release\run_phone_suite.py --output logs\<new> --class-name com.voidhorizon.browser.AccessibilityLayoutTest`.
+- Expected: at a 280 dp window with 2× text the address field keeps ≥ 180 dp and Find ≥ 240 dp
+  (BUG-042); the tab switcher exposes the selected row (BUG-043).
+- Actual: address 117.7 dp, Find 165.7 dp, `tab_row_2` not found. Identical on both builds
+  (`logs/phone-slice8-diag-a11y`, comparison run of `8fe9a0a`). The test overrides the
+  font scale but not the font weight, so Bold text still widens the labels.
+- Full suite under these settings (`logs/phone-slice8-full`): 187/225; 38 failures in 18
+  classes. Failure types: elements out of reach ("Failed to inject touch input",
+  `performScrollTo` failed), a private tab left selected after
+  `AddressSuggestionPhoneTest:121`, and later classes inheriting it (the downloads helper saw
+  a private pending download, history recorded nothing, the private session outlived its tabs).
+  `RequestInspectorTest` and `ThirdPartyCookiesTest` passed in that run; profile unchanged.
+- Control: after the owner turned Bold text off and set the font size to 0.85, the same
+  tree passed 225/225 with 25/25 audits (`logs/phone-slice8-full2`). The settings are the
+  trigger. The owner chooses whether to turn Bold text back on.
+- Root cause: not yet established. The layout needs checking under bold text, and the tests
+  depend on the phone's text settings and do not clean up after an early failure.
+- Fix: none yet.
 
 ### BUG-091 — Bookmark test guard keeps the only owner copy in purgeable cache during a run
 - Found 2026-10-30, Claude Code review of Codex `7e39958`; low, test data safety (debug
   profile only).
-- Status: Fixed — awaiting verification (focused device PASS; full suite pending).
+- Status: Verified/Closed (2026-10-30, full suite PASS).
 - Device/build: static review of the `7e39958` debug test tree (Pixel 9a / Android 17 /
   GeckoView 159). Not reproduced on the phone; no owner loss observed.
 - Repro (static): `ProfileSafeRunner` → `OwnerBookmarkGuard.snapshot()` copies the debug
@@ -45,6 +74,10 @@
   - Automated PASS: host 167/167, lint 0 errors.
   - NOT RUN: a real interrupted run on the owner's profile, and the resolver's two choices
     on the real profile (covered on synthetic dirs only).
+  - Full suite with the fix (`logs/phone-slice8-full2`, tree `1b1805c`): device PASS
+    **225/225**, 25/25 audits; restart 1/1 + audit (`phone-slice8-restart`). Profile
+    unchanged; no `vh-owner-*` copy left in `cache` or `no_backup`.
+- Fixing commit: `8fe9a0a`.
 
 ### BUG-090 — Legacy fixture wrappers still target the old instrumentation runner
 - Found 2026-10-30 during integration review of `7e39958`; low, own test tooling regression.
