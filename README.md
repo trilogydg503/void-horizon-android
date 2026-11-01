@@ -9,18 +9,23 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-10-31 Slice 11 — PDF in a tab (debug, verification in progress):** owner chose
+**2026-10-31 Slice 11 — PDF in a tab (complete in debug):** owner chose
 direct inline opening with GeckoView's bundled PDF.js viewer and its Download action.
 No extra renderer, backend, permission or endpoint. Engine-confirmed PDF status explains
 that document contents are not inspected by Shield (BUG-095); PDF requests remain subject
 to the existing network/transport policy. [Details and verification](docs/PDF-TABS.md).
 Explicit attachment headers keep download confirmation (BUG-097). Focused PDF actions
-**6/6 + server audit PASS**; protected profile unchanged. Full phone gate pending.
+**6/6 + server audit PASS**. Full Pixel gate **251/251 tests, 29/29 audits,
+restart 1/1 + audit PASS**; protected profile unchanged. Implementation `df7a8de`.
+Automated PASS: lint, 143 JVM, 184 host, Shield 17 + 91, debug build and merged-release
+input audit. Real-document/sensory checks remain manual; personal release 0.1.6 unchanged.
+Next agreed feature: Slice 12, text size / force zoom.
 
 **2026-10-31 BUG-094 (test tooling):** the YouTube-controls fixture waits for a successful
 server response before a test can close its playing tab. Local playback alone no longer
 counts as acknowledged server evidence. Focused phone **2/2 + audit PASS**, host **2/2**;
-full gate pending. No browser/media or daily-release change.
+full **251/251 + 29/29 audits + restart PASS**, including YouTube controls. Verified/Closed
+in `e7bafa6`. No browser/media change in this fix.
 
 **2026-10-31 BUG-096 (release-check tooling):** preflight now recognizes Slice 10a's
 reviewed Copy image FileProvider and validates its exact authority, nonexported state,
@@ -47,9 +52,9 @@ how old the uBO YouTube rules are and what a newer Ghostery release would change
 - **Device PASS:** full **238/238**, **27/27** server audits, restart **1/1 + audit**, protected
   profile unchanged.
 - **Canary:** **5/5 PASS** (no ad seen in 5 plays).
-- **Not checked yet:** your signed-in on/off check on the phone.
+- **Owner-confirmed PASS:** signed-in on/off check (see the later uAssets entry above).
 
-Personal release 0.1.6 is unchanged. Next: Slice 10b.
+Personal release 0.1.6 is unchanged. The later Slice 10b and Slice 11 entries supersede this next-step note.
 
 **2026-10-31 Slice 10a — Download image / Copy image (debug app; owner decisions):**
 long-press a picture for **Download image** (an ordinary download: same confirmation,

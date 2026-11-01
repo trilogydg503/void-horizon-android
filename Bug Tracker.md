@@ -2,12 +2,12 @@
 
 **Next free ID:** `BUG-098`
 
-**Open:** `BUG-077` (release UI-smoke tooling), `BUG-094` (YouTube-controls audit report race).
+**Open:** `BUG-077` (release UI-smoke tooling).
 Engine/upstream gaps remain separately documented.
 
 ### BUG-097 — PDF attachment stalls with an "unknown external app" notice
 - Found 2026-10-31, Codex, Slice 11; medium, PDF/download compatibility.
-- Status: Fixed — awaiting full verification (focused PDF 6/6 + audit PASS).
+- Status: Verified/Closed (2026-10-31, focused + full phone gate).
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug Slice 11 tree.
 - Repro: controlled valid `application/pdf` with `Content-Disposition: attachment`;
   `logs/codex-slice11-idle` passes 5/6 scenarios but the attachment neither displays
@@ -15,8 +15,9 @@ Engine/upstream gaps remain separately documented.
   `ExternalSchemeBlocked(unknown)`. Screenshot `logs/pdf-attachment-state.png`.
 - Expected: native inline viewing or the existing explicit download flow, without
   treating a valid response as an attempt to launch another app.
-- Root cause: being traced at the test-owned navigation delegate; no scheme/security
-  exception has been added. The exact engine request must be established first.
+- Cause: Gecko's inline attachment conversion presents scheme-less navigation steps
+  rejected by the app's strict policy; the test-owned delegate captured the empty URI.
+  Preserving attachment download semantics avoids that conversion without a bypass.
 - Other idle PDF actions PASS: original-byte save, Find/Back, private Cancel,
   observed Shield block, and audio continuity. Protected profile unchanged.
 - Follow-up: the test-owned delegate recorded the real PDF URL followed by an exact
@@ -28,11 +29,14 @@ Engine/upstream gaps remain separately documented.
   retain the native viewer; explicit attachment headers use the existing confirmed
   download flow. `BUG-097-pdf-attachment-download-policy.py`; source check **25/25 PASS**
   at `FIREFOX_159_0_RELEASE`. Final focused `codex-slice11-attachment-policy`
-  **6/6 + PDF server audit PASS**, protected profile unchanged; full gate pending.
+  **6/6 + PDF server audit PASS**, protected profile unchanged.
+- Fixing commit: `df7a8de`. Full `logs/codex-slice11-full` **251/251, 29/29 audits,
+  restart 1/1 + audit PASS**, protected profile unchanged. Strict NavigationPolicy unchanged.
 
 ### BUG-096 — Release-input audit rejects Slice 10a's reviewed Copy image provider
 - Found 2026-10-31, Codex, Slice 11 release-input check; low, verification tooling integration.
 - Status: Verified/Closed (2026-10-31, host/tooling checks; app configuration unchanged).
+- Fixing commit: `d184d61`.
 - Repro: merge release metadata then `python tools/release/audit_release.py`: fails
   "Unreviewed provider may initialize itself at startup". Host suite also fails its
   positive release-manifest acceptance case with the same error.
@@ -54,7 +58,7 @@ Engine/upstream gaps remain separately documented.
 
 ### BUG-095 — Rendered native PDF keeps the ordinary HTML Shield status pending
 - Found 2026-10-31, Codex, Slice 11 capability probe; low, status clarity.
-- Status: Fixed — awaiting full verification (focused native viewer checks PASS).
+- Status: Verified/Closed (2026-10-31, focused + full phone gate).
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525,
   debug at `e7bafa6` plus PDF test fixture. Native `isPdfJs()` and rendered color marker PASS.
 - Repro: open a controlled application/pdf response; after it renders, the strip still says
@@ -66,12 +70,12 @@ Engine/upstream gaps remain separately documented.
 - Fix: engine-confirmed PDF state with navigation/session guards; explicit strip/notice,
   retaining disabled ordinary page-inspector controls when no HTML binding exists.
 - Verification: focused native probe 1/1 and PDF actions 6/6 + audit PASS; notice screenshot
-  inspected. Five JVM lifecycle/query-budget regressions PASS. Full gate pending.
+  inspected. Five JVM lifecycle/query-budget regressions PASS. Fixing commit `df7a8de`;
+  full **251/251, 29/29 audits, restart 1/1 + audit PASS**, protected profile unchanged.
 
 ### BUG-094 — YouTube-controls audit can miss the "playing" report of a run whose tab closes at once
 - Found 2026-10-31, Claude Code, Slice 10b full phone gate; low (test tooling; no product cause).
-- Status: **Fixed — awaiting verification** (2026-10-31; focused phone + host regressions PASS,
-  full gate to follow with Slice 11).
+- Status: **Verified/Closed** (2026-10-31; focused + full phone gate).
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525, debug on the
   uncommitted Slice 10b tree (no media or YouTube code changed).
 - Repro: full `logs/slice10b-full2` **244/244 tests PASS**, 27/28 audits; `youtube_controls`
@@ -93,6 +97,9 @@ Engine/upstream gaps remain separately documented.
   neither may prematurely advertise acknowledged evidence.
 - Device PASS (agent-observed): `logs/codex-bug094-focused` **2/2**, plus
   `verify_youtube_controls.py` PASS, protected profile unchanged. No application/media change.
+- Fixing commit: `e7bafa6`. Full `logs/codex-slice11-full` **251/251, 29/29 audits,
+  restart 1/1 + audit PASS**, including both YouTube-controls runs and their acknowledged
+  server reports. Four protected profile files unchanged.
 
 ### BUG-093 — HTTP redirect/isolation test fails its redirected-address assertion
 - Found 2026-10-31, Codex, full Bold-text follow-up of BUG-092; low test reliability

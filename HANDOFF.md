@@ -11,10 +11,14 @@ milestone; commit it in a docs commit.
   truthful Shield boundary (BUG-095) and supported attachment-download policy (BUG-097).
   Focused PDF **6/6 + server audit PASS**, native probe 1/1; protected profile unchanged.
   Local lint/JVM/debug build PASS (143 JVM), host 184/184, Shield 17 + 91,
-  merged-release audit PASS, engine prefs 25/25. Full phone gate pending.
+  merged-release audit PASS, engine prefs 25/25. Implementation **`df7a8de`**, branch `main`.
+  Final `logs/codex-slice11-full`: **251/251, 29/29 audits, restart 1/1 + audit PASS**,
+  profile unchanged. BUG-094/095/096/097 Verified/Closed; BUG-077 remains open.
   BUG-094 `e7bafa6`; BUG-096 `d184d61`. Personal release 0.1.6 unchanged.
+  The ensuing documentation/attributes commit records closure and leaves a clean tree.
 
-- **2026-10-31 — Codex BUG-094, then Slice 11:** entered clean `main` at `e8ea88b`.
+- **2026-10-31 — Codex early progress (superseded by final result above):**
+  BUG-094, then Slice 11; entered clean `main` at `e8ea88b`.
   Fixed the report race by waiting for complete successful server acknowledgement,
   not merely a local playing count. Two delayed/failed-response host regressions PASS;
   focused Pixel **2/2 + YouTube-controls audit PASS**, profile unchanged. Full gate pending.
@@ -604,6 +608,8 @@ Previous snapshot (2026-10-13, evening, Codex):
 - **2026-10-31 Codex PDF batch:** USB Pixel 9a / Android 17 / SDK 37, 80%, powered.
   Debug install-over/profile-preserving focused batches; owner confirmed phone idle.
   PDF notice and native viewer screenshots inspected. No phone settings changed.
+  Full/restart batches also PASS with APKs retained; final USB check 80%. No reverse
+  mappings or owner-recovery copies left. Personal release 0.1.6 untouched.
 
 - **2026-10-31 late evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Debug/test APKs
   of the uAssets tree, then of the 10b tree, installed over via `run_phone_suite.py`; the canary app built, installed
@@ -900,6 +906,7 @@ Previous snapshot (2026-10-13, evening, Codex):
   stale-callback guards, explicit PDF Shield status; inert two-page fixture, seven phone
   cases and strict server audit. Attachment headers use confirmed download via the
   Firefox-159-verified preference. Strict NavigationPolicy unchanged. See PDF-TABS.md.
+  Final implementation `df7a8de`; PDF fixture now marked binary in Git to preserve bytes.
 
 - **Slice 10b, Ask where to save each file** (`docs/DOWNLOADS.md`; patch
   `slice10b-ask-where-to-save.py`):
@@ -1865,7 +1872,17 @@ Previous milestones retained:
 - **2026-10-31 Codex focused:** BUG-094 2/2 + audit; native PDF probe 1/1; final PDF
   actions 6/6 + audit (`codex-slice11-attachment-policy`). All profile guards unchanged.
   Final local gate PASS: lint, 143 JVM, debug build, merged-release inputs; host 184,
-  Shield 17 + 91, prefs 25/25. Full phone gate pending; no signed release/R8 claim.
+  Shield 17 + 91, prefs 25/25. No signed release/R8 claim.
+- **Final device PASS (agent-observed):**
+  `python tools/release/run_phone_suite.py --output logs/codex-slice11-full`:
+  **251/251 tests, 29/29 audits, restart 1/1 + audit**, no failures/errors/skips.
+  Both YouTube-controls report acknowledgement and PDF server audit PASS. Protected
+  session/bookmarks/downloads/history SHA-256 values identical before/after. Owned
+  mappings/processes cleaned. No new canary needed: no Shield rule/engine change.
+  Local command: `.\gradlew.bat --no-daemon lintDebug testDebugUnitTest assembleDebug
+  processReleaseManifest mergeReleaseResources mergeReleaseAssets`; then
+  `python tools/release/audit_release.py` PASS. Host:
+  `python -m unittest discover -s tools/release -p "test_*.py"` 184/184 PASS.
 
 - **2026-10-31 late evening — Claude Code, Slice 10b** (Pixel 9a / Android 17 / SDK 37, 80%,
   USB powered):
@@ -3317,8 +3334,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **2026-10-31 Codex:** BUG-094 fixed, full-gate closure pending. BUG-095 PDF status and
-  BUG-097 attachment handling fixed with focused evidence; full gate pending. BUG-096
+- **2026-10-31 Codex:** BUG-094 (`e7bafa6`), BUG-095 PDF status and
+  BUG-097 attachment handling (`df7a8de`) Verified/Closed with full phone evidence. BUG-096
   release-audit integration Verified/Closed (host/tooling). Next free BUG-098; BUG-077 open.
 
 - **2026-10-31 late evening (Slice 10b):** new **BUG-094** (Open, low, test tooling): the
@@ -3810,8 +3827,11 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-10-31 Codex current:** finish full phone gate for BUG-094 and Slice 11, then record
-actual results and close verified bugs. Owner PDF choice is settled; no new choice needed.
+**2026-10-31 Codex current:** BUG-094 and Slice 11 are complete in debug with the full
+phone gate PASS. Next agreed feature is **Slice 12, text size / force zoom**. Inspect
+pinned Gecko APIs and current settings, preserve normal/private isolation and native UI
+font scaling, then cover page sizing/zoom, navigation persistence and media continuity
+with focused phone evidence plus the full gate. BUG-077 remains a separate tooling task.
 
 **2026-10-31 late evening current:** uAssets is the uBO filter source (`9ba2c65`) and Slice 10b
 is done in debug. Next in the agreed order is **Slice 11, PDF in a tab**: inspect what
@@ -4313,6 +4333,8 @@ without a network request needs explicit count/lifecycle coverage.
 - **2026-10-31 Codex:** no new app dependency/endpoint/permission; no signing or daily
   release change. Install-over only, profile guard, owned fixture cleanup and retained
   APKs. PDF contents are not claimed to be inspected; strict URL policy remains intact.
+  Final profile guard PASS, no mappings/recovery copies left; normal synthetic PDF
+  screenshots remain ignored/local. No private screenshot or owner browsing export.
 
 - **2026-10-31 evening:** fixture ports and mappings were owned and removed by the runner; the
   canary script cleared only its own package. No uninstall, profile clearing, settings change,

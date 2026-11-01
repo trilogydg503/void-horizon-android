@@ -72,10 +72,16 @@ is not required to build or run the browser.
 - Focused PDF actions: **6/6 device PASS**, plus strict server audit PASS
   (`codex-slice11-attachment-policy`): byte-identical native Download, private Cancel,
   Find/Back, attachment confirmation, Shield request prevention and continuing media
-  ticks. Protected profile unchanged. Full phone gate pending.
+  ticks. Protected profile unchanged.
 - Local lint/JVM/debug build PASS (143 JVM tests); host 184/184, Shield 17 + 91,
   merged-release input audit PASS. All 25 engine prefs verified against Firefox 159.
   Intermediate failed runs remain separate and are not accepted as verification.
+- Final **device PASS (agent-observed)** at `df7a8de`: `logs/codex-slice11-full`,
+  **251/251 tests, 29/29 server audits**, separate restart **1/1 + audit PASS**.
+  No failures/errors/skips. The PDF audit proves one arrival per viewed document,
+  no extra fetch when saving, no blocked-PDF arrival and continuing playback ticks.
+  Four protected profile files unchanged; project fixture mappings removed.
+  BUG-094/095/097 Verified/Closed; personal release 0.1.6 unchanged.
 - Pending owner checks: real PDFs, pinch zoom/text selection, TalkBack, encrypted/
   malformed/large documents and sensory media continuity. No signed release or R8
   runtime claim is made by this debug slice.
