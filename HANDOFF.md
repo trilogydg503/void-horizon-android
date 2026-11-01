@@ -7,12 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-11-01 daily rebuild in progress:** owner requested rebuild after Slice 12.
-  Entered clean `main` at `4990a7a`. Bump 0.1.6/7 → 0.1.7/8; same existing personal
-  key, no profile wipe. Latest behavior gate 258/258, 30/30 audits, restart PASS.
-  Release build, candidate/R8 checks, live canary and install-over pending. Phone
-  is USB Pixel 9a / Android 17 / SDK 37, 80%, powered; release process not running.
-  No agreed Slice 13. Next recorded code task remains BUG-077 release UI-smoke tooling.
+- **2026-11-01 daily 0.1.7 installed:** owner requested rebuild after Slice 12.
+  Entered clean `main` at `4990a7a`; release source **`00fce2c`**, version **0.1.7/8**.
+  Same key; install-over 0.1.6, firstInstallTime unchanged; installed APK hash matches
+  candidate. Release/lint/146 JVM, Shield 17 + 91, clean-probe/control, APK/R8 preflight,
+  live canary **5/5 PASS**. Basic launch: saved Strict Shield active, lists updated,
+  media NONE(0). No page input or owner-profile fixture acceptance. Latest debug behavior
+  gate remains 258/258, 30/30 audits, restart PASS; no exact-release full gate claimed.
+  USB Pixel 9a / Android 17 / SDK 37, 80%, powered. No agreed Slice 13; next recorded
+  task is BUG-077 release UI-smoke tooling. BUG-077 open; next free BUG-103.
+  The ensuing final documentation commit leaves a clean tree.
 
 - **2026-11-01 final — Slice 12 complete in debug:** branch `main`, app implementation
   **`e77904c`**, accessibility test hardening **`15556e9`**. Final `logs/slice12-final`
@@ -637,6 +641,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-01 daily update:** 0.1.7/8 installed over 0.1.6/7 on USB Pixel 9a / Android
+  17 / SDK 37, 80%. Same certificate; first install remains 2026-10-23 15:42:09. Release
+  app was not running before install; launched once and left resumed, idle media.
+  No settings changes, fixture browsing, reverse mappings or temporary canary captures.
+
 - **2026-11-01 final:** USB Pixel 9a / Android 17 / SDK 37, powered, 80%. Final
   debug/test install-over and restart PASS; APKs retained. Release package still reports
   0.1.6. No project reverse mappings or owner recovery copies left; phone settings unchanged.
@@ -940,6 +949,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Daily 0.1.7 (`00fce2c`):** only the version bump is new code in this rebuild;
+  existing verified HTML import, cookie controls, inspector, image/save-as choices,
+  PDF tabs, text/zoom and YouTube work now reach the personal app. Existing signing
+  identity retained; R8 archived with this APK. See PERSONAL-APK.md for hashes/limits.
 
 - **Final Slice 12:** native text-only scaling (Follow Android or 75–200%) and optional
   force zoom, scrollable Reset/Done panel, no automatic reload/session replacement.
@@ -1921,6 +1935,20 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **Personal 0.1.7 automated PASS:** `lintDebug testDebugUnitTest :app:assembleRelease
+  :app:assembleCanary`; 146 JVM; Shield 17 + 91. Release probe scan CLEAN and canary
+  positive control complete. Signed candidate preflight PASS: same installed certificate,
+  0.1.7/8, 25 assets, source `00fce2c`, archived exact-build R8 records. Installed APK
+  SHA-256 equals signed candidate. These do not establish broad release runtime acceptance.
+- **Canary device PASS (agent-observed):** `2026-11-01_0704.json`, 5/5, no refusal/ad
+  detected in these plays; fresh cached and bundled coverage 34/34. Owner apps unchanged;
+  canary profile cleared. `00fce2c+dirty` is a docs-only marker (PERSONAL-APK draft during
+  the run); app/build/assets were committed, both APKs built in the same Gradle run.
+- **Basic daily update/launch device PASS:** targeted install-over Success, original
+  firstInstallTime retained; MainActivity resumed (305 ms `am start -W`), Strict Shield
+  active with 183,643 rules, list update completed, media NONE(0), no playback service.
+  No page input sent. Full release acceptance/UI smoke/sensory checks NOT RUN.
 
 - **Final automated PASS:** `.\gradlew.bat --no-daemon lintDebug testDebugUnitTest
   assembleDebug processReleaseManifest mergeReleaseResources mergeReleaseAssets`;
@@ -3410,6 +3438,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Daily 0.1.7:** no new defect discovered. BUG-077 remains Open; preflight/canary/basic
+  launch do not close its UI-smoke failure. Next free BUG-103.
+
 - **Final:** BUG-098/099/100 fixed in `e77904c`, BUG-101/102 in `15556e9`, all
   Verified/Closed with final full phone evidence. BUG-101's original timeout trigger
   remains partly unattributed; no product layout fix claimed. BUG-077 remains Open,
@@ -3614,6 +3645,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Daily 0.1.7 installed:** requested rebuild/install complete. Optional real-site,
+  new-control, TalkBack and audible checks remain owner/manual. Owner-profile fixture
+  acceptance and BUG-077 UI smoke were not run; preserve that boundary on follow-up.
 
 - **2026-11-01 rebuild:** personal signing/build/install authorized by the current
   request. No repeat approval needed. Full fixture acceptance on the daily profile
@@ -3924,6 +3959,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-01 after daily update:** no agreed Slice 13. Next recorded bounded task is
+**BUG-077 release UI-smoke tooling**: make the harness open and close only its own
+New Tab for licence checks; retain strict fixture-tab cleanup and add a host regression.
+Prepare reviewable verification before any owner-profile fixture run. Daily version is
+now 0.1.7, not 0.1.6. Follow any new owner priority.
 
 **2026-11-01 final current:** Slice 12 is complete in debug; no further numbered slice
 was agreed. Next bounded code task is the remaining **BUG-077 release UI-smoke tooling**:
@@ -4436,6 +4477,12 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Daily update:** no uninstall/data clear/key replacement. Existing daily profile kept
+  via same-key update; no claim of byte-hashing the nondebuggable release profile. No
+  owner-profile fixtures/input; basic launch only. Same signing material stays outside
+  Git; APK/R8/preflight records are ignored/local. Canary isolation PASS; its data cleared,
+  no project reverse mappings or remote UI/screenshot temporaries left.
 
 - **Final:** protected profile and preference checks PASS; no project mappings or
   recovery copies left. APKs retained, no uninstall/wipe/settings change. Screenshots

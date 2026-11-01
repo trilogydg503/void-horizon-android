@@ -9,10 +9,13 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-11-01 personal release 0.1.7 preparation:** owner requested the daily-app
-rebuild. Version 0.1.7/8 packages the completed work through Slice 12, using the
-existing personal signing identity and install-over procedure. Build/signature/
-canary/install verification is in progress; installed daily app is still 0.1.6.
+**2026-11-01 daily app updated to 0.1.7/8:** completed work through Slice 12 is now
+installed over 0.1.6 with the same key and profile retained. Release build, APK/R8
+preflight and clean-probe checks PASS; isolated YouTube canary **5/5 PASS**. Installed
+APK matches the candidate hash. Basic launch: saved Strict Shield active, lists updated,
+media idle. No page input or owner-profile fixture acceptance was run. Details and APK
+hash: [Personal APK](docs/PERSONAL-APK.md). No agreed Slice 13; next recorded task is
+**BUG-077 release UI-smoke tooling**.
 
 **2026-11-01 Slice 12 — page text & zoom (complete in debug):**
 Tools → **Page text & zoom** offers Follow Android (default), fixed 75–200% text
@@ -24,8 +27,8 @@ Focused phone **3/3 preference recovery**, **4/4 display actions + server audit 
 protected profile unchanged. Final Pixel **258/258 tests, 30/30 audits, restart 1/1 +
 audit PASS**. Local lint/build, 146 JVM, 190 host, Shield 17 + 91, merged-release input
 audit and 26/26 engine prefs PASS. Implementation `e77904c`; accessibility test fixes
-`15556e9`. BUG-098–102 Verified/Closed; BUG-077 remains open. Personal release **0.1.6
-unchanged**; TalkBack, visual preference and audible acceptance remain manual.
+`15556e9`. BUG-098–102 Verified/Closed; BUG-077 remains open. The later **0.1.7** daily
+update above includes this work; TalkBack, visual preference and audible acceptance remain manual.
 The first full run was 256/258; its two accessibility-fixture failures are preserved
 separately, followed by 8/8 focused + audit and the final complete PASS.
 

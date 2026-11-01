@@ -139,3 +139,10 @@ refusal. The 13:38 run logged `refusal: []` in all 310 samples.
 | 2026-10-31 13:30 | 857c4fe+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312013; EasyPrivacy · 202610312020; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
 | 2026-10-31 13:38 | 857c4fe+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312023; EasyPrivacy · 202610312020; uBlock filters (YouTube subset) · v2.20.1 · c18718adc33e (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
 | 2026-10-31 15:21 | ead7d80+dirty | GeckoView 159.0.20261022150525 | EasyList · 202610312205; EasyPrivacy · 202610312205; uBlock filters (YouTube subset) · uAssets 54f9fa9ce2a5 · resources v2.20.1 (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
+| 2026-11-01 07:11 | 00fce2c+dirty | GeckoView 159.0.20261022150525 | EasyList · 202611011455; EasyPrivacy · 202611011455; uBlock filters (YouTube subset) · uAssets 54f9fa9ce2a5 · resources v2.20.1 (in-app update: updated) | 5 | 5 | 0 | 0 | PASS | automated |
+
+2026-11-01 provenance: `+dirty` above reflects the personal-release documentation
+draft written during the run. App/build/assets stayed committed at `00fce2c`;
+release and canary APKs were built together. Owner apps remained unchanged, and
+the throwaway canary profile was cleared before/after. This is agent-observed
+coverage of these five plays, separate from owner sound/real-site acceptance.

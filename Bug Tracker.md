@@ -120,6 +120,8 @@ Engine/upstream gaps remain separately documented.
 - Found 2026-10-31, Codex, Slice 11 release-input check; low, verification tooling integration.
 - Status: Verified/Closed (2026-10-31, host/tooling checks; app configuration unchanged).
 - Fixing commit: `d184d61`.
+- 2026-11-01 follow-up: actual signed 0.1.7 candidate preflight PASS, including
+  the binary provider/path-resource policy. Release image-action UI acceptance NOT RUN.
 - Repro: merge release metadata then `python tools/release/audit_release.py`: fails
   "Unreviewed provider may initialize itself at startup". Host suite also fails its
   positive release-manifest acceptance case with the same error.
@@ -649,6 +651,8 @@ failures and their corrections are retained in HANDOFF; next free ID stays BUG-0
 - Severity: low (test tooling; no product defect). Found 2026-10-27 night (Claude Code) on
   personal release 0.1.3, right after release acceptance PASS on the owner's profile.
 - Status: Open.
+- 2026-11-01: daily 0.1.7 rebuild/install/basic launch PASS; UI smoke NOT RUN on the
+  owner's profile. This tooling defect remains the next recorded task after Slice 12.
 - Device/build: Pixel 9a, Android 17 / SDK 37, release 0.1.3 (versionCode 4, `5a11e09`).
 - Repro: owner profile with one restored web-page tab → `release_acceptance.py --mode
   release …` (opens the fixture tab) → `python tools\release\release_ui_smoke.py --adb <adb>

@@ -31,6 +31,46 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.7 — 2026-11-01 (installed over 0.1.6)
+
+Owner requested the daily rebuild after Slice 12. Built from **`00fce2c`**,
+versionCode **8**, with the existing personal key. Adds bookmark HTML import
+(6b), third-party cookie controls (9), request inspection (8), image actions and
+save-as choice (10), inline PDFs (11), page text/force zoom (12), and the reviewed
+YouTube settings/direct-uAssets work completed since 0.1.6.
+
+`logs/personal-release/Void-Horizon-0.1.7-arm64.apk`, **208,170,276 bytes**
+(+73,784 vs 0.1.6). SHA-256:
+`2bd02da36890c06a783dc69275af17da11a6abc6d65646f10486119fd62c1940`.
+Certificate SHA-256:
+`d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5`.
+The installed 0.1.6 APK was pulled and its signature independently verified:
+same certificate. R8 evidence: `logs/personal-release/r8-0.1.7/`.
+
+- Release/canary build, lint and 146 JVM tests PASS; Shield offline tests 17 + 91 PASS.
+- Version-only bump follows Slice 12's debug **258/258, 30/30 audits, restart 1/1 +
+  audit PASS** (`15556e9`); no full debug rerun claimed for the metadata-only bump.
+- Release APK **CLEAN**; positive canary control found every probe marker.
+- `preflight-0.1.7.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, 0.1.7/8, 25 assets,
+  certificate/source/R8 evidence checked against `00fce2c`.
+- Gecko pinned = latest 159; uAssets master moved +0/-0 YouTube rules, newer Ghostery
+  resources unchanged. No dependency/filter update performed for this rebuild.
+- Live YouTube canary `test-results/youtube-canary/2026-11-01_0704.json`: **5/5 PASS**,
+  no ad/refusal detected in this run, 0 failures/inconclusive. Bundled and freshly
+  cached rule coverage **34/34**; EasyList/EasyPrivacy 202611011455. Canary data cleared
+  before/after; protected app PIDs/install times unchanged. The run's `+dirty` marker
+  reflects this documentation draft; app/build/assets stayed at committed `00fce2c`.
+- Before install: daily app not running. Targeted `adb install -r` **Success**;
+  version 0.1.7/8, firstInstallTime unchanged **2026-10-23 15:42:09**. Pulled installed
+  APK SHA-256 equals the candidate above. No uninstall, profile wipe or key replacement.
+- Basic launch **device PASS (agent-observed)**: MainActivity resumed, 305 ms launch
+  reported by `am start -W`; saved Strict protection active (183,643 rules,
+  YouTube video ads enabled), automatic list update completed. Media session NONE(0),
+  no playback service. No page input sent. Bounded evidence in
+  `logs/personal-release/first-launch-0.1.7.txt`; no reverse mappings/temp captures left.
+- Owner-profile fixture acceptance and BUG-077 UI smoke **NOT RUN**; sensory and
+  real-site checks remain separate. No public distribution or profile transfer.
+
 ## Personal release 0.1.6 — 2026-10-30 (installed over 0.1.5)
 
 Adds per-list Shield controls (Slice 7c, Codex), local address-bar suggestions and Bing
