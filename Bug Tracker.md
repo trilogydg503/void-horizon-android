@@ -7,7 +7,8 @@ Engine/upstream gaps remain separately documented.
 
 ### BUG-094 — YouTube-controls audit can miss the "playing" report of a run whose tab closes at once
 - Found 2026-10-31, Claude Code, Slice 10b full phone gate; low (test tooling; no product cause).
-- Status: **Open**.
+- Status: **Fixed — awaiting verification** (2026-10-31; focused phone + host regressions PASS,
+  full gate to follow with Slice 11).
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525, debug on the
   uncommitted Slice 10b tree (no media or YouTube code changed).
 - Repro: full `logs/slice10b-full2` **244/244 tests PASS**, 27/28 audits; `youtube_controls`
@@ -21,8 +22,14 @@ Engine/upstream gaps remain separately documented.
   with the document. Timing-dependent, like BUG-075.
 - Evidence: focused rerun `logs/slice10b-ytc-rerun` 2/2 + `verify_youtube_controls.py` device
   PASS (agent-observed), run 2 had its `playing` report.
-- Proposed fix (not applied): in the closing test, wait for the page title's `playing=` count
-  before closing the tab, or have the fixture page report with `navigator.sendBeacon`.
+- Fix: `tools/patches/BUG-094-youtube-report-ack.py`. A local `playing=` count alone would
+  still precede the report request. The fixture now publishes `reportedPlaying` only after
+  a successful fetch response body completes; the shared play helper waits for that before
+  either test can close its tab. Reports omit credentials; the server audit remains strict.
+- Automated PASS: two Node-VM host regressions delay the response/body or return failure;
+  neither may prematurely advertise acknowledged evidence.
+- Device PASS (agent-observed): `logs/codex-bug094-focused` **2/2**, plus
+  `verify_youtube_controls.py` PASS, protected profile unchanged. No application/media change.
 
 ### BUG-093 — HTTP redirect/isolation test fails its redirected-address assertion
 - Found 2026-10-31, Codex, full Bold-text follow-up of BUG-092; low test reliability

@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-31 — Codex BUG-094, then Slice 11:** entered clean `main` at `e8ea88b`.
+  Fixed the report race by waiting for complete successful server acknowledgement,
+  not merely a local playing count. Two delayed/failed-response host regressions PASS;
+  focused Pixel **2/2 + YouTube-controls audit PASS**, profile unchanged. Full gate pending.
+  Baseline lint/JVM/debug build PASS; Gecko pinned = latest. uAssets master moved but
+  YouTube subset diff is +0/-0; newer Ghostery resources unchanged. No rule/dependency
+  update performed. Slice 11 research: pinned AAR contains native PDF.js and `isPdfJs()`;
+  phone probe/options preparation next. Personal release 0.1.6 unchanged.
+
 - **2026-10-31 late evening — Claude Code: owner YouTube check, uAssets as the uBO source**
   (owner: "With the switch on and of, didn't see one ad. Reloaded it multiple times and no
   ads! Also, add in the extra download source 🤖🦾🌍 then on to Slice 10b"). Entered clean

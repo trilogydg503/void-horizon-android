@@ -77,6 +77,9 @@ class YouTubeMediaControlsTest {
         compose.waitUntil(20_000) { tab.title == "ytc $run idle" && !tab.loading }
         tapPlay()
         compose.waitUntil(20_000) { app.media().playing && MediaPlaybackService.running }
+        // BUG-094: playing locally is not proof the server received its report.
+        // The fixture publishes this only after the complete successful response.
+        compose.waitUntil(10_000) { Regex(" reportedPlaying=[1-9][0-9]*").containsMatchIn(tab.title) }
         val controller = compose.runOnIdle {
             MediaController(InstrumentationRegistry.getInstrumentation().targetContext, app.media().sessionToken)
         }

@@ -9,6 +9,11 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-31 BUG-094 (test tooling):** the YouTube-controls fixture waits for a successful
+server response before a test can close its playing tab. Local playback alone no longer
+counts as acknowledged server evidence. Focused phone **2/2 + audit PASS**, host **2/2**;
+full gate pending. No browser/media or daily-release change.
+
 **2026-10-31 late evening — Slice 10b, Ask where to save each file (debug app):** a switch in
 Downloads, off by default. When on, each download opens Android's save-as picker; Cancel saves
 nothing, and there is a 5-minute limit. Private tabs follow it.
