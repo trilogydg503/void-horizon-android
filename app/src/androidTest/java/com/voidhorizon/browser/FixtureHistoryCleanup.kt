@@ -31,6 +31,7 @@ class FixtureHistoryCleanup : RunListener() {
         OwnerDownloadGuard.snapshot()
         OwnerFilterChoiceGuard.snapshot()
         OwnerDownloadSettingGuard.snapshot()
+        OwnerPageDisplayGuard.snapshot()
     }
 
     // BUG-092: all classes share one process. A private tab a failed test left open would stay
@@ -45,6 +46,7 @@ class FixtureHistoryCleanup : RunListener() {
         OwnerSessionGuard.restore()
         OwnerFilterChoiceGuard.restore()
         OwnerDownloadSettingGuard.restore()
+        OwnerPageDisplayGuard.restore()
         OwnerBookmarkGuard.restore()
     }
 

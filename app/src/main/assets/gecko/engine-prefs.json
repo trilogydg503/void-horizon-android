@@ -2,6 +2,12 @@
   "_comment": "VOID HORIZON engine (GeckoView) prefs. Single source of truth: read by the app at startup and by tools/gecko/check_gecko_prefs.py on every Gecko bump. Every entry must name where Gecko defines or reads it, so a renamed pref is caught instead of failing silently. Policy: docs/ARCHITECTURE.md section 7.1.",
   "prefs": [
     {
+      "name": "browser.display.os-zoom-behavior",
+      "value": 2,
+      "why": "GeckoRuntimeSettings.fontSizeFactor feeds the native TextScaleFactor. Firefox 159 defaults to mode 1 (full-page zoom); mode 2 makes Page text percentages scale text only (BUG-099). No automatic reload or network behavior is added.",
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
+    },
+    {
       "name": "browser.download.open_pdf_attachments_inline",
       "value": false,
       "why": "PDFs served inline use the bundled viewer; explicit attachment headers use the existing confirmed download flow. GeckoView 159 attachment conversion emits scheme-less navigation requests (BUG-097); do not weaken navigation policy to permit them.",

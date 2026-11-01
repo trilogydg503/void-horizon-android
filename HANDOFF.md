@@ -7,6 +7,19 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-01 Codex Slice 12 in progress:** entered clean `main` at `30587c5`.
+  Native page text controls (Follow Android, 75–200%) and opt-in force zoom, shared
+  normal/private preference, no automatic reload. Pinned AAR/source APIs inspected;
+  baseline lint/JVM/debug PASS, host 190/190 PASS. Full gate pending.
+  Initial local implementation PASS: 146 JVM, lint/debug/test APK; Shield 17 + 91.
+  Guard phone 3/3 PASS. Initial display 1/4: BUG-098 temporary-title waits, BUG-099
+  native full-page/text zoom policy mismatch. Both patched; phone rerun pending.
+  All 26 engine prefs found in Firefox 159; no weakened navigation policy.
+  Final focused **4/4 + audit PASS**, profile unchanged (`slice12-focused-final`),
+  after correcting BUG-100's nested pixel-helper synchronization. Normal screenshots
+  inspected; 150% text leaves nontext pixel height unchanged. Full gate next.
+  No engine/list/dependency/signing change; personal release 0.1.6 unchanged.
+
 - **2026-10-31 Codex Slice 11 implementation:** native inline PDFs, explicit Download,
   truthful Shield boundary (BUG-095) and supported attachment-download policy (BUG-097).
   Focused PDF **6/6 + server audit PASS**, native probe 1/1; protected profile unchanged.
@@ -605,6 +618,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-01 Slice 12:** one authorized USB Pixel 9a, Android 17 / SDK 37,
+  71%, charging. Explicit selected-device commands; no phone settings changed.
+
 - **2026-10-31 Codex PDF batch:** USB Pixel 9a / Android 17 / SDK 37, 80%, powered.
   Debug install-over/profile-preserving focused batches; owner confirmed phone idle.
   PDF notice and native viewer screenshots inspected. No phone settings changed.
@@ -901,6 +917,12 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Slice 12:** `PageDisplaySettings`, scrollable accessible radio/switch dialog,
+  three JVM policy cases, native rendering/gesture/media scenarios, recoverable
+  owner preference guard and strict server audit. See PAGE-DISPLAY.md. Existing
+  source changes use three exact-anchor Python patches with verified no-op support.
+  Follow-up patches record BUG-098/099/100 and the nontext geometry assertion.
 
 - **2026-10-31 Slice 11:** native PDF recognition with bounded event-driven checks,
   stale-callback guards, explicit PDF Shield status; inert two-page fixture, seven phone
@@ -1868,6 +1890,15 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-01 Slice 12:** baseline `lintDebug testDebugUnitTest assembleDebug` PASS.
+  Startup Gecko pinned = latest 159; advisory index current. uAssets moved +0/-0 in
+  the YouTube subset, Ghostery resources unchanged; no update performed. Toolchain
+  primary compatibility docs rechecked. Host 190/190 PASS with project-local TEMP;
+  an initial restricted attempt had environment/process errors, not accepted as PASS.
+  Final focused display 4/4 + server audit PASS; guard 3/3 PASS. All protected profile
+  files unchanged. Final local lint/JVM/debug and merged-release input audit PASS;
+  26/26 prefs source-verified. Full phone gate pending.
 
 - **2026-10-31 Codex focused:** BUG-094 2/2 + audit; native PDF probe 1/1; final PDF
   actions 6/6 + audit (`codex-slice11-attachment-policy`). All profile guards unchanged.
@@ -3334,6 +3365,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-01 Slice 12:** BUG-098 reload assertions, BUG-099 native text-zoom mode,
+  BUG-100 pixel-helper synchronization fixed with focused 4/4 + audit; full gate pending.
+  BUG-077 remains open; next free BUG-101.
+
 - **2026-10-31 Codex:** BUG-094 (`e7bafa6`), BUG-095 PDF status and
   BUG-097 attachment handling (`df7a8de`) Verified/Closed with full phone evidence. BUG-096
   release-audit integration Verified/Closed (host/tooling). Next free BUG-098; BUG-077 open.
@@ -3528,6 +3563,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Slice 12:** no decision blocks implementation. Owner visual preference/TalkBack
+  and audible continuity remain manual; automated playback is separate evidence.
 
 - **2026-10-31 PDF:** inline preference settled: open in tab. Real-document selection,
   pinch zoom, TalkBack, unusual documents and audible continuity remain owner/manual
@@ -3826,6 +3864,9 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-01 current:** finish focused native text/zoom/guard tests and the full
+phone gate for Slice 12, inspect screenshots, commit implementation and final evidence.
 
 **2026-10-31 Codex current:** BUG-094 and Slice 11 are complete in debug with the full
 phone gate PASS. Next agreed feature is **Slice 12, text size / force zoom**. Inspect
@@ -4329,6 +4370,10 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Slice 12:** install over only, retain APKs; recoverable page-display preference
+  isolation in no_backup, synthetic fixtures only, no automatic page reload or media
+  lifecycle change. No new dependency/endpoint/permission or personal release action.
 
 - **2026-10-31 Codex:** no new app dependency/endpoint/permission; no signing or daily
   release change. Install-over only, profile guard, owned fixture cleanup and retained

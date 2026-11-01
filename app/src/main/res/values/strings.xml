@@ -294,4 +294,12 @@ Skip: %3$d duplicates, %4$d unsafe entries, %5$d separate-network addresses, %6$
     <string name="inspector_action_unavailable">Not filtered: Shield rules unavailable</string>
     <string name="pdf_shield_status">Horizon Shield is ready · PDF viewer (contents not inspected)</string>
     <string name="pdf_document_note">PDF document · Download below saves a copy after confirmation. Horizon Shield can filter the PDF request; document contents are not inspected.</string>
+    <string name="page_display_title">Page text &amp; zoom</string>
+    <string name="page_display_note">For web pages in all normal and private tabs. Reload an open page yourself if needed. Browser controls still follow Android.</string>
+    <string name="page_text_system">Follow Android font size</string>
+    <string name="page_text_percent">%1$d%%</string>
+    <string name="page_force_zoom">Allow zoom on pages that disable it</string>
+    <string name="page_force_zoom_note">Allows pinch zoom despite page restrictions. Does not reload the page.</string>
+    <string name="page_display_done">Done</string>
+    <string name="page_display_reset">Reset</string>
 </resources>

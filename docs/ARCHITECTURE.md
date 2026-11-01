@@ -67,6 +67,15 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+Slice 12 adds `engine/PageDisplaySettings` and `ui/PageDisplayButton`: global local
+web text size and force zoom via public native runtime APIs, applied before first
+navigation and without a settings-triggered reload/session replacement. Follow Android
+is the default; fixed text disables automatic following before setting its factor.
+The supported `browser.display.os-zoom-behavior=2` pref selects text-only scaling;
+Firefox 159's default mode 1 otherwise magnifies the entire page (BUG-099).
+Normal/private sessions share only these explicit preferences. No page bridge or new
+dependency/endpoint. See [PAGE-DISPLAY.md](PAGE-DISPLAY.md).
+
 Slice 11 uses GeckoView's existing bundled PDF.js viewer. `PdfDocumentState` guards
 native `isPdfJs()` recognition across navigation/session changes and bounds event-driven
 queries. The strip/notice distinguishes PDFs from ordinary HTML Shield bindings; no

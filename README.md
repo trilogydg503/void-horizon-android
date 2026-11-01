@@ -9,6 +9,15 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-01 Slice 12 — page text & zoom (debug, verification in progress):**
+Tools → **Page text & zoom** offers Follow Android (default), fixed 75–200% text
+sizes and optional zoom on pages that disable it. Reset restores the defaults.
+One local setting applies to normal and private tabs. Browser controls still follow
+Android. Settings never reload pages or interrupt playback; reload a page yourself
+if needed. [Behavior and verification](docs/PAGE-DISPLAY.md).
+Focused phone **3/3 preference recovery**, **4/4 display actions + server audit PASS**;
+protected profile unchanged. Local 146 JVM, 190 host, Shield 17 + 91 PASS. Full gate pending.
+
 **2026-10-31 Slice 11 — PDF in a tab (complete in debug):** owner chose
 direct inline opening with GeckoView's bundled PDF.js viewer and its Download action.
 No extra renderer, backend, permission or endpoint. Engine-confirmed PDF status explains

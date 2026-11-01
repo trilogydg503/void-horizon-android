@@ -1,9 +1,49 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-098`
+**Next free ID:** `BUG-101`
 
 **Open:** `BUG-077` (release UI-smoke tooling).
+**Fixed, full gate pending:** `BUG-098`, `BUG-099`, `BUG-100` (Slice 12).
 Engine/upstream gaps remain separately documented.
+
+### BUG-100 — Nontext pixel test nests Compose synchronization on the UI thread
+- Found 2026-11-01, Codex, Slice 12 verification; low, test helper.
+- Status: Fixed — awaiting full verification (focused class 4/4 + audit PASS).
+- Repro: `logs/slice12-focused-fixed` 3/4, profile unchanged. The new marker-height
+  helper resolves GeckoView through runOnIdle inside another runOnIdle, which Compose
+  correctly rejects. Text-only mode, private scaling, zoom/reset and media otherwise PASS.
+- Fix: resolve the visible view before the UI capture block. Keep the nontext pixel
+  assertion and strict audit; rerun the full focused class.
+- `BUG-100-display-pixel-capture.py`; final focused `logs/slice12-focused-final`
+  **4/4 + server audit PASS**, profile unchanged. Full gate pending.
+
+### BUG-099 — Native text-size factor follows full-page zoom instead of text-only scaling
+- Found 2026-11-01, Codex, Slice 12 development; medium, page-display semantics.
+- Status: Fixed — awaiting full verification (200% normal/private focused cases PASS).
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, uncommitted Slice 12.
+- Repro: set native fontSizeFactor 2, load the controlled 20px text fixture. Runtime
+  reports 2 but DOM height stays 20; text-size assertions fail in normal/private modes.
+- Cause: Firefox 159 `LookAndFeel::SystemZoomSettings` routes TextScaleFactor through
+  `browser.display.os-zoom-behavior`, whose default 1 means full-page zoom. Value 2
+  selects text zoom. The Java API's historical description alone was insufficient.
+- Expected: fixed text percentages scale text, preserving nontext page dimensions.
+- Fix preparation: pin the supported text-only mode in engine-prefs.json with its
+  defining StaticPrefList.yaml; verify the pinned source, then rerun actual phone evidence.
+- Applied `BUG-099-native-text-zoom-mode.py`; 26/26 prefs verified at Firefox 159.
+  Focused normal/private reports now 40px at 200%; final focused **4/4 + audit PASS**,
+  including unchanged nontext pixel height at 150%. Full gate pending.
+
+### BUG-098 — New display tests dereference a temporary blank title during reload
+- Found 2026-11-01, Codex, Slice 12 focused batch; low, test tooling.
+- Status: Fixed — awaiting full verification (zoom reload/reset now passes).
+- Repro: `logs/slice12-focused` 1/4, profile unchanged. Text and zoom reload waits throw
+  NullPointerException while the engine replaces the previous acknowledged fixture title.
+- Expected: bounded waits tolerate the intermediate document state and require the new
+  acknowledged dimensions. No product navigation failure was established.
+- Fix: nullable title-derived geometry during waits, keeping final assertions
+  and server evidence strict. Zoom already reached 2.33x; playback case passed.
+- `BUG-098-display-reload-waits.py`; final focused **4/4 + audit PASS**, protected
+  profile unchanged. Full gate pending.
 
 ### BUG-097 — PDF attachment stalls with an "unknown external app" notice
 - Found 2026-10-31, Codex, Slice 11; medium, PDF/download compatibility.
