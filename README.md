@@ -9,6 +9,11 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-01 personal release 0.1.7 preparation:** owner requested the daily-app
+rebuild. Version 0.1.7/8 packages the completed work through Slice 12, using the
+existing personal signing identity and install-over procedure. Build/signature/
+canary/install verification is in progress; installed daily app is still 0.1.6.
+
 **2026-11-01 Slice 12 — page text & zoom (complete in debug):**
 Tools → **Page text & zoom** offers Follow Android (default), fixed 75–200% text
 sizes and optional zoom on pages that disable it. Reset restores the defaults.

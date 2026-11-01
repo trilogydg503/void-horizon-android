@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-01 daily rebuild in progress:** owner requested rebuild after Slice 12.
+  Entered clean `main` at `4990a7a`. Bump 0.1.6/7 → 0.1.7/8; same existing personal
+  key, no profile wipe. Latest behavior gate 258/258, 30/30 audits, restart PASS.
+  Release build, candidate/R8 checks, live canary and install-over pending. Phone
+  is USB Pixel 9a / Android 17 / SDK 37, 80%, powered; release process not running.
+  No agreed Slice 13. Next recorded code task remains BUG-077 release UI-smoke tooling.
+
 - **2026-11-01 final — Slice 12 complete in debug:** branch `main`, app implementation
   **`e77904c`**, accessibility test hardening **`15556e9`**. Final `logs/slice12-final`
   **258/258, 30/30 audits, restart 1/1 + audit PASS**, zero failures/errors/skips.
@@ -3607,6 +3614,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-11-01 rebuild:** personal signing/build/install authorized by the current
+  request. No repeat approval needed. Full fixture acceptance on the daily profile
+  and sensory checks remain separate; rebuild alone does not authorize profile browsing.
 
 - **Slice 12:** no implementation blocker. In the debug app, Tools → Page text & zoom:
   choose a comfortable size, try pinch zoom and Reset, and optionally check TalkBack/
