@@ -3,13 +3,13 @@
 **Next free ID:** `BUG-103`
 
 **Open:** `BUG-077` (release UI-smoke tooling).
-**Fixed, full gate pending:** `BUG-098`–`BUG-102` (Slice 12 and accessibility fixtures).
 Engine/upstream gaps remain separately documented.
 
 ### BUG-102 — Accessibility assertion rereads live clipped geometry across layout changes
 - Found 2026-11-01, Codex, full Slice 12 gate; low, test synchronization.
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug `e77904c`.
-- Status: Fixed — awaiting full verification (focused accessibility 8/8 + audit PASS).
+- Status: Verified/Closed (2026-11-01, focused + final full phone gate).
+- Fixing commit: `15556e9`.
 - Repro: `logs/slice12-full` 256/258; regular/bold Find assertion fails while its
   message reports 271.61905dp, above the unchanged 240dp threshold. The message and
   condition independently read a live node's clipped bounds off the UI thread.
@@ -20,11 +20,14 @@ Engine/upstream gaps remain separately documented.
 - `BUG-101-102-accessibility-snapshots.py`: one measured-width snapshot, visible bounds
   retained for diagnostics. Geometry fixtures check measured width; full UI reflow/IME
   coverage remains separate. `logs/slice12-accessibility` **8/8 + audit PASS**, profile unchanged.
+- Final `logs/slice12-final`: **258/258, 30/30 audits, restart 1/1 + audit PASS**;
+  all four protected profile files unchanged and page-display preferences restored.
 
 ### BUG-101 — Accessibility fixture replaces content before Activity/root readiness
 - Found 2026-11-01, Codex, full Slice 12 gate; low, test readiness; cause not fully established.
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug `e77904c`.
-- Status: Fixed — awaiting full verification (focused accessibility 8/8 + audit PASS).
+- Status: Verified/Closed (2026-11-01, focused + final full phone gate).
+- Fixing commit: `15556e9`.
 - Repro: first short-window case in `logs/slice12-full` times out waiting for the
   replacement fixture root. Other accessibility cases and all seven new Slice 12 cases
   execute; protected profile unchanged. Audits/restart correctly not run after failure.
@@ -37,21 +40,26 @@ Engine/upstream gaps remain separately documented.
   generation-specific root readiness and bounded failure diagnostics. Focused **8/8 +
   audit PASS**, including the delayed-resume regression and new button's 48dp target.
   Original timeout trigger remains partly unattributed; no product layout fix claimed.
+- Final **258/258, 30/30 audits, restart 1/1 + audit PASS**, protected profile unchanged.
 
 ### BUG-100 — Nontext pixel test nests Compose synchronization on the UI thread
 - Found 2026-11-01, Codex, Slice 12 verification; low, test helper.
-- Status: Fixed — awaiting full verification (focused class 4/4 + audit PASS).
+- Status: Verified/Closed (2026-11-01, focused + final full phone gate).
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug Slice 12 tree.
+- Fixing commit: `e77904c`.
 - Repro: `logs/slice12-focused-fixed` 3/4, profile unchanged. The new marker-height
   helper resolves GeckoView through runOnIdle inside another runOnIdle, which Compose
   correctly rejects. Text-only mode, private scaling, zoom/reset and media otherwise PASS.
 - Fix: resolve the visible view before the UI capture block. Keep the nontext pixel
   assertion and strict audit; rerun the full focused class.
 - `BUG-100-display-pixel-capture.py`; final focused `logs/slice12-focused-final`
-  **4/4 + server audit PASS**, profile unchanged. Full gate pending.
+  **4/4 + server audit PASS**, profile unchanged. Final **258/258, 30/30 audits,
+  restart 1/1 + audit PASS**, protected profile unchanged.
 
 ### BUG-099 — Native text-size factor follows full-page zoom instead of text-only scaling
 - Found 2026-11-01, Codex, Slice 12 development; medium, page-display semantics.
-- Status: Fixed — awaiting full verification (200% normal/private focused cases PASS).
+- Status: Verified/Closed (2026-11-01, focused + final full phone gate).
+- Fixing commit: `e77904c`.
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, uncommitted Slice 12.
 - Repro: set native fontSizeFactor 2, load the controlled 20px text fixture. Runtime
   reports 2 but DOM height stays 20; text-size assertions fail in normal/private modes.
@@ -63,11 +71,14 @@ Engine/upstream gaps remain separately documented.
   defining StaticPrefList.yaml; verify the pinned source, then rerun actual phone evidence.
 - Applied `BUG-099-native-text-zoom-mode.py`; 26/26 prefs verified at Firefox 159.
   Focused normal/private reports now 40px at 200%; final focused **4/4 + audit PASS**,
-  including unchanged nontext pixel height at 150%. Full gate pending.
+  including unchanged nontext pixel height at 150%. Final **258/258, 30/30 audits,
+  restart 1/1 + audit PASS**, protected profile unchanged.
 
 ### BUG-098 — New display tests dereference a temporary blank title during reload
 - Found 2026-11-01, Codex, Slice 12 focused batch; low, test tooling.
-- Status: Fixed — awaiting full verification (zoom reload/reset now passes).
+- Status: Verified/Closed (2026-11-01, focused + final full phone gate).
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug Slice 12 tree.
+- Fixing commit: `e77904c`.
 - Repro: `logs/slice12-focused` 1/4, profile unchanged. Text and zoom reload waits throw
   NullPointerException while the engine replaces the previous acknowledged fixture title.
 - Expected: bounded waits tolerate the intermediate document state and require the new
@@ -75,7 +86,7 @@ Engine/upstream gaps remain separately documented.
 - Fix: nullable title-derived geometry during waits, keeping final assertions
   and server evidence strict. Zoom already reached 2.33x; playback case passed.
 - `BUG-098-display-reload-waits.py`; final focused **4/4 + audit PASS**, protected
-  profile unchanged. Full gate pending.
+  profile unchanged. Final **258/258, 30/30 audits, restart 1/1 + audit PASS**.
 
 ### BUG-097 — PDF attachment stalls with an "unknown external app" notice
 - Found 2026-10-31, Codex, Slice 11; medium, PDF/download compatibility.

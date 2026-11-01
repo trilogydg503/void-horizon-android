@@ -9,16 +9,20 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-11-01 Slice 12 — page text & zoom (debug, verification in progress):**
+**2026-11-01 Slice 12 — page text & zoom (complete in debug):**
 Tools → **Page text & zoom** offers Follow Android (default), fixed 75–200% text
 sizes and optional zoom on pages that disable it. Reset restores the defaults.
 One local setting applies to normal and private tabs. Browser controls still follow
 Android. Settings never reload pages or interrupt playback; reload a page yourself
 if needed. [Behavior and verification](docs/PAGE-DISPLAY.md).
 Focused phone **3/3 preference recovery**, **4/4 display actions + server audit PASS**;
-protected profile unchanged. Local 146 JVM, 190 host, Shield 17 + 91 PASS. Full gate pending.
-First full run was 256/258 with two accessibility-fixture races (BUG-101/102).
-Their focused correction passed 8/8 + server audit; final full rerun pending.
+protected profile unchanged. Final Pixel **258/258 tests, 30/30 audits, restart 1/1 +
+audit PASS**. Local lint/build, 146 JVM, 190 host, Shield 17 + 91, merged-release input
+audit and 26/26 engine prefs PASS. Implementation `e77904c`; accessibility test fixes
+`15556e9`. BUG-098–102 Verified/Closed; BUG-077 remains open. Personal release **0.1.6
+unchanged**; TalkBack, visual preference and audible acceptance remain manual.
+The first full run was 256/258; its two accessibility-fixture failures are preserved
+separately, followed by 8/8 focused + audit and the final complete PASS.
 
 **2026-10-31 Slice 11 — PDF in a tab (complete in debug):** owner chose
 direct inline opening with GeckoView's bundled PDF.js viewer and its Download action.
@@ -30,7 +34,7 @@ Explicit attachment headers keep download confirmation (BUG-097). Focused PDF ac
 restart 1/1 + audit PASS**; protected profile unchanged. Implementation `df7a8de`.
 Automated PASS: lint, 143 JVM, 184 host, Shield 17 + 91, debug build and merged-release
 input audit. Real-document/sensory checks remain manual; personal release 0.1.6 unchanged.
-Next agreed feature: Slice 12, text size / force zoom.
+Slice 12 is now complete in debug (entry above).
 
 **2026-10-31 BUG-094 (test tooling):** the YouTube-controls fixture waits for a successful
 server response before a test can close its playing tab. Local playback alone no longer

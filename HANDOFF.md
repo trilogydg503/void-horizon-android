@@ -7,7 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-11-01 Codex Slice 12 in progress:** entered clean `main` at `30587c5`.
+- **2026-11-01 final — Slice 12 complete in debug:** branch `main`, app implementation
+  **`e77904c`**, accessibility test hardening **`15556e9`**. Final `logs/slice12-final`
+  **258/258, 30/30 audits, restart 1/1 + audit PASS**, zero failures/errors/skips.
+  Four protected profile files unchanged; page-display preference values/key presence restored.
+  Local lint/build, 146 JVM, 190 host, Shield 17 + 91, merged-release audit and 26/26
+  prefs PASS. BUG-098–102 Verified/Closed; BUG-077 open; next free BUG-103. Personal
+  release 0.1.6 unchanged. The ensuing final docs commit leaves a clean tree.
+
+- **2026-11-01 Codex Slice 12 early progress (superseded above):** entered clean `main` at `30587c5`.
   Native page text controls (Follow Android, 75–200%) and opt-in force zoom, shared
   normal/private preference, no automatic reload. Pinned AAR/source APIs inspected;
   baseline lint/JVM/debug PASS, host 190/190 PASS. Full gate pending.
@@ -622,6 +630,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-01 final:** USB Pixel 9a / Android 17 / SDK 37, powered, 80%. Final
+  debug/test install-over and restart PASS; APKs retained. Release package still reports
+  0.1.6. No project reverse mappings or owner recovery copies left; phone settings unchanged.
+
 - **2026-11-01 Slice 12:** one authorized USB Pixel 9a, Android 17 / SDK 37,
   71%, charging. Explicit selected-device commands; no phone settings changed.
 
@@ -921,6 +933,14 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **Final Slice 12:** native text-only scaling (Follow Android or 75–200%) and optional
+  force zoom, scrollable Reset/Done panel, no automatic reload/session replacement.
+  `browser.display.os-zoom-behavior=2` corrects Gecko 159's default full-page interpretation.
+  Normal/private share an explicit local preference, with no stored site/private URL.
+  Seven new device tests, three JVM cases, six host-audit cases and recoverable owner
+  settings guard. Test-only lifecycle/generation/geometry hardening preserves accessibility
+  thresholds. App `e77904c`; tests `15556e9`; details in PAGE-DISPLAY.md.
 
 - **Slice 12:** `PageDisplaySettings`, scrollable accessible radio/switch dialog,
   three JVM policy cases, native rendering/gesture/media scenarios, recoverable
@@ -1894,6 +1914,20 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **Final automated PASS:** `.\gradlew.bat --no-daemon lintDebug testDebugUnitTest
+  assembleDebug processReleaseManifest mergeReleaseResources mergeReleaseAssets`;
+  146 JVM, lint/build and merged-release input audit PASS. Final test-only lint PASS.
+  `python -m unittest discover -s tools/release -p "test_*.py"`: 190/190;
+  `npm.cmd test` in tools/shield: 17 + 91; pinned-pref check 26/26.
+- **Final device PASS (agent-observed):** `python tools/release/run_phone_suite.py
+  --output logs/slice12-final`: 258/258, all 30 audits, restart 1/1 + audit, no skips.
+  Focused guard 3/3; display 4/4 + audit; accessibility 8/8 + audit. Normal screenshots
+  inspected. Exact document counts prove settings did not reload the pages; rendered
+  text, unchanged nontext pixels, real pinch/reset and continuing media ticks observed.
+  Profile byte hashes unchanged; preference restoration checks passed. Initial failed
+  runs remain separate; first full 256/258 was not upgraded or used as accepted evidence.
+  No signed/R8 runtime claim, new rule/engine build or live YouTube canary in this scope.
 
 - **2026-11-01 Slice 12:** baseline `lintDebug testDebugUnitTest assembleDebug` PASS.
   Startup Gecko pinned = latest 159; advisory index current. uAssets moved +0/-0 in
@@ -3369,6 +3403,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **Final:** BUG-098/099/100 fixed in `e77904c`, BUG-101/102 in `15556e9`, all
+  Verified/Closed with final full phone evidence. BUG-101's original timeout trigger
+  remains partly unattributed; no product layout fix claimed. BUG-077 remains Open,
+  next free BUG-103.
+
 - **2026-11-01 Slice 12:** BUG-098 reload assertions, BUG-099 native text-zoom mode,
   BUG-100 pixel-helper synchronization fixed with focused 4/4 + audit; full gate pending.
   BUG-101/102 accessibility fixture synchronization fixed with focused 8/8 + audit;
@@ -3568,6 +3607,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **Slice 12:** no implementation blocker. In the debug app, Tools → Page text & zoom:
+  choose a comfortable size, try pinch zoom and Reset, and optionally check TalkBack/
+  audible continuity. These manual checks are NOT RUN, separate from the completed
+  automated/device gate. Daily app changes require a separately authorized personal release.
 
 - **Slice 12:** no decision blocks implementation. Owner visual preference/TalkBack
   and audible continuity remain manual; automated playback is separate evidence.
@@ -3869,6 +3913,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-01 final current:** Slice 12 is complete in debug; no further numbered slice
+was agreed. Next bounded code task is the remaining **BUG-077 release UI-smoke tooling**:
+inspect the smoke script, give it its own New Tab instead of assuming a release UI node
+already exists, preserve the owner profile, and prepare focused verification. Release
+APK generation/signing/install remain separate owner gates. Follow any new owner priority.
 
 **2026-11-01 current:** finish focused native text/zoom/guard tests and the full
 phone gate for Slice 12, inspect screenshots, commit implementation and final evidence.
@@ -4375,6 +4425,11 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **Final:** protected profile and preference checks PASS; no project mappings or
+  recovery copies left. APKs retained, no uninstall/wipe/settings change. Screenshots
+  are normal synthetic fixtures only, local and ignored. No new endpoint/dependency/
+  permission or native/page messaging bridge. Personal release 0.1.6 unchanged.
 
 - **Slice 12:** install over only, retain APKs; recoverable page-display preference
   isolation in no_backup, synthetic fixtures only, no automatic page reload or media

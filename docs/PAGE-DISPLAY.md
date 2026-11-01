@@ -27,7 +27,8 @@ bridge, custom renderer, dependency, permission or network source is added.
 
 Firefox 159 routes its font-size factor through the OS zoom policy, whose default
 is full-page zoom. The source-verified `browser.display.os-zoom-behavior=2` selects
-text-only zoom (BUG-099); its definition is in `StaticPrefList.yaml`. The phone
+text-only zoom (BUG-099); its definition is in
+[StaticPrefList.yaml](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_159_0_RELEASE/modules/libpref/init/StaticPrefList.yaml). The phone
 checks include a nontext pixel control as well as text geometry.
 
 The APIs were checked in the pinned GeckoView 159 AAR and its
@@ -48,7 +49,13 @@ central Javadoc alone is not pinned-version verification.
   browsing modes; the nontext marker's pixel height is unchanged. Actual pinch zoom
   exceeds 1.2x then resets to 1x. Panel and normal text screenshots inspected.
 - Final local lint/JVM/debug build and merged-release input audit PASS; all 26
-  engine prefs verified against Firefox 159. Full phone gate pending.
+  engine prefs verified against Firefox 159.
+- Final **device PASS (agent-observed)** at `15556e9` (app implementation `e77904c`):
+  `python tools/release/run_phone_suite.py --output logs/slice12-final`, **258/258
+  tests, 30/30 server audits, restart 1/1 + audit PASS**; zero failures/errors/skips.
+  Four protected profile files are byte-identical; page-display preference values/key
+  presence restored and recovery copies removed. Project reverse mappings removed.
+  BUG-098–102 Verified/Closed. Debug install-over only; personal release 0.1.6 unchanged.
 - First full gate (`slice12-full`): **256/258**, profile unchanged. Two existing
   accessibility cases exposed readiness/live-geometry races (BUG-101/102); audits
   and restart correctly NOT RUN. Test-only fixes retain the width/size thresholds
