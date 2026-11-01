@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-10-31 Codex Slice 11 implementation:** native inline PDFs, explicit Download,
+  truthful Shield boundary (BUG-095) and supported attachment-download policy (BUG-097).
+  Focused PDF **6/6 + server audit PASS**, native probe 1/1; protected profile unchanged.
+  Local lint/JVM/debug build PASS (143 JVM), host 184/184, Shield 17 + 91,
+  merged-release audit PASS, engine prefs 25/25. Full phone gate pending.
+  BUG-094 `e7bafa6`; BUG-096 `d184d61`. Personal release 0.1.6 unchanged.
+
 - **2026-10-31 — Codex BUG-094, then Slice 11:** entered clean `main` at `e8ea88b`.
   Fixed the report race by waiting for complete successful server acknowledgement,
   not merely a local playing count. Two delayed/failed-response host regressions PASS;
@@ -594,6 +601,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-10-31 Codex PDF batch:** USB Pixel 9a / Android 17 / SDK 37, 80%, powered.
+  Debug install-over/profile-preserving focused batches; owner confirmed phone idle.
+  PDF notice and native viewer screenshots inspected. No phone settings changed.
+
 - **2026-10-31 late evening:** Pixel 9a, Android 17 / SDK 37, USB powered, 80%. Debug/test APKs
   of the uAssets tree, then of the 10b tree, installed over via `run_phone_suite.py`; the canary app built, installed
   and cleared by its own script. No reverse mappings left. Release 0.1.6 untouched.
@@ -884,6 +895,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-10-31 Slice 11:** native PDF recognition with bounded event-driven checks,
+  stale-callback guards, explicit PDF Shield status; inert two-page fixture, seven phone
+  cases and strict server audit. Attachment headers use confirmed download via the
+  Firefox-159-verified preference. Strict NavigationPolicy unchanged. See PDF-TABS.md.
 
 - **Slice 10b, Ask where to save each file** (`docs/DOWNLOADS.md`; patch
   `slice10b-ask-where-to-save.py`):
@@ -1845,6 +1861,11 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-10-31 Codex focused:** BUG-094 2/2 + audit; native PDF probe 1/1; final PDF
+  actions 6/6 + audit (`codex-slice11-attachment-policy`). All profile guards unchanged.
+  Final local gate PASS: lint, 143 JVM, debug build, merged-release inputs; host 184,
+  Shield 17 + 91, prefs 25/25. Full phone gate pending; no signed release/R8 claim.
 
 - **2026-10-31 late evening — Claude Code, Slice 10b** (Pixel 9a / Android 17 / SDK 37, 80%,
   USB powered):
@@ -3296,6 +3317,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-10-31 Codex:** BUG-094 fixed, full-gate closure pending. BUG-095 PDF status and
+  BUG-097 attachment handling fixed with focused evidence; full gate pending. BUG-096
+  release-audit integration Verified/Closed (host/tooling). Next free BUG-098; BUG-077 open.
+
 - **2026-10-31 late evening (Slice 10b):** new **BUG-094** (Open, low, test tooling): the
   `youtube_controls` audit missed the `playing` report of the run whose test closes the tab
   right after playback starts (fixture reports via `new Image().src`). Tests 244/244 passed;
@@ -3486,6 +3511,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-10-31 PDF:** inline preference settled: open in tab. Real-document selection,
+  pinch zoom, TalkBack, unusual documents and audible continuity remain owner/manual
+  checks, separate from this bounded debug slice. No release action requested.
 
 - **2026-10-31 late evening — Slice 10b real picker round trip (debug app):** Downloads → turn
   on **Ask where to save each file**. On any site, start a download, tap **Download**, and
@@ -3780,6 +3809,9 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-10-31 Codex current:** finish full phone gate for BUG-094 and Slice 11, then record
+actual results and close verified bugs. Owner PDF choice is settled; no new choice needed.
 
 **2026-10-31 late evening current:** uAssets is the uBO filter source (`9ba2c65`) and Slice 10b
 is done in debug. Next in the agreed order is **Slice 11, PDF in a tab**: inspect what
@@ -4277,6 +4309,10 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-10-31 Codex:** no new app dependency/endpoint/permission; no signing or daily
+  release change. Install-over only, profile guard, owned fixture cleanup and retained
+  APKs. PDF contents are not claimed to be inspected; strict URL policy remains intact.
 
 - **2026-10-31 evening:** fixture ports and mappings were owned and removed by the runner; the
   canary script cleared only its own package. No uninstall, profile clearing, settings change,

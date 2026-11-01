@@ -89,6 +89,9 @@ class BrowserTab(
     /** Find in page; closes (and clears highlights) on navigation, tab switch, close and crash. */
     val find = FindInPage { session.takeIf { open } }
 
+    /** Slice 11: native PDF.js recognition, cleared at every document/session boundary. */
+    val pdf = PdfDocumentState()
+
     /** Long-press menu for a link or image (Slice 2); closes on navigation, tab switch, close and crash. */
     var linkMenu: LinkMenu? by mutableStateOf(null)
         private set
@@ -178,6 +181,7 @@ class BrowserTab(
     fun close() {
         if (!open) return
         open = false
+        pdf.reset()
         permissions.invalidate()
         prompts.close()
         linkMenu = null
@@ -231,6 +235,7 @@ class BrowserTab(
 
     fun load(target: String) {
         if (!open) return
+        pdf.reset()
         httpWarning = false
         notice = null
         permissions.navigate("") // BUG-032: reject old-document consent synchronously.
@@ -247,8 +252,8 @@ class BrowserTab(
         session.loadUri(target)
     }
 
-    fun goBack() { httpWarning = false; permissions.navigate(""); session.goBack() }
-    fun goForward() { httpWarning = false; permissions.navigate(""); session.goForward() }
+    fun goBack() { pdf.reset(); httpWarning = false; permissions.navigate(""); session.goBack() }
+    fun goForward() { pdf.reset(); httpWarning = false; permissions.navigate(""); session.goForward() }
     fun reload() {
         permissions.navigate("") // BUG-032: a queued reload cannot retain a consent prompt.
         when {
@@ -303,6 +308,7 @@ class BrowserTab(
 
     /** Replace a crashed/killed session. Nothing reloads (or plays) until the user asks. */
     private fun recoverFromCrash() {
+        pdf.reset()
         notice = null
         val again = lastRequestedUrl
         fullScreen = false
@@ -328,6 +334,18 @@ class BrowserTab(
         s.permissionDelegate = permissions
         s.promptDelegate = prompts
         return s
+    }
+
+    /** Native API only: PDF viewer scripts never receive an app messaging bridge. */
+    private fun inspectPdf(source: GeckoSession) {
+        if (!open || source !== session || loading || httpWarning || notice is TabNotice.LoadFailed) return
+        val address = url
+        if (!address.startsWith("https://") && !address.startsWith("http://")) return
+        val token = pdf.beginProbe() ?: return
+        source.isPdfJs().accept({ nativePdf ->
+            if (open && source === session && url == address && !loading && !httpWarning &&
+                notice !is TabNotice.LoadFailed) pdf.accept(token, nativePdf == true)
+        }, { /* Recognition failure never disables browsing or creates a PDF claim. */ })
     }
 
     private var warningLocation: String? = null
@@ -441,6 +459,7 @@ class BrowserTab(
 
         override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String>? {
             if (!open || session !== this@BrowserTab.session) return null
+            pdf.reset()
             loading = false
             failedUrl = uri
             val kind = LoadFailure.from(error.code, error.category)
@@ -465,6 +484,7 @@ class BrowserTab(
     private inner class Progress : GeckoSession.ProgressDelegate {
         override fun onPageStart(session: GeckoSession, url: String) {
             if (session === this@BrowserTab.session) {
+                pdf.reset()
                 permissions.navigate("") // No consent for an uncommitted target or a previous document.
                 find.close() // A new document: old matches and highlights are gone.
                 prompts.pageStarted()
@@ -486,6 +506,7 @@ class BrowserTab(
                     warningLocation = null
                 }
                 if (success && !httpWarning && notice is TabNotice.LoadFailed) notice = null
+                if (success) inspectPdf(session)
             }
         }
 
@@ -499,6 +520,7 @@ class BrowserTab(
             if (session === this@BrowserTab.session &&
                 !(restoringAddress != null && title.isNullOrEmpty())) {
                 if (title == HttpErrorPage.TITLE) return
+                inspectPdf(session)
                 this@BrowserTab.title = title.orEmpty()
                 onChanged()
                 // Only names an entry the engine already reported as a visit; blank titles never erase one.
@@ -556,6 +578,7 @@ class BrowserTab(
                 prompts.reset()
                 linkMenu = null
                 find.close()
+                pdf.reset()
                 notice = TabNotice.Crashed
             }
         }

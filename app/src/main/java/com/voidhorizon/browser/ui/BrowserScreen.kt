@@ -126,6 +126,7 @@ fun BrowserScreen(
                                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         }
                         ShieldStrip(engine, tab, toolsExpanded) { toolsExpanded = !toolsExpanded }
+                        if (tab.pdf.showing) PdfDocumentNotice()
                         if (toolsExpanded) {
                             FlowRow(verticalArrangement = Arrangement.Center) {
                                 SearchOptions(tab.searchSettings)
@@ -340,6 +341,7 @@ private fun ShieldStrip(
         status is ShieldStatus.Starting -> stringResource(R.string.shield_starting)
         status is ShieldStatus.Active && status.ruleset == "none" -> stringResource(R.string.shield_active_none)
         status is ShieldStatus.Active -> when {
+            tab.pdf.showing -> stringResource(R.string.pdf_shield_status)
             !engine.protection.connected || tab.protection.state?.url != tab.url -> stringResource(R.string.shield_ready_strip)
             tab.protection.state?.off == true -> stringResource(R.string.shield_site_off_strip)
             engine.updates.lists?.strict == true -> stringResource(R.string.shield_on_strip_strict)

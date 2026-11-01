@@ -292,4 +292,6 @@ Skip: %3$d duplicates, %4$d unsafe entries, %5$d separate-network addresses, %6$
     <string name="inspector_action_upgraded">Private tab: upgraded to HTTPS</string>
     <string name="inspector_action_transport_blocked">Private tab: insecure request blocked</string>
     <string name="inspector_action_unavailable">Not filtered: Shield rules unavailable</string>
+    <string name="pdf_shield_status">Horizon Shield is ready · PDF viewer (contents not inspected)</string>
+    <string name="pdf_document_note">PDF document · Download below saves a copy after confirmation. Horizon Shield can filter the PDF request; document contents are not inspected.</string>
 </resources>

@@ -67,6 +67,15 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+Slice 11 uses GeckoView's existing bundled PDF.js viewer. `PdfDocumentState` guards
+native `isPdfJs()` recognition across navigation/session changes and bounds event-driven
+queries. The strip/notice distinguishes PDFs from ordinary HTML Shield bindings; no
+page bridge, custom renderer or dependency is added. Explicit attachment responses
+keep the existing confirmation/storage path via the source-verified
+`browser.download.open_pdf_attachments_inline=false` preference (BUG-097), preserving
+strict navigation policy. Engine pref check: 25/25 at Firefox 159. Verification and
+documented limits: [PDF-TABS.md](PDF-TABS.md).
+
 Slice 8 adds the request inspector. The Shield background keeps one optional inspected tab
 (`inspector.js`) and, only for that tab, reports each `onBeforeRequest` decision as a `REQUEST`
 event on the existing native port, already reduced to a scheme plus registrable site or a

@@ -9,6 +9,14 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-10-31 Slice 11 — PDF in a tab (debug, verification in progress):** owner chose
+direct inline opening with GeckoView's bundled PDF.js viewer and its Download action.
+No extra renderer, backend, permission or endpoint. Engine-confirmed PDF status explains
+that document contents are not inspected by Shield (BUG-095); PDF requests remain subject
+to the existing network/transport policy. [Details and verification](docs/PDF-TABS.md).
+Explicit attachment headers keep download confirmation (BUG-097). Focused PDF actions
+**6/6 + server audit PASS**; protected profile unchanged. Full phone gate pending.
+
 **2026-10-31 BUG-094 (test tooling):** the YouTube-controls fixture waits for a successful
 server response before a test can close its playing tab. Local playback alone no longer
 counts as acknowledged server evidence. Focused phone **2/2 + audit PASS**, host **2/2**;

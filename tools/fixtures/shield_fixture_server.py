@@ -431,6 +431,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
         p = parts.path
         third = self.server.server_port == THIRD_PORT
 
+        from pdf_fixtures import response as pdf_response
+        pdf = pdf_response(p, run)
+        if pdf is not None:
+            return self.send(*pdf)
+
         if not third:
             private = private_response(p, query, run, THIRD)
             if private is not None:

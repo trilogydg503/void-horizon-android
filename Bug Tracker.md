@@ -1,9 +1,34 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-097`
+**Next free ID:** `BUG-098`
 
 **Open:** `BUG-077` (release UI-smoke tooling), `BUG-094` (YouTube-controls audit report race).
 Engine/upstream gaps remain separately documented.
+
+### BUG-097 — PDF attachment stalls with an "unknown external app" notice
+- Found 2026-10-31, Codex, Slice 11; medium, PDF/download compatibility.
+- Status: Fixed — awaiting full verification (focused PDF 6/6 + audit PASS).
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug Slice 11 tree.
+- Repro: controlled valid `application/pdf` with `Content-Disposition: attachment`;
+  `logs/codex-slice11-idle` passes 5/6 scenarios but the attachment neither displays
+  nor offers a download. Native `isPdfJs=false`, loading remains true, notice is
+  `ExternalSchemeBlocked(unknown)`. Screenshot `logs/pdf-attachment-state.png`.
+- Expected: native inline viewing or the existing explicit download flow, without
+  treating a valid response as an attempt to launch another app.
+- Root cause: being traced at the test-owned navigation delegate; no scheme/security
+  exception has been added. The exact engine request must be established first.
+- Other idle PDF actions PASS: original-byte save, Find/Back, private Cancel,
+  observed Shield block, and audio continuity. Protected profile unchanged.
+- Follow-up: the test-owned delegate recorded the real PDF URL followed by an exact
+  empty load URI. A narrowly scoped empty-load attempt advanced further but still
+  stalled with another scheme-less step; it was not committed and was reverted via
+  a reviewed patch. Attempts are preserved in ignored `logs/attempt-BUG-097-*` files.
+- Final fix: keep NavigationPolicy unchanged and set the supported
+  `browser.download.open_pdf_attachments_inline` pref false. Ordinary inline PDFs
+  retain the native viewer; explicit attachment headers use the existing confirmed
+  download flow. `BUG-097-pdf-attachment-download-policy.py`; source check **25/25 PASS**
+  at `FIREFOX_159_0_RELEASE`. Final focused `codex-slice11-attachment-policy`
+  **6/6 + PDF server audit PASS**, protected profile unchanged; full gate pending.
 
 ### BUG-096 — Release-input audit rejects Slice 10a's reviewed Copy image provider
 - Found 2026-10-31, Codex, Slice 11 release-input check; low, verification tooling integration.
@@ -29,7 +54,7 @@ Engine/upstream gaps remain separately documented.
 
 ### BUG-095 — Rendered native PDF keeps the ordinary HTML Shield status pending
 - Found 2026-10-31, Codex, Slice 11 capability probe; low, status clarity.
-- Status: Open.
+- Status: Fixed — awaiting full verification (focused native viewer checks PASS).
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525,
   debug at `e7bafa6` plus PDF test fixture. Native `isPdfJs()` and rendered color marker PASS.
 - Repro: open a controlled application/pdf response; after it renders, the strip still says
@@ -38,8 +63,10 @@ Engine/upstream gaps remain separately documented.
   decide the PDF request; ordinary page filtering/inspection is not PDF-content inspection.
 - Actual: the native viewer has no ordinary HTML page binding in the probe, so the existing
   strip waits indefinitely for that state. No blocked-request leak was established.
-- Plan: engine-confirmed PDF state with navigation/session guards; explicit strip/notice,
+- Fix: engine-confirmed PDF state with navigation/session guards; explicit strip/notice,
   retaining disabled ordinary page-inspector controls when no HTML binding exists.
+- Verification: focused native probe 1/1 and PDF actions 6/6 + audit PASS; notice screenshot
+  inspected. Five JVM lifecycle/query-budget regressions PASS. Full gate pending.
 
 ### BUG-094 — YouTube-controls audit can miss the "playing" report of a run whose tab closes at once
 - Found 2026-10-31, Claude Code, Slice 10b full phone gate; low (test tooling; no product cause).
