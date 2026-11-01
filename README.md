@@ -17,6 +17,8 @@ Android. Settings never reload pages or interrupt playback; reload a page yourse
 if needed. [Behavior and verification](docs/PAGE-DISPLAY.md).
 Focused phone **3/3 preference recovery**, **4/4 display actions + server audit PASS**;
 protected profile unchanged. Local 146 JVM, 190 host, Shield 17 + 91 PASS. Full gate pending.
+First full run was 256/258 with two accessibility-fixture races (BUG-101/102).
+Their focused correction passed 8/8 + server audit; final full rerun pending.
 
 **2026-10-31 Slice 11 — PDF in a tab (complete in debug):** owner chose
 direct inline opening with GeckoView's bundled PDF.js viewer and its Download action.

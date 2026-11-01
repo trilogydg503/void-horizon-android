@@ -49,6 +49,11 @@ central Javadoc alone is not pinned-version verification.
   exceeds 1.2x then resets to 1x. Panel and normal text screenshots inspected.
 - Final local lint/JVM/debug build and merged-release input audit PASS; all 26
   engine prefs verified against Firefox 159. Full phone gate pending.
+- First full gate (`slice12-full`): **256/258**, profile unchanged. Two existing
+  accessibility cases exposed readiness/live-geometry races (BUG-101/102); audits
+  and restart correctly NOT RUN. Test-only fixes retain the width/size thresholds
+  and include the new button in reachability. Focused accessibility **8/8 + server
+  audit PASS** (`slice12-accessibility`), including regular/bold text and delayed resume.
 - Initial display batch: 1/4, profile unchanged. Playback passed; the other cases
   exposed BUG-098's temporary-title assertions and BUG-099's native zoom policy.
   This run is not accepted as verification. Preference guard: 3/3 device PASS.

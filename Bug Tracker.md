@@ -1,10 +1,42 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-101`
+**Next free ID:** `BUG-103`
 
 **Open:** `BUG-077` (release UI-smoke tooling).
-**Fixed, full gate pending:** `BUG-098`, `BUG-099`, `BUG-100` (Slice 12).
+**Fixed, full gate pending:** `BUG-098`–`BUG-102` (Slice 12 and accessibility fixtures).
 Engine/upstream gaps remain separately documented.
+
+### BUG-102 — Accessibility assertion rereads live clipped geometry across layout changes
+- Found 2026-11-01, Codex, full Slice 12 gate; low, test synchronization.
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug `e77904c`.
+- Status: Fixed — awaiting full verification (focused accessibility 8/8 + audit PASS).
+- Repro: `logs/slice12-full` 256/258; regular/bold Find assertion fails while its
+  message reports 271.61905dp, above the unchanged 240dp threshold. The message and
+  condition independently read a live node's clipped bounds off the UI thread.
+- Expected: one coherent UI-thread measurement, with measured width distinguished
+  from clipping during Find focus/IME/scroll transitions. No narrow product field proven.
+- Fix preparation: capture measured and visible widths once on UI thread; retain the
+  180dp address / 240dp Find limits. Focused class + audit, then full gate required.
+- `BUG-101-102-accessibility-snapshots.py`: one measured-width snapshot, visible bounds
+  retained for diagnostics. Geometry fixtures check measured width; full UI reflow/IME
+  coverage remains separate. `logs/slice12-accessibility` **8/8 + audit PASS**, profile unchanged.
+
+### BUG-101 — Accessibility fixture replaces content before Activity/root readiness
+- Found 2026-11-01, Codex, full Slice 12 gate; low, test readiness; cause not fully established.
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159, debug `e77904c`.
+- Status: Fixed — awaiting full verification (focused accessibility 8/8 + audit PASS).
+- Repro: first short-window case in `logs/slice12-full` times out waiting for the
+  replacement fixture root. Other accessibility cases and all seven new Slice 12 cases
+  execute; protected profile unchanged. Audits/restart correctly not run after failure.
+- Expected: render only while Activity is resumed/attached; require the exact replacement
+  generation so an old fixture cannot satisfy readiness. Existing BUG-045 proves paused
+  Activities do not register Compose roots. This does not establish a product layout cause.
+- Plan: explicit lifecycle precondition, unique fixture root, bounded diagnostic capture;
+  include the new display control in narrow-window reachability and rerun unchanged limits.
+- `BUG-101-102-accessibility-snapshots.py`: explicit resumed/attached precondition,
+  generation-specific root readiness and bounded failure diagnostics. Focused **8/8 +
+  audit PASS**, including the delayed-resume regression and new button's 48dp target.
+  Original timeout trigger remains partly unattributed; no product layout fix claimed.
 
 ### BUG-100 — Nontext pixel test nests Compose synchronization on the UI thread
 - Found 2026-11-01, Codex, Slice 12 verification; low, test helper.

@@ -18,6 +18,10 @@ milestone; commit it in a docs commit.
   Final focused **4/4 + audit PASS**, profile unchanged (`slice12-focused-final`),
   after correcting BUG-100's nested pixel-helper synchronization. Normal screenshots
   inspected; 150% text leaves nontext pixel height unchanged. Full gate next.
+  Implementation **`e77904c`**. First full `slice12-full`: **256/258**; two existing
+  accessibility fixture failures, new BUG-101/102. Profile unchanged; audits/restart
+  NOT RUN. Test-only readiness/geometry fixes: focused **8/8 + accessibility audit PASS**,
+  including new control reachability; final full rerun pending.
   No engine/list/dependency/signing change; personal release 0.1.6 unchanged.
 
 - **2026-10-31 Codex Slice 11 implementation:** native inline PDFs, explicit Download,
@@ -3367,7 +3371,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 - **2026-11-01 Slice 12:** BUG-098 reload assertions, BUG-099 native text-zoom mode,
   BUG-100 pixel-helper synchronization fixed with focused 4/4 + audit; full gate pending.
-  BUG-077 remains open; next free BUG-101.
+  BUG-101/102 accessibility fixture synchronization fixed with focused 8/8 + audit;
+  full gate pending. BUG-077 remains open; next free BUG-103.
 
 - **2026-10-31 Codex:** BUG-094 (`e7bafa6`), BUG-095 PDF status and
   BUG-097 attachment handling (`df7a8de`) Verified/Closed with full phone evidence. BUG-096

@@ -59,6 +59,7 @@ class AccessibilityLayoutTest {
     private var fontScale by mutableStateOf(1f)
     private var fontWeightAdjustment by mutableStateOf(0)
     private val density get() = compose.activity.resources.displayMetrics.density
+    private var renderGeneration = 0
 
     @Before fun setup() {
         compose.runOnIdle { app.tabs().newTab()!!.also { owned += it } }
@@ -69,6 +70,14 @@ class AccessibilityLayoutTest {
     }
 
     private fun render(w: Int, h: Int, scale: Float, weight: Int = 0) {
+        // A queued Activity resume is outside Compose's idle contract (BUG-045/101).
+        compose.waitUntil(10_000) {
+            compose.runOnUiThread {
+                compose.activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                    compose.activity.window.decorView.isAttachedToWindow
+            }
+        }
+        val fixtureTag = "a11y_fixture_${++renderGeneration}"
         compose.runOnIdle {
             width = w.dp; height = h.dp; fontScale = scale; fontWeightAdjustment = weight
             compose.activity.setContent {
@@ -85,7 +94,7 @@ class AccessibilityLayoutTest {
                     LocalFontFamilyResolver provides resolver,
                 ) {
                     VoidHorizonTheme {
-                        Box(Modifier.requiredSize(width, height).testTag("a11y_fixture")) {
+                        Box(Modifier.requiredSize(width, height).testTag(fixtureTag)) {
                             BrowserScreen(app.engine(), app.tabs(), app.bookmarks(), app.history(), app.downloads(), "test")
                         }
                     }
@@ -93,8 +102,17 @@ class AccessibilityLayoutTest {
             }
         }
         // setContent replaces an existing tree; idle alone can finish before the new root registers.
-        compose.waitUntil(10_000) {
-            runCatching { compose.onNodeWithTag("a11y_fixture").fetchSemanticsNode() }.isSuccess
+        try {
+            compose.waitUntil(10_000) {
+                runCatching { compose.onNodeWithTag(fixtureTag).fetchSemanticsNode() }.isSuccess
+            }
+        } catch (error: Throwable) {
+            val state = compose.runOnUiThread {
+                "lifecycle=${compose.activity.lifecycle.currentState} focus=${compose.activity.window.decorView.hasWindowFocus()} " +
+                    "attached=${compose.activity.window.decorView.isAttachedToWindow} tag=$fixtureTag"
+            }
+            FailureCapture.capture("a11y-root-readiness", compose, compose.activity)
+            throw AssertionError("Replacement fixture unavailable: $state", error)
         }
         compose.waitForIdle()
         // Geometry fixtures start without the previous Activity's keyboard transition.
@@ -131,13 +149,14 @@ class AccessibilityLayoutTest {
         for (weight in listOf(0, 300)) {
             render(280, 700, 2f, weight)
             val address = compose.onNodeWithTag("address_bar").performScrollTo().fetchSemanticsNode()
-            assertTrue("weight=$weight address=${address.boundsInRoot.width / density}",
-                address.boundsInRoot.width / density >= 180f)
+            val addressWidth = compose.runOnIdle { address.size.width / density }
+            assertTrue("weight=$weight measured address=$addressWidth", addressWidth >= 180f)
             compose.runOnIdle { app.tab().find.show() }
             compose.waitForIdle()
             val find = compose.onNodeWithTag("find_field").performScrollTo().fetchSemanticsNode()
-            assertTrue("weight=$weight find=${find.boundsInRoot.width / density}",
-                find.boundsInRoot.width / density >= 240f)
+            val findWidths = compose.runOnIdle { (find.size.width / density) to (find.boundsInRoot.width / density) }
+            assertTrue("weight=$weight measured find=${findWidths.first} visible=${findWidths.second}",
+                findWidths.first >= 240f)
             compose.runOnIdle { app.tab().find.close() }
         }
     }
@@ -170,7 +189,7 @@ class AccessibilityLayoutTest {
         val page = compose.onNodeWithTag("browser_page").fetchSemanticsNode().boundsInRoot
         assertTrue("At least a third of usable height remains for the page", page.height / (page.height + chrome.height) >= 0.34f)
         compose.onNodeWithTag("tools_toggle").performScrollTo().performClick()
-        for (tag in listOf("search_settings", "bookmark_toggle", "bookmarks_open", "history_open",
+        for (tag in listOf("search_settings", "page_display_open", "bookmark_toggle", "bookmarks_open", "history_open",
             "permissions_open", "find_open", "downloads_open")) {
             val node = compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed().fetchSemanticsNode()
             // boundsInRoot is clipped by the scroll viewport; size is the measured layout.
