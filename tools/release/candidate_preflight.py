@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
-from audit_release import A, PACKAGE, check_backup, check_manifest
+from audit_release import A, PACKAGE, check_backup, check_manifest, check_copied_images
 from source_bundle import ROOT, cached_file, digest, document, gecko_inputs, json_bytes, publish, require, safe_name, snapshot, validate_inputs
 
 # BUG-060: with minified release builds AGP compiles the libraries' baseline profiles
@@ -106,6 +106,16 @@ def manifest_policy(manifest, resources, read_xml):
                 require(section is not None, "Missing transfer/backup mode")
                 check_backup(section)
         app.set(A + attribute, "@xml/" + name)
+    images = next((p for p in app.findall("provider")
+                   if p.get(A + "name") == "androidx.core.content.FileProvider"), None)
+    require(images is not None, "Missing Copy image provider")
+    metadata = images.find("meta-data")
+    require(metadata is not None, "Missing Copy image path metadata")
+    reference = metadata.get(A + "resource", "")
+    require(re.fullmatch(r"@0x[0-9a-fA-F]+", reference), "Missing binary Copy image path reference")
+    path = resource_path(resources, reference[1:], "copied_images")
+    check_copied_images(read_xml(path))
+    metadata.set(A + "resource", "@xml/copied_images")
     with contextlib.redirect_stdout(io.StringIO()):
         check_manifest(manifest)
     sdk = manifest.find("uses-sdk")

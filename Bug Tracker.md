@@ -1,9 +1,45 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-095`
+**Next free ID:** `BUG-097`
 
 **Open:** `BUG-077` (release UI-smoke tooling), `BUG-094` (YouTube-controls audit report race).
 Engine/upstream gaps remain separately documented.
+
+### BUG-096 — Release-input audit rejects Slice 10a's reviewed Copy image provider
+- Found 2026-10-31, Codex, Slice 11 release-input check; low, verification tooling integration.
+- Status: Verified/Closed (2026-10-31, host/tooling checks; app configuration unchanged).
+- Repro: merge release metadata then `python tools/release/audit_release.py`: fails
+  "Unreviewed provider may initialize itself at startup". Host suite also fails its
+  positive release-manifest acceptance case with the same error.
+- Actual: Slice 10a added a nonexported AndroidX FileProvider for `cache/copied-images/`,
+  but the audit still allows only Startup and GeckoClipboard providers. No new provider
+  was added by Slice 11, and this does not establish an application vulnerability.
+- Expected: audit the reviewed provider's exact authority, export/grant flags, metadata
+  and narrow cache-path resource, while rejecting unknown or broadened providers/paths.
+- Affected: `tools/release/audit_release.py`, manifest/resource audit regressions.
+- Fix: `BUG-096-copy-provider-audit.py` checks exactly three reviewed providers; exact
+  image authority, export/grant flags and path metadata; only `cache/copied-images/` in
+  the merged resource and the binary candidate's resolved resource. Unknown providers,
+  duplicate providers, wrong metadata and broader paths remain refused.
+- Verification: merged-release audit PASS; host **184/184**, including positive current
+  configuration, mutated export/authority/grant flags, wrong resource metadata and broad/
+  extra path refusal. Existing binary-resource identity test covers the copied-image
+  resource as well as backup resources. Actual signed-APK preflight NOT RUN in this scope.
+  Personal release unchanged; no release APK generated.
+
+### BUG-095 — Rendered native PDF keeps the ordinary HTML Shield status pending
+- Found 2026-10-31, Codex, Slice 11 capability probe; low, status clarity.
+- Status: Open.
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261022150525,
+  debug at `e7bafa6` plus PDF test fixture. Native `isPdfJs()` and rendered color marker PASS.
+- Repro: open a controlled application/pdf response; after it renders, the strip still says
+  "Horizon Shield is ready · site status pending" (`logs/pdf-phone-inline.png`).
+- Expected: identify the native PDF viewer and explain the protection boundary. Shield can
+  decide the PDF request; ordinary page filtering/inspection is not PDF-content inspection.
+- Actual: the native viewer has no ordinary HTML page binding in the probe, so the existing
+  strip waits indefinitely for that state. No blocked-request leak was established.
+- Plan: engine-confirmed PDF state with navigation/session guards; explicit strip/notice,
+  retaining disabled ordinary page-inspector controls when no HTML binding exists.
 
 ### BUG-094 — YouTube-controls audit can miss the "playing" report of a run whose tab closes at once
 - Found 2026-10-31, Claude Code, Slice 10b full phone gate; low (test tooling; no product cause).

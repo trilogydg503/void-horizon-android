@@ -14,6 +14,12 @@ server response before a test can close its playing tab. Local playback alone no
 counts as acknowledged server evidence. Focused phone **2/2 + audit PASS**, host **2/2**;
 full gate pending. No browser/media or daily-release change.
 
+**2026-10-31 BUG-096 (release-check tooling):** preflight now recognizes Slice 10a's
+reviewed Copy image FileProvider and validates its exact authority, nonexported state,
+URI-grant metadata and `copied-images/` cache subtree. Unknown/broader providers or
+paths remain refused. Merged-release audit and **184 host tests PASS**; no release APK
+was generated or signed.
+
 **2026-10-31 late evening — Slice 10b, Ask where to save each file (debug app):** a switch in
 Downloads, off by default. When on, each download opens Android's save-as picker; Cancel saves
 nothing, and there is a 5-minute limit. Private tabs follow it.

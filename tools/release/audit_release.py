@@ -63,9 +63,18 @@ def check_manifest(manifest):
             "Reviewed export set changed")
     provider = next((p for p in app.findall("provider") if p.get(A + "name") == "androidx.startup.InitializationProvider"), None)
     require(provider is not None, "Missing reviewed Startup provider")
-    require({p.get(A + "name") for p in app.findall("provider")} ==
-            {"androidx.startup.InitializationProvider", "org.mozilla.gecko.GeckoClipboardContentProvider"},
-            "Unreviewed provider may initialize itself at startup")
+    providers = app.findall("provider")
+    require(len(providers) == 3 and {p.get(A + "name") for p in providers} ==
+            {"androidx.startup.InitializationProvider", "org.mozilla.gecko.GeckoClipboardContentProvider",
+             "androidx.core.content.FileProvider"}, "Unreviewed provider may initialize itself at startup")
+    images = next(p for p in providers if p.get(A + "name") == "androidx.core.content.FileProvider")
+    require(images.get(A + "authorities") == PACKAGE + ".images" and
+            images.get(A + "exported") == "false" and images.get(A + "grantUriPermissions") == "true",
+            "Copy image provider authority/export/grant policy changed")
+    require(len(images) == 1 and images[0].tag == "meta-data" and
+            images[0].attrib == {A + "name": "android.support.FILE_PROVIDER_PATHS",
+                                A + "resource": "@xml/copied_images"},
+            "Copy image provider path metadata changed")
     actual_initializers = {n.get(A + "name") for n in provider.findall("meta-data")}
     require(actual_initializers == INITIALIZERS, "Startup initializer set changed")
     print(f"PASS release manifest: {len(actual)} permissions, reviewed exports and initializers")
@@ -75,6 +84,13 @@ def check_backup(section):
     require(not section.findall("include"), "Backup include overrides exclusion-only policy")
     excluded = {n.get("domain") for n in section.findall("exclude") if n.get("path") == "."}
     require(DOMAINS <= excluded, "Current credential-protected storage domains are not all excluded")
+
+
+def check_copied_images(root):
+    require(root.tag == "paths" and not root.attrib and len(root) == 1 and
+            root[0].tag == "cache-path" and not list(root[0]) and
+            root[0].attrib == {"name": "copied", "path": "copied-images/"},
+            "Copy image provider exposes an unreviewed path")
 
 
 def main():
@@ -97,6 +113,13 @@ def main():
                 require(section is not None, f"Missing {mode} rules")
                 check_backup(section)
         print(f"PASS merged resource selection: {path.relative_to(ROOT)}")
+    image_paths = merger.findall(".//file[@name='copied_images'][@type='xml']")
+    require(len(image_paths) == 1 and image_paths[0].get("qualifiers", "") == "",
+            "Review qualified/overlaid copied_images resources")
+    image_path = Path(image_paths[0].get("path"))
+    require(image_path.resolve().is_relative_to(ROOT), "Copy image paths must be project-owned")
+    check_copied_images(ET.parse(image_path).getroot())
+    print("PASS merged Copy image provider: nonexported, exact authority, copied-images cache only")
     assets = ROOT / "app/build/intermediates/assets/release/mergeReleaseAssets"
     shield = assets / "shield"
     info = json.loads((shield / "engine-info.json").read_text(encoding="utf-8"))

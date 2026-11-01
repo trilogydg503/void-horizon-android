@@ -15,6 +15,13 @@ milestone; commit it in a docs commit.
   YouTube subset diff is +0/-0; newer Ghostery resources unchanged. No rule/dependency
   update performed. Slice 11 research: pinned AAR contains native PDF.js and `isPdfJs()`;
   phone probe/options preparation next. Personal release 0.1.6 unchanged.
+  - BUG-094 implementation **`e7bafa6`**. Native PDF probe **1/1 PASS** after waiting for
+    the asynchronous viewer; both fixture pages visually reviewed. Owner chose **open PDFs
+    in the tab**. Basic inline rendering already exists in Gecko; Slice 11 adds truthful
+    PDF status (BUG-095), lifecycle guards, coverage for native actions and server audits.
+  - New BUG-096: old release audit rejected Slice 10a's reviewed FileProvider. Tool-only
+    fix validates its exact scope in merged/binary resources. Host **184/184** and actual
+    merged-release audit PASS; no release APK built/signed. BUG-095 and full gate pending.
 
 - **2026-10-31 late evening — Claude Code: owner YouTube check, uAssets as the uBO source**
   (owner: "With the switch on and of, didn't see one ad. Reloaded it multiple times and no

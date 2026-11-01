@@ -190,6 +190,9 @@ class PreparationTest(unittest.TestCase):
         app.set(A + "fullBackupContent", "@0x1")
         app.set(A + "dataExtractionRules", "@0x2")
         resources = 'resource 0x1 xml/backup_rules\n  () (file) res/xml/backup_rules.xml type=XML\nresource 0x2 xml/data_extraction_rules\n  () (file) res/xml/data_extraction_rules.xml type=XML\n'
+        images = next(p for p in app.findall("provider") if p.get(A + "name") == "androidx.core.content.FileProvider")
+        images.find("meta-data").set(A + "resource", "@0x3")
+        resources += 'resource 0x3 xml/copied_images\n  () (file) res/xml/copied_images.xml type=XML\n'
         read = lambda name: ET.parse(ROOT / "app/src/main" / name).getroot()
         manifest_policy(copy.deepcopy(root), resources, read)
         app.set(A + "usesCleartextTraffic", "true")
