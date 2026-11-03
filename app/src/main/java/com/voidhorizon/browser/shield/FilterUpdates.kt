@@ -127,13 +127,24 @@ object FilterUpdateRules {
      * An automatic check is due when the newer of (last completed check, the lists' own
      * version time) is at least one update period old, and any failure backoff has passed.
      * Stored times in the future (clock moved back) count as unknown.
+     *
+     * An app update can make the stored download unusable (BUG-104: a changed composition falls
+     * back to the bundled lists), so a check completed before [appUpdatedAt] says nothing about
+     * the lists now active and does not defer the next one.
      */
-    fun due(now: Long, lists: FilterLists, lastSuccess: Long, lastAttempt: Long, failures: Int): Boolean {
-        val success = if (lastSuccess > now) 0 else lastSuccess
+    fun due(now: Long, lists: FilterLists, lastSuccess: Long, lastAttempt: Long, failures: Int, appUpdatedAt: Long = 0): Boolean {
+        val success = if (lastSuccess > now || (appUpdatedAt <= now && lastSuccess < appUpdatedAt)) 0 else lastSuccess
         val attempt = if (lastAttempt > now) 0 else lastAttempt
         if (now - maxOf(success, lists.listsTime) < interval(lists.expiresMs)) return false
         return attempt == 0L || now - attempt >= backoff(failures)
     }
+
+    /**
+     * The app update [due] should take into account. "Use previous lists" chosen since that update
+     * made the older lists the owner's own choice, so the normal schedule applies to them.
+     */
+    fun appUpdateToApply(appUpdatedAt: Long, lastPreviousChoice: Long): Long =
+        if (lastPreviousChoice >= appUpdatedAt) 0 else appUpdatedAt
 }
 
 /**
@@ -152,6 +163,9 @@ class FilterUpdater(
     private val saveYouTubeAds: (Boolean) -> Unit = {},
 ) {
     private val prefs = context.getSharedPreferences("shield-updates-v1", Context.MODE_PRIVATE)
+    private val appUpdatedAt: Long = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+    }.getOrDefault(0L)
     private val main = Handler(Looper.getMainLooper())
     private var nextRequest = 0
     private var pending: Pending? = null
@@ -203,7 +217,8 @@ class FilterUpdater(
         if (!automatic || automaticSuspended || busy) return
         val current = lists ?: return
         val due = FilterUpdateRules.due(clock(), current, prefs.getLong(KEY_SUCCESS, 0),
-            prefs.getLong(KEY_ATTEMPT, 0), prefs.getInt(KEY_FAILURES, 0))
+            prefs.getLong(KEY_ATTEMPT, 0), prefs.getInt(KEY_FAILURES, 0),
+            FilterUpdateRules.appUpdateToApply(appUpdatedAt, prefs.getLong(KEY_PREVIOUS_CHOICE, 0)))
         if (due) start(LIVE, null, null)
     }
 
@@ -372,6 +387,7 @@ class FilterUpdater(
                 reverting = false
                 FilterLists.decode(json.optJSONObject("filters"))?.let { lists = it }
                 val ok = json.optString("outcome") == "reverted"
+                if (ok) prefs.edit { putLong(KEY_PREVIOUS_CHOICE, clock()) }
                 val reason = json.optString("reason").takeIf { !ok && REASON.matches(it) }
                 revertResult = RevertResult(ok, reason ?: if (ok) null else "internal", clock())
             }
@@ -409,6 +425,7 @@ class FilterUpdater(
         private const val KEY_SUCCESS = "lastSuccess"
         private const val KEY_ATTEMPT = "lastAttempt"
         private const val KEY_FAILURES = "failures"
+        private const val KEY_PREVIOUS_CHOICE = "lastPreviousChoice"
         private const val KEY_RESULT = "lastResult"
         private const val KEY_REASON = "lastReason"
         private const val KEY_RESULT_AT = "lastResultAt"

@@ -36,6 +36,61 @@ class FilterUpdateRulesTest {
     }
 
     @Test
+    fun aCheckFromBeforeAnAppUpdateDoesNotDeferOldLists() {
+        // BUG-104: the update made the stored download unusable, so the old bundled lists are active.
+        val old = lists(now - 10 * DAY)
+        assertTrue(FilterUpdateRules.due(now, old, lastSuccess = now - DAY, lastAttempt = now - DAY, failures = 0,
+            appUpdatedAt = now - HOUR))
+    }
+
+    @Test
+    fun aCheckFromAfterAnAppUpdateStillDefers() {
+        val old = lists(now - 10 * DAY)
+        assertFalse(FilterUpdateRules.due(now, old, lastSuccess = now - MINUTE, lastAttempt = now - MINUTE, failures = 0,
+            appUpdatedAt = now - HOUR))
+    }
+
+    @Test
+    fun anAppUpdateDoesNotCheckWhileTheActiveListsAreFresh() {
+        assertFalse(FilterUpdateRules.due(now, lists(now - DAY), lastSuccess = now - 2 * DAY, lastAttempt = now - 2 * DAY,
+            failures = 0, appUpdatedAt = now - HOUR))
+    }
+
+    @Test
+    fun anAppUpdateKeepsTheFailureBackoff() {
+        val old = lists(now - 10 * DAY)
+        assertFalse(FilterUpdateRules.due(now, old, lastSuccess = now - DAY, lastAttempt = now - MINUTE, failures = 1,
+            appUpdatedAt = now - HOUR))
+    }
+
+    @Test
+    fun usePreviousAfterAnAppUpdateKeepsTheNormalSchedule() {
+        val previous = lists(now - 10 * DAY)
+        val updatedAt = now - HOUR
+        val applied = FilterUpdateRules.appUpdateToApply(updatedAt, lastPreviousChoice = now - MINUTE)
+        assertEquals(0L, applied)
+        assertFalse(FilterUpdateRules.due(now, previous, lastSuccess = now - DAY, lastAttempt = now - DAY, failures = 0,
+            appUpdatedAt = applied))
+    }
+
+    @Test
+    fun usePreviousFromBeforeAnAppUpdateDoesNotHoldBackACheck() {
+        val previous = lists(now - 10 * DAY)
+        val updatedAt = now - HOUR
+        val applied = FilterUpdateRules.appUpdateToApply(updatedAt, lastPreviousChoice = now - DAY)
+        assertEquals(updatedAt, applied)
+        assertTrue(FilterUpdateRules.due(now, previous, lastSuccess = now - DAY, lastAttempt = now - DAY, failures = 0,
+            appUpdatedAt = applied))
+    }
+
+    @Test
+    fun anAppUpdateTimeInTheFutureIsIgnored() {
+        val old = lists(now - 10 * DAY)
+        assertFalse(FilterUpdateRules.due(now, old, lastSuccess = now - DAY, lastAttempt = now - DAY, failures = 0,
+            appUpdatedAt = now + DAY))
+    }
+
+    @Test
     fun failuresBackOffFifteenMinutesToADay() {
         val old = lists(now - 10 * DAY)
         assertEquals(listOf(0L, 15 * MINUTE, HOUR, 6 * HOUR, DAY, DAY), (0..5).map { FilterUpdateRules.backoff(it) })
