@@ -9,6 +9,12 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-03 GeckoView 159.0.1 (debug build):** engine **159.0.20261102144711**, Firefox
+159.0.1 security release (MFSA 2026-123, high impact), 26/26 engine prefs at its source tag.
+Full phone suite 258/258 with 30/30 audits and 0 unapproved self-traffic endpoints. The live
+YouTube canary did not finish (the PC ran low on memory), so it is NOT RUN for this engine. The
+personal release stays on 0.1.7 with the previous engine until it is rebuilt.
+
 **2026-11-01 daily app updated to 0.1.7/8:** completed work through Slice 12 is now
 installed over 0.1.6 with the same key and profile retained. Release build, APK/R8
 preflight and clean-probe checks PASS; isolated YouTube canary **5/5 PASS**. Installed

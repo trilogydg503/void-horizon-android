@@ -1,9 +1,27 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-103`
+**Next free ID:** `BUG-104`
 
 **Open:** `BUG-077` (release UI-smoke tooling).
 Engine/upstream gaps remain separately documented.
+
+### BUG-103 — Gecko pref check reads the base release's source for a dot-release GeckoView
+- Found 2026-11-03, Claude Code, GeckoView 159.0.1 bump; medium, bump-routine tooling.
+  No shipped behaviour changed; a pref renamed in a dot release could have passed unnoticed.
+- Device/build: host only; GeckoView 159.0.20261102144711 (Firefox 159.0.1).
+- Status: Verified/Closed (2026-11-03; host-only tool, new regression tests and real tags).
+- Fixing commit: `eed5abe`.
+- Repro: pin 159.0.20261102144711, run `python tools\gecko\check_gecko_prefs.py`. GeckoView's
+  version string has no dot-release part, so `derive_ref` chose `FIREFOX_159_0_BUILD1` and
+  reported a pass against the wrong source. The 158.0.2 bump's check took the same path.
+- Expected: check the release actually pinned, or refuse.
+- Root cause: `derive_ref` only enumerated `FIREFOX_<major>_<minor>_BUILDn`.
+- Fix: `tools/patches/BUG-103-prefs-check-dot-release-ref.py`. Without `--ref`, the check
+  refuses once a desktop or Android-only dot-release tag exists, and a network failure is not
+  read as "no dot release". AGENTS.md/CLAUDE.md step 4 say to map the POM revision and pass `--ref`.
+- Verification: `tools/release/test_gecko_prefs_ref.py` 4/4; on the real tags the unforced
+  check refuses, `--ref FIREFOX_159_0_1_BUILD1` reports 26/26. Real pref evidence for 159.0.1:
+  all six `defined_in` files are byte-identical to the 159.0 tag.
 
 ### BUG-102 — Accessibility assertion rereads live clipped geometry across layout changes
 - Found 2026-11-01, Codex, full Slice 12 gate; low, test synchronization.

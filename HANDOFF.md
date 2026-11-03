@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-03 — Claude Code: GeckoView 159.0.1 security bump** (owner: "Get caught up.
+  There's a new engine update, lets update to the latest"). Entered clean `main` at `599d8ce`;
+  identity verified. Implementation **`eed5abe`** (latest implementation), pinned
+  **159.0.20261102144711** (MFSA 2026-123, High). Debug app only: **the daily release is still
+  0.1.7 on the old engine** (see §6). Full phone gate **258/258, 30/30 audits, restart 1/1 +
+  audit**, profile unchanged; self-traffic 0 unapproved. **YouTube canary NOT RUN to
+  completion** (host stopped it for low PC memory). New BUG-103, closed; next free **BUG-104**.
+  The ensuing docs commit leaves a clean tree.
+
 - **2026-11-01 daily 0.1.7 installed:** owner requested rebuild after Slice 12.
   Entered clean `main` at `4990a7a`; release source **`00fce2c`**, version **0.1.7/8**.
   Same key; install-over 0.1.6, firstInstallTime unchanged; installed APK hash matches
@@ -641,6 +650,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-03:** USB Pixel 9a / Android 17 / SDK 37, powered, 77%. Debug 0.1.7-debug installed
+  over with GeckoView 159.0.1 (profile `compatibility.ini`:
+  `LastVersion=159.0.1_20261102144711`). Release package untouched: 0.1.7, installed 2026-11-01.
+  Canary APK installed, data cleared. Phone left at the launcher, 0 started players, no reverse
+  mappings, no settings changed.
+
 - **2026-11-01 daily update:** 0.1.7/8 installed over 0.1.6/7 on USB Pixel 9a / Android
   17 / SDK 37, 80%. Same certificate; first install remains 2026-10-23 15:42:09. Release
   app was not running before install; launched once and left resumed, idle media.
@@ -949,6 +964,20 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **GeckoView 159.0.1 (`eed5abe`):** fixes high-impact CVE-2026-120572 (Layout: Block and
+  Inline), plus passkey related-origin and tzdata fixes. Delta read: POM dependencies identical;
+  `api.txt`, GeckoView's manifest and build file, and all six pref source files byte-identical to
+  159.0. The 27 commit titles show no media change. GitHub's compare lists only its first 300
+  files, so file-level claims are limited to the files named here. POM revision `7b34a03a…` =
+  `FIREFOX_159_0_1_BUILD1` = git `6181e6b5…` (hg-edge and lando agree). AAR +59,856 bytes.
+- **BUG-103 (tooling):** the pref check silently read the 159.0 source for a dot release; it now
+  refuses without `--ref`. AGENTS.md/CLAUDE.md step 4 updated in sync.
+- **Owner report 2026-11-03 (recorded, nothing changed for it):** "So far, I haven't seen 1
+  single youtube ad on the Android version"; "On Android, not one refusal play." Also recorded
+  in `docs/YOUTUBE-VIDEO-ADS.md`. Owner aims to keep Android matching desktop where possible.
+- **Not taken (rule change, owner's choice, see §6):** uAssets moved to `36fc9f83ebcf` (YouTube
+  subset +5/-5) and Ghostery v2.20.3 (resources unchanged). The Shield rules are unchanged.
 
 - **Daily 0.1.7 (`00fce2c`):** only the version bump is new code in this rebuild;
   existing verified HTML import, cookie controls, inspector, image/save-as choices,
@@ -1935,6 +1964,31 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-03, GeckoView 159.0.1 at `eed5abe`:**
+  - **automated PASS:** baseline then final `lintDebug testDebugUnitTest assembleDebug`;
+    `check_gecko_prefs.py --ref FIREFOX_159_0_1_BUILD1` **26/26**; `npm test --prefix tools/shield`
+    **91/91** (with YouTube Layer 1); host `discover -s tools\release` **194/194**;
+    `make_notices.py … --check` current (only the two GeckoView lines changed, no new licence or
+    module); both patch scripts re-run as no-ops; `Get-GeckoRelease.ps1` pinned = latest;
+    canary host tests `discover -s tools\canary` **24/24**.
+  - **device PASS (agent-observed):** `python tools\release\run_phone_suite.py --output
+    logs\gecko1590-phone-full`: **258/258** (68 suites, 0 failures/errors/skips), **30/30
+    audits**, restart **1/1 + audit**, four protected profile files unchanged.
+  - **device PASS (agent-observed), self-traffic:** fresh canary profile, New Tab, 60 s,
+    `Watch-UidSockets.ps1 -Launch`: **0 unapproved**; `easylist.to`,
+    `firefox-settings-attachments.cdn.mozilla.net`, `content-signature-2.cdn.mozilla.net` plus the
+    phone's DNS. `Get-UidTraffic.ps1` delta 11,537,502 B in / 207,203 B out (159.0 on 2026-10-27:
+    14,365,330 / 136,720). PSS one sample, fresh canary profile: 823,708 KB / 5 processes, first
+    launch and New Tab only; not comparable with the earlier release figures.
+  - **NOT RUN (interrupted):** YouTube canary. `Invoke-YouTubeCanary.ps1` was stopped by Claude
+    Code's host-memory guard (PC 3.2 GB free of 23.7 GB afterwards; not a test result) after four
+    of five videos. No verdicts or JSON, no row in `docs\YOUTUBE-CANARY.md`. Two screenshots from
+    `test-results\youtube-canary\2026-11-03_0914` were viewed and show video with no ad or refusal
+    on screen; single frames only, not a PASS. The other two were not viewed.
+  - **NOT RUN:** release build, `check_release_clean.py` and release acceptance (owner gate);
+    release APK size against 0.1.7; separate debug-profile self-traffic. Audio is King owner checks
+    not repeated: no media code changed and no Gecko media commit in the delta.
 
 - **Personal 0.1.7 automated PASS:** `lintDebug testDebugUnitTest :app:assembleRelease
   :app:assembleCanary`; 146 JVM; Shield 17 + 91. Release probe scan CLEAN and canary
@@ -3438,6 +3492,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-03:** BUG-103 (pref check read the wrong tag for dot releases) fixed in `eed5abe`,
+  Verified/Closed, host-only tool. BUG-077 remains Open. Next free **BUG-104**.
+
 - **Daily 0.1.7:** no new defect discovered. BUG-077 remains Open; preflight/canary/basic
   launch do not close its UI-smoke failure. Next free BUG-103.
 
@@ -3645,6 +3702,16 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-11-03, three asks:**
+  1. **Rebuild the daily app?** The personal release stays on 0.1.7 with the old engine, exposed
+     to CVE-2026-120572, until a rebuild. Release build/signing is an owner gate. Ask: "rebuild"
+     gives 0.1.8 with the same key, installed over 0.1.7. Firefox 160 is scheduled for 2026-11-06
+     (Mozilla product-details), so the owner may prefer to rebuild now and again then.
+  2. **Rerun the canary.** Close heavy PC apps first. `-SkipBuild` avoids Gradle: the canary APK
+     built this session is current. It is required before a release.
+  3. **uAssets refresh?** Moved to `36fc9f83ebcf`, YouTube subset +5/-5. Recommendation: separate
+     step with phone suite and canary, since the owner reports no ads or refusals today.
 
 - **Daily 0.1.7 installed:** requested rebuild/install complete. Optional real-site,
   new-control, TalkBack and audible checks remain owner/manual. Owner-profile fixture
@@ -3959,6 +4026,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-03:** finish the 159.0.1 bump. Run `.\tools\canary\Invoke-YouTubeCanary.ps1 -SkipBuild`
+(acceptance: a recorded row, 5/5 PASS, no REFUSED; a surviving FAIL is triaged in Bug Tracker
+before the bump ships), then the owner's rebuild choice in §6. Check for Firefox 160 from
+2026-11-06 with `Get-GeckoRelease.ps1`. After that, BUG-077 below.
 
 **2026-11-01 after daily update:** no agreed Slice 13. Next recorded bounded task is
 **BUG-077 release UI-smoke tooling**: make the harness open and close only its own
@@ -4477,6 +4549,12 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-11-03:** the killed canary run left its app in the foreground with data in place; only
+  `com.voidhorizon.browser.canary` was then cleared, its approved isolation step. Release and
+  debug apps were not stopped or cleared by that step. A Gradle daemon (about 3 GB) may still be
+  running on the PC; it was not stopped, as `--stop` could affect other Gradle work. Another
+  app's paused media session was present and was not touched. No mappings or settings changes.
 
 - **Daily update:** no uninstall/data clear/key replacement. Existing daily profile kept
   via same-key update; no claim of byte-hashing the nondebuggable release profile. No

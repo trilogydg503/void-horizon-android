@@ -19,6 +19,9 @@ Android is different in mechanism and evidence:
 - Signed in on `m.youtube.com`, 3 of 3 videos played without ads (agent-observed, BUG-005). The
   owner confirmed it on 0.1.2 (2026-10-25). Every signed-out canary run through 2026-10-30 was
   5/5 PASS. **No refusal has been reported on Android.**
+- Owner report, 2026-11-03: "So far, I haven't seen 1 single youtube ad on the Android version";
+  "On Android, not one refusal play." This is the owner's everyday experience, not a measured
+  run, and it does not promise that every ad on every video is blocked.
 
 These desktop gaps did apply:
 1. The canary called a refusal screen a generic "player error", so the video counted as INCONCLUSIVE.
