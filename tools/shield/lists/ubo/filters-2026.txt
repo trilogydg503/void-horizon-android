@@ -1570,10 +1570,11 @@ picnob.com##.slimlay
 7daystodie-servers.com#@#.ad-slot:not(.adsbox):not(.adsbygoogle)
 
 ! https://github.com/uBlockOrigin/uAssets/issues/33716
-net77.cc##+js(rmnt, script, .removeClass, includes, data-hash)
 net77.cc##+js(set, HTMLImageElement.prototype.onerror, undefined)
 net77.cc##+js(nowoif, _blank)
 net77.cc##+js(trusted-set-attr, body, data-allok, y)
+net77.cc##+js(rpnt, script, == "y", !== "y")
+net77.cc##+js(nostif, removeClass("hideele"))
 
 ! https://github.com/uBlockOrigin/uAssets/issues/33728
 /zvrk/?n=$frame
@@ -2246,3 +2247,32 @@ sabnzbd.org##.banner-tall
 
 ! https://github.com/uBlockOrigin/uAssets/issues/35117
 danet.vn##+js(nostif, .offsetHeight)
+
+! https://github.com/uBlockOrigin/uAssets/issues/35142
+@@||morrowplay.com^$ghide
+morrowplay.com##+js(no-fetch-if, adblock_probe)
+
+! https://github.com/uBlockOrigin/uAssets/issues/35151
+namiko.net##.namiko-ad-band
+namiko.net##+js(set, HTMLScriptElement.prototype.onerror, undefined)
+namiko.net##+js(trusted-prevent-xhr, /googlesyndication|doubleclick/, "dataset.namikoVisitProbe='ready'")
+namiko.net##+js(trusted-prevent-fetch, /googlesyndication|doubleclick/, "dataset.namikoVisitProbe='ready'")
+
+! https://github.com/uBlockOrigin/uAssets/issues/35156
+##div[data-ad-slot-name]
+
+! https://github.com/uBlockOrigin/uAssets/issues/35139
+||cdn.jsdelivr.net/gh/senbonzakura000/$script
+
+! https://github.com/uBlockOrigin/uAssets/issues/14177
+gg.deals##+js(rmnt, style, page-feature)
+gg.deals##.flash-container-wrapper
+
+! https://github.com/AdguardTeam/AdguardFilters/issues/246094
+##.flex a[href^="https://s.smartfloralab.com/"]
+
+! https://github.com/uBlockOrigin/uAssets/issues/35170
+enmods.com,4umods.com##+js(rmnt, script, .offsetParent)
+||enmods.com/wp-content/uploads/jlikfa/
+enmods.com,4umods.com##.enmods-ad-slot
+||4umods.com/wp-content/uploads/mmaaol/

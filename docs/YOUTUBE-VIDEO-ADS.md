@@ -121,6 +121,13 @@ on m.youtube.com, two notification-toast hiding rules. Dropped upstream: the old
 Left out here: two `get_watch` `replace=` rules. Ghostery **2.20.3** exists, with unchanged
 scriptlet resources; an engine bump is separate dependency work.
 
+Second refresh, 2026-11-03 (owner: "yes to all"): uAssets `36fc9f83ebcf`, still **49 YouTube
+rules**, +5/-5, all on `www.youtube.com`, none on `m.youtube.com`. The four
+`trusted-edit-inbound-object` attestation rules swap uBO's `instream` client marker for `inline`
+and add `yaf4`; the `rpnt` rule reorders the markers it tries. No new scriptlet was needed. The
+owner reported no ads or refusals before this refresh, so it is upstream maintenance, not a fix
+for a seen failure.
+
 Run it at session start alongside `Get-GeckoRelease.ps1`, and before release builds.
 
 ## Owner checks (human gate)
