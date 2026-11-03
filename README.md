@@ -9,11 +9,17 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-11-03 GeckoView 159.0.1 (debug build):** engine **159.0.20261102144711**, Firefox
-159.0.1 security release (MFSA 2026-123, high impact), 26/26 engine prefs at its source tag.
-Full phone suite 258/258 with 30/30 audits and 0 unapproved self-traffic endpoints. The live
-YouTube canary did not finish (the PC ran low on memory), so it is NOT RUN for this engine. The
-personal release stays on 0.1.7 with the previous engine until it is rebuilt.
+**2026-11-03 daily app updated to 0.1.8/9:** engine **159.0.20261102144711**, the Firefox
+159.0.1 security release (MFSA 2026-123, high impact), 26/26 engine prefs at its source tag, plus
+the uAssets `36fc9f83ebcf` YouTube rules (still 49, +5/-5, all on `www.youtube.com`). Debug phone
+suite 258/258 with 30/30 audits; fresh-profile self-traffic 0 unapproved endpoints (measured on
+159.0.1 before the rule refresh); YouTube canary 5/5 PASS on the release source (no ad seen in
+these plays, not a promise for every video). Installed over 0.1.7 with the same key and profile.
+Details: `docs/PERSONAL-APK.md`.
+
+**Known limit (BUG-104, open):** an app update that changes the uBlock rules discards the stored
+list download, and the app then uses its older bundled lists until the next scheduled check, up to
+4 days after the last one. Shield panel → **Check for updates** fixes it at once.
 
 **2026-11-01 daily app updated to 0.1.7/8:** completed work through Slice 12 is now
 installed over 0.1.6 with the same key and profile retained. Release build, APK/R8

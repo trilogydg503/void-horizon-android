@@ -1,9 +1,37 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-104`
+**Next free ID:** `BUG-105`
 
-**Open:** `BUG-077` (release UI-smoke tooling).
+**Open:** `BUG-104` (lists fall back to bundled after an app update), `BUG-077` (release UI-smoke tooling).
 Engine/upstream gaps remain separately documented.
+
+### BUG-104 — App update that changes Shield's composition leaves old bundled lists active until the next period
+- Found 2026-11-03, Claude Code, while checking the first launch of personal 0.1.8; medium,
+  protection freshness. Rules stay active and the panel states the source truthfully, but they
+  are the older rules.
+- Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261102144711, release 0.1.8/9
+  (`325f1f0`) installed over 0.1.7/8. Predates this build: the logic is older than 0.1.8.
+- Status: **Open.** No code fix yet; the owner's phone was corrected by hand (below).
+- Repro: have an automatic or manual check complete, then within one update period (4 days for
+  EasyList) install a build whose uBO subset or engine composition changed. Open the Shield panel.
+- Expected: the app promptly replaces the old bundled lists with current ones.
+- Actual: panel showed `EasyList · 202610121919`, `EasyPrivacy · 202610121919`, "Bundled with this
+  app build", "Last check Nov 1, 7:14 AM: newer lists installed". No `List update` log line in the
+  first run. Without a manual check, the next automatic one was due about Nov 5.
+- Root cause: `recordProblem` (`tools/shield/src/list-update.js`) rightly rejects the stored download
+  on a composition change, but `FilterUpdateRules.due` (`shield/FilterUpdates.kt`) uses the newer of
+  the last completed check and the lists' time, so the recent check suppresses a new one.
+- Fix proposal, not implemented: remember the app version with the last completed check and ignore
+  that check after an app update. A check then runs on first launch if the active lists are at least
+  one period old, and "Use previous lists" keeps its current meaning. Needs a JVM regression and a
+  device test of an update over a recently checked profile.
+- Owner's phone: panel **Check for updates** tapped 2026-11-03 10:05, `List update outcome=updated`;
+  EasyList, EasyPrivacy and Fanboy's Annoyance now `202611031750` (device PASS, agent-observed).
+- Related observation, cause not established: one `Failed to open storage.local backend after the
+  extension was already shutdown (horizon-shield@…)` Gecko console error 0.74 s after that first
+  launch started, 0.23 s before `Shield active`. Shield then worked and the update applied. Not
+  found in the retained logs searched, which were mostly filtered, so it cannot be called new or old.
+- Evidence: `logs/personal-release/first-launch-0.1.8.txt`; panel text read from a UI dump, no page text.
 
 ### BUG-103 — Gecko pref check reads the base release's source for a dot-release GeckoView
 - Found 2026-11-03, Claude Code, GeckoView 159.0.1 bump; medium, bump-routine tooling.

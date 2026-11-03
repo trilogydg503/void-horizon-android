@@ -31,6 +31,42 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.8 — 2026-11-03 (installed over 0.1.7)
+
+Owner approved the engine update, canary rerun, uBlock rule refresh and rebuild ("yes to all").
+Built from **`325f1f0`**, versionCode **9**, with the existing personal key. Adds GeckoView
+**159.0.20261102144711** (Firefox 159.0.1, MFSA 2026-123, high impact) and the uAssets
+`36fc9f83ebcf` YouTube rules.
+
+`logs/personal-release/Void-Horizon-0.1.8-arm64.apk`, **208,297,252 bytes** (+126,976 vs 0.1.7).
+SHA-256: `e735c45e40e66510b376fbd0ff3895dd847c4658d81cc73142baf2fe8b024ac1`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 evidence: `logs/personal-release/r8-0.1.8/`.
+
+- `lintDebug testDebugUnitTest :app:assembleRelease :app:assembleCanary` PASS, 146 JVM. Shield offline
+  tests 91/91 and host 194/194 on the same rules and engine.
+- Debug gate on those rules and engine, before the version-only bump: **258/258, 30/30 audits,
+  restart 1/1 + audit**, debug profile unchanged. No full gate on the exact release build.
+- Release APK **CLEAN**; positive canary control found every probe marker.
+- `preflight-0.1.8.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `325f1f0`.
+- Live YouTube canary `test-results/youtube-canary/2026-11-03_0955.json`: **5/5 PASS**, no ad or
+  refusal seen in these plays; rule coverage 34/34 bundled and cached. Canary data cleared before and
+  after; the owner's release and debug apps recorded in its isolation report.
+- Before install: daily app not running, launcher in front, 0 started players. `adb install -r`
+  **Success**; 0.1.8/9, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256
+  equals the candidate.
+- Basic launch **device PASS (agent-observed)**: 190 ms cold start from `am start -W`; saved Strict
+  protection active (183,643 rules, YouTube video ads enabled); 0 started players; no media service.
+  One PSS sample: 505,176 KB across 6 processes.
+- **BUG-104 on first launch:** the rule change made the stored list download stale, so the app fell
+  back to bundled EasyList/EasyPrivacy `202610121919` with no check due until about Nov 5. Fixed on
+  this phone by the panel's **Check for updates**: all three lists now `202611031750`. The code
+  defect is open, so another rebuild that changes the rules within 4 days of a check needs the same
+  manual check.
+- Fresh 0.1.8 self-traffic, owner-profile fixture acceptance and BUG-077 UI smoke **NOT RUN**
+  (159.0.1 fresh-profile self-traffic, measured before the rule refresh: 0 unapproved). Sensory and
+  real-site checks remain the owner's.
+
 ## Personal release 0.1.7 — 2026-11-01 (installed over 0.1.6)
 
 Owner requested the daily rebuild after Slice 12. Built from **`00fce2c`**,
