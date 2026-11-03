@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-03 close — BUG-104 fixed in debug** (owner: "Yes and Youtube is working great. Not one ad
+  or refusal, switching multiple videos."). Branch `main`, latest implementation **`913c484`**. Debug
+  gate **258/258, 30/30 audits, restart 1/1 + audit**, profile unchanged. Daily app stays **0.1.8**
+  from `325f1f0`, without this fix; no rebuild requested. BUG-103/104 Verified/Closed, BUG-077 Open,
+  next free **BUG-105**. The ensuing docs commit leaves a clean tree.
+
 - **2026-11-03 final — daily 0.1.8 installed** (owner: "yes to all", to the canary rerun, uAssets
   refresh and rebuild). Branch `main`. Rule refresh **`e7f524e`**, release source and latest
   implementation **`325f1f0`**, version **0.1.8/9**. Canary 5/5 PASS on 159.0.1 alone and again on
@@ -658,6 +664,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-03 close:** USB Pixel 9a / Android 17 / SDK 37, powered. Release 0.1.8/9 unchanged by this
+  work. Debug and canary carry `913c484`'s code, debug still labelled by its version; canary data
+  cleared. Launcher in front, 0 started players, no reverse mappings.
+
 - **2026-11-03 final:** USB Pixel 9a / Android 17 / SDK 37, powered, 80% at install. Release **0.1.8/9**
   installed over 0.1.7/8; firstInstallTime unchanged 2026-10-23 15:42:09; launched and left resumed,
   Shield panel closed, 0 started players. Debug has 159.0.1 and the refreshed rules at 0.1.7-debug
@@ -978,6 +988,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 3. What changed
 
+- **BUG-104 (`913c484`):** `FilterUpdateRules.due` ignores a completed check older than the package's
+  `lastUpdateTime`; `appUpdateToApply` keeps the normal schedule when **Use previous lists** was chosen
+  since that update (new pref `lastPreviousChoice`). New tool `tools\canary\Test-ListFallbackAfterUpdate.ps1`,
+  canary package only. The first patch alone broke the choice; caught on the phone before commit.
+- **Owner-confirmed PASS:** YouTube on 0.1.8, no ad or refusal while switching several videos.
 - **uAssets `36fc9f83ebcf` (`e7f524e`):** 49 YouTube rules, +5/-5, all `www.youtube.com`: attestation
   rules swap uBO's `instream` marker for `inline` and add `yaf4`; `rpnt` reorders its markers.
   `m.youtube.com` rules unchanged. Upstream maintenance, not a fix for a seen failure. Resources stay
@@ -1985,6 +2000,19 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-03 close, BUG-104 at `913c484`:**
+  - **automated PASS:** `lintDebug testDebugUnitTest assembleDebug :app:assembleCanary`, JVM **153**; host
+    **194/194**; canary host **24/24**. `npm test` not rerun: no Shield input changed.
+  - **device PASS (agent-observed):** `Test-ListFallbackAfterUpdate.ps1`, canary package, evidence in
+    `logs\bug104\`. RuleChange without fix reproduces the defect; with fix `outcome=updated` on first
+    launch, no repeat. UsePrevious FAIL on the first patch, PASS with the guard. Old-rules canary was
+    built from `346d052` in a temporary worktree, since removed; test APKs deleted.
+  - **device PASS (agent-observed):** `run_phone_suite.py --output logs\bug104-phone-full`: **258/258,
+    30/30 audits, restart 1/1 + audit**, profile unchanged.
+  - **owner-confirmed PASS:** YouTube on 0.1.8 as quoted in §1. Signed-in state and host not stated.
+  - **NOT RUN:** the fix on a signed release build; live YouTube canary at `913c484` (the change only
+    affects when lists update). Both belong to the next rebuild.
 
 - **2026-11-03 final, rules and 0.1.8:**
   - **device PASS (agent-observed):** `Invoke-YouTubeCanary.ps1 -SkipBuild` **5/5 PASS** at `8ea5a9e`
@@ -3530,7 +3558,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **2026-11-03 final:** new **BUG-104** Open (medium): an app update changing Shield's composition
+- **2026-11-03 close:** BUG-104 Verified/Closed (`913c484`), reaching the daily app at the next rebuild.
+  Open: BUG-077 only. Next free **BUG-105**. Unexplained, logged in BUG-104: one `storage.local` console
+  error at 0.1.8's first launch, with no observed effect.
+
+- **2026-11-03 final (superseded):** new **BUG-104** Open (medium): an app update changing Shield's composition
   leaves old bundled lists active until the next scheduled check. BUG-077 Open. Next free **BUG-105**.
 
 - **2026-11-03 (earlier):** BUG-103 (pref check read the wrong tag for dot releases) fixed in `eed5abe`,
@@ -3744,9 +3776,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-11-03 final:** the three asks below are done. Open: (1) go-ahead for the BUG-104 fix, which
-  shipping needs another rebuild; (2) optional owner look at YouTube on 0.1.8; (3) Firefox 160, scheduled
-  for 2026-11-06, needs a new bump and rebuild when it lands.
+- **2026-11-03 close:** nothing blocks work. A rebuild carrying BUG-104 needs the owner's request;
+  Firefox 160, scheduled for 2026-11-06, is the natural release for it.
+
+- **2026-11-03 final (superseded):** the three asks below are done.
 
 - **2026-11-03, three asks (all answered "yes"):**
   1. **Rebuild the daily app?** The personal release stays on 0.1.7 with the old engine, exposed
@@ -4072,10 +4105,12 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-03 final:** fix **BUG-104** (proposal in Bug Tracker). Acceptance: JVM regression for
-`FilterUpdateRules`; on the debug app, an install-over that changes composition on a recently checked
-profile checks on first launch; "Use previous lists" still holds across restarts. From 2026-11-06 run
-`Get-GeckoRelease.ps1`; a Firefox 160 bump takes priority and can carry the fix into the next rebuild.
+**2026-11-03 close:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for
+Firefox 160 (a major release, so read the API and POM delta closely). Pass `--ref` to the pref check only
+for dot releases. Rebuild when the owner asks; that carries BUG-104 and its first launch is the first
+release-build evidence for it. Otherwise, BUG-077.
+
+**2026-11-03 final (done):** fix BUG-104.
 
 **2026-11-03 (superseded, done):** finish the 159.0.1 bump. Run `.\tools\canary\Invoke-YouTubeCanary.ps1 -SkipBuild`
 (acceptance: a recorded row, 5/5 PASS, no REFUSED; a surviving FAIL is triaged in Bug Tracker
@@ -4599,6 +4634,9 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-11-03 close:** BUG-104 device work used only the canary package, cleared before and after,
+  with install-over including a debuggable downgrade (`-d`). Release app not touched; no worktree left.
 
 - **2026-11-03 final:** no uninstall, data clear or key replacement. On the daily app, beyond the
   launch, the only input was opening the Shield panel, scrolling it, tapping **Check for updates**

@@ -17,9 +17,13 @@ suite 258/258 with 30/30 audits; fresh-profile self-traffic 0 unapproved endpoin
 these plays, not a promise for every video). Installed over 0.1.7 with the same key and profile.
 Details: `docs/PERSONAL-APK.md`.
 
-**Known limit (BUG-104, open):** an app update that changes the uBlock rules discards the stored
-list download, and the app then uses its older bundled lists until the next scheduled check, up to
-4 days after the last one. Shield panel → **Check for updates** fixes it at once.
+Owner-confirmed on 0.1.8: YouTube with no ad or refusal while switching several videos.
+
+**BUG-104 fixed in the debug build (`913c484`), not yet in the daily app:** an app update that changes
+the uBlock rules discards the stored list download. The older bundled lists used to stay active until
+the next scheduled check, up to 4 days after the last one. The first launch after an update now checks
+if the active lists are old, and **Use previous lists** chosen after the update still holds. It takes
+effect from the next rebuild.
 
 **2026-11-01 daily app updated to 0.1.7/8:** completed work through Slice 12 is now
 installed over 0.1.6 with the same key and profile retained. Release build, APK/R8

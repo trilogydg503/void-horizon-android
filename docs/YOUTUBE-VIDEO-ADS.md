@@ -22,6 +22,9 @@ Android is different in mechanism and evidence:
 - Owner report, 2026-11-03: "So far, I haven't seen 1 single youtube ad on the Android version";
   "On Android, not one refusal play." This is the owner's everyday experience, not a measured
   run, and it does not promise that every ad on every video is blocked.
+- **Owner-confirmed PASS on 0.1.8, 2026-11-03** (GeckoView 159.0.1, uAssets `36fc9f83ebcf`): "Youtube
+  is working great. Not one ad or refusal, switching multiple videos." Signed-in state and which
+  YouTube host were not stated.
 
 These desktop gaps did apply:
 1. The canary called a refusal screen a generic "player error", so the video counted as INCONCLUSIVE.

@@ -60,9 +60,10 @@ R8 evidence: `logs/personal-release/r8-0.1.8/`.
   One PSS sample: 505,176 KB across 6 processes.
 - **BUG-104 on first launch:** the rule change made the stored list download stale, so the app fell
   back to bundled EasyList/EasyPrivacy `202610121919` with no check due until about Nov 5. Fixed on
-  this phone by the panel's **Check for updates**: all three lists now `202611031750`. The code
-  defect is open, so another rebuild that changes the rules within 4 days of a check needs the same
-  manual check.
+  this phone by the panel's **Check for updates**: all three lists now `202611031750`. The code fix
+  is `913c484`, after this build; it applies from the next rebuild's first launch, so no manual check
+  should be needed then.
+- **Owner-confirmed PASS:** YouTube on 0.1.8, no ad or refusal while switching several videos.
 - Fresh 0.1.8 self-traffic, owner-profile fixture acceptance and BUG-077 UI smoke **NOT RUN**
   (159.0.1 fresh-profile self-traffic, measured before the rule refresh: 0 unapproved). Sensory and
   real-site checks remain the owner's.

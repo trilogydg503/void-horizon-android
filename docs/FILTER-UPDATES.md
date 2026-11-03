@@ -36,6 +36,10 @@ Release builds have none, and the background refuses that channel there.
   `now − max(last completed check, oldest list version time) ≥ period`. The
   period comes from the lists' `! Expires:` header (EasyList: 4 days), clamped
   to 1–7 days. Failed automatic checks back off 15 min → 1 h → 6 h → daily.
+  A check completed before the app's last update does not count (BUG-104): a new rule set rejects
+  the stored download and falls back to the bundled lists, so the first launch checks if the active
+  lists are at least one period old. **Use previous lists** chosen since that update keeps the
+  normal schedule, so the choice holds.
   There are no background jobs, wake locks or foreground services; nothing
   runs while the app is closed. Instrumented test runs suspend automatic checks.
 - Typical cost: one check per 4 days of use; both lists are downloaded in full

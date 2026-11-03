@@ -2,7 +2,7 @@
 
 **Next free ID:** `BUG-105`
 
-**Open:** `BUG-104` (lists fall back to bundled after an app update), `BUG-077` (release UI-smoke tooling).
+**Open:** `BUG-077` (release UI-smoke tooling).
 Engine/upstream gaps remain separately documented.
 
 ### BUG-104 — App update that changes Shield's composition leaves old bundled lists active until the next period
@@ -11,7 +11,9 @@ Engine/upstream gaps remain separately documented.
   are the older rules.
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261102144711, release 0.1.8/9
   (`325f1f0`) installed over 0.1.7/8. Predates this build: the logic is older than 0.1.8.
-- Status: **Open.** No code fix yet; the owner's phone was corrected by hand (below).
+- Status: Verified/Closed (2026-11-03, canary-package update test + debug full gate). The fix reaches
+  the owner's daily app at the next rebuild; 0.1.8 itself still has the defect.
+- Fixing commit: `913c484`.
 - Repro: have an automatic or manual check complete, then within one update period (4 days for
   EasyList) install a build whose uBO subset or engine composition changed. Open the Shield panel.
 - Expected: the app promptly replaces the old bundled lists with current ones.
@@ -21,10 +23,19 @@ Engine/upstream gaps remain separately documented.
 - Root cause: `recordProblem` (`tools/shield/src/list-update.js`) rightly rejects the stored download
   on a composition change, but `FilterUpdateRules.due` (`shield/FilterUpdates.kt`) uses the newer of
   the last completed check and the lists' time, so the recent check suppresses a new one.
-- Fix proposal, not implemented: remember the app version with the last completed check and ignore
-  that check after an app update. A check then runs on first launch if the active lists are at least
-  one period old, and "Use previous lists" keeps its current meaning. Needs a JVM regression and a
-  device test of an update over a recently checked profile.
+- Fix: `tools/patches/BUG-104-check-after-app-update.py`: a completed check older than the package's
+  `lastUpdateTime` no longer defers the next one, so a first launch checks if the active lists are at
+  least one period old. No new stored data for this part; a later check defers as before.
+- That first patch had its own regression, found before commit: after an app update with fresh lists,
+  "Use previous lists" made the older lists look due and a restart replaced the owner's choice
+  (`logs/bug104/useprevious-without-guard.txt`, RESULT FAIL). `BUG-104-keep-previous-choice.py` stores
+  when that choice was made; a choice made since the last app update keeps the normal schedule.
+- Verification: `tools\canary\Test-ListFallbackAfterUpdate.ps1` on the canary package, device PASS
+  (agent-observed). RuleChange without the fix reproduces it (`before-fix.txt`: Nov 3 lists →
+  `202610121919`, no check); with the fix `rulechange-fixed.txt`: `outcome=updated` on first launch,
+  current lists, no repeat on restart. UsePrevious `useprevious-fixed.txt`: choice holds across a
+  restart, no check. JVM 153 (`FilterUpdateRulesTest` 7 new); `logs/bug104-phone-full` **258/258, 30/30
+  audits, restart 1/1 + audit**, profile unchanged. Not exercised on a signed release build.
 - Owner's phone: panel **Check for updates** tapped 2026-11-03 10:05, `List update outcome=updated`;
   EasyList, EasyPrivacy and Fanboy's Annoyance now `202611031750` (device PASS, agent-observed).
 - Related observation, cause not established: one `Failed to open storage.local backend after the
