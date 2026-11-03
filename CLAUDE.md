@@ -300,7 +300,8 @@ GeckoView stable follows Firefox's 4-week cadence plus out-of-band security
    password recipes `signon.recipes.remoteRecipes.enabled`, the intentionally
    unset `extensions.blocklist.enabled`, and the rest) against the release
    tag. Any `MISSING` blocks the bump until the replacement pref is found and
-   device-verified.
+   device-verified. For a dot release, map the POM's SCM revision to its tag and
+   pass `--ref <tag>`; without it the check refuses to guess (BUG-103).
 5. **Build:** `lintDebug`, `testDebugUnitTest`, `assembleDebug`, and `npm test` in
    `tools\shield` (includes the offline YouTube regression check). Regenerate the offline
    notices (the generator refuses a GeckoView version that differs from the catalog):

@@ -37,7 +37,7 @@ security releases also update this bundled viewer.
 
 ## Capability evidence and implementation
 
-The pinned `geckoview-arm64-v8a:159.0.20261022150525` AAR contains the viewer,
+The `geckoview-arm64-v8a:159.0.20261022150525` AAR pinned for Slice 11 contains the viewer,
 worker, sandbox and `PdfJs`/`PdfStreamConverter` modules. Its Java API exposes
 `GeckoSession.isPdfJs()` and `SessionPdfFileSaver.save()`; compilation uses this
 pinned artifact rather than assuming the newer central documentation is identical.
