@@ -19,6 +19,12 @@ Details: `docs/PERSONAL-APK.md`.
 
 Owner-confirmed on 0.1.8: YouTube with no ad or refusal while switching several videos.
 
+**2026-11-04 BUG-105 candidate:** background media support now refreshes YouTube's
+separate inactivity guard once when an observed playing video naturally ends while
+hidden. The site retains its autoplay/Cancel decisions. This targets the reported
+next-video countdown stall; live owner verification and a daily-app rebuild remain
+pending. See [background handoff details](docs/YOUTUBE-BACKGROUND.md).
+
 **BUG-104 fixed in the debug build (`913c484`), not yet in the daily app:** an app update that changes
 the uBlock rules discards the stored list download. The older bundled lists used to stay active until
 the next scheduled check, up to 4 days after the last one. The first launch after an update now checks
@@ -556,6 +562,10 @@ saved-profile hashes unchanged.
   runs only while media is active (released 10 min after pausing); swiping the
   app away stops the media; nothing ever resumes on its own. On YouTube, a small
   page script keeps YouTube from pausing itself when the app is in the background.
+  It also refreshes the site's independent idle guard at a natural background video
+  end (BUG-105 candidate); it does not call Play or choose the next video. Automated
+  tests now use background-only mode by default; explicit screen-off runs require
+  the owner to unlock afterward. Live long-session acceptance remains pending.
 
 - **Lock-screen / media-card controls:** ⏮ and ⏭ are the page's own previous/next
   track when the page offers them (Media Session API). Otherwise they skip back /

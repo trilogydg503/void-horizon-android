@@ -1,9 +1,42 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-105`
+**Next free ID:** `BUG-106`
 
-**Open:** `BUG-077` (release UI-smoke tooling).
+**Open:** `BUG-077` (release UI-smoke tooling), `BUG-105` (YouTube background next-video countdown).
 Engine/upstream gaps remain separately documented.
+
+### BUG-105 — YouTube next-video countdown stalls in the background
+- Found 2026-11-04, owner report and two screenshots; high, background media continuity.
+- Device/build: Pixel 9a / Android 17 / SDK 37; daily 0.1.8/9, GeckoView
+  159.0.20261102144711. Screenshot shows the mobile YouTube up-next countdown.
+- Status: Investigating. No release fix installed.
+- Repro: start a YouTube video with autoplay enabled, background/lock the phone, let
+  the video finish. Media card disappears; reopening VOID HORIZON resumes the
+  countdown and the next video plays.
+- Expected: the site's chosen next video continues after its countdown while hidden.
+- Actual: countdown waits for the app to become visible. Screenshots supplied by
+  owner remain private; no video titles or account details copied into this entry.
+- Investigation: plain animation and interval countdowns passed in the background
+  and with screen off, including a host-driven run without instrumentation. A native
+  service grace period was considered but never applied. Current mobile YouTube's
+  bundle has an independent 30-minute inactivity guard that pauses its interval
+  countdown. This is a plausible cause, not yet confirmed for the owner's live stall.
+- Candidate: `tools/patches/BUG-105-youtube-idle-handoff.py` refreshes that site's own
+  guard once at a genuine natural end of an observed playing hidden finite video.
+  No Play/click, timer polling, permission or native-media change. Autoplay Off and
+  Cancel stay site-owned. See `docs/YOUTUBE-BACKGROUND.md` for limits and source.
+- Negative control: installed baseline, accelerated independent-idle fixture,
+  `logs/bug105-idle-before/result.json`: `playing1`, `idle`, `ended1`, no hidden next
+  track. All four protected profile hashes unchanged. This models the guard;
+  it is not a live YouTube reproduction or a real 30-minute acceptance run.
+- Candidate verification: `logs/bug105-focused` 3/3 device PASS (agent-observed):
+  ordinary background chain, accelerated independent-idle handoff, explicit Stop.
+  `logs/bug105-idle-after` host-driven background PASS: idle → activity → countdown
+  → `playing2` while hidden, without instrumentation; all four profile hashes match.
+  Lint/debug/test APK + 153 JVM tests PASS; Shield 17 engine + 95 Node checks PASS.
+  Existing media-control regression batch pending; live owner acceptance remains open.
+- Safety: preserve site autoplay choice and explicit Pause/Stop/tab-close behavior;
+  no broad autoplay permission change, stream extraction or battery-setting change.
 
 ### BUG-104 — App update that changes Shield's composition leaves old bundled lists active until the next period
 - Found 2026-11-03, Claude Code, while checking the first launch of personal 0.1.8; medium,

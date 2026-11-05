@@ -462,6 +462,9 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 return self.send_slow(6 * 1024 * 1024, 'attachment; filename="slow.bin"')
             if p == "/download/held.bin":
                 return self.send_held(run)
+            if p == "/youtube-chain.html":
+                from youtube_chain_fixtures import response as chain_response
+                return self.send(*chain_response(run, THIRD))
             from youtube_controls_fixtures import response as youtube_controls_response
             youtube_controls = youtube_controls_response(p, run, THIRD)
             if youtube_controls is not None:

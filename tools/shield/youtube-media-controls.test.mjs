@@ -27,6 +27,8 @@ test("release registration stays YouTube-only; debug differs only by the named l
     assert.doesNotMatch(m, /^[^/]*\/\/[^/]*:\d+\//, `port in match pattern ${m}`);
   }
   assert.equal(testEntry.matches.pop(), "http://localhost/youtube-controls.html*");
+  const background = debug.content_scripts.find((s) => s.js.includes("youtube-background.js"));
+  assert.equal(background.matches.pop(), "http://localhost/youtube-chain.html*");
   assert.deepEqual(debug, main);
 });
 

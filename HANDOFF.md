@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-04 BUG-105 work in progress:** entered clean `main` at `f36d2ab`.
+  Owner reports background YouTube next-video countdown resumes only on return.
+  Candidate adds a single site `user-activity` event at a genuine hidden natural
+  video end; no native-media/service/pref/list change. See `docs/YOUTUBE-BACKGROUND.md`.
+  Local build/lint/153 JVM PASS, Shield 17 + 95 PASS. Focused phone gate 3/3 PASS,
+  protected profile unchanged. Host candidate handoff PASS, profile restored exactly.
+  Daily release 0.1.8/9 remains unchanged; next free BUG-106. Tree contains intended
+  candidate, patch scripts, tests and docs; no pre-existing edits were present.
+
 - **2026-11-03 close — BUG-104 fixed in debug** (owner: "Yes and Youtube is working great. Not one ad
   or refusal, switching multiple videos."). Branch `main`, latest implementation **`913c484`**. Debug
   gate **258/258, 30/30 audits, restart 1/1 + audit**, profile unchanged. Daily app stays **0.1.8**
@@ -664,6 +673,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-04:** USB Pixel 9a, Android 17 / SDK 37, 78–79%, USB powered.
+  Existing GeckoView 159.0.20261102144711 remains latest per the session checker.
+  Short baseline background/screen-off and host-driven countdowns passed, so they
+  do not reproduce the owner's particular stall. Accelerated independent-idle
+  baseline stalled. Four protected profile hashes unchanged in each completed run.
+  Owner noted automatic screen locking; subsequent tests are background-only.
+
 - **2026-11-03 close:** USB Pixel 9a / Android 17 / SDK 37, powered. Release 0.1.8/9 unchanged by this
   work. Debug and canary carry `913c484`'s code, debug still labelled by its version; canary data
   cleared. Launcher in front, 0 started players, no reverse mappings.
@@ -987,6 +1003,14 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-11-04 BUG-105 candidate:** `youtube-background.js` captures real engine
+  visibility before its existing page override and remembers observed playing videos
+  weakly. At trusted finite natural end while hidden, it refreshes YouTube's existing
+  idle guard once. Pause/Stop/unload remove eligibility. Site autoplay/Cancel and
+  other guards remain site-owned. A speculative native service timeout was never
+  applied. Added accelerated idle/chain fixture, debug-only registration, four offline
+  regressions, phone tests and host-driven profile-preserving diagnostic.
 
 - **BUG-104 (`913c484`):** `FilterUpdateRules.due` ignores a completed check older than the package's
   `lastUpdateTime`; `appUpdateToApply` keeps the normal schedule when **Use previous lists** was chosen
@@ -2000,6 +2024,27 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-04 so far:** baseline and candidate `lintDebug testDebugUnitTest
+  assembleDebug` automated PASS (JBR 25.0.3, Gradle 9.6.1, pinned catalog unchanged);
+  `assembleDebugAndroidTest` PASS. `npm test` automated PASS: 17 engine + 95 Node.
+  Offline idle regression failed before source patch and passes after it (4/4).
+  Phone baseline: `logs/bug105-before` 1/1; `bug105-screen-before` 1/1. Host baseline
+  `bug105-host-before`, `bug105-host-long-before`, `bug105-host-timer-before`,
+  `bug105-host-deactivated-before`: next track while hidden, profile unchanged.
+  `bug105-idle-before`: accelerated idle, no hidden next track; profile unchanged.
+  These are fixture observations, not live YouTube or owner-confirmed audible PASS.
+  Candidate `bug105-idle-after`: host-driven background PASS without instrumentation,
+  `idle` → `activity` → all countdown ticks → `playing2` before returning; protected
+  profile unchanged. Existing media-controls/playback batch is now in progress.
+  Focused candidate: `python tools/release/run_phone_suite.py --output
+  logs/bug105-focused --class-name com.voidhorizon.browser.YouTubeBackgroundChainTest`
+  device PASS (agent-observed), **3/3**, no failures/errors/skips, profile unchanged.
+  All connected invocations retain `leaveApksInstalledAfterRun=true`.
+  Host JDK needed session-only `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir="C:\Void Horizon Android\logs\java-tmp"`
+  to avoid an invalid-argument Unix-domain pipe failure; no project toolchain change.
+  Gecko checker: pinned=latest. uAssets moved, YouTube subset +0/-0; newer Ghostery
+  resources unchanged. No rule/dependency refresh performed.
 
 - **2026-11-03 close, BUG-104 at `913c484`:**
   - **automated PASS:** `lintDebug testDebugUnitTest assembleDebug :app:assembleCanary`, JVM **153**; host
@@ -3558,6 +3603,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-04:** BUG-105 Investigating (candidate targets confirmed site inactivity
+  mechanism; owner's actual live cause not established). BUG-077 remains Open.
+  Next free BUG-106. Do not mark this owner report closed from the accelerated model.
+
 - **2026-11-03 close:** BUG-104 Verified/Closed (`913c484`), reaching the daily app at the next rebuild.
   Open: BUG-077 only. Next free **BUG-105**. Unexplained, logged in BUG-104: one `storage.local` console
   error at 0.1.8's first launch, with no observed effect.
@@ -3775,6 +3824,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-11-04:** actual long-session YouTube reproduction/audible acceptance and
+  any daily-app signed rebuild remain pending. AGENTS §8 reserves signing/release
+  APK generation. Complete debug verification before presenting that concrete gate.
+  Do not automatically lock the phone again; owner reported that behavior during tests.
 
 - **2026-11-03 close:** nothing blocks work. A rebuild carrying BUG-104 needs the owner's request;
   Firefox 160, scheduled for 2026-11-06, is the natural release for it.
@@ -4104,6 +4158,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-04 current:** finish BUG-105 focused/debug media checks, commit verified
+candidate and final evidence, then live-owner confirmation and the release-build
+decision. A fixture fix alone does not close the real YouTube report.
 
 **2026-11-03 close:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for
 Firefox 160 (a major release, so read the API and POM delta closely). Pass `--ref` to the pref check only
@@ -4634,6 +4692,13 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-11-04:** all fixture logs/screenshots and research JS remain ignored/local.
+  No daily-release install, signing-key use, clear-data or uninstall. Completed host
+  diagnostics restored exact debug session/history and checked all four protected
+  files. Each runner removes only its own port mappings. No private owner browsing
+  content or device serials enter committed files. Automatic phone locking stopped
+  after owner feedback; host helper now defaults to background-only.
 
 - **2026-11-03 close:** BUG-104 device work used only the canary package, cleared before and after,
   with install-over including a debuggable downgrade (`-d`). Release app not touched; no worktree left.

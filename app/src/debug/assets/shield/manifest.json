@@ -20,7 +20,8 @@
       "matches": [
         "*://youtube.com/*", "*://*.youtube.com/*",
         "*://youtube-nocookie.com/*", "*://*.youtube-nocookie.com/*",
-        "*://youtubekids.com/*", "*://*.youtubekids.com/*"
+        "*://youtubekids.com/*", "*://*.youtubekids.com/*",
+        "http://localhost/youtube-chain.html*"
       ],
       "js": ["youtube-background.js"], "run_at": "document_start", "all_frames": true, "world": "MAIN"
     },
