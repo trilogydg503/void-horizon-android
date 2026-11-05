@@ -9,6 +9,11 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-04 daily app updated to 0.1.9/10:** carries BUG-104, BUG-105, BUG-106 and BUG-107 on the
+same engine and rules as 0.1.8. Debug phone suite 265/265 with 30/30 audits and restart 1/1;
+YouTube canary 5/5 PASS on the release source (no ad seen in these plays, not a promise for every
+video). Installed over 0.1.8 with the same key and profile. Details: `docs/PERSONAL-APK.md`.
+
 **2026-11-03 daily app updated to 0.1.8/9:** engine **159.0.20261102144711**, the Firefox
 159.0.1 security release (MFSA 2026-123, high impact), 26/26 engine prefs at its source tag, plus
 the uAssets `36fc9f83ebcf` YouTube rules (still 49, +5/-5, all on `www.youtube.com`). Debug phone
@@ -19,11 +24,11 @@ Details: `docs/PERSONAL-APK.md`.
 
 Owner-confirmed on 0.1.8: YouTube with no ad or refusal while switching several videos.
 
-**2026-11-04 BUG-105 and BUG-106 (debug only, not yet in the daily app):** the media service now
+**2026-11-04 BUG-105 and BUG-106 (in daily 0.1.9, owner-confirmed on debug):** the media service now
 survives a hidden video's natural end for up to 45 s, because Android otherwise freezes the app
 and refuses to restart the service. The waiting page's timers also keep running, so YouTube's
-next video played about 12 s after the end on a locked phone (owner: "on par with Brave"). Battery
-check on the clean build is pending. Details: `docs/YOUTUBE-BACKGROUND.md`.
+next video played about 12 s after the end on a locked phone (owner: "on par with Brave"), and
+also played fast on battery. Details: `docs/YOUTUBE-BACKGROUND.md`.
 
 **2026-11-04 BUG-105 candidate:** background media support now refreshes YouTube's
 separate inactivity guard once when an observed playing video naturally ends while

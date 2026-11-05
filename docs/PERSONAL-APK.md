@@ -31,6 +31,44 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.9 — 2026-11-04 (installed over 0.1.8)
+
+Owner: "Lets rebuild the app now. run the full release gate". Built from **`a2a7c85`**, versionCode
+**10**, with the existing personal key. Adds BUG-104 (lists refresh after an app update), BUG-105 and
+BUG-106 (YouTube next video in the background) and BUG-107 (Save-as time limit). Same engine
+(159.0.20261102144711) and uAssets `36fc9f83ebcf`: uAssets master moved +0/-0 YouTube rules, and
+Ghostery v2.20.3 has unchanged scriptlet resources, so no filter update was taken.
+
+`logs/personal-release/Void-Horizon-0.1.9-arm64.apk`, **208,297,252 bytes** (same as 0.1.8; a
+different hash, and `aapt2` reads 0.1.9/10).
+SHA-256: `828529dcff9eaf042172c66e96166ebc8a2b54a61a2ec0c51d21f6d647fa727d`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 evidence: `logs/personal-release/r8-0.1.9/`.
+
+- `lintDebug testDebugUnitTest :app:assembleRelease :app:assembleCanary` PASS, 155 JVM, lint 0 errors.
+  Shield 17 engine + 95 Node, host 194/194, merged-release audit, 26/26 engine prefs PASS.
+- Debug gate on this source: first run `logs/release-0.1.9-phone-full` **263/264** found BUG-107, fixed
+  in `a2a7c85`. Rerun `logs/release-0.1.9-full2`: **265/265, 30/30 audits, restart 1/1**, debug
+  profile unchanged. No full gate on the exact release build.
+- Release APK, unsigned and signed, **CLEAN**; positive canary control found every probe marker.
+- `preflight-0.1.9.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `a2a7c85`.
+- Live YouTube canary `test-results/youtube-canary/2026-11-04_1953.json`: **5/5 PASS**, no ad or refusal
+  seen in these plays, on the canary package with Balanced-style lists (134,625 rules).
+- Before install: daily app not running, launcher in front, nothing playing. `adb install -r`
+  **Success**; 0.1.9/10, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256
+  equals the candidate.
+- Basic launch **device PASS (agent-observed)**: 210 ms cold start from `am start -W`; saved Strict
+  protection active, YouTube video ads on; no media service, no playback. One PSS sample: 261,024 KB,
+  main process only. No page input sent.
+- Rule count 179,704 against 183,643 at 0.1.8's first launch. Likely the owner's Nov 3 list update
+  replacing the older bundled lists; not confirmed, since a release app's data is not readable from adb.
+  No `List update` line in the first 15 s or so, as expected when the last check is recent.
+- **NOT RUN:** release acceptance on the owner's profile (it adds fixture visits to History, so it
+  needs the owner's say), BUG-077 UI smoke (known tooling failure), fresh self-traffic. No network
+  behavior changed since 159.0.1's 0 unapproved result.
+- **Owner checks open on 0.1.9:** background next video on the release build; BUG-105 and BUG-106 are
+  owner-confirmed on debug only.
+
 ## Personal release 0.1.8 — 2026-11-03 (installed over 0.1.7)
 
 Owner approved the engine update, canary rerun, uBlock rule refresh and rebuild ("yes to all").

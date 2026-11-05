@@ -7,7 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-11-04 night — Claude Code: BUG-105 closed, BUG-106 fixed in debug** (owner timed Brave at
+- **2026-11-04 final — daily 0.1.9 installed** (owner: "Yes played fast on the battery! Lets rebuild
+  the app now. run the full release gate"). Branch `main`, release source and latest implementation
+  **`a2a7c85`**, version **0.1.9/10**. BUG-106 closed. The gate's first run found new **BUG-107**
+  (263/264), fixed and closed: rerun **265/265, 30/30 audits, restart 1/1**, profile unchanged. Canary
+  5/5 PASS. Same key; install-over kept the profile; installed hash matches. Details:
+  `docs/PERSONAL-APK.md`. NOT RUN: release acceptance on the owner's profile, BUG-077 UI smoke, fresh
+  self-traffic. Correction to the entry below: Shield engine 17 did run there, as part of `npm test`.
+  BUG-077 Open; next free **BUG-108**. The ensuing docs commit leaves a clean tree.
+
+- **2026-11-04 night (superseded above) — Claude Code: BUG-105 closed, BUG-106 fixed in debug** (owner timed Brave at
   15–18 s against our 30–35 s in the background). Branch `main`, latest implementation **`9173a43`**
   (tooling `5928ec1`). Cause: Gecko throttles or suspends a hidden page's timers once its media
   ends. Fix: the waiting page's session is active for the handoff only; no pref change. Pixel 9a /
@@ -709,6 +718,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-04 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Daily release 0.1.9/10
+  installed over 0.1.8 at 20:01 and left open in front. Debug matches `a2a7c85`. Canary data cleared by
+  its script.
+
 - **2026-11-04 night:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered at session end. Clean
   debug installed over by the phone suite, source matching `9173a43`. Daily 0.1.8/9 not touched.
 
@@ -1042,6 +1055,10 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-11-04 BUG-107 and 0.1.9:** the Save-as expiry timer re-arms for the time left, because
+  `postDelayed` and `elapsedRealtime` round separately. No other timer has this pattern. Version
+  0.1.9/10.
 
 - **2026-11-04 BUG-106:** `media/MediaPlayback.kt` makes the waiting page's session active for the
   handoff only, so a site's countdown timers run. Chosen over global timer prefs, which would let
@@ -2069,6 +2086,12 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-04 final, 0.1.9 gate:** see `docs/PERSONAL-APK.md`. Automated PASS: 155 JVM, lint 0 errors,
+  Shield 17 + 95, host 194/194, merged-release audit, 26/26 prefs, release CLEAN + canary control,
+  preflight. Device PASS (agent-observed): `logs/release-0.1.9-full2` 265/265 + 30/30 audits + restart
+  1/1, canary 5/5, install hash match, basic launch. Owner-confirmed PASS on debug only: BUG-105 and
+  BUG-106 on battery. NOT RUN: release acceptance, BUG-077 UI smoke, fresh self-traffic.
 
 - **2026-11-04 night, clean build:** `lintDebug testDebugUnitTest assembleDebug
   assembleDebugAndroidTest` automated PASS (154 JVM, lint 0 errors); `npm test` in `tools\shield`
@@ -3666,8 +3689,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **2026-11-04 night:** BUG-105 Verified/Closed in debug (`392e019`), still in the daily app until a
-  rebuild. BUG-106 Fixed — awaiting verification (`9173a43`). BUG-077 Open. Next free **BUG-107**.
+- **2026-11-04 final:** BUG-105 (`392e019`), BUG-106 (`9173a43`) and BUG-107 (`a2a7c85`) Verified/Closed;
+  all three and BUG-104 are in daily 0.1.9. BUG-077 Open. Next free **BUG-108**.
+
+- **2026-11-04 night (superseded above):** BUG-105 Verified/Closed in debug (`392e019`), still in the
+  daily app until a rebuild. BUG-106 Fixed — awaiting verification (`9173a43`). Next free BUG-107.
 
 - **2026-11-04 (superseded above):** BUG-105 Investigating (candidate targets confirmed site inactivity
   mechanism; owner's actual live cause not established). BUG-077 remains Open.
@@ -3891,9 +3917,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-11-04 night:** one battery run on the clean debug build: unplug, play a YouTube video with
-  autoplay on, lock the phone by hand, and report whether the next video plays fast. A daily-app
-  rebuild carrying BUG-104, BUG-105 and BUG-106 still needs the owner's request.
+- **2026-11-04 final:** nothing blocks work. Owner checks open on 0.1.9: the background next video on
+  the release build; optional glance at the Shield panel's list dates. Release acceptance on the owner's
+  profile needs their say, because it adds fixture visits to History.
+
+- **2026-11-04 night (done):** battery run on the clean debug build, owner-confirmed.
 
 - **2026-11-04 (superseded above):** actual long-session YouTube reproduction/audible acceptance and
   any daily-app signed rebuild remain pending. AGENTS §8 reserves signing/release
@@ -4229,11 +4257,9 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-04 night:** close BUG-106 once the owner confirms the battery run on the clean debug
-build. Then, only on the owner's request, run the full 261-test suite, Shield engine 17 and the
-canary, and prepare the daily rebuild; check Firefox 160 first (scheduled 2026-11-06). If the next
-video slows or stalls again, run `watch_media_handoff.py` during the owner's run before changing
-any media policy.
+**2026-11-04 final:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for
+Firefox 160. If the next video slows or stalls on 0.1.9, run `watch_media_handoff.py` during the
+owner's run before changing any media policy.
 
 **2026-11-04 (superseded above):** owner tests their usual live background queue in **0.1.8-debug**
 and confirms whether the stall is gone. Establish whether long inactivity caused the

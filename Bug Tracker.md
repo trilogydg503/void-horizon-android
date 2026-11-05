@@ -35,7 +35,7 @@
   Daily 0.1.8/9 does not have the BUG-105 handoff at all.
 - Status: Verified/Closed (2026-11-04, debug). Owner-confirmed on real YouTube, locked, on USB
   power with a temporary timing probe, then on battery on the clean build ("Yes played fast on the
-  battery!"). The fix reaches the owner's daily app at the next rebuild.
+  battery!"). In daily 0.1.9/10; not yet owner-tested on that release build.
 - Repro: play a YouTube video with autoplay on, lock the phone, let it end, time the next video.
 - Expected: about the site's 10 s countdown plus loading, as on screen.
 - Actual: tick gaps of 2–3 s and 37 s of silent timers (`logs/bug106-live2`, temporary probe), so
@@ -78,8 +78,8 @@
 - Device/build: Pixel 9a / Android 17 / SDK 37; daily 0.1.8/9, GeckoView
   159.0.20261102144711. Screenshot shows the mobile YouTube up-next countdown.
 - Status: Verified/Closed (2026-11-04, debug). Owner-confirmed on real YouTube, locked, on USB
-  power and on battery. The fix reaches the owner's daily app at the next rebuild; 0.1.8 itself
-  still has the defect. The slow wait that remained is BUG-106.
+  power and on battery, on debug. In daily 0.1.9/10; not yet owner-tested on that release build.
+  The slow wait that remained is BUG-106.
 - Owner-confirmed PASS (2026-11-04, debug `392e019`, USB power): owner locked the phone by hand,
   next video played ("Yes, it played"). Device PASS (agent-observed, `logs/bug105-live1`, read-only
   watcher + wake-lock history): handoff 17:35:24–17:35:59 ended with the next media while
@@ -152,7 +152,7 @@
 - Device/build: Pixel 9a / Android 17 / SDK 37 / GeckoView 159.0.20261102144711, release 0.1.8/9
   (`325f1f0`) installed over 0.1.7/8. Predates this build: the logic is older than 0.1.8.
 - Status: Verified/Closed (2026-11-03, canary-package update test + debug full gate). The fix reaches
-  the owner's daily app at the next rebuild; 0.1.8 itself still has the defect.
+  the owner's daily app in 0.1.9/10; 0.1.8 itself had the defect.
 - Fixing commit: `913c484`.
 - Repro: have an automatic or manual check complete, then within one update period (4 days for
   EasyList) install a build whose uBO subset or engine composition changed. Open the Shield panel.
