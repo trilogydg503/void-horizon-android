@@ -23,7 +23,9 @@ Owner-confirmed on 0.1.8: YouTube with no ad or refusal while switching several 
 separate inactivity guard once when an observed playing video naturally ends while
 hidden. The site retains its autoplay/Cancel decisions. This targets the reported
 next-video countdown stall; live owner verification and a daily-app rebuild remain
-pending. See [background handoff details](docs/YOUTUBE-BACKGROUND.md).
+pending. Candidate `3ef9776`: eight focused phone tests, server-observed controls
+audit and a host-driven idle handoff PASS; protected profile hashes unchanged.
+See [background handoff details](docs/YOUTUBE-BACKGROUND.md).
 
 **BUG-104 fixed in the debug build (`913c484`), not yet in the daily app:** an app update that changes
 the uBlock rules discards the stored list download. The older bundled lists used to stay active until

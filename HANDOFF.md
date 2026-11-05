@@ -7,14 +7,17 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-11-04 BUG-105 work in progress:** entered clean `main` at `f36d2ab`.
+- **2026-11-04 final — BUG-105 debug candidate:** entered clean `main` at `f36d2ab`;
+  implementation **`3ef9776`**. The ensuing docs commit leaves a clean tree.
   Owner reports background YouTube next-video countdown resumes only on return.
   Candidate adds a single site `user-activity` event at a genuine hidden natural
   video end; no native-media/service/pref/list change. See `docs/YOUTUBE-BACKGROUND.md`.
   Local build/lint/153 JVM PASS, Shield 17 + 95 PASS. Focused phone gate 3/3 PASS,
-  protected profile unchanged. Host candidate handoff PASS, profile restored exactly.
-  Daily release 0.1.8/9 remains unchanged; next free BUG-106. Tree contains intended
-  candidate, patch scripts, tests and docs; no pre-existing edits were present.
+  protected profile unchanged. Existing media checks **5/5 + YouTube-controls audit
+  PASS** (8/8 focused phone tests total). Host handoff PASS, profile restored exactly.
+  Daily release 0.1.8/9 remains unchanged; next free BUG-106. Candidate, patch scripts,
+  tests and docs committed; no pre-existing edits were present. This is not a closed
+  live-YouTube milestone: actual cause/long-session owner acceptance remain open.
 
 - **2026-11-03 close — BUG-104 fixed in debug** (owner: "Yes and Youtube is working great. Not one ad
   or refusal, switching multiple videos."). Branch `main`, latest implementation **`913c484`**. Debug
@@ -2036,7 +2039,16 @@ Previous milestones retained:
   These are fixture observations, not live YouTube or owner-confirmed audible PASS.
   Candidate `bug105-idle-after`: host-driven background PASS without instrumentation,
   `idle` → `activity` → all countdown ticks → `playing2` before returning; protected
-  profile unchanged. Existing media-controls/playback batch is now in progress.
+  profile unchanged. Existing regressions: `bug105-YouTubeMediaControlsTest` **2/2**,
+  `bug105-MediaControlsTest` **2/2**, `bug105-MediaPlaybackTest` **1/1**; all device PASS
+  (agent-observed), zero failures/errors/skips, all protected profile hashes unchanged.
+  `python tools/fixtures/verify_youtube_controls.py --since-file
+  logs/bug105-YouTubeMediaControlsTest/start.txt`: device PASS, both server-observed
+  video runs, forward/back seeks, seek bar and paused seek. Final local lint/153 JVM/
+  debug build PASS; patch scripts verify already-applied state; Python syntax PASS.
+  Updated candidate screen-off, live YouTube, audible owner checks, full 261-test
+  suite and release/R8/canary gates **NOT RUN**. Earlier screen-off PASS was baseline
+  only, not evidence for the candidate; no automatic locking after owner feedback.
   Focused candidate: `python tools/release/run_phone_suite.py --output
   logs/bug105-focused --class-name com.voidhorizon.browser.YouTubeBackgroundChainTest`
   device PASS (agent-observed), **3/3**, no failures/errors/skips, profile unchanged.
@@ -4159,9 +4171,14 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-04 current:** finish BUG-105 focused/debug media checks, commit verified
-candidate and final evidence, then live-owner confirmation and the release-build
-decision. A fixture fix alone does not close the real YouTube report.
+**2026-11-04 current:** owner tests their usual live background queue in **0.1.8-debug**
+and confirms whether the stall is gone. Establish whether long inactivity caused the
+original report; do not assume. After that, owner decides whether to rebuild the daily
+app with BUG-104 and BUG-105. Signing/release generation needs explicit approval;
+prepare 0.1.9/10 with the existing key, run normal release preflight and the approved
+canary, then install over 0.1.8/9 without clearing data. This is a proposed next plan,
+not authorization or completed release evidence. If the live stall persists, capture
+the daily app's bounded state while stalled before changing any other media policy.
 
 **2026-11-03 close:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for
 Firefox 160 (a major release, so read the API and POM delta closely). Pass `--ref` to the pref check only

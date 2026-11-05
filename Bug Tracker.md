@@ -34,7 +34,9 @@ Engine/upstream gaps remain separately documented.
   `logs/bug105-idle-after` host-driven background PASS: idle → activity → countdown
   → `playing2` while hidden, without instrumentation; all four profile hashes match.
   Lint/debug/test APK + 153 JVM tests PASS; Shield 17 engine + 95 Node checks PASS.
-  Existing media-control regression batch pending; live owner acceptance remains open.
+  Existing media regressions 5/5 + server-observed YouTube-controls audit PASS;
+  profile unchanged after each batch. Candidate implementation commit: `3ef9776`.
+  Live owner acceptance remains open; the candidate has not been signed/released.
 - Safety: preserve site autoplay choice and explicit Pause/Stop/tab-close behavior;
   no broad autoplay permission change, stream extraction or battery-setting change.
 

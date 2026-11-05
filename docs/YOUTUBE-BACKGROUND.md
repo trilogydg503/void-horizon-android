@@ -63,3 +63,9 @@ that option in routine verification after the owner's 2026-11-04 feedback.
 Offline checks are part of `npm test` in `tools/shield`. They include the
 independent idle guard, autoplay Off, Cancel, explicit pause/stop and invalid/stale
 events. Device results and remaining live acceptance are recorded in HANDOFF.
+
+2026-11-04 candidate `3ef9776`: 3/3 new phone tests, 5/5 existing media tests,
+YouTube-controls server audit and host-driven idle handoff PASS; protected profile
+hashes unchanged. Offline checks 17 engine + 95 Node, 153 JVM, lint/debug/test APK
+PASS. No live YouTube or owner-confirmed audible result is claimed. Daily 0.1.8/9
+was not rebuilt or installed over during this investigation.

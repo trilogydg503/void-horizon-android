@@ -67,6 +67,12 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+BUG-105 (2026-11-04) adds an event-driven handoff to the existing static YouTube
+background script: a trusted natural end of an observed playing hidden finite
+video refreshes only the site's existing idle guard. No native media/service,
+autoplay permission, engine preference, filter rule or dependency changes.
+Candidate verification and live limitations: [YOUTUBE-BACKGROUND.md](YOUTUBE-BACKGROUND.md).
+
 Slice 12 adds `engine/PageDisplaySettings` and `ui/PageDisplayButton`: global local
 web text size and force zoom via public native runtime APIs, applied before first
 navigation and without a settings-triggered reload/session replacement. Follow Android
