@@ -17,6 +17,7 @@ import android.media.session.PlaybackState
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -41,6 +42,13 @@ import android.media.session.MediaSession as PlatformSession
  * Audio is King: nothing here starts playback on its own. Stop really stops and
  * releases everything; paused media gives up the foreground service after
  * [PAUSED_LIMIT_MS]. Page-provided metadata is shown only as plain, truncated text.
+ *
+ * BUG-105: Android refuses to start a foreground service from the background and freezes
+ * the app soon after the old one stops. So when hidden page media ends by itself, the
+ * service, audio focus and CPU are held for at most [HANDOFF_MS] while the page decides on
+ * its next track (a site's up-next countdown). The page alone decides; nothing here plays.
+ * Stop, Pause, unplugged headphones or lost audio focus end the wait and keep the page's
+ * next track from sounding while the app stays hidden.
  */
 class MediaPlayback(private val context: Context) {
 
@@ -55,6 +63,23 @@ class MediaPlayback(private val context: Context) {
     private var artist = ""
     private var hasFocus = false
     private var noisyRegistered = false
+    private var handoff = false
+    private var pausedAt = 0L
+    private var declined: GeckoSession? = null
+    private var declinedUntil = 0L
+    private val wakeLock = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VoidHorizon:mediaHandoff")
+        .apply { setReferenceCounted(false) }
+
+    /** True while the browser's activity is started. Coming back ends a handoff: the page is on screen. */
+    var visible = false
+        set(value) {
+            field = value
+            if (value) {
+                declined = null
+                if (handoff) release()
+            }
+        }
 
     // What each page session supports and where it is (GeckoView may report before activation).
     private val pageFeatures = java.util.WeakHashMap<GeckoSession, Long>()
@@ -76,7 +101,7 @@ class MediaPlayback(private val context: Context) {
     private val platform = PlatformSession(context, "VoidHorizonMedia").apply {
         setCallback(object : PlatformSession.Callback() {
             override fun onPlay() { gecko?.play() }
-            override fun onPause() { gecko?.pause() }
+            override fun onPause() { pause() }
             override fun onStop() { stop() }
             override fun onSkipToPrevious() { onNotificationAction(MediaPlaybackService.ACTION_PREVIOUS) }
             override fun onSkipToNext() { onNotificationAction(MediaPlaybackService.ACTION_NEXT) }
@@ -97,11 +122,16 @@ class MediaPlayback(private val context: Context) {
 
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) gecko?.pause()
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) pause()
         }
     }
 
     private val pausedTimeout = Runnable { if (!playing) hideNotification() }
+
+    private val handoffTimeout = Runnable {
+        Log.i(TAG, "handoff: no next media")
+        release()
+    }
 
     // BUG-017: the fullscreen media element's shape, so the UI can turn landscape video sideways.
     private var fullscreenSession: GeckoSession? by mutableStateOf(null)
@@ -113,13 +143,13 @@ class MediaPlayback(private val context: Context) {
 
     val delegate = object : MediaSession.Delegate {
         override fun onActivated(session: GeckoSession, mediaSession: MediaSession) {
-            if (session in closedSessions) return
+            if (session in closedSessions || isDeclined(session)) return
             control(session, mediaSession)
             update()
         }
 
         override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) {
-            if (session === owner) release()
+            if (session === owner) pageEnded()
         }
 
         override fun onMetadata(session: GeckoSession, mediaSession: MediaSession, meta: MediaSession.Metadata) {
@@ -131,6 +161,10 @@ class MediaPlayback(private val context: Context) {
 
         override fun onPlay(session: GeckoSession, mediaSession: MediaSession) {
             if (session in closedSessions) return
+            if (isDeclined(session)) {
+                mediaSession.pause()
+                return
+            }
             control(session, mediaSession)
             if (!playing) positionNow()?.let { positions[session] = it } // advance from now, not from the report
             playing = true
@@ -141,12 +175,13 @@ class MediaPlayback(private val context: Context) {
         override fun onPause(session: GeckoSession, mediaSession: MediaSession) {
             if (session !== owner) return
             positionNow()?.let { positions[session] = it } // keep where it paused
+            pausedAt = SystemClock.elapsedRealtime()
             playing = false
             update()
         }
 
         override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
-            if (session === owner) release()
+            if (session === owner) pageEnded()
         }
 
         override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) {
@@ -188,6 +223,10 @@ class MediaPlayback(private val context: Context) {
 
     /** The user pressed Stop (notification, media controls) or removed the app task. */
     fun stop() {
+        if (handoff) {
+            decline()
+            return
+        }
         gecko?.stop()
         release()
     }
@@ -198,6 +237,7 @@ class MediaPlayback(private val context: Context) {
         pageFeatures.remove(session)
         positions.remove(session)
         seeksSent.remove(session)
+        if (session === declined) declined = null
         if (session === fullscreenSession) {
             fullscreenSession = null
             fullscreenIsLandscape = null
@@ -208,7 +248,7 @@ class MediaPlayback(private val context: Context) {
     internal fun onNotificationAction(action: String?) {
         when (action) {
             MediaPlaybackService.ACTION_PLAY -> gecko?.play()
-            MediaPlaybackService.ACTION_PAUSE -> gecko?.pause()
+            MediaPlaybackService.ACTION_PAUSE -> pause()
             MediaPlaybackService.ACTION_STOP -> stop()
             // Previous/next go to the controlled page only, and only when it offers them.
             MediaPlaybackService.ACTION_PREVIOUS ->
@@ -220,7 +260,55 @@ class MediaPlayback(private val context: Context) {
         }
     }
 
+    private fun pause() {
+        if (handoff) decline() else gecko?.pause()
+    }
+
+    /** Page media stopped by itself or timed out; engine callbacks only, never the user's Stop. */
+    private fun pageEnded() {
+        if (handoff) return
+        val pausedAgo = SystemClock.elapsedRealtime() - pausedAt
+        if (visible || !MediaPlaybackService.running || !MediaControls.endedNaturally(playing, pausedAgo)) {
+            release()
+            return
+        }
+        Log.i(TAG, "handoff: waiting for next media")
+        handoff = true
+        playing = false
+        gecko = null
+        main.removeCallbacks(pausedTimeout)
+        main.postDelayed(handoffTimeout, HANDOFF_MS)
+        wakeLock.acquire(HANDOFF_MS)
+        platform.setPlaybackState(
+            PlaybackState.Builder().setActions(PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP)
+                .addCustomAction(customAction(MediaPlaybackService.ACTION_STOP, R.string.media_stop, R.drawable.ic_media_stop))
+                .setState(PlaybackState.STATE_BUFFERING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 0f).build(),
+        )
+    }
+
+    /** The user or another app ended the wait: the page's next track must not sound while hidden. */
+    private fun decline() {
+        Log.i(TAG, "handoff: declined")
+        declined = owner
+        declinedUntil = SystemClock.elapsedRealtime() + HANDOFF_MS
+        release()
+    }
+
+    private fun isDeclined(session: GeckoSession) =
+        session === declined && !visible && SystemClock.elapsedRealtime() < declinedUntil
+
+    private fun endHandoff() {
+        handoff = false
+        main.removeCallbacks(handoffTimeout)
+        if (wakeLock.isHeld) wakeLock.release()
+    }
+
     private fun control(session: GeckoSession, mediaSession: MediaSession) {
+        if (handoff) {
+            Log.i(TAG, "handoff: next media")
+            endHandoff()
+        }
+        declined = null
         if (session !== owner) {
             owner = session
             title = if (session.settings.usePrivateMode) context.getString(R.string.private_media) else ""
@@ -230,6 +318,7 @@ class MediaPlayback(private val context: Context) {
     }
 
     private fun release() {
+        endHandoff()
         playing = false
         owner = null
         gecko = null
@@ -256,6 +345,13 @@ class MediaPlayback(private val context: Context) {
     }
 
     private fun onFocusChange(change: Int) {
+        if (handoff) {
+            if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                hasFocus = false
+                decline()
+            }
+            return
+        }
         val session = gecko ?: return
         when (change) {
             AudioManager.AUDIOFOCUS_GAIN -> {
@@ -468,6 +564,7 @@ class MediaPlayback(private val context: Context) {
         private const val RESERVE_NEXT = "android.media.playback.ALWAYS_RESERVE_SPACE_FOR.ACTION_SKIP_TO_NEXT"
         const val CHANNEL = "media"
         const val PAUSED_LIMIT_MS = 10 * 60 * 1000L
+        const val HANDOFF_MS = 45_000L
 
         /** Page-provided text: plain, single line, bounded. */
         internal fun plain(text: String?): String =

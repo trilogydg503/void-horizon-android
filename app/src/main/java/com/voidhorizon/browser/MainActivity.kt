@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         (application as VoidHorizonApp).engine().captureRuntime.foreground = true
+        (application as VoidHorizonApp).media().visible = true
         // Filter lists may be due for their periodic check (only while the app is open).
         (application as VoidHorizonApp).engine().updates.maybeAutoCheck()
     }
@@ -36,6 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         val app = application as VoidHorizonApp
         app.engine().captureRuntime.foreground = false
+        app.media().visible = false
         app.tabs().tabs.forEach { it.permissions.invalidate() }
         app.tabs().saveSession()
         super.onStop()

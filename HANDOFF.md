@@ -7,6 +7,22 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-04 evening — Claude Code: BUG-105 native handoff** (owner: "go over this and lets
+  crack another youtube mystery"; countdown now stuck on its last second). Entered clean `main` at
+  `713c39d`. Cause measured on the phone: the media service stopped at video end, so the app
+  froze after Android's previous-app window and the next track's service start was refused. Fix:
+  bounded 45 s handoff in `media/MediaPlayback.kt`. See BUG-105 in `Bug Tracker.md` and
+  `docs/YOUTUBE-BACKGROUND.md`. Pixel 9a / Android 17 / SDK 37, debug installed over, profile
+  unchanged after every batch. Device PASS (agent-observed): `--long` host check (32/32 samples
+  with service, adj 200, 0 frozen, track 2 hidden), chain 6/6, media 5/5 + YouTube-controls audit.
+  Automated PASS: 154 JVM, Shield 95 Node, lint 0 errors. NOT RUN: full 261-test suite,
+  Shield engine 17, canary, release build. **BLOCKED on owner:** live YouTube run, phone locked by
+  the owner by hand, then on battery; audible result. Agents must not lock or sleep the phone
+  (owner reported an unannounced lock from a screen-off run). Daily app stays 0.1.8/9. Next
+  free BUG-106. Host note: `.\gradlew.bat` needs `JAVA_HOME` set to Android Studio's `jbr`, and
+  JVM tests failed with `Unable to establish loopback connection` until `TEMP`/`TMP` used the long
+  form of the path (no `ADDINI~1`). The session temp folder is the only thing that changed.
+
 - **2026-11-04 final — BUG-105 debug candidate:** entered clean `main` at `f36d2ab`;
   implementation **`3ef9776`**. The ensuing docs commit leaves a clean tree.
   Owner reports background YouTube next-video countdown resumes only on return.

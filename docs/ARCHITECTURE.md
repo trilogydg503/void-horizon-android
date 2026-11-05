@@ -69,8 +69,11 @@ were rechecked; no toolchain bump this session.
 
 BUG-105 (2026-11-04) adds an event-driven handoff to the existing static YouTube
 background script: a trusted natural end of an observed playing hidden finite
-video refreshes only the site's existing idle guard. No native media/service,
-autoplay permission, engine preference, filter rule or dependency changes.
+video refreshes only the site's existing idle guard. `media/MediaPlayback` also holds
+the media foreground service, audio focus and a timed wake lock for at most 45 s when
+hidden media ends by itself, because Android refuses a new foreground service from the
+background and freezes the app without one. No new permission, autoplay permission,
+engine preference, filter rule or dependency changes.
 Candidate verification and live limitations: [YOUTUBE-BACKGROUND.md](YOUTUBE-BACKGROUND.md).
 
 Slice 12 adds `engine/PageDisplaySettings` and `ui/PageDisplayButton`: global local

@@ -67,6 +67,13 @@ class MediaControlsTest {
     }
 
     @Test
+    fun bug105OnlySelfEndedMediaGetsAHandoff() {
+        assertTrue(MediaControls.endedNaturally(playing = true, pausedAgoMs = 600_000))
+        assertTrue(MediaControls.endedNaturally(playing = false, pausedAgoMs = 200))
+        assertFalse(MediaControls.endedNaturally(playing = false, pausedAgoMs = 60_000))
+    }
+
+    @Test
     fun skipsStayInsideTheMedia() {
         assertEquals(30.0, MediaControls.skipTarget(20.0, forward = true, duration = 60.0), 1e-9)
         assertEquals(10.0, MediaControls.skipTarget(20.0, forward = false, duration = 60.0), 1e-9)

@@ -10,6 +10,13 @@ import org.mozilla.geckoview.MediaSession.Feature
  */
 object MediaControls {
     const val SEEK_STEP_SECONDS = 10.0
+    const val END_PAUSE_GAP_MS = 3_000L
+
+    /**
+     * BUG-105: page media that stops while playing, or just after its end's pause report, ended
+     * by itself. Media paused earlier that the engine later deactivates did not.
+     */
+    fun endedNaturally(playing: Boolean, pausedAgoMs: Long) = playing || pausedAgoMs in 0..END_PAUSE_GAP_MS
 
     /**
      * What the engine supports for a session before any change is reported (BUG-026).

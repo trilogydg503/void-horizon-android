@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.engine.ShieldStatus
+import com.voidhorizon.browser.media.MediaPlayback
 import com.voidhorizon.browser.media.MediaPlaybackService
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -47,8 +48,19 @@ class YouTubeBackgroundChainTest {
 
     @Test fun explicitStopDoesNotBecomeANextTrack() = chain(idleGuard = true, stop = true)
 
-    private fun chain(idleGuard: Boolean = false, stop: Boolean = false) {
-        val run = if (idleGuard) "idle105" else "chain105"
+    @Test fun stopDuringHandoffKeepsTheNextTrackSilent() = chain(stopInHandoff = true)
+
+    @Test fun returningEndsTheHandoff() = chain(returnInHandoff = true)
+
+    @Test fun handoffExpiresWithoutANextTrack() = chain(run = "solo105")
+
+    private fun chain(
+        idleGuard: Boolean = false,
+        stop: Boolean = false,
+        stopInHandoff: Boolean = false,
+        returnInHandoff: Boolean = false,
+        run: String = if (idleGuard) "idle105" else "chain105",
+    ) {
         compose.waitUntil(30_000) { app.engine().shield is ShieldStatus.Active }
         val original = app.tab()
         lateinit var tab: BrowserTab
@@ -81,7 +93,41 @@ class YouTubeBackgroundChainTest {
                 return
             }
             waitFor(12_000) { tab.title.endsWith("ended1") }
-            waitFor(20_000) { tab.title.endsWith("playing2") && app.media().playing && MediaPlaybackService.running }
+            waitFor(5_000) { !app.media().active }
+            if (stopInHandoff) {
+                instrumentation.runOnMainSync {
+                    assertTrue(MediaPlaybackService.running)
+                    app.media().stop()
+                }
+                waitFor(20_000) { tab.title.endsWith("paused2") }
+                instrumentation.runOnMainSync {
+                    assertTrue(!app.media().playing && !MediaPlaybackService.running)
+                }
+                return
+            }
+            if (returnInHandoff) {
+                instrumentation.runOnMainSync {
+                    assertTrue(MediaPlaybackService.running)
+                    compose.activity.startActivity(Intent(compose.activity, MainActivity::class.java))
+                }
+                waitFor(5_000) { !MediaPlaybackService.running }
+                return
+            }
+            if (run == "solo105") {
+                val waited = SystemClock.elapsedRealtime()
+                waitFor(MediaPlayback.HANDOFF_MS + 5_000) {
+                    if (SystemClock.elapsedRealtime() - waited < MediaPlayback.HANDOFF_MS - 5_000) {
+                        assertTrue("service dropped early", MediaPlaybackService.running)
+                    }
+                    !MediaPlaybackService.running
+                }
+                return
+            }
+            // BUG-105: Android would refuse a restart outside instrumentation, so it must never stop here.
+            waitFor(20_000) {
+                assertTrue("service dropped before the next track", MediaPlaybackService.running)
+                tab.title.endsWith("playing2") && app.media().playing
+            }
             instrumentation.runOnMainSync { assertTrue(!app.engine().captureRuntime.foreground) }
         } finally {
             instrumentation.runOnMainSync {

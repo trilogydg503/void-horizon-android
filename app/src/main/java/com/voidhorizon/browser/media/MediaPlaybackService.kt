@@ -15,7 +15,8 @@ import com.voidhorizon.browser.VoidHorizonApp
 
 /**
  * mediaPlayback foreground service (BUG-016). Runs only while page media is
- * active, so Android does not freeze the backgrounded browser mid-song. It owns
+ * active or in a bounded next-track handoff (BUG-105), so Android does not freeze
+ * the backgrounded browser mid-song or between tracks. It owns
  * no playback itself: notification actions are forwarded to [MediaPlayback].
  * Not sticky: after process death nothing restarts or autoplays.
  */

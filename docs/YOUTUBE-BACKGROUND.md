@@ -15,7 +15,38 @@ Primary implementation inspected: the mobile bundle linked by
 `hJ`, `R5a`, and `F5a`. These generated names and event behavior can change.
 Raw research responses remain local under ignored `logs/`; they are not bundled.
 
-## Candidate behavior
+## Main cause and native handoff (2026-11-04)
+
+The idle guard below is real, but only applies after 30 minutes without input. The main
+cause is native: the media foreground service stopped at the end of each video.
+
+- Android then keeps the app at previous-app priority (adj 700) for about 60 s, then cached
+  (adj 900), and freezes all its processes about 10 s later.
+- Android refuses to restart a foreground service from the background, so a next track
+  that does start has no protection and is frozen while playing.
+
+`MediaPlayback` now holds the service, audio focus and a timed partial wake lock for at most
+`HANDOFF_MS` (45 s) when hidden media ends by itself, and new page media takes over that
+service. The media card shows buffering with Stop during the wait, so it can linger up to
+45 s after the last video when the site has no next track. This applies to every site, not
+only YouTube. Expiry, returning to the app or closing the tab release everything. Stop, Pause,
+unplugged headphones or lost audio focus end the wait; the page's next track is then paused if it
+starts while the app stays hidden. Media paused earlier that the engine later deactivates gets
+no handoff. The app still never calls Play and never picks a video.
+
+Check, no lock or sleep (`check_background_chain.py --long`): plays about 78 s hidden, then
+requires the service, app adj at most 250 and no frozen process until the app returns:
+
+```powershell
+python tools\fixtures\check_background_chain.py --output logs\bug105-long-check --long
+```
+
+`tools\fixtures\watch_media_handoff.py` is a read-only watcher for owner-driven live runs.
+It sends no input and never touches the screen state.
+
+Results and what is not yet proven: see BUG-105 in `Bug Tracker.md` and HANDOFF.
+
+## Candidate behavior (idle guard)
 
 At a genuine natural completion of a finite video observed playing in a hidden
 document, the static YouTube-only script emits that existing site event once.
@@ -32,8 +63,9 @@ existing media-support script. Private sessions use the same ephemeral behavior.
 This targets a confirmed independent site guard. It does **not** establish that
 the owner's particular live stall had this cause; live owner verification remains
 separate from the accelerated fixture. Short plain countdowns already worked in
-the baseline, including background and screen-off runs. No native media-service
-grace period or global timer/autoplay preference change was made.
+the baseline, including background and screen-off runs. This section's script makes
+no native change; the native handoff is described above. No global timer/autoplay
+preference change was made.
 
 ## Reproduction and verification
 

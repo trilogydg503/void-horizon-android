@@ -9,7 +9,33 @@ Engine/upstream gaps remain separately documented.
 - Found 2026-11-04, owner report and two screenshots; high, background media continuity.
 - Device/build: Pixel 9a / Android 17 / SDK 37; daily 0.1.8/9, GeckoView
   159.0.20261102144711. Screenshot shows the mobile YouTube up-next countdown.
-- Status: Investigating. No release fix installed.
+- Status: Fixed — awaiting verification (debug). Fixture cause confirmed on the phone; live
+  YouTube owner test pending. No release fix installed.
+- Root cause (Claude Code, 2026-11-04, supersedes the idle-guard explanation below as the main
+  cause): the media foreground service stopped when the video ended. Two consequences, both
+  measured with `logs/bug105-long-before2`: (1) the app then had only Android's previous-app
+  protection (adj 700 for about 60 s), then went cached (adj 900) and every process froze about
+  10 s later (`freeze_debounce_timeout` 10000 on this phone). (2) The next track's service start
+  was refused from the background (`ForegroundServiceStartNotAllowedException`, logged
+  repeatedly, uidState LAST), so it had no protection: track 2 was playing at adj 900 when all
+  processes froze at +71 s. YouTube's countdown is a 1 s `setInterval` from `countDownSecs`
+  (default 10), so an owner report of it stopping on the last second fits a freeze about 10 s after
+  the end, if locking removes the previous-app window. That last step is an inference until
+  the owner's locked-phone run. Earlier fixtures could not see this: instrumentation is exempt
+  from the start restriction, and the host check ended within the previous-app window.
+- Fix: `media/MediaPlayback.kt` handoff. Hidden media that ends by itself keeps the service,
+  audio focus and a timed partial wake lock for at most 45 s (`HANDOFF_MS`); the card shows
+  buffering with Stop. New page media takes over the same service. Expiry, returning to the app
+  or closing the tab release it. Stop, Pause, unplugged headphones or lost audio focus end the
+  wait and pause the page's next track if it starts while hidden. No new permission (WAKE_LOCK
+  was already merged and allowlisted). Nothing starts playback; the site still decides.
+- Fix verification: `logs/bug105-long-after` host-driven device PASS: 32/32 hidden samples with
+  the service, app adj 200, 0 frozen, track 2 hidden, no refused start, profile unchanged.
+  Baseline for the same check: service gone at +2 s, adj 700 then 900, all frozen at +71 s.
+  Chain 6/6 (`logs/bug105-handoff-focused`, adds Stop in handoff, return in handoff, expiry);
+  media 5/5 + YouTube-controls audit PASS; 154 JVM, Shield 95 Node, lint 0 errors.
+  NOT RUN: live YouTube, locked phone, on battery, audible result. BLOCKED on owner.
+- Fixing commits: recorded in the next docs commit.
 - Repro: start a YouTube video with autoplay enabled, background/lock the phone, let
   the video finish. Media card disappears; reopening VOID HORIZON resumes the
   countdown and the next video plays.
