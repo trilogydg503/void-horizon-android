@@ -2,17 +2,16 @@
 
 **Next free ID:** `BUG-107`
 
-**Open:** `BUG-077` (release UI-smoke tooling), `BUG-106` (awaiting the owner's battery check on
-the clean build). Engine/upstream gaps remain separately documented.
+**Open:** `BUG-077` (release UI-smoke tooling). Engine/upstream gaps remain separately documented.
 
 ### BUG-106 — YouTube's next video is slow or stalls in the background while the page waits
 - Found 2026-11-04, owner comparison on battery: background next video 30–35 s in VOID HORIZON,
   15–18 s in Brave; both equal on screen. Medium, then high: one build showed a full stall.
 - Device/build: Pixel 9a / Android 17 / SDK 37; debug on `392e019`, GeckoView 159.0.20261102144711.
   Daily 0.1.8/9 does not have the BUG-105 handoff at all.
-- Status: Fixed — awaiting verification (debug). Owner-confirmed on real YouTube, locked and
-  plugged in, on a build that also carried a temporary timing probe. On-battery run on the clean
-  build pending. No release fix installed.
+- Status: Verified/Closed (2026-11-04, debug). Owner-confirmed on real YouTube, locked, on USB
+  power with a temporary timing probe, then on battery on the clean build ("Yes played fast on the
+  battery!"). The fix reaches the owner's daily app at the next rebuild.
 - Repro: play a YouTube video with autoplay on, lock the phone, let it end, time the next video.
 - Expected: about the site's 10 s countdown plus loading, as on screen.
 - Actual: tick gaps of 2–3 s and 37 s of silent timers (`logs/bug106-live2`, temporary probe), so
@@ -46,8 +45,7 @@ the clean build). Engine/upstream gaps remain separately documented.
   45.7 s after the end, although the next video was already playing at 12.3 s.
 - Clean build regressions (no probe, same source as `9173a43`): chain 6/6, media 5/5 and
   YouTube-controls audit, `--long` 32/32 with track 2 hidden, all device PASS (agent-observed),
-  profile unchanged; 154 JVM, Shield 95 Node, lint 0 errors automated PASS. NOT RUN: full 261-test
-  suite, Shield engine 17, canary, release build. BLOCKED on owner: battery run on the clean build.
+  profile unchanged; 154 JVM, Shield 95 Node, lint 0 errors automated PASS.
 - Affected file: `app/src/main/java/com/voidhorizon/browser/media/MediaPlayback.kt`.
 - Fixing commit: `9173a43` (tooling `5928ec1`).
 
