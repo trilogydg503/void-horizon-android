@@ -9,7 +9,7 @@ button{width:100%;height:220px;background:#0b3d2e;color:white;font-size:28px}</s
 <script>
 const v=document.querySelector('video'),ms=navigator.mediaSession,chainId='RUN';
 let track=1,idle=false;
-const idleGuard=IDLE_GUARD,longRun=LONG_FLAG;
+const idleGuard=IDLE_GUARD,longRun=LONG_FLAG,heavy=HEAVY_FLAG;
 function report(event){document.title='chain RUN '+event;
  fetch('THIRD/ok/chain-report?run=RUN&ev='+event,{credentials:'omit',cache:'no-store'});}
 function position(){if(Number.isFinite(v.duration))ms.setPositionState({duration:v.duration,
@@ -23,7 +23,8 @@ window.addEventListener('user-activity',()=>{idle=false;report('activity');});
 window.addEventListener('focus',()=>{idle=false;});
 v.addEventListener('timeupdate',position);
 v.addEventListener('pause',()=>{if(!v.ended&&v.currentSrc)report('paused'+track);});
-v.addEventListener('ended',()=>{report('ended'+track);let left=longRun?30:10;
+v.addEventListener('ended',()=>{report('ended'+track);let left=longRun&&!heavy?30:10;
+ if(heavy)setInterval(()=>{const s=performance.now();while(performance.now()-s<300);},500);
  v.removeAttribute('src');v.load();ms.metadata=null;ms.playbackState='none';
  if(chainId.startsWith('solo105'))return;
  const countdown=setInterval(()=>{if(idle)return;report('tick'+left);if(--left)return;clearInterval(countdown);
@@ -34,5 +35,6 @@ document.querySelector('button').onclick=()=>{if(longRun){v.loop=true;v.currentT
  v.play();};
 </script>""".replace("RUN", run).replace("THIRD", third).replace(
         "IDLE_GUARD", "true" if run.startswith("idle105") else "false").replace(
-        "LONG_FLAG", "true" if run.startswith("long105") else "false")
+        "LONG_FLAG", "true" if run.startswith("long105") else "false").replace(
+        "HEAVY_FLAG", "true" if "heavy" in run else "false")
     return 200, "text/html; charset=utf-8", body.encode(), {}

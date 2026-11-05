@@ -1,14 +1,16 @@
 """Read-only BUG-105 watcher for an owner-driven live test of the debug app.
 
 Sends no input, starts nothing and never sleeps, wakes or unlocks the phone. Samples only
-this package's process state, its media session state and its own VHMedia log tag, so no
-titles, URLs or other apps' details are recorded. Prints one line per change.
+this package's process state and media session state, and streams only VHMedia and VHT log
+lines, so no titles, URLs or other apps' details are kept. Streaming matters: the phone's
+log buffer overflows within minutes. Prints one line per change.
 """
 import argparse
 import datetime
 import json
 import re
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -32,14 +34,30 @@ def main():
 
     since = shell("date", "+%m-%d %H:%M:%S.000").strip()
     last = None
+    stream = subprocess.Popen([str(ADB), "logcat", "-T", since, "-v", "time"],
+                              stdout=subprocess.PIPE, text=True, errors="replace")
+
+    def keep_lines():
+        with (out / "vhmedia.txt").open("w", encoding="utf-8") as kept:
+            for line in stream.stdout:
+                if "VHT " in line or "VHMedia" in line:
+                    kept.write(line)
+                    kept.flush()
+
+    threading.Thread(target=keep_lines, daemon=True).start()
     deadline = time.monotonic() + args.minutes * 60
     with (out / "samples.jsonl").open("w", encoding="utf-8") as log:
         while time.monotonic() < deadline:
             frozen = []
+            adj = {}
             for block in shell("dumpsys", "activity", "processes", PACKAGE).split("*APP* UID")[1:]:
                 name = re.search(r"ProcessRecord\{\w+ \d+:([^/ ]+)/", block)
+                short = name.group(1).replace(PACKAGE, "app").replace("_disable_art_image_", "") if name else ""
+                level = re.search(r"\bcur=(-?\d+)", block)
+                if name and level:
+                    adj[short] = int(level.group(1))
                 if name and "isFrozen=true" in block:
-                    frozen.append(name.group(1).replace(PACKAGE, "app").replace("_disable_art_image_", ""))
+                    frozen.append(short)
             main_adj = re.search(r"ProcessRecord\{\w+ \d+:" + re.escape(PACKAGE) + r"/.*?\bcur=(-?\d+)",
                                  shell("dumpsys", "activity", "processes", PACKAGE), re.S)
             sessions = shell("dumpsys", "media_session")
@@ -48,6 +66,7 @@ def main():
             window = shell("dumpsys", "window")
             row = {
                 "app_adj": int(main_adj.group(1)) if main_adj else None,
+                "adj": adj,
                 "frozen": sorted(frozen),
                 "service": "MediaPlaybackService" in shell("dumpsys", "activity", "services", PACKAGE),
                 "state": state.group(1) if state else None,
@@ -60,10 +79,7 @@ def main():
             log.write(json.dumps({"t": round(time.time(), 1), **row}) + "\n")
             log.flush()
             time.sleep(2)
-    tagged = subprocess.run([str(ADB), "logcat", "-d", "-T", since, "-s", "VHMedia:*"],
-                            capture_output=True, text=True, errors="replace").stdout
-    (out / "vhmedia.txt").write_text(tagged, encoding="utf-8")
-    print(tagged, flush=True)
+    stream.terminate()
 
 
 if __name__ == "__main__":

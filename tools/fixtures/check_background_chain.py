@@ -26,10 +26,12 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--idle-guard", action="store_true", help="Accelerate the independent site idle guard")
     parser.add_argument("--long", action="store_true", help="Play about 78 s hidden, past the previous-app window; 30-tick countdown; require the service and no freeze")
+    parser.add_argument("--heavy", action="store_true", help="With --long: page burns CPU on timers between tracks; require ticks near 1 s apart")
     parser.add_argument("--screen-off", action="store_true", help="Explicitly sleep/wake the phone; owner must unlock afterward")
     parser.add_argument("--expect-stall", action="store_true", help="Negative control: require the hidden next track to stall")
     args = parser.parse_args()
-    run = "long105host" if args.long else "idle105host" if args.idle_guard else "host105"
+    args.long = args.long or args.heavy
+    run = "long105heavy" if args.heavy else "long105host" if args.long else "idle105host" if args.idle_guard else "host105"
     out = args.output.resolve()
     if not out.is_relative_to(ROOT / "logs") or out.exists():
         raise SystemExit("REFUSED: use a new output folder under logs")
@@ -154,6 +156,14 @@ def main():
             report["frozen_samples"] = sum(any(p[1] for p in s["procs"].values()) for s in hidden)
             report["long_ok"] = (bool(hidden) and report["service_always"] and not report["frozen_samples"]
                                  and report["app_adj_max"] is not None and report["app_adj_max"] <= 250)
+        if args.heavy:
+            events = [(row["t"], row["path"].rsplit("&ev=", 1)[1]) for row in rows if "/ok/chain-report" in row["path"] and "&ev=" in row["path"]]
+            done = next((t for t, event in events if event == "playing2"), None)
+            ticks = [t for t, event in events if event.startswith("tick") and ended is not None and t >= ended and (done is None or t <= done)]
+            report["ticks"] = len(ticks)
+            report["tick_gap_max"] = round(max((b - a for a, b in zip(ticks, ticks[1:])), default=0), 1)
+            report["next_after_end"] = round(done - ended, 1) if done and ended else None
+            report["long_ok"] = report["long_ok"] and bool(done) and report["tick_gap_max"] <= 3
         print(json.dumps(report), flush=True)
     finally:
         if slept:
