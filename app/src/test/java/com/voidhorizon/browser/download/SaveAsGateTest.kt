@@ -11,6 +11,16 @@ class SaveAsGateTest {
     private val gate = SaveAsGate<String> { 1_000L }
 
     @Test
+    fun bug107TimeLeftTellsATimerThatLandedEarlyToWait() {
+        assertNull(gate.remainingMs(now = 0))
+        gate.start("a", now = 0)
+        assertEquals(1L, gate.remainingMs(now = 999))
+        assertNull(gate.expire(now = 999))
+        assertEquals("a", gate.expire(now = 1_000))
+        assertNull(gate.remainingMs(now = 1_000))
+    }
+
+    @Test
     fun oneChoiceAtATimeAndThePickerOpensOnce() {
         assertTrue(gate.start("a", now = 0))
         assertFalse(gate.start("b", now = 10))

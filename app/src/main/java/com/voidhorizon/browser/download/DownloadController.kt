@@ -117,6 +117,15 @@ class DownloadController(private val context: Context) {
         pickerLimitMsForTesting.takeIf { BuildConfig.DEBUG } ?: SaveAsRules.PICKER_LIMIT_MS
     }
 
+    private val expiryCheck = object : Runnable {
+        override fun run() {
+            val now = SystemClock.elapsedRealtime()
+            checkExpiry(now)
+            // BUG-107: the delay and the limit use different clocks, so this can land 1 ms early.
+            saveAs.remainingMs(now)?.let { main.postDelayed(this, it) }
+        }
+    }
+
     /** The accepted offer whose save-as picker is open (or about to open). */
     var choosing: SaveChoice? by mutableStateOf(null)
         private set
@@ -183,7 +192,8 @@ class DownloadController(private val context: Context) {
         check(saveAs.start(choice, SystemClock.elapsedRealtime()))
         choosing = choice
         val limit = pickerLimitMsForTesting.takeIf { BuildConfig.DEBUG } ?: SaveAsRules.PICKER_LIMIT_MS
-        main.postDelayed({ checkExpiry() }, limit)
+        main.removeCallbacks(expiryCheck)
+        main.postDelayed(expiryCheck, limit)
     }
 
     /** The UI is about to open the picker for [choosing]; true if it should (once per choice). */

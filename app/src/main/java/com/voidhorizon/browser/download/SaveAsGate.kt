@@ -47,6 +47,9 @@ class SaveAsGate<T : Any>(private val limitMs: () -> Long) {
         return choice.value
     }
 
+    /** Time left on the open choice, or null when none is open. */
+    fun remainingMs(now: Long): Long? = open?.let { it.deadline - now }
+
     /** Drops the current choice when [which] matches it (the private session ended). */
     fun drop(which: (T) -> Boolean): T? {
         val choice = open?.takeIf { which(it.value) } ?: return null

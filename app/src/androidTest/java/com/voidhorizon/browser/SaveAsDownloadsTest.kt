@@ -19,6 +19,7 @@ import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.download.DownloadItem
 import com.voidhorizon.browser.download.SaveChoice
 import com.voidhorizon.browser.engine.ShieldStatus
+import java.io.ByteArrayInputStream
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -29,6 +30,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mozilla.geckoview.WebResponse
 
 /**
  * Slice 10b: Ask where to save each file. Fixture: /download/held.bin (16 MiB, paced ~19 s;
@@ -180,6 +182,24 @@ class SaveAsDownloadsTest {
         compose.runOnIdle { downloads.chosen(late) }
         compose.waitUntil(timeoutMillis = 10_000) { !exists(late) }
         compose.runOnIdle { assertTrue(downloads.items.count { it.id !in beforeIds } == 1) }
+    }
+
+    @Test
+    fun bug107TheLimitFiresWhenItsTimerLandsAMillisecondEarly() {
+        // Measured on the Pixel 9a: about 1 timer in 22 fired before elapsedRealtime reached its delay.
+        compose.runOnIdle {
+            downloads.settings.enableAskWhere(true)
+            downloads.pickerLimitMsForTesting = 7
+        }
+        repeat(150) { round ->
+            compose.runOnIdle {
+                val response = WebResponse.Builder("https://example.com/limit$round.bin").statusCode(200)
+                    .body(ByteArrayInputStream(ByteArray(1))).build()
+                assertTrue(downloads.offer(response, isPrivate = true))
+                downloads.accept()
+            }
+            compose.waitUntil(timeoutMillis = 2_000) { downloads.choosing == null }
+        }
     }
 
     @Test
