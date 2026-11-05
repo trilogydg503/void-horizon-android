@@ -1,8 +1,32 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-107`
+**Next free ID:** `BUG-108`
 
 **Open:** `BUG-077` (release UI-smoke tooling). Engine/upstream gaps remain separately documented.
+
+### BUG-107 — Save-as time limit can miss when its timer lands 1 ms early
+- Found 2026-11-04, Claude Code, in the 0.1.9 release gate; low, intermittent. Present since Slice 10b.
+- Device/build: Pixel 9a / Android 17 / SDK 37, debug at `ca3985f`, GeckoView 159.0.20261102144711.
+  No owner report. Not seen outside the test.
+- Status: Verified/Closed (2026-11-04, full debug gate).
+- Repro: `SaveAsDownloadsTest#pickerTimeLimitDropsTheDownloadAndALateAnswerLeavesNoDocument` failed
+  once in `logs/release-0.1.9-phone-full` (263/264) and passed alone. Reliable repro:
+  `bug107TheLimitFiresWhenItsTimerLandsAMillisecondEarly` (7 ms limit, 150 rounds).
+- Expected: the choice closes at the 5-minute limit and its response is released.
+- Actual: the choice stays open with the response held, and new downloads are refused, until the
+  picker answers or the process ends. An overdue answer still expires correctly.
+- Root cause: the delay runs on `uptimeMillis` and the limit on `elapsedRealtime`, and the two round
+  separately. A temporary probe measured 89 of 2000 timers (4.5%) firing before `elapsedRealtime`
+  reached the delay (`logs/release-0.1.9-timer-probe`, probe not committed). The timer then did
+  nothing and was never re-armed. The original failure's own logs had overflowed, so this is the
+  demonstrated mechanism for that run rather than a direct observation of it.
+- Fix: `download/DownloadController.kt` uses one timer that re-arms for the time left
+  (`SaveAsGate.remainingMs`). Starting a new choice removes any stale timer. No other timer in
+  the app checks a separate clock this way (`elapsedRealtime` and `postDelayed` uses reviewed).
+- Verification: red `logs/bug107-before`, failed after 3.7 s; green `logs/bug107-after`, 150 rounds and
+  7/7 class tests, profile unchanged, device PASS (agent-observed). JVM test added. Full gate
+  `logs/release-0.1.9-full2`: 265/265, 30/30 audits, restart 1/1, profile unchanged.
+- Fixing commit: `a2a7c85`.
 
 ### BUG-106 — YouTube's next video is slow or stalls in the background while the page waits
 - Found 2026-11-04, owner comparison on battery: background next video 30–35 s in VOID HORIZON,
