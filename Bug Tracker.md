@@ -1,26 +1,74 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-106`
+**Next free ID:** `BUG-107`
 
-**Open:** `BUG-077` (release UI-smoke tooling), `BUG-105` (YouTube background next-video countdown).
-Engine/upstream gaps remain separately documented.
+**Open:** `BUG-077` (release UI-smoke tooling), `BUG-106` (awaiting the owner's battery check on
+the clean build). Engine/upstream gaps remain separately documented.
+
+### BUG-106 — YouTube's next video is slow or stalls in the background while the page waits
+- Found 2026-11-04, owner comparison on battery: background next video 30–35 s in VOID HORIZON,
+  15–18 s in Brave; both equal on screen. Medium, then high: one build showed a full stall.
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug on `392e019`, GeckoView 159.0.20261102144711.
+  Daily 0.1.8/9 does not have the BUG-105 handoff at all.
+- Status: Fixed — awaiting verification (debug). Owner-confirmed on real YouTube, locked and
+  plugged in, on a build that also carried a temporary timing probe. On-battery run on the clean
+  build pending. No release fix installed.
+- Repro: play a YouTube video with autoplay on, lock the phone, let it end, time the next video.
+- Expected: about the site's 10 s countdown plus loading, as on screen.
+- Actual: tick gaps of 2–3 s and 37 s of silent timers (`logs/bug106-live2`, temporary probe), so
+  the next video took 30–35 s, or never started before the 45 s handoff expired.
+- Root cause: when a hidden page's media ends, its media controller stops keeping the page awake.
+  Gecko then budget-throttles its timers and can suspend the inactive page
+  (`dom.timeout.enable_budget_timer_throttling`, `dom.suspend_inactive.enabled`,
+  `BrowsingContext::InactiveForSuspend`, read at the FIREFOX_159_0_1_RELEASE tag). YouTube's
+  countdown is a 1 s `setInterval`, so it ran slowly or stopped. Brave's lower time is an owner
+  stopwatch figure; how Brave does it was not examined.
+- Wrong turn, kept for the record: `setPriorityHint(HIGH)` was tried first and was removed
+  unmerged. Owner: first video played, then "the spinner on the lockscreen kept spinning until it
+  timed out". It changes process priority, not the page's timers.
+- Fix: `media/MediaPlayback.kt` calls `setActive(true)` on the waiting page's session for the
+  handoff only, and `setActive(false)` when it ends; GeckoView reactivates the shown session when
+  its surface returns. Chosen over turning the two prefs off, which would let every hidden tab run
+  timers with a standing battery cost. No pref, permission or dependency change.
+- Trade-off: during the wait of up to 45 s a non-YouTube page can see itself as visible, and hidden
+  again when the wait ends. YouTube's own script already hides visibility changes from the page.
+- Verification, heavy-page fixture (`--heavy`, page burns CPU on timers between tracks), device
+  PASS (agent-observed): before, `logs/bug106-heavy-before`, largest tick gap 19.3 s, next track
+  79.6 s after the end and only after return, service expired. After, `logs/bug106-heavy-after`
+  and clean build `logs/bug106-final-heavy`: largest gap 1.0 s, next track 10.3 s after the end
+  while hidden, 32/32 samples with the service, adj 200, 0 frozen, profile unchanged.
+- Owner-confirmed PASS (real YouTube, locked by hand, USB power, probe build, `logs/bug106-live3`):
+  "All played fast! on par with Brave now." Same run, device PASS (agent-observed): 4 runs with
+  ticks 1.0 s apart, next video playing about 12.4, 12.1, 12.3 and 12.5 s after the end, handoffs
+  logged 11.0–11.2 s. One return mid-wait: rendering live again and the handoff released; owner saw
+  the countdown continue at 7 s.
+- Unexplained, not examined: run 3 of that log has more countdown ticks after a 25 s gap, up to
+  45.7 s after the end, although the next video was already playing at 12.3 s.
+- Clean build regressions (no probe, same source as `9173a43`): chain 6/6, media 5/5 and
+  YouTube-controls audit, `--long` 32/32 with track 2 hidden, all device PASS (agent-observed),
+  profile unchanged; 154 JVM, Shield 95 Node, lint 0 errors automated PASS. NOT RUN: full 261-test
+  suite, Shield engine 17, canary, release build. BLOCKED on owner: battery run on the clean build.
+- Affected file: `app/src/main/java/com/voidhorizon/browser/media/MediaPlayback.kt`.
+- Fixing commit: `9173a43` (tooling `5928ec1`).
 
 ### BUG-105 — YouTube next-video countdown stalls in the background
 - Found 2026-11-04, owner report and two screenshots; high, background media continuity.
 - Device/build: Pixel 9a / Android 17 / SDK 37; daily 0.1.8/9, GeckoView
   159.0.20261102144711. Screenshot shows the mobile YouTube up-next countdown.
-- Status: Fixed — awaiting verification (debug). Owner-confirmed on real YouTube, locked and
-  plugged in; on-battery run pending. No release fix installed.
+- Status: Verified/Closed (2026-11-04, debug). Owner-confirmed on real YouTube, locked, on USB
+  power and on battery. The fix reaches the owner's daily app at the next rebuild; 0.1.8 itself
+  still has the defect. The slow wait that remained is BUG-106.
 - Owner-confirmed PASS (2026-11-04, debug `392e019`, USB power): owner locked the phone by hand,
   next video played ("Yes, it played"). Device PASS (agent-observed, `logs/bug105-live1`, read-only
   watcher + wake-lock history): handoff 17:35:24–17:35:59 ended with the next media while
   `locked: true`; a second, unlocked background handoff 17:36:41–17:37:10; both logged the service
   up throughout. What looks like an explicit Stop at 17:37:35 started no handoff (no wake lock
   acquired): app adj 915 at once, frozen 17 s later, supporting the cause below.
-- Open question: real YouTube handoffs took about 35 s and 29 s, not the 10 s countdown, leaving
-  10–16 s of the 45 s limit. Not measured why (page timer throttling, video load or both). If
-  it exceeds the limit the old failure returns for that track. The watcher's `frozen` flag in
-  that run means "any process"; it did not name which, and is now patched to name them.
+- Owner-confirmed PASS (same build, unplugged): "Yes on battery too"; logged wait 32.8 s,
+  17:42:20–17:42:53. The watcher's `frozen` flag in the earlier run meant "any process"; it is now
+  patched to name them.
+- Answered question: handoffs took about 29–35 s rather than the 10 s countdown because of hidden
+  page timers, not video load (about 2 s). See BUG-106.
 - Root cause (Claude Code, 2026-11-04, supersedes the idle-guard explanation below as the main
   cause): the media foreground service stopped when the video ended. Two consequences, both
   measured with `logs/bug105-long-before2`: (1) the app then had only Android's previous-app
@@ -44,7 +92,6 @@ Engine/upstream gaps remain separately documented.
   Baseline for the same check: service gone at +2 s, adj 700 then 900, all frozen at +71 s.
   Chain 6/6 (`logs/bug105-handoff-focused`, adds Stop in handoff, return in handoff, expiry);
   media 5/5 + YouTube-controls audit PASS; 154 JVM, Shield 95 Node, lint 0 errors.
-  NOT RUN: on battery. BLOCKED on owner.
 - Fixing commit: `392e019`.
 - Repro: start a YouTube video with autoplay enabled, background/lock the phone, let
   the video finish. Media card disappears; reopening VOID HORIZON resumes the

@@ -19,9 +19,11 @@ Details: `docs/PERSONAL-APK.md`.
 
 Owner-confirmed on 0.1.8: YouTube with no ad or refusal while switching several videos.
 
-**2026-11-04 BUG-105 native handoff (debug only, live owner test pending):** the media
-service now survives a hidden video's natural end for up to 45 s, because Android otherwise
-freezes the app and refuses to restart the service. Details: `docs/YOUTUBE-BACKGROUND.md`.
+**2026-11-04 BUG-105 and BUG-106 (debug only, not yet in the daily app):** the media service now
+survives a hidden video's natural end for up to 45 s, because Android otherwise freezes the app
+and refuses to restart the service. The waiting page's timers also keep running, so YouTube's
+next video played about 12 s after the end on a locked phone (owner: "on par with Brave"). Battery
+check on the clean build is pending. Details: `docs/YOUTUBE-BACKGROUND.md`.
 
 **2026-11-04 BUG-105 candidate:** background media support now refreshes YouTube's
 separate inactivity guard once when an observed playing video naturally ends while
@@ -571,7 +573,8 @@ saved-profile hashes unchanged.
   It also refreshes the site's independent idle guard at a natural background video
   end (BUG-105 candidate); it does not call Play or choose the next video. When hidden
   media ends by itself on any site, the media card and service stay for up to 45 s so the
-  page's own next track can start; Stop or Pause there ends the wait and keeps that next
+  page's own next track can start, and that page's timers keep running during the wait (it can
+  briefly see itself as visible); Stop or Pause there ends the wait and keeps that next
   track silent while the app is hidden. Automated
   tests now use background-only mode by default; explicit screen-off runs require
   the owner to unlock afterward. Live long-session acceptance remains pending.

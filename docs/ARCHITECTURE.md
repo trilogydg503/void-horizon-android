@@ -72,8 +72,9 @@ background script: a trusted natural end of an observed playing hidden finite
 video refreshes only the site's existing idle guard. `media/MediaPlayback` also holds
 the media foreground service, audio focus and a timed wake lock for at most 45 s when
 hidden media ends by itself, because Android refuses a new foreground service from the
-background and freezes the app without one. No new permission, autoplay permission,
-engine preference, filter rule or dependency changes.
+background and freezes the app without one. BUG-106 also makes that page's session active for
+the wait only, because Gecko otherwise throttles or suspends the hidden page's timers. No new
+permission, autoplay permission, engine preference, filter rule or dependency changes.
 Candidate verification and live limitations: [YOUTUBE-BACKGROUND.md](YOUTUBE-BACKGROUND.md).
 
 Slice 12 adds `engine/PageDisplaySettings` and `ui/PageDisplayButton`: global local

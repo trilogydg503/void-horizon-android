@@ -7,7 +7,22 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
-- **2026-11-04 evening — Claude Code: BUG-105 native handoff** (owner: "go over this and lets
+- **2026-11-04 night — Claude Code: BUG-105 closed, BUG-106 fixed in debug** (owner timed Brave at
+  15–18 s against our 30–35 s in the background). Branch `main`, latest implementation **`9173a43`**
+  (tooling `5928ec1`). Cause: Gecko throttles or suspends a hidden page's timers once its media
+  ends. Fix: the waiting page's session is active for the handoff only; no pref change. Pixel 9a /
+  Android 17 / SDK 37, debug installed over, profile unchanged after every batch. **Owner-confirmed
+  PASS** on real YouTube, locked by hand, USB power, on a build with a temporary timing probe: "All
+  played fast! on par with Brave now"; `logs/bug106-live3` shows the next video about 12 s after the
+  end in 4 of 4 runs. Clean build (probe removed, confirmed absent from the APK), device PASS
+  (agent-observed): chain 6/6, media 5/5 + YouTube-controls audit, `--long` and `--heavy`. Automated
+  PASS: 154 JVM, Shield 95 Node, lint 0 errors. BUG-105 on battery owner-confirmed on `392e019`.
+  **BLOCKED on owner:** battery run on the clean build. NOT RUN: full 261-test suite, Shield engine
+  17, canary, release build. Daily app stays 0.1.8/9 without these fixes; rebuild needs the owner's
+  go-ahead. Next free BUG-107. Agents must not lock or sleep the phone. The ensuing docs commit
+  leaves a clean tree.
+
+- **2026-11-04 evening (superseded above) — Claude Code: BUG-105 native handoff** (owner: "go over this and lets
   crack another youtube mystery"; countdown now stuck on its last second). Entered clean `main` at
   `713c39d`. Cause measured on the phone: the media service stopped at video end, so the app
   froze after Android's previous-app window and the next track's service start was refused. Fix:
@@ -694,6 +709,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-04 night:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered at session end. Clean
+  debug installed over by the phone suite, source matching `9173a43`. Daily 0.1.8/9 not touched.
+
 - **2026-11-04:** USB Pixel 9a, Android 17 / SDK 37, 78–79%, USB powered.
   Existing GeckoView 159.0.20261102144711 remains latest per the session checker.
   Short baseline background/screen-off and host-driven countdowns passed, so they
@@ -1024,6 +1042,12 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-11-04 BUG-106:** `media/MediaPlayback.kt` makes the waiting page's session active for the
+  handoff only, so a site's countdown timers run. Chosen over global timer prefs, which would let
+  every hidden tab run timers. `setPriorityHint(HIGH)` was tried first and failed on the phone, so
+  it was removed. New `--heavy` chain check; `watch_media_handoff.py` now streams its kept log lines
+  because the phone's 256 KB buffer overflows within minutes. Details: `docs/YOUTUBE-BACKGROUND.md`.
 
 - **2026-11-04 BUG-105 candidate:** `youtube-background.js` captures real engine
   visibility before its existing page override and remembers observed playing videos
@@ -2045,6 +2069,15 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-04 night, clean build:** `lintDebug testDebugUnitTest assembleDebug
+  assembleDebugAndroidTest` automated PASS (154 JVM, lint 0 errors); `npm test` in `tools\shield`
+  automated PASS (95). Device PASS (agent-observed), profile unchanged each batch:
+  `logs/bug106-final-YouTubeBackgroundChainTest` 6/6, MediaPlaybackTest 1/1, MediaControlsTest 2/2,
+  YouTubeMediaControlsTest 2/2 + controls audit, `logs/bug106-final-long` 32/32 samples with track 2
+  hidden, `logs/bug106-final-heavy` largest tick gap 1.0 s, next track 10.3 s after the end hidden.
+  Owner-confirmed PASS, probe build, USB: `logs/bug106-live3`. BLOCKED on owner: battery, clean
+  build. NOT RUN: full 261-test suite, Shield engine 17, canary, release build.
 
 - **2026-11-04 so far:** baseline and candidate `lintDebug testDebugUnitTest
   assembleDebug` automated PASS (JBR 25.0.3, Gradle 9.6.1, pinned catalog unchanged);
@@ -3633,7 +3666,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
-- **2026-11-04:** BUG-105 Investigating (candidate targets confirmed site inactivity
+- **2026-11-04 night:** BUG-105 Verified/Closed in debug (`392e019`), still in the daily app until a
+  rebuild. BUG-106 Fixed — awaiting verification (`9173a43`). BUG-077 Open. Next free **BUG-107**.
+
+- **2026-11-04 (superseded above):** BUG-105 Investigating (candidate targets confirmed site inactivity
   mechanism; owner's actual live cause not established). BUG-077 remains Open.
   Next free BUG-106. Do not mark this owner report closed from the accelerated model.
 
@@ -3855,7 +3891,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-11-04:** actual long-session YouTube reproduction/audible acceptance and
+- **2026-11-04 night:** one battery run on the clean debug build: unplug, play a YouTube video with
+  autoplay on, lock the phone by hand, and report whether the next video plays fast. A daily-app
+  rebuild carrying BUG-104, BUG-105 and BUG-106 still needs the owner's request.
+
+- **2026-11-04 (superseded above):** actual long-session YouTube reproduction/audible acceptance and
   any daily-app signed rebuild remain pending. AGENTS §8 reserves signing/release
   APK generation. Complete debug verification before presenting that concrete gate.
   Do not automatically lock the phone again; owner reported that behavior during tests.
@@ -4189,7 +4229,13 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-04 current:** owner tests their usual live background queue in **0.1.8-debug**
+**2026-11-04 night:** close BUG-106 once the owner confirms the battery run on the clean debug
+build. Then, only on the owner's request, run the full 261-test suite, Shield engine 17 and the
+canary, and prepare the daily rebuild; check Firefox 160 first (scheduled 2026-11-06). If the next
+video slows or stalls again, run `watch_media_handoff.py` during the owner's run before changing
+any media policy.
+
+**2026-11-04 (superseded above):** owner tests their usual live background queue in **0.1.8-debug**
 and confirms whether the stall is gone. Establish whether long inactivity caused the
 original report; do not assume. After that, owner decides whether to rebuild the daily
 app with BUG-104 and BUG-105. Signing/release generation needs explicit approval;

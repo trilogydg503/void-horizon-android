@@ -44,9 +44,32 @@ python tools\fixtures\check_background_chain.py --output logs\bug105-long-check 
 `tools\fixtures\watch_media_handoff.py` is a read-only watcher for owner-driven live runs.
 It sends no input and never touches the screen state.
 
-Real YouTube handoffs measured on 2026-11-04 took about 35 s and 29 s, longer than the site's
-10 s countdown, so the 45 s limit has little margin; the reason is not yet measured.
-Results and what is not yet proven: see BUG-105 in `Bug Tracker.md` and HANDOFF.
+Results and what is not yet proven: see BUG-105 and BUG-106 in `Bug Tracker.md` and HANDOFF.
+
+## Hidden page timers during the wait (BUG-106)
+
+With only the handoff, real YouTube took about 29–35 s or stalled until the 45 s limit. Once a
+hidden page's media ends, nothing keeps the page awake, so Gecko throttles its timers and can
+suspend it. YouTube's countdown is a 1 s `setInterval`, and video load is only about 2 s.
+
+`MediaPlayback` now makes the waiting page's session active for the handoff only, and inactive
+again when the handoff ends. Other hidden tabs stay throttled, and no engine preference changes.
+Turning off `dom.timeout.enable_budget_timer_throttling` or `dom.suspend_inactive.enabled` was
+rejected because every hidden tab would then run timers, at a standing battery cost.
+
+Trade-off: during the wait a page on another site can see itself as visible, then hidden again.
+YouTube's own script already hides visibility changes from the page.
+
+Measured on 2026-11-04, locked by hand on USB power: the next video played about 12 s after the
+end in 4 of 4 runs, with ticks 1.0 s apart. The owner's stopwatch had Brave at 15–18 s; these are
+different methods, so treat them as "on par", which is how the owner described it.
+
+Check, no lock or sleep: the page burns CPU on timers between tracks, and ticks must stay at most
+3 s apart with the next track starting while hidden:
+
+```powershell
+python tools\fixtures\check_background_chain.py --output logs\bug106-heavy-check --heavy
+```
 
 ## Candidate behavior (idle guard)
 
