@@ -2110,7 +2110,7 @@ Previous milestones retained:
   (daily), `logs/bug077/debug-portrait.json` (debug, `session.json` byte-identical). Device PASS before
   the final `Drag handle` change, landscape: `logs/personal-release/ui-smoke-0.1.9.json`. Agent-read on
   the daily app: EasyList, EasyPrivacy, Fanboy's `202611051429`. Owner-confirmed PASS on daily 0.1.9:
-  "Videos play fine and switch to the next video quickly", "Sites look good" (screen-off not stated).
+  "Videos play fine and switch to the next video quickly" with the screen off, "Sites look good".
   NOT RUN: final code in landscape on the phone; smoke's fixture step end to end after an acceptance run;
   gate, canary and audits (no app change).
 

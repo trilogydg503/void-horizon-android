@@ -29,6 +29,7 @@
 - Fixing commit: `a2a7c85`.
 
 ### BUG-106 — YouTube's next video is slow or stalls in the background while the page waits
+- 2026-11-05: owner-confirmed PASS on release 0.1.9, screen off: "Videos play fine and switch to the next video quickly".
 - Found 2026-11-04, owner comparison on battery: background next video 30–35 s in VOID HORIZON,
   15–18 s in Brave; both equal on screen. Medium, then high: one build showed a full stall.
 - Device/build: Pixel 9a / Android 17 / SDK 37; debug on `392e019`, GeckoView 159.0.20261102144711.
@@ -74,6 +75,7 @@
 - Fixing commit: `9173a43` (tooling `5928ec1`).
 
 ### BUG-105 — YouTube next-video countdown stalls in the background
+- 2026-11-05: owner-confirmed PASS on release 0.1.9, screen off (same report as BUG-106).
 - Found 2026-11-04, owner report and two screenshots; high, background media continuity.
 - Device/build: Pixel 9a / Android 17 / SDK 37; daily 0.1.8/9, GeckoView
   159.0.20261102144711. Screenshot shows the mobile YouTube up-next countdown.

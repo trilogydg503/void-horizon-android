@@ -81,8 +81,8 @@ R8 evidence: `logs/personal-release/r8-0.1.9/`.
   in this APK stay older until the next build.
 - **NOT RUN:** fresh-profile self-traffic.
 - **Owner-confirmed on 0.1.9 (2026-11-05):** "Videos play fine and switch to the next video quickly";
-  "Sites look good". The owner did not say whether this was screen-off, so background next video on
-  the release build rests on that report plus the debug battery runs of BUG-105 and BUG-106.
+  "Sites look good". The owner confirmed the next-video test was with **the screen off**, which closes
+  the open check for background next video on the release build.
 
 ## Personal release 0.1.8 — 2026-11-03 (installed over 0.1.7)
 

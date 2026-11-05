@@ -36,7 +36,7 @@ Details: `docs/PERSONAL-APK.md`.
 
 Owner-confirmed on 0.1.8: YouTube with no ad or refusal while switching several videos.
 
-**2026-11-04 BUG-105 and BUG-106 (in daily 0.1.9, owner-confirmed on debug):** the media service now
+**2026-11-04 BUG-105 and BUG-106 (in daily 0.1.9, owner-confirmed on debug, and on daily 0.1.9 with the screen off on 2026-11-05):** the media service now
 survives a hidden video's natural end for up to 45 s, because Android otherwise freezes the app
 and refuses to restart the service. The waiting page's timers also keep running, so YouTube's
 next video played about 12 s after the end on a locked phone (owner: "on par with Brave"), and
