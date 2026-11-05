@@ -47,6 +47,8 @@ import android.media.session.MediaSession as PlatformSession
  * the app soon after the old one stops. So when hidden page media ends by itself, the
  * service, audio focus and CPU are held for at most [HANDOFF_MS] while the page decides on
  * its next track (a site's up-next countdown). The page alone decides; nothing here plays.
+ * BUG-106: that page's session is active for the wait. Once its media ends, Gecko otherwise
+ * throttles or suspends a hidden page's timers, which stalls the page's own countdown.
  * Stop, Pause, unplugged headphones or lost audio focus end the wait and keep the page's
  * next track from sounding while the app stays hidden.
  */
@@ -64,6 +66,7 @@ class MediaPlayback(private val context: Context) {
     private var hasFocus = false
     private var noisyRegistered = false
     private var handoff = false
+    private var handoffSession: GeckoSession? = null
     private var pausedAt = 0L
     private var declined: GeckoSession? = null
     private var declinedUntil = 0L
@@ -279,6 +282,7 @@ class MediaPlayback(private val context: Context) {
         main.removeCallbacks(pausedTimeout)
         main.postDelayed(handoffTimeout, HANDOFF_MS)
         wakeLock.acquire(HANDOFF_MS)
+        handoffSession = owner?.also { it.setActive(true) }
         platform.setPlaybackState(
             PlaybackState.Builder().setActions(PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_STOP)
                 .addCustomAction(customAction(MediaPlaybackService.ACTION_STOP, R.string.media_stop, R.drawable.ic_media_stop))
@@ -301,6 +305,9 @@ class MediaPlayback(private val context: Context) {
         handoff = false
         main.removeCallbacks(handoffTimeout)
         if (wakeLock.isHeld) wakeLock.release()
+        // GeckoView reactivates the session it shows when its surface returns.
+        handoffSession?.takeIf { it.isOpen }?.setActive(false)
+        handoffSession = null
     }
 
     private fun control(session: GeckoSession, mediaSession: MediaSession) {
