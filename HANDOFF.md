@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-05 — BUG-077 closed, daily lists updated; app roles swapped.** Branch `main`, latest
+  implementation **`0fcc7b6`** (host tool only; no app change, no new build). The owner now uses the
+  **release app (0.1.9/10) as their real daily browser and the debug app for testing**. Open bugs: none;
+  next free **BUG-108**. The ensuing docs commit leaves a clean tree.
+
 - **2026-11-04 final — daily 0.1.9 installed** (owner: "Yes played fast on the battery! Lets rebuild
   the app now. run the full release gate"). Branch `main`, release source and latest implementation
   **`a2a7c85`**, version **0.1.9/10**. BUG-106 closed. The gate's first run found new **BUG-107**
@@ -719,6 +724,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-05:** USB Pixel 9a, Android 17 / SDK 37, portrait. Daily 0.1.9/10 and debug both installed, no
+  new install this session. The daily app's sheets and Tools are closed, no media service.
+
 - **2026-11-04 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Daily release 0.1.9/10
   installed over 0.1.8 at 20:01 and left open in front. Debug matches `a2a7c85`. Canary data cleared by
   its script.
@@ -1056,6 +1064,15 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-11-05 BUG-077:** `tools/release/ui_smoke_flow.py` holds the steps, `release_ui_smoke.py` is a thin
+  main, `test_release_ui_smoke.py` has 20 host tests. The smoke opens and closes only its own New Tab,
+  selects the original tab first, and detects sheets by `Drag handle` because a portrait sheet has no
+  `Close sheet` node. New: `--no-fixture-tab`, `--package`.
+- **2026-11-05 lists:** owner-requested **Check for updates** on the daily app installed newer lists.
+  No source or bundled list changed.
+- **2026-11-05 roles:** daily (`com.voidhorizon.browser`) holds the owner's real browsing and is the
+  profile to protect most. Debug is the owner's test app; install over it and do not wipe it without a gate.
 
 - **2026-11-04 BUG-107 and 0.1.9:** the Save-as expiry timer re-arms for the time left, because
   `postDelayed` and `elapsedRealtime` round separately. No other timer has this pattern. Version
@@ -2087,6 +2104,15 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-05:** automated PASS: `python -m unittest discover -s tools\release -p "test_*.py"` 214/214.
+  Device PASS (agent-observed), final code, portrait: `logs/personal-release/ui-smoke-0.1.9-portrait.json`
+  (daily), `logs/bug077/debug-portrait.json` (debug, `session.json` byte-identical). Device PASS before
+  the final `Drag handle` change, landscape: `logs/personal-release/ui-smoke-0.1.9.json`. Agent-read on
+  the daily app: EasyList, EasyPrivacy, Fanboy's `202611051429`. Owner-confirmed PASS on daily 0.1.9:
+  "Videos play fine and switch to the next video quickly", "Sites look good" (screen-off not stated).
+  NOT RUN: final code in landscape on the phone; smoke's fixture step end to end after an acceptance run;
+  gate, canary and audits (no app change).
 
 - **2026-11-04 final, 0.1.9 gate:** see `docs/PERSONAL-APK.md`. Automated PASS: 155 JVM, lint 0 errors,
   Shield 17 + 95, host 194/194, merged-release audit, 26/26 prefs, release CLEAN + canary control,
@@ -3691,6 +3717,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-05:** BUG-077 Verified/Closed (`0fcc7b6`). Open: none. Next free **BUG-108**.
+
 - **2026-11-04 final:** BUG-105 (`392e019`), BUG-106 (`9173a43`) and BUG-107 (`a2a7c85`) Verified/Closed;
   all three and BUG-104 are in daily 0.1.9. BUG-077 Open. Next free **BUG-108**.
 
@@ -3918,6 +3946,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-11-05:** nothing blocks work. Optional for the owner: remove the `localhost:8721` fixture visit from
+  the daily app's History.
 
 - **2026-11-04 final:** nothing blocks work. Owner checks open on 0.1.9: the background next video on
   the release build; optional glance at the Shield panel's list dates; closing acceptance's
@@ -4258,6 +4289,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-05:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for Firefox 160.
+Test on the debug app first; the daily app changes only when the owner asks for a rebuild. Refresh the
+bundled lists with that build (`update-lists.ps1`). Run the UI smoke in landscape when the phone is next
+in landscape.
 
 **2026-11-04 final:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for
 Firefox 160. If the next video slows or stalls on 0.1.9, run `watch_media_handoff.py` during the
@@ -4801,6 +4837,13 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-11-05:** agents announce before doing anything on the phone and never lock or sleep it. On the daily
+  app this session: Check for updates, opening and closing panels, Tools, the smoke's own New Tab, and closing
+  the acceptance fixture tab. A failed smoke run left its New Tab open; a one-off script closed it, and the
+  selected tab may have moved to a neighbour that one time. Tab labels never entered reports. No uninstall,
+  data clear, key use or setting change. The daily profile is now the owner's real browsing: run anything
+  that adds History or tabs there only with their approval.
 
 - **2026-11-04:** all fixture logs/screenshots and research JS remain ignored/local.
   No daily-release install, signing-key use, clear-data or uninstall. Completed host

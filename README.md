@@ -9,6 +9,18 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-05 app roles and release UI smoke:** the owner now uses the **release app as their real
+daily browser and the debug app for testing**. On the daily app, **Check for updates** installed
+EasyList, EasyPrivacy and Fanboy's Annoyance List dated `202611051429`. BUG-077 is closed: the release
+UI smoke works from any current tab, opening and closing only its own New Tab:
+
+```powershell
+python tools\release\release_ui_smoke.py --adb <resolved-adb> --no-fixture-tab --output logs\ui-new.json
+```
+
+Omit `--no-fixture-tab` straight after `release_acceptance.py`; `--package` also accepts the debug app.
+Device PASS in portrait on the final code, landscape host-tested. Details: `Bug Tracker.md`.
+
 **2026-11-04 daily app updated to 0.1.9/10:** carries BUG-104, BUG-105, BUG-106 and BUG-107 on the
 same engine and rules as 0.1.8. Debug phone suite 265/265 with 30/30 audits and restart 1/1;
 YouTube canary 5/5 PASS on the release source (no ad seen in these plays, not a promise for every
@@ -49,8 +61,8 @@ installed over 0.1.6 with the same key and profile retained. Release build, APK/
 preflight and clean-probe checks PASS; isolated YouTube canary **5/5 PASS**. Installed
 APK matches the candidate hash. Basic launch: saved Strict Shield active, lists updated,
 media idle. No page input or owner-profile fixture acceptance was run. Details and APK
-hash: [Personal APK](docs/PERSONAL-APK.md). No agreed Slice 13; next recorded task is
-**BUG-077 release UI-smoke tooling**.
+hash: [Personal APK](docs/PERSONAL-APK.md). No agreed Slice 13; next recorded task was
+**BUG-077 release UI-smoke tooling** (closed 2026-11-05).
 
 **2026-11-01 Slice 12 — page text & zoom (complete in debug):**
 Tools → **Page text & zoom** offers Follow Android (default), fixed 75–200% text

@@ -2,7 +2,7 @@
 
 **Next free ID:** `BUG-108`
 
-**Open:** `BUG-077` (release UI-smoke tooling). Engine/upstream gaps remain separately documented.
+**Open:** none. Engine/upstream gaps remain separately documented.
 
 ### BUG-107 — Save-as time limit can miss when its timer lands 1 ms early
 - Found 2026-11-04, Claude Code, in the 0.1.9 release gate; low, intermittent. Present since Slice 10b.
@@ -847,7 +847,7 @@ failures and their corrections are retained in HANDOFF; next free ID stays BUG-0
 ### BUG-077 — Release UI smoke fails when the owner's remaining tab is a web page
 - Severity: low (test tooling; no product defect). Found 2026-10-27 night (Claude Code) on
   personal release 0.1.3, right after release acceptance PASS on the owner's profile.
-- Status: Open.
+- Status: Verified/Closed (2026-11-05, device PASS on daily 0.1.9, tool only; no app change).
 - 2026-11-01: daily 0.1.7 rebuild/install/basic launch PASS; UI smoke NOT RUN on the
   owner's profile. This tooling defect remains the next recorded task after Slice 12.
 - Device/build: Pixel 9a, Android 17 / SDK 37, release 0.1.3 (versionCode 4, `5a11e09`).
@@ -862,10 +862,27 @@ failures and their corrections are retained in HANDOFF; next free ID stays BUG-0
 - Root cause: `release_ui_smoke.py` taps `Licences & notices`, which exists only on the New
   Tab page (`BrowserScreen.kt`, `licences_open` next to `newtab_version`). With 0.1.1/0.1.2
   the owner's remaining tab was a New Tab, so the assumption held by chance.
-- Fix (proposed): when the button is absent, open a New Tab through the tabs panel, run the
-  licence checks there, then close only that harness-opened tab; keep the fixture-tab step
-  strict. Python patch + host regression; rerun after a fresh acceptance run.
-- Fixing commit: pending.
+- Second cause, found while fixing: a sheet that fills a portrait screen exposes no `Close sheet`
+  node, so the old check thought it was closed. This explains the "licences sheet stayed open" notes
+  on 0.1.1 and 0.1.2. Every sheet has `Drag handle`, in both orientations.
+- Fix: `tools/release/ui_smoke_flow.py`. When the button is absent, the smoke opens its own New Tab,
+  checks there, selects the original tab again and closes its tab from the background, so no restored
+  page loads. Rows are counted while scrolling; a count mismatch refuses. Back is sent only while a
+  sheet is open. A failed check tries to close its own tab and reports `own_tab_left_open`. It refuses
+  before input if media plays or the phone is locked. The fixture step stays strict. New options:
+  `--no-fixture-tab`, `--package`. Tab labels are read in memory and never written to the report.
+- Verification: automated PASS, 20 new host tests, `tools/release` 214/214. Device PASS
+  (agent-observed), Pixel 9a / Android 17 / SDK 37, final code in portrait:
+  `logs/personal-release/ui-smoke-0.1.9-portrait.json` on daily 0.1.9 (own tab opened and closed,
+  original selected again) and `logs/bug077/debug-portrait.json` on debug (`session.json` byte-identical).
+- Limits: landscape was device PASS only before the final `Drag handle` change
+  (`logs/personal-release/ui-smoke-0.1.9.json`); with final code it is host-tested only. The fixture step
+  closed the real fixture tab on daily 0.1.9 before the final code (`logs/bug077/daily-with-fixture.json`);
+  it has not run end to end after an acceptance run, which would add another History entry.
+- Incident during the fix: that same daily run failed on a licences button below the fold in landscape
+  and left its New Tab open. It was closed by a one-off script, and the tool now scrolls and cleans up
+  itself. The original tab was not recorded in that run, so the selection may have moved to a neighbour.
+- Fixing commit: `0fcc7b6`.
 
 **Previous summary (2026-10-27 evening):** none. BUG-073 (high), BUG-074 (low), BUG-075
 (low) and BUG-076 (medium) Verified/Closed with device evidence: full phone suite on GeckoView

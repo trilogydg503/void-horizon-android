@@ -71,9 +71,18 @@ R8 evidence: `logs/personal-release/r8-0.1.9/`.
   1 approved endpoint, 0 unapproved; 0 mappings left.
 - Profile note: acceptance left its `localhost:8721` fixture tab open and in front (3 tabs in all) and
   one fixture visit in History. Both are the owner's to remove; no agent taps were sent.
-- **NOT RUN:** BUG-077 UI smoke (known tooling failure), fresh-profile self-traffic.
-- **Owner checks open on 0.1.9:** background next video on the release build; BUG-105 and BUG-106 are
-  owner-confirmed on debug only.
+- **2026-11-05, fixture tab:** closed by the BUG-077 smoke; the fixture visit is still in History.
+- **2026-11-05, UI smoke:** `logs/personal-release/ui-smoke-0.1.9-portrait.json` **device PASS
+  (agent-observed)**, portrait, with `--no-fixture-tab`: offline licences panel, MPL text, own tab closed,
+  original selected again.
+- **2026-11-05, lists:** owner asked for updated dates. **Check for updates** on the daily app: "newer lists
+  installed", from easylist.to. EasyList, EasyPrivacy and Fanboy's Annoyance List all `202611051429`;
+  uBlock filters (YouTube subset) unchanged at uAssets `36fc9f83ebcf`, resources v2.20.1. The lists bundled
+  in this APK stay older until the next build.
+- **NOT RUN:** fresh-profile self-traffic.
+- **Owner-confirmed on 0.1.9 (2026-11-05):** "Videos play fine and switch to the next video quickly";
+  "Sites look good". The owner did not say whether this was screen-off, so background next video on
+  the release build rests on that report plus the debug battery runs of BUG-105 and BUG-106.
 
 ## Personal release 0.1.8 — 2026-11-03 (installed over 0.1.7)
 

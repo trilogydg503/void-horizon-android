@@ -1,5 +1,10 @@
 # Release-candidate phone acceptance harness
 
+**2026-11-05 (BUG-077):** `release_ui_smoke.py` no longer assumes a New Tab. It opens and closes only
+its own tab, selecting the original tab again first; steps and rules are in
+`tools/release/ui_smoke_flow.py`. Use `--no-fixture-tab` when no acceptance run came first. It closes
+the fixture tab only, so the fixture visit stays in History. The output path must be new.
+
 **2026-10-23:** production signed R8 candidate exercised on Pixel 9a / Android 17.
 Three startup samples, server-observed release-rule controls, PSS and self-traffic
 PASS; see `PERSONAL-APK.md` for the APK identity and exact scope. BUG-062 now refuses
