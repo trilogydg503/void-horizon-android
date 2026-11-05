@@ -15,10 +15,12 @@ milestone; commit it in a docs commit.
   `docs/YOUTUBE-BACKGROUND.md`. Pixel 9a / Android 17 / SDK 37, debug installed over, profile
   unchanged after every batch. Device PASS (agent-observed): `--long` host check (32/32 samples
   with service, adj 200, 0 frozen, track 2 hidden), chain 6/6, media 5/5 + YouTube-controls audit.
-  Automated PASS: 154 JVM, Shield 95 Node, lint 0 errors. NOT RUN: full 261-test suite,
-  Shield engine 17, canary, release build. **BLOCKED on owner:** live YouTube run, phone locked by
-  the owner by hand, then on battery; audible result. Agents must not lock or sleep the phone
-  (owner reported an unannounced lock from a screen-off run). Daily app stays 0.1.8/9. Next
+  Automated PASS: 154 JVM, Shield 95 Node, lint 0 errors. **Owner-confirmed PASS** on real
+  YouTube, locked by hand, USB power: "Yes, it played"; watcher + wake-lock history agree
+  (`logs/bug105-live1`). Handoffs took about 35 s and 29 s, against the 45 s limit; reason not
+  measured. Implementation **`392e019`**. NOT RUN: full 261-test suite, Shield engine 17, canary,
+  release build. **BLOCKED on owner:** same test unplugged, on battery. Agents must not lock or
+  sleep the phone (owner reported an unannounced lock from a screen-off run). Daily app stays 0.1.8/9. Next
   free BUG-106. Host note: `.\gradlew.bat` needs `JAVA_HOME` set to Android Studio's `jbr`, and
   JVM tests failed with `Unable to establish loopback connection` until `TEMP`/`TMP` used the long
   form of the path (no `ADDINI~1`). The session temp folder is the only thing that changed.

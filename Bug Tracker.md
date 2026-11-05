@@ -9,8 +9,18 @@ Engine/upstream gaps remain separately documented.
 - Found 2026-11-04, owner report and two screenshots; high, background media continuity.
 - Device/build: Pixel 9a / Android 17 / SDK 37; daily 0.1.8/9, GeckoView
   159.0.20261102144711. Screenshot shows the mobile YouTube up-next countdown.
-- Status: Fixed — awaiting verification (debug). Fixture cause confirmed on the phone; live
-  YouTube owner test pending. No release fix installed.
+- Status: Fixed — awaiting verification (debug). Owner-confirmed on real YouTube, locked and
+  plugged in; on-battery run pending. No release fix installed.
+- Owner-confirmed PASS (2026-11-04, debug `392e019`, USB power): owner locked the phone by hand,
+  next video played ("Yes, it played"). Device PASS (agent-observed, `logs/bug105-live1`, read-only
+  watcher + wake-lock history): handoff 17:35:24–17:35:59 ended with the next media while
+  `locked: true`; a second, unlocked background handoff 17:36:41–17:37:10; both logged the service
+  up throughout. What looks like an explicit Stop at 17:37:35 started no handoff (no wake lock
+  acquired): app adj 915 at once, frozen 17 s later, supporting the cause below.
+- Open question: real YouTube handoffs took about 35 s and 29 s, not the 10 s countdown, leaving
+  10–16 s of the 45 s limit. Not measured why (page timer throttling, video load or both). If
+  it exceeds the limit the old failure returns for that track. The watcher's `frozen` flag in
+  that run means "any process"; it did not name which, and is now patched to name them.
 - Root cause (Claude Code, 2026-11-04, supersedes the idle-guard explanation below as the main
   cause): the media foreground service stopped when the video ended. Two consequences, both
   measured with `logs/bug105-long-before2`: (1) the app then had only Android's previous-app
@@ -34,8 +44,8 @@ Engine/upstream gaps remain separately documented.
   Baseline for the same check: service gone at +2 s, adj 700 then 900, all frozen at +71 s.
   Chain 6/6 (`logs/bug105-handoff-focused`, adds Stop in handoff, return in handoff, expiry);
   media 5/5 + YouTube-controls audit PASS; 154 JVM, Shield 95 Node, lint 0 errors.
-  NOT RUN: live YouTube, locked phone, on battery, audible result. BLOCKED on owner.
-- Fixing commits: recorded in the next docs commit.
+  NOT RUN: on battery. BLOCKED on owner.
+- Fixing commit: `392e019`.
 - Repro: start a YouTube video with autoplay enabled, background/lock the phone, let
   the video finish. Media card disappears; reopening VOID HORIZON resumes the
   countdown and the next video plays.

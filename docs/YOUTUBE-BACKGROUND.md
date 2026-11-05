@@ -44,6 +44,8 @@ python tools\fixtures\check_background_chain.py --output logs\bug105-long-check 
 `tools\fixtures\watch_media_handoff.py` is a read-only watcher for owner-driven live runs.
 It sends no input and never touches the screen state.
 
+Real YouTube handoffs measured on 2026-11-04 took about 35 s and 29 s, longer than the site's
+10 s countdown, so the 45 s limit has little margin; the reason is not yet measured.
 Results and what is not yet proven: see BUG-105 in `Bug Tracker.md` and HANDOFF.
 
 ## Candidate behavior (idle guard)

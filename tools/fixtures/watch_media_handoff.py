@@ -35,13 +35,11 @@ def main():
     deadline = time.monotonic() + args.minutes * 60
     with (out / "samples.jsonl").open("w", encoding="utf-8") as log:
         while time.monotonic() < deadline:
-            adj = []
-            frozen = False
+            frozen = []
             for block in shell("dumpsys", "activity", "processes", PACKAGE).split("*APP* UID")[1:]:
-                value = re.search(r"\bcur=(-?\d+)", block)
-                if value and "ProcessRecord" in block[:120]:
-                    adj.append(int(value.group(1)))
-                frozen = frozen or "isFrozen=true" in block
+                name = re.search(r"ProcessRecord\{\w+ \d+:([^/ ]+)/", block)
+                if name and "isFrozen=true" in block:
+                    frozen.append(name.group(1).replace(PACKAGE, "app").replace("_disable_art_image_", ""))
             main_adj = re.search(r"ProcessRecord\{\w+ \d+:" + re.escape(PACKAGE) + r"/.*?\bcur=(-?\d+)",
                                  shell("dumpsys", "activity", "processes", PACKAGE), re.S)
             sessions = shell("dumpsys", "media_session")
@@ -50,7 +48,7 @@ def main():
             window = shell("dumpsys", "window")
             row = {
                 "app_adj": int(main_adj.group(1)) if main_adj else None,
-                "frozen": frozen,
+                "frozen": sorted(frozen),
                 "service": "MediaPlaybackService" in shell("dumpsys", "activity", "services", PACKAGE),
                 "state": state.group(1) if state else None,
                 "locked": "isKeyguardShowing=true" in window,
