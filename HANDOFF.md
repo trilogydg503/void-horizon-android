@@ -12,8 +12,9 @@ milestone; commit it in a docs commit.
   **`a2a7c85`**, version **0.1.9/10**. BUG-106 closed. The gate's first run found new **BUG-107**
   (263/264), fixed and closed: rerun **265/265, 30/30 audits, restart 1/1**, profile unchanged. Canary
   5/5 PASS. Same key; install-over kept the profile; installed hash matches. Details:
-  `docs/PERSONAL-APK.md`. NOT RUN: release acceptance on the owner's profile, BUG-077 UI smoke, fresh
-  self-traffic. Correction to the entry below: Shield engine 17 did run there, as part of `npm test`.
+  `docs/PERSONAL-APK.md`. Release acceptance on the owner's profile, with their approval:
+  **RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN**, 10/10 controls, 0 unapproved endpoints. NOT RUN: BUG-077
+  UI smoke, fresh-profile self-traffic. Correction to the entry below: Shield engine 17 did run there, as part of `npm test`.
   BUG-077 Open; next free **BUG-108**. The ensuing docs commit leaves a clean tree.
 
 - **2026-11-04 night (superseded above) — Claude Code: BUG-105 closed, BUG-106 fixed in debug** (owner timed Brave at
@@ -2090,8 +2091,9 @@ Previous milestones retained:
 - **2026-11-04 final, 0.1.9 gate:** see `docs/PERSONAL-APK.md`. Automated PASS: 155 JVM, lint 0 errors,
   Shield 17 + 95, host 194/194, merged-release audit, 26/26 prefs, release CLEAN + canary control,
   preflight. Device PASS (agent-observed): `logs/release-0.1.9-full2` 265/265 + 30/30 audits + restart
-  1/1, canary 5/5, install hash match, basic launch. Owner-confirmed PASS on debug only: BUG-105 and
-  BUG-106 on battery. NOT RUN: release acceptance, BUG-077 UI smoke, fresh self-traffic.
+  1/1, canary 5/5, install hash match, basic launch, `logs/personal-release/phone-0.1.9/acceptance.json`.
+  Owner-confirmed PASS on debug only: BUG-105 and BUG-106 on battery. NOT RUN: BUG-077 UI smoke,
+  fresh-profile self-traffic.
 
 - **2026-11-04 night, clean build:** `lintDebug testDebugUnitTest assembleDebug
   assembleDebugAndroidTest` automated PASS (154 JVM, lint 0 errors); `npm test` in `tools\shield`
@@ -3918,8 +3920,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 ## 6. Blocked on owner
 
 - **2026-11-04 final:** nothing blocks work. Owner checks open on 0.1.9: the background next video on
-  the release build; optional glance at the Shield panel's list dates. Release acceptance on the owner's
-  profile needs their say, because it adds fixture visits to History.
+  the release build; optional glance at the Shield panel's list dates; closing acceptance's
+  `localhost:8721` tab and removing its History entry if wanted.
 
 - **2026-11-04 night (done):** battery run on the clean debug build, owner-confirmed.
 

@@ -63,9 +63,15 @@ R8 evidence: `logs/personal-release/r8-0.1.9/`.
 - Rule count 179,704 against 183,643 at 0.1.8's first launch. Likely the owner's Nov 3 list update
   replacing the older bundled lists; not confirmed, since a release app's data is not readable from adb.
   No `List update` line in the first 15 s or so, as expected when the last check is recent.
-- **NOT RUN:** release acceptance on the owner's profile (it adds fixture visits to History, so it
-  needs the owner's say), BUG-077 UI smoke (known tooling failure), fresh self-traffic. No network
-  behavior changed since 159.0.1's 0 unapproved result.
+- Release acceptance on the owner's profile (owner: "Yes, run it"),
+  `logs/personal-release/phone-0.1.9/acceptance.json`: **RELEASE_DEVICE_PASS_OWNER_CHECKS_OPEN**. Installed
+  APK/signer equal the preflighted candidate, not debuggable. Controls 10/10 against the APK's bundled
+  engine; 4/4 allowed arrived, 0 of 6 blocked arrived, 1 document, nothing unattributed. First frame
+  144–182 ms, ready 790–918 ms (5 cold starts); PSS 615,080 KB / 7 processes (one sample); self-traffic
+  1 approved endpoint, 0 unapproved; 0 mappings left.
+- Profile note: acceptance left its `localhost:8721` fixture tab open and in front (3 tabs in all) and
+  one fixture visit in History. Both are the owner's to remove; no agent taps were sent.
+- **NOT RUN:** BUG-077 UI smoke (known tooling failure), fresh-profile self-traffic.
 - **Owner checks open on 0.1.9:** background next video on the release build; BUG-105 and BUG-106 are
   owner-confirmed on debug only.
 
