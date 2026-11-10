@@ -17,8 +17,11 @@ text on its media notification. Release and canary are unchanged.
 **2026-11-10 GeckoView 160 in debug:** the engine is now GeckoView **160.0.20261104181552** (Firefox
 160, MFSA 2026-125, impact High). All 26 engine prefs were found; the captive-portal pref moved to
 `StaticPrefList.yaml` and is still off. Phone suite 265/265 with 30/30 audits and restart 1/1;
-fresh-profile self-traffic shows 0 unapproved endpoints; YouTube canary 5/5 PASS. **The daily app
-stays 0.1.9 on 159.0.1 until a rebuild.**
+fresh-profile self-traffic shows 0 unapproved endpoints; YouTube canary 5/5 PASS.
+
+**2026-11-10 daily app updated to 0.1.10/11:** carries GeckoView 160; same rules and key as 0.1.9.
+Installed over 0.1.9 with the profile kept; canary 5/5 on the release source; basic launch with
+Shield Strict. Details: `docs/PERSONAL-APK.md`.
 
 **2026-11-05 app roles and release UI smoke:** the owner now uses the **release app as their real
 daily browser and the debug app for testing**. On the daily app, **Check for updates** installed

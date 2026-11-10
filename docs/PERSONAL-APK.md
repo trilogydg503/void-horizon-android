@@ -31,6 +31,42 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.10 — 2026-11-10 (installed over 0.1.9)
+
+Owner: "Yes, rebuild daily". Built from **`d7a57dc`** (branch `claude/void-horizon-debug-rename-b7ea93`,
+not yet merged into `main`), versionCode **11**, with the existing personal key. Adds GeckoView
+**160.0.20261104181552** (Firefox 160, MFSA 2026-125, impact High). Rules unchanged: uAssets `36fc9f83ebcf`,
+resources v2.20.1. uAssets master moved (YouTube subset −1 cosmetic rule) and Ghostery v2.20.3 is out with
+unchanged resources; neither was taken. The debug-only name "Void Horizon Debug" does not affect
+release: `aapt2` reads `label='VOID HORIZON'`.
+
+`logs/personal-release/Void-Horizon-0.1.10-arm64.apk`, **208,780,580 bytes** (+483,328 vs 0.1.9).
+SHA-256: `896c01c65e1865c8aee4284a9266ba3e12f0d92e89a9fbfe99bb4a51ced84810`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 evidence: `logs/personal-release/r8-0.1.10/`. Copies of the release files are in the main checkout's
+`logs/personal-release`.
+
+- `lintDebug testDebugUnitTest :app:assembleRelease :app:assembleCanary` PASS, 155 JVM, lint 0 errors.
+  Shield 17 engine + 95 Node, host 214/214 + canary 24/24, merged-release audit, notices `--check` current,
+  26/26 engine prefs at `FIREFOX_160_0_BUILD1`.
+- Debug gate on the bump commit `30d5986`, before the version-only bump: `logs/gecko160-phone-full`
+  **265/265, 30/30 audits, restart 1/1**, debug profile unchanged. No full gate on the exact release build.
+  Fresh-profile self-traffic (canary package, 160): 0 unapproved.
+- Release APK, unsigned and signed, **CLEAN**; positive canary control found every probe marker.
+- `preflight-0.1.10.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `d7a57dc`.
+- Live YouTube canary on `d7a57dc`, `test-results/youtube-canary/2026-11-10_0946.json`: **5/5 PASS**, no
+  ad or refusal seen in these plays.
+- Before install: daily app not running, launcher in front, no media session or service. `adb install -r`
+  **Success**; 0.1.10/11, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256
+  equals the candidate.
+- Basic launch **device PASS (agent-observed)**: 232 ms cold start from `am start -W`; the Shield strip reads
+  "Horizon Shield is on · Strict" (saved setting); no media service; no crash in the PID log
+  (`first-launch-0.1.10.txt`). One PSS sample with the owner's tabs restored: 899,256 KB across 8 processes.
+  This is not comparable with 0.1.9's acceptance figure (different tab state). No page input was sent.
+- **NOT RUN:** release acceptance on the owner's profile (it adds a `localhost:8721` fixture tab and a
+  History entry, so it needs the owner's yes), BUG-077 UI smoke, and owner sensory checks on 160 (audio,
+  background next video, real sites).
+
 ## Personal release 0.1.9 — 2026-11-04 (installed over 0.1.8)
 
 Owner: "Lets rebuild the app now. run the full release gate". Built from **`a2a7c85`**, versionCode

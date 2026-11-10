@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-10 final — daily 0.1.10 installed** (owner: "Yes, rebuild daily"). Branch
+  `claude/void-horizon-debug-rename-b7ea93`, release source and latest implementation **`d7a57dc`** (version
+  only, on top of the GeckoView 160 bump `30d5986`), version **0.1.10/11**. **Not merged into `main`.**
+  Same key; install-over kept the profile; installed hash matches. Canary 5/5 PASS on the release source.
+  Details: `docs/PERSONAL-APK.md`. Owner-profile release acceptance NOT RUN (it needs the owner's yes). Open
+  bugs: none; next free **BUG-108**. The ensuing docs commit leaves a clean tree.
+
 - **2026-11-10 later — Claude Code: GeckoView 160 in debug** (owner: "Yes, bump it"). Branch
   `claude/void-horizon-debug-rename-b7ea93`, latest implementation **`30d5986`** (bump), on top of
   the debug rename `a8a46f3`. Neither is merged into `main` yet. Pinned
@@ -743,6 +750,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-11-10 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Daily **0.1.10/11** installed
+  over 0.1.9 at 09:54 (firstInstallTime 2026-10-23 15:42:09 unchanged), launched once and left open in
+  front with its restored tabs, Shield Strict, no media service. Debug on 160 with the "Void Horizon Debug"
+  name. Canary data cleared by its script. No reverse mappings or `/data/local/tmp` files left.
 
 - **2026-11-10 later:** USB Pixel 9a, Android 17 / SDK 37, 77%, USB powered. The phone suite installed
   debug over (GeckoView 160; profile `compatibility.ini` `LastVersion=160.0_20261104181552`). Canary
@@ -2150,6 +2162,12 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-10 final, 0.1.10:** see `docs/PERSONAL-APK.md`. Automated PASS: 155 JVM, lint 0 errors, host
+  214/214 + canary 24/24, merged-release audit, notices current, release CLEAN + canary control, preflight.
+  Device PASS (agent-observed): canary 5/5 on `d7a57dc`, install hash match, basic launch (232 ms cold,
+  Shield Strict, no media service). Debug gate `logs/gecko160-phone-full` ran on `30d5986`, before the
+  version-only bump. NOT RUN: owner-profile release acceptance, BUG-077 UI smoke, owner sensory checks.
 
 - **2026-11-10 GeckoView 160:**
   - **automated PASS:** `check_gecko_prefs.py` 26/26 at `FIREFOX_160_0_BUILD1`; `lintDebug` 0 errors;
@@ -4024,9 +4042,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 ## 6. Blocked on owner
 
 - **2026-11-10:** glance at the home screen or app drawer and confirm the debug app reads "Void
-  Horizon Debug" (the launcher may shorten a long name). Firefox 160 bump: done in debug (see §1).
-  **Rebuild the daily app?** It stays on 159.0.1, exposed to the MFSA 2026-125 issues, until a
-  rebuild (0.1.10/11, same key, install over). Release build/signing is an owner gate. Optional:
+  Horizon Debug" (the launcher may shorten a long name). Firefox 160: done in debug and in daily
+  0.1.10. **Optional, needs the owner's yes:** release acceptance on the daily profile, which adds a
+  `localhost:8721` fixture tab and History entry. Owner checks on 0.1.10: YouTube playback and the
+  background next video, sites look right. Merge the branch into `main`. Optional:
   take uAssets `c9008387b70f` (YouTube subset −1 cosmetic rule) and Ghostery v2.20.3. These are rule
   changes and need the phone suite and canary first.
 
@@ -4373,9 +4392,11 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-10 later:** merge `claude/void-horizon-debug-rename-b7ea93` into `main` when the owner agrees.
-Then build the daily app on 160 when the owner asks: version 0.1.10/11, the release gate and
-canary, install over 0.1.9 with the same key. Its first run is the first release evidence for engine 160.
+**2026-11-10 final:** merge `claude/void-horizon-debug-rename-b7ea93` into `main` when the owner agrees,
+since daily 0.1.10 was built from that branch. Then the owner's checks on 0.1.10. After that, keep
+running `Get-GeckoRelease.ps1` at session start (watch for 160.0.x dot releases).
+
+**2026-11-10 later (done):** build the daily app on 160 (0.1.10/11).
 
 **2026-11-10 (done):** the Gecko bump routine for **160.0.20261104181552**.
 
