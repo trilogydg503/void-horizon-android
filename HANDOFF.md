@@ -7,6 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-10 later — Claude Code: GeckoView 160 in debug** (owner: "Yes, bump it"). Branch
+  `claude/void-horizon-debug-rename-b7ea93`, latest implementation **`30d5986`** (bump), on top of
+  the debug rename `a8a46f3`. Neither is merged into `main` yet. Pinned
+  **160.0.20261104181552** = `FIREFOX_160_0_BUILD1` (MFSA 2026-125, High). Debug app only: **the
+  daily release is still 0.1.9 on 159.0.1** until the owner asks for a rebuild (signing gate). Full phone
+  gate **265/265, 30/30 audits, restart 1/1**, profile unchanged. Self-traffic: 0 unapproved. Canary
+  **5/5 PASS**. No new bug; next free **BUG-108**. Not taken (owner's choice): uAssets moved to
+  `c9008387b70f` (YouTube subset +0/-1, a snackbar cosmetic rule removed) and Ghostery v2.20.3
+  (resources unchanged). The ensuing docs commit leaves a clean tree.
+
 - **2026-11-10 — Claude Code: debug app renamed "Void Horizon Debug"** (owner: "rename the debug app
   to Void Horizon Debug. So i know what is what on the phone"). Branch
   `claude/void-horizon-debug-rename-b7ea93` (worktree off `main` at `b83e230`). One new file,
@@ -734,6 +744,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-10 later:** USB Pixel 9a, Android 17 / SDK 37, 77%, USB powered. The phone suite installed
+  debug over (GeckoView 160; profile `compatibility.ini` `LastVersion=160.0_20261104181552`). Canary
+  APK installed and its data cleared after the canary and self-traffic runs. Daily 0.1.9 untouched
+  (lastUpdateTime 2026-11-04 20:01). No reverse mappings or `/data/local/tmp` files left.
+
 - **2026-11-10:** USB Pixel 9a, Android 17 / SDK 37, 61%, USB powered. Debug 0.1.9-debug with the new
   label installed over by `adb install -r` at 09:06. firstInstallTime is unchanged (2026-10-12), and it
   launched with its 4 tabs restored. The daily release app 0.1.9 was not touched. The debug app was
@@ -1079,6 +1094,22 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **GeckoView 160 (`30d5986`, `tools/patches/gecko-bump-160.0.py`):** Firefox 160, MFSA 2026-125 (57
+  high, 0 critical). Delta read: POM rev `d84e7a69…` = `FIREFOX_160_0_BUILD1` (hg json-rev). POM:
+  androidx.collection 1.6.0 → 1.7.0, kotlin-stdlib 2.4.20 → 2.4.21, nothing else. `api.txt`: experimental
+  picture-in-picture API added (not used), `IPProtectionController.SERVICE_STATE_OPTED_OUT` removed
+  (not used). Changelog: `onExternalResponse`'s `content-disposition` now carries a file name Gecko has
+  validated with desktop's download rules. `DownloadNames` still sanitizes it; the download tests pass.
+  Pref check: `network.captive-portal-service.enabled` reported MISSING in `all.js`. It moved to
+  `StaticPrefList.yaml` with the same name and default `false` (only desktop `firefox.js` enables it).
+  `engine-prefs.json` now names that file, and the check shows 26/26. Device evidence that it stays
+  off: no captive-portal host in the fresh-profile socket check. AAR −3,666 bytes (91,494,920).
+- **Worktree setup notes:** Gradle needs `ANDROID_HOME` (there is no `local.properties`) and
+  `JAVA_HOME`. `npm ci` in `tools\shield`. The phone suite needs `logs\http-fixture-cert.pem` and
+  `-key.pem`, copied from the main checkout's `logs`. The current-lists YouTube case needs
+  `tools\canary\Update-ListCache.ps1` first. Stop Gradle daemons before the canary if PC memory is low
+  (3.9 → 9.2 GB free this session).
 
 - **2026-11-05 BUG-077:** `tools/release/ui_smoke_flow.py` holds the steps, `release_ui_smoke.py` is a thin
   main, `test_release_ui_smoke.py` has 20 host tests. The smoke opens and closes only its own New Tab,
@@ -2119,6 +2150,25 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-10 GeckoView 160:**
+  - **automated PASS:** `check_gecko_prefs.py` 26/26 at `FIREFOX_160_0_BUILD1`; `lintDebug` 0 errors;
+    `testDebugUnitTest` 155/155; `assembleDebug`; `npm test` 17 + 95 (the cached-lists case ran after
+    `Update-ListCache.ps1`); `make_notices.py … --gecko-tag FIREFOX_160_0_BUILD1` (139 components, no new
+    licence); `ubo-freshness.mjs` exit 2 (see §1, not taken).
+  - **device PASS (agent-observed):** `python tools\release\run_phone_suite.py --output
+    logs\gecko160-phone-full`: **265/265** (69 suites, 0 failures/errors/skips), **30/30 audits**,
+    restart **1/1 + audit**, four protected profile files unchanged.
+  - **device PASS (agent-observed), self-traffic:** fresh canary profile (no `files` dir), 60 s,
+    `Watch-UidSockets.ps1 -Launch`: **0 unapproved**. Seen: `easylist.to`,
+    `firefox-settings-attachments.cdn.mozilla.net`, `content-signature-2.cdn.mozilla.net` and the phone's
+    DNS. `Get-UidTraffic.ps1` delta 17,509,408 B in / 234,155 B out (159.0.1: 11,537,502 / 207,203).
+    The extra inbound went to approved hosts only; which download grew was not measured. PSS one sample: 748,134 KB / 5
+    processes (159.0.1: 823,708 KB), first launch and New Tab only.
+  - **device PASS (agent-observed), YouTube canary:** `Invoke-YouTubeCanary.ps1` **5/5 PASS**, no
+    REFUSED, lists 202611101726, row in `docs\YOUTUBE-CANARY.md`.
+  - **NOT RUN:** owner-confirmed audible/background media on 160 (no media code changed; the
+    `youtube_controls` and media tests passed). Release build (owner gate).
 
 - **2026-11-10 debug rename:** automated PASS: `.\gradlew.bat lintDebug testDebugUnitTest
   assembleDebug` (lint 0 errors, 155/155 JVM). `aapt2 dump badging` on the debug APK shows
@@ -3740,6 +3790,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-10:** no new bug from the debug rename or the GeckoView 160 bump. The captive-portal pref move
+  is an upstream relocation, not a defect. Open: none. Next free **BUG-108**.
+
 - **2026-11-05:** BUG-077 Verified/Closed (`0fcc7b6`). Open: none. Next free **BUG-108**.
 
 - **2026-11-04 final:** BUG-105 (`392e019`), BUG-106 (`9173a43`) and BUG-107 (`a2a7c85`) Verified/Closed;
@@ -3971,8 +4024,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 ## 6. Blocked on owner
 
 - **2026-11-10:** glance at the home screen or app drawer and confirm the debug app reads "Void
-  Horizon Debug" (a long label may be shortened by the launcher). Go-ahead for the Firefox 160 bump.
-  The debug app comes first; a daily-app rebuild is a separate signing gate.
+  Horizon Debug" (the launcher may shorten a long name). Firefox 160 bump: done in debug (see §1).
+  **Rebuild the daily app?** It stays on 159.0.1, exposed to the MFSA 2026-125 issues, until a
+  rebuild (0.1.10/11, same key, install over). Release build/signing is an owner gate. Optional:
+  take uAssets `c9008387b70f` (YouTube subset −1 cosmetic rule) and Ghostery v2.20.3. These are rule
+  changes and need the phone suite and canary first.
 
 - **2026-11-05:** nothing blocks work. Optional for the owner: remove the `localhost:8721` fixture visit from
   the daily app's History.
@@ -4317,8 +4373,11 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-10:** the Gecko bump routine for **160.0.20261104181552** (MFSA 2026-125, High). It is a major
-release, so read the API and POM delta closely. Then rebuild the daily app when the owner asks.
+**2026-11-10 later:** merge `claude/void-horizon-debug-rename-b7ea93` into `main` when the owner agrees.
+Then build the daily app on 160 when the owner asks: version 0.1.10/11, the release gate and
+canary, install over 0.1.9 with the same key. Its first run is the first release evidence for engine 160.
+
+**2026-11-10 (done):** the Gecko bump routine for **160.0.20261104181552**.
 
 **2026-11-05:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for Firefox 160.
 Test on the debug app first; the daily app changes only when the owner asks for a rebuild. Refresh the

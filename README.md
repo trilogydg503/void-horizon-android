@@ -12,8 +12,13 @@ application IDs, profiles, signing keys or network settings.
 **2026-11-10 debug app renamed:** the debug build is called **Void Horizon Debug** on the phone,
 so it can't be confused with the daily **VOID HORIZON**. The name comes from
 `app/src/debug/res/values/strings.xml`. It is also the debug app's New Tab heading and the fallback
-text on its media notification. Release and canary are unchanged. **Firefox 160 is out**
-(MFSA 2026-125, impact High); the daily app is still on 159.0.1 until the Gecko bump.
+text on its media notification. Release and canary are unchanged.
+
+**2026-11-10 GeckoView 160 in debug:** the engine is now GeckoView **160.0.20261104181552** (Firefox
+160, MFSA 2026-125, impact High). All 26 engine prefs were found; the captive-portal pref moved to
+`StaticPrefList.yaml` and is still off. Phone suite 265/265 with 30/30 audits and restart 1/1;
+fresh-profile self-traffic shows 0 unapproved endpoints; YouTube canary 5/5 PASS. **The daily app
+stays 0.1.9 on 159.0.1 until a rebuild.**
 
 **2026-11-05 app roles and release UI smoke:** the owner now uses the **release app as their real
 daily browser and the debug app for testing**. On the daily app, **Check for updates** installed
