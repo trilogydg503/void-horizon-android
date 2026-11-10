@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug build type only: a distinct name on the phone, so the owner can tell the test app
+     (com.voidhorizon.browser.debug) from the daily release app (owner request 2026-11-10).
+     Release keeps "VOID HORIZON" from main; canary keeps "VH Canary" from src/canary. -->
+<resources>
+    <string name="app_name" translatable="false">Void Horizon Debug</string>
+</resources>
