@@ -9,6 +9,12 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-10 debug app renamed:** the debug build is called **Void Horizon Debug** on the phone,
+so it can't be confused with the daily **VOID HORIZON**. The name comes from
+`app/src/debug/res/values/strings.xml`. It is also the debug app's New Tab heading and the fallback
+text on its media notification. Release and canary are unchanged. **Firefox 160 is out**
+(MFSA 2026-125, impact High); the daily app is still on 159.0.1 until the Gecko bump.
+
 **2026-11-05 app roles and release UI smoke:** the owner now uses the **release app as their real
 daily browser and the debug app for testing**. On the daily app, **Check for updates** installed
 EasyList, EasyPrivacy and Fanboy's Annoyance List dated `202611051429`. BUG-077 is closed: the release
@@ -959,6 +965,7 @@ outside world on its own.
 | | |
 | --- | --- |
 | Application ID | `com.voidhorizon.browser` (debug: `com.voidhorizon.browser.debug`) |
+| Name on the phone | Release **VOID HORIZON** · debug **Void Horizon Debug** · canary **VH Canary** |
 | minSdk / targetSdk | 26 (Android 8.0) / 37 (Android 17) |
 | Toolchain | AGP 9.4.1 · Gradle 9.6.1 · Kotlin 2.4.21 · Compose BOM 2026.09.00 |
 | Verified on | Pixel 9a, Android 17 (SDK 37) — install, launch, instrumented tests |

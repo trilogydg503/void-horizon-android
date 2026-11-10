@@ -7,6 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-10 — Claude Code: debug app renamed "Void Horizon Debug"** (owner: "rename the debug app
+  to Void Horizon Debug. So i know what is what on the phone"). Branch
+  `claude/void-horizon-debug-rename-b7ea93` (worktree off `main` at `b83e230`). One new file,
+  `app/src/debug/res/values/strings.xml`, overrides `app_name` for the debug build type only, following
+  the canary's "VH Canary" precedent. That string is also the debug app's New Tab heading and its
+  media notification fallback. Release stays **VOID HORIZON**, canary stays **VH Canary**. No patch
+  script, because no existing file changed. **Firefox 160 is out:** `Get-GeckoRelease.ps1` exit 2,
+  latest **160.0.20261104181552**, MFSA 2026-125 impact **High** (57 high, 0 critical). The bump has
+  not started. Open bugs: none; next free **BUG-108**. The ensuing docs commit leaves a clean tree.
+
 - **2026-11-05 — BUG-077 closed, daily lists updated; app roles swapped.** Branch `main`, latest
   implementation **`0fcc7b6`** (host tool only; no app change, no new build). The owner now uses the
   **release app (0.1.9/10) as their real daily browser and the debug app for testing**. Open bugs: none;
@@ -723,6 +733,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-11-10:** USB Pixel 9a, Android 17 / SDK 37, 61%, USB powered. Debug 0.1.9-debug with the new
+  label installed over by `adb install -r` at 09:06. firstInstallTime is unchanged (2026-10-12), and it
+  launched with its 4 tabs restored. The daily release app 0.1.9 was not touched. The debug app was
+  left open in front. No reverse mappings and no temp files left.
 
 - **2026-11-05:** USB Pixel 9a, Android 17 / SDK 37, portrait. Daily 0.1.9/10 and debug both installed, no
   new install this session. The daily app's sheets and Tools are closed, no media service.
@@ -2104,6 +2119,14 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-10 debug rename:** automated PASS: `.\gradlew.bat lintDebug testDebugUnitTest
+  assembleDebug` (lint 0 errors, 155/155 JVM). `aapt2 dump badging` on the debug APK shows
+  `application: label='Void Horizon Debug'`. Device PASS (agent-observed): install-over succeeded,
+  the profile was kept, and the app launched to its restored tabs. **NOT RUN:** owner check of the
+  name on the home screen and in the app drawer (sensory gate), full phone suite (resource-only
+  change; tests find the heading by test tag, not by its text). Worktree note: no `local.properties`, so
+  Gradle needs `ANDROID_HOME` set to the SDK, plus `JAVA_HOME` set to Android Studio's `jbr`.
 
 - **2026-11-05:** automated PASS: `python -m unittest discover -s tools\release -p "test_*.py"` 214/214.
   Device PASS (agent-observed), final code, portrait: `logs/personal-release/ui-smoke-0.1.9-portrait.json`
@@ -3947,6 +3970,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-11-10:** glance at the home screen or app drawer and confirm the debug app reads "Void
+  Horizon Debug" (a long label may be shortened by the launcher). Go-ahead for the Firefox 160 bump.
+  The debug app comes first; a daily-app rebuild is a separate signing gate.
+
 - **2026-11-05:** nothing blocks work. Optional for the owner: remove the `localhost:8721` fixture visit from
   the daily app's History.
 
@@ -4289,6 +4316,9 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-10:** the Gecko bump routine for **160.0.20261104181552** (MFSA 2026-125, High). It is a major
+release, so read the API and POM delta closely. Then rebuild the daily app when the owner asks.
 
 **2026-11-05:** from 2026-11-06 run `Get-GeckoRelease.ps1`, then the Gecko bump routine for Firefox 160.
 Test on the debug app first; the daily app changes only when the owner asks for a rebuild. Refresh the
