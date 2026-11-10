@@ -7,6 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-10 merge:** owner: "Yes, merge to main". `main` was fast-forwarded from `b83e230` to the branch
+  (`2b09578`, then this docs commit). No merge commit, nothing pushed. Daily 0.1.10's release source
+  `d7a57dc` is on `main`. The "not merged" notes below are superseded. Clean tree after this commit.
+
 - **2026-11-10 final — daily 0.1.10 installed** (owner: "Yes, rebuild daily"). Branch
   `claude/void-horizon-debug-rename-b7ea93`, release source and latest implementation **`d7a57dc`** (version
   only, on top of the GeckoView 160 bump `30d5986`), version **0.1.10/11**. **Not merged into `main`.**
@@ -4392,8 +4396,7 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-10 final:** merge `claude/void-horizon-debug-rename-b7ea93` into `main` when the owner agrees,
-since daily 0.1.10 was built from that branch. Then the owner's checks on 0.1.10. After that, keep
+**2026-11-10 final:** (merge done) the owner's checks on 0.1.10. After that, keep
 running `Get-GeckoRelease.ps1` at session start (watch for 160.0.x dot releases).
 
 **2026-11-10 later (done):** build the daily app on 160 (0.1.10/11).
