@@ -101,7 +101,7 @@
       "name": "network.captive-portal-service.enabled",
       "value": false,
       "why": "No captive-portal probe traffic.",
-      "defined_in": ["modules/libpref/init/all.js"]
+      "defined_in": ["modules/libpref/init/StaticPrefList.yaml"]
     },
     {
       "name": "network.connectivity-service.enabled",

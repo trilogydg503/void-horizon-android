@@ -119,9 +119,9 @@
     },
     {
       "name": "org.mozilla.geckoview:geckoview-arm64-v8a",
-      "version": "159.0.20261102144711",
+      "version": "160.0.20261104181552",
       "licence": "MPL-2.0",
-      "source": "https://github.com/mozilla-firefox/firefox/tree/FIREFOX_159_0_1_BUILD1/mobile/android/geckoview",
+      "source": "https://github.com/mozilla-firefox/firefox/tree/FIREFOX_160_0_BUILD1/mobile/android/geckoview",
       "note": "Browser engine, unmodified binary from maven.mozilla.org"
     },
     {
@@ -178,17 +178,17 @@
     },
     {
       "name": "androidx.collection:collection",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "licence": "Apache-2.0"
     },
     {
       "name": "androidx.collection:collection-jvm",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "licence": "Apache-2.0"
     },
     {
       "name": "androidx.collection:collection-ktx",
-      "version": "1.6.0",
+      "version": "1.7.0",
       "licence": "Apache-2.0"
     },
     {

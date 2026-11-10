@@ -35,7 +35,7 @@ canaries (BUG-084). No new list, dependency, permission or network source. See
 | androidx.core | 1.19.1 | `core-ktx` is now an empty compat artifact, so `core` is used |
 | androidx.test runner / ext-junit | 1.7.0 / 1.3.0 | |
 | espresso-core (androidTest) | 3.7.0 | Pinned: Compose ui-test pulls 3.5.0, which crashes on API 37 (BUG-001) |
-| GeckoView | 159.0.20261102144711 | Firefox 159.0.1 (MFSA 2026-123, high-impact CVE-2026-120572; POM revision `7b34a03a…` = tag `FIREFOX_159_0_1_BUILD1`, git `6181e6b5…`); bumped 2026-11-03, 26/26 prefs at that tag, POM dependency set unchanged, `api.txt` identical to 159.0. Needs the BUG-073 re-enable of the built-in Shield after updating a 158 profile (GAP-GK-10) |
+| GeckoView | 160.0.20261104181552 | Firefox 160 (MFSA 2026-125, impact High; POM revision `d84e7a69…` = tag `FIREFOX_160_0_BUILD1`); bumped 2026-11-10, 26/26 prefs at that tag (`network.captive-portal-service.enabled` moved to `StaticPrefList.yaml`, default false). POM: androidx.collection 1.7.0, kotlin-stdlib 2.4.21; `api.txt` adds experimental picture-in-picture API (unused) and removes `IPProtectionController.SERVICE_STATE_OPTED_OUT` (unused). `onExternalResponse` now receives a Gecko-validated download file name. Needs the BUG-073 re-enable of the built-in Shield after updating a 158 profile (GAP-GK-10) |
 | JUnit | 4.13.2 | |
 | compileSdk / targetSdk | 37.2 / 37 (Android 17) | GeckoView AAR requires the minor API level |
 | minSdk | 26 (Android 8.0) | Owner-confirmed 2026-10-12 |

@@ -9,7 +9,7 @@ newer one, so you know a new VOID HORIZON build is needed.
 
 On the New Tab page (the app's "about" area, under **Licences & notices**):
 
-- **Engine: GeckoView 159.0.20261102144711** (Firefox 159.0.1, since 2026-11-03), the version built into this app
+- **Engine: GeckoView 160.0.20261104181552** (Firefox 160, debug since 2026-11-10), the version built into this app
   (`BuildConfig.GECKOVIEW_VERSION`, from the version catalog).
 - **Check for engine update**: only when tapped, one request for Mozilla's public list
   `https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a/maven-metadata.xml`.
