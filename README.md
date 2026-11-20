@@ -9,6 +9,15 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-19 GeckoView 160.0.1 and daily app 0.1.11/12:** the engine is now GeckoView
+**160.0.20261116130455** (Firefox 160.0.1, MFSA 2026-130, impact High: a WebGL fix for Mali GPUs such
+as the Pixel 9a's and a media-playback use-after-free). No API, dependency or pref change; 26/26 engine
+prefs at `FIREFOX_160_0_1_BUILD1`. Phone suite 265/265 with 30/30 audits and restart 1/1; fresh-profile
+self-traffic 0 unapproved; YouTube canary 5/5 on the bump and 5/5 on the release source. The daily app
+was installed over 0.1.10 with the same key and the profile kept. New BUG-108 (test tooling): an
+interrupted phone run leaves fixture visits in the debug history that fail the next run, until they
+are cleaned up (see `Bug Tracker.md`). Details: `docs/PERSONAL-APK.md`.
+
 **2026-11-10 debug app renamed:** the debug build is called **Void Horizon Debug** on the phone,
 so it can't be confused with the daily **VOID HORIZON**. The name comes from
 `app/src/debug/res/values/strings.xml`. It is also the debug app's New Tab heading and the fallback

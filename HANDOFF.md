@@ -7,6 +7,17 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-19 — Claude Code: GeckoView 160.0.1 and daily 0.1.11 installed** (owner: "Lets run the update
+  release gate again", then "Yes, rebuild daily"). Branch `claude/engine-update-release-gate-ddc969` (worktree
+  off `main` at `ae5cb26`). **Not merged into `main`.** Bump **`c5df328`** pins **160.0.20261116130455** =
+  `FIREFOX_160_0_1_BUILD1` (MFSA 2026-130, High). Release source and latest implementation **`42a8d79`**
+  (version only), **0.1.11/12**, same key, installed over 0.1.10 with the profile kept. Three earlier attempts
+  that day ran uncommitted in the **main checkout** and were interrupted (USB cable, BUG-108, PC memory).
+  Their edits were carried into this worktree and are **still uncommitted in the main checkout**: 5 modified
+  files plus `tools/patches/gecko-bump-160.0.1.py`. The same content is now in `c5df328`, apart from the later
+  BUG-108 addition. They must be discarded there (owner's call) before `main` can fast-forward. New
+  **BUG-108** Open (low, test tooling); next free **BUG-109**. The ensuing docs commit leaves a clean tree.
+
 - **2026-11-10 merge:** owner: "Yes, merge to main". `main` was fast-forwarded from `b83e230` to the branch
   (`2b09578`, then this docs commit). No merge commit, nothing pushed. Daily 0.1.10's release source
   `d7a57dc` is on `main`. The "not merged" notes below are superseded. Clean tree after this commit.
@@ -755,6 +766,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-19:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered (not charging). Phone and PC were
+  restarted by the owner before this session; no reverse mappings were left from the earlier runs, and none
+  are left now. Debug app on 160.0.1, profile restored to its exact pre-run hashes (BUG-108) and unchanged by
+  the final suite. Daily **0.1.11/12** installed at 19:43 (firstInstallTime 2026-10-23 15:42:09 unchanged),
+  launched once and left open in front on New Tab (1 tab). Canary data cleared by its script. Old `*.xml` UI
+  dumps from earlier sessions remain in `/data/local/tmp`; not created by this session, left alone.
+
 - **2026-11-10 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Daily **0.1.10/11** installed
   over 0.1.9 at 09:54 (firstInstallTime 2026-10-23 15:42:09 unchanged), launched once and left open in
   front with its restored tabs, Shield Strict, no media service. Debug on 160 with the "Void Horizon Debug"
@@ -1110,6 +1128,13 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-11-19:** GeckoView 160.0.1 via `tools/patches/gecko-bump-160.0.1.py` (catalog only; POM dependency
+  set, `api.txt`, manifest identical to 160.0). `notices.json` GeckoView lines, ARCHITECTURE toolchain row,
+  ENGINE-UPDATE-CHECK version. Version 0.1.11/12 via `tools/patches/version-0.1.11.py`. BUG-108 recorded with
+  the recovery used: `resolve_bookmark_guard.py --choice restore`, a history cleanup that drops only test-host
+  entries (`localhost`, `*.invalid`, `example.com`) visited since the interrupted run's start, checked by
+  SHA-256 against the pre-run file, and one focused `HistoryStoreTest` run to restore the session.
 
 - **GeckoView 160 (`30d5986`, `tools/patches/gecko-bump-160.0.py`):** Firefox 160, MFSA 2026-125 (57
   high, 0 critical). Delta read: POM rev `d84e7a69…` = `FIREFOX_160_0_BUILD1` (hg json-rev). POM:
@@ -2166,6 +2191,20 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-19, GeckoView 160.0.1 and 0.1.11** (details: `docs/PERSONAL-APK.md`):
+  - **automated PASS:** `Get-GeckoRelease.ps1` up to date; `check_gecko_prefs.py --ref FIREFOX_160_0_1_BUILD1`
+    26/26; lint 0 errors; 155/155 JVM; `assembleDebug`, `:app:assembleRelease`, `:app:assembleCanary`; `npm test`
+    17 + 95 (run in the main checkout's `tools/shield`, identical to HEAD, because this worktree has no
+    `node_modules`); host 214/214, canary host 24/24; `audit_release.py` PASS; release unsigned and signed
+    CLEAN, canary control OK; preflight PASS_DEVICE_NOT_RUN on `42a8d79`.
+  - **NOT RUN:** `make_notices.py --check`. Gradle's own cache cleanup removed the cached POMs. Equivalent
+    check: same 122 modules as 0.1.10 apart from GeckoView, and only GeckoView's two lines changed.
+  - **device PASS (agent-observed):** `python tools\release\run_phone_suite.py --output logs\run4-phone-full`
+    **265/265** (69 suites), **30/30 audits**, restart **1/1 + audit**, four protected files unchanged.
+    Self-traffic, fresh canary profile, 60 s: **0 unapproved**. Canary **5/5** on `c5df328` and **5/5** on
+    `42a8d79`. Daily install hash match, 213 ms cold start, Shield Strict active, no media service.
+  - **NOT RUN:** owner-profile release acceptance, BUG-077 UI smoke, owner sensory checks on 160.0.1.
 
 - **2026-11-10 final, 0.1.10:** see `docs/PERSONAL-APK.md`. Automated PASS: 155 JVM, lint 0 errors, host
   214/214 + canary 24/24, merged-release audit, notices current, release CLEAN + canary control, preflight.
@@ -3812,6 +3851,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-19:** new **BUG-108** Open (low, test tooling): an interrupted phone run leaves its fixture
+  visits in the debug history, and `HttpExceptionTest` fails on them in the next run. Proposed fix in the
+  tracker. Next free **BUG-109**.
+
 - **2026-11-10:** no new bug from the debug rename or the GeckoView 160 bump. The captive-portal pref move
   is an upstream relocation, not a defect. Open: none. Next free **BUG-108**.
 
@@ -4044,6 +4087,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-11-19:** (1) Confirm the daily app still has your tabs and bookmarks after the update. The tab
+  counter showed 1 tab, and agents can't read the release profile. (2) Owner checks on 0.1.11: YouTube
+  playback and background next video, sites look right. (3) Merge this branch into `main`. First the
+  leftover uncommitted bump edits in the main checkout must be discarded, since `c5df328` already has them.
+  (4) Optional: owner-profile release acceptance.
 
 - **2026-11-10:** glance at the home screen or app drawer and confirm the debug app reads "Void
   Horizon Debug" (the launcher may shorten a long name). Firefox 160: done in debug and in daily
@@ -4395,6 +4444,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-19:** fix BUG-108: scope `HttpExceptionTest.warning()`'s history assertion to its own run (per-run
+ID or visits after its `submit`). Acceptance: an interrupted run followed by a full run passes without
+manual history cleanup. Keep running `Get-GeckoRelease.ps1` at session start (Firefox 161 is due about
+2026-12-01).
 
 **2026-11-10 final:** (merge done) the owner's checks on 0.1.10. After that, keep
 running `Get-GeckoRelease.ps1` at session start (watch for 160.0.x dot releases).

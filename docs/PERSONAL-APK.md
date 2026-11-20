@@ -31,6 +31,50 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.11 — 2026-11-19 (installed over 0.1.10)
+
+Owner: "Yes, rebuild daily" (asked before the gate finished). Built from **`42a8d79`** (branch
+`claude/engine-update-release-gate-ddc969`), versionCode **12**, with the existing personal key. Adds
+GeckoView **160.0.20261116130455** (Firefox 160.0.1, MFSA 2026-130, impact High; bump `c5df328`). Rules
+unchanged: uAssets `36fc9f83ebcf`, resources v2.20.1.
+
+`logs/personal-release/Void-Horizon-0.1.11-arm64.apk`, **208,817,444 bytes** (+36,864 vs 0.1.10).
+SHA-256: `741d02532be4ce7cfa4c4457a374915260a86d3a38d26a141a804c8f538b974f`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 evidence: `logs/personal-release/r8-0.1.11/`. These files are in the worktree's ignored `logs/`.
+
+- `lintDebug testDebugUnitTest :app:assembleRelease :app:assembleCanary` PASS, 155 JVM, lint 0 errors.
+  Shield 17 engine + 95 Node, host 214/214 + canary 24/24, merged-release audit, 26/26 engine prefs at
+  `FIREFOX_160_0_1_BUILD1`.
+- Notices: `make_notices.py --check` could not run because Gradle's automatic cache cleanup (2026-11-19 18:07)
+  removed the cached POMs it reads. Checked instead: `releaseRuntimeClasspath` resolves the same 122 modules as
+  0.1.10 apart from GeckoView, GeckoView's POM dependencies are unchanged, and `notices.json` differs only in
+  GeckoView's version and source tag.
+- Debug gate on the bump `c5df328`: `logs/run4-phone-full` **265/265, 30/30 audits, restart 1/1**, debug
+  profile unchanged. Three earlier attempts that day were interrupted (USB cable, BUG-108, PC memory); see
+  BUG-108. No full gate on the exact release build.
+- Fresh-profile self-traffic (canary package, 60 s): **0 unapproved**; seen
+  `firefox-settings-attachments.cdn.mozilla.net`, `content-signature-2.cdn.mozilla.net`. `Get-UidTraffic.ps1`
+  delta 22,729,123 B in / 282,017 B out (160.0: 17,509,408 / 234,155); which download grew was not measured.
+  PSS one sample, main process: 395,906 KB.
+- Release APK, unsigned and signed, **CLEAN**; positive canary control found every probe marker.
+- `preflight-0.1.11.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `42a8d79`.
+- Live YouTube canary: **5/5 PASS** on the bump (`2026-11-19_1926.json`) and **5/5 PASS** on the release source
+  (`2026-11-19_1937.json`); no ad or refusal seen in these plays.
+- Before install: daily app not running, launcher in front, no media session playing. `adb install -r`
+  **Success**; 0.1.11/12, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256 equals
+  the candidate.
+- Basic launch **device PASS (agent-observed)**: 213 ms cold start from `am start -W`; New Tab shows
+  "Version 0.1.11" and "Engine: GeckoView 160.0.20261116130455"; `Shield active` with the saved Strict rule set
+  (EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock YouTube, 180,196 rules, YouTube ads on); no media
+  service; no crash in the PID log (`first-launch-0.1.11.txt`). The log has one Gecko console line about
+  storage after the built-in extension restarted, also present on 0.1.10's first launch. The tab counter
+  showed **1** tab; the release profile is not readable from adb, so whether that matches the owner's
+  tabs before the update is for the owner to confirm. One PSS sample: 328,073 KB (main process). No page input
+  was sent.
+- **NOT RUN:** release acceptance on the owner's profile (needs the owner's yes), BUG-077 UI smoke, and owner
+  sensory checks on 160.0.1 (audio, background next video, real sites).
+
 ## Personal release 0.1.10 — 2026-11-10 (installed over 0.1.9)
 
 Owner: "Yes, rebuild daily". Built from **`d7a57dc`** (branch `claude/void-horizon-debug-rename-b7ea93`,
