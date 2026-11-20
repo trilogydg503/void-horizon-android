@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-19 merge:** owner: "Yes, merge to main". First the leftover uncommitted bump edits in the main
+  checkout were compared with `c5df328`: identical, except that Bug Tracker lacked the later run-4 paragraph.
+  They were backed up to ignored `logs/main-leftovers-2026-11-19/` and then discarded. `main` was fast-forwarded
+  from `ae5cb26` to `cadee82` (then this docs commit). No merge commit, nothing pushed. Daily 0.1.11's release
+  source `42a8d79` is on `main`. The "not merged" and "still uncommitted in the main checkout" notes below
+  are superseded. Clean tree after this commit.
+
 - **2026-11-19 — Claude Code: GeckoView 160.0.1 and daily 0.1.11 installed** (owner: "Lets run the update
   release gate again", then "Yes, rebuild daily"). Branch `claude/engine-update-release-gate-ddc969` (worktree
   off `main` at `ae5cb26`). **Not merged into `main`.** Bump **`c5df328`** pins **160.0.20261116130455** =
@@ -4090,9 +4097,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 - **2026-11-19:** (1) Confirm the daily app still has your tabs and bookmarks after the update. The tab
   counter showed 1 tab, and agents can't read the release profile. (2) Owner checks on 0.1.11: YouTube
-  playback and background next video, sites look right. (3) Merge this branch into `main`. First the
-  leftover uncommitted bump edits in the main checkout must be discarded, since `c5df328` already has them.
-  (4) Optional: owner-profile release acceptance.
+  playback and background next video, sites look right. (3) Done: merged into `main`. (4) Optional:
+  owner-profile release acceptance.
 
 - **2026-11-10:** glance at the home screen or app drawer and confirm the debug app reads "Void
   Horizon Debug" (the launcher may shorten a long name). Firefox 160: done in debug and in daily
