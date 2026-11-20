@@ -1,4 +1,9 @@
-"""Run all debug phone tests and server audits while preserving owner files."""
+"""Run all debug phone tests and server audits while preserving owner files.
+
+BUG-108: a run killed midway leaves recovery files in the debug app's no_backup folder. A normal
+run then refuses to start; run once with --recover, which runs one profile-independent class so
+the guards put the owner files back and remove the killed run's test-only history visits.
+"""
 import argparse
 import datetime
 import json
@@ -13,6 +18,8 @@ from phone_results import result_snapshot, capture_results
 ROOT = Path(__file__).resolve().parents[2]
 ADB = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe')
 FILES = ('session.json', 'bookmarks.json', 'downloads.json', 'history.json')
+PACKAGE = 'com.voidhorizon.browser.debug'
+RECOVERY_CLASS = 'com.voidhorizon.browser.HistoryStoreTest'  # temporary folders only
 PORTS = (*range(8711, 8719), 8720, 8723, 8724)
 AUDITS = ('permission_startup','shield_panel','scriptlets','tabs','downloads','session_restore','youtube_controls','private_tabs','filter_updates','capture_permissions','location_permissions','incoming_links','download_manager','accessibility','http_exceptions','frame_probe','page_prompts','link_menu','page_share','reopen_tabs','list_selection','address_suggestions','bookmark_import','third_party_cookies','request_inspector','image_actions','youtube_video_ads','save_as','pdf_viewer','page_display')
 
@@ -27,7 +34,9 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--class-name', help='One focused instrumentation class; skips unrelated audits')
     parser.add_argument('--restart-only', action='store_true', help='Verify HTTP exception expiry after a previous full run')
+    parser.add_argument('--recover', action='store_true', help='After a killed run: restore owner files; no audits')
     args = parser.parse_args()
+    require(not (args.recover and args.restart_only), '--recover cannot be combined with --restart-only')
     if args.restart_only:
         args.class_name = 'com.voidhorizon.browser.HttpExceptionTest#restartScope'
     out = args.output.resolve()
@@ -40,7 +49,22 @@ def main():
     def adb(*cmd):
         return subprocess.check_output([str(ADB), '-s', devices[0], *cmd], text=True)
     def hashes():
-        return {f: adb('shell','run-as','com.voidhorizon.browser.debug','sha256sum','files/profile/'+f).split()[0] for f in FILES}
+        def one(name):
+            try:
+                return adb('shell','run-as',PACKAGE,'sha256sum','files/profile/'+name).split()[0]
+            except subprocess.CalledProcessError:
+                return 'missing'  # BUG-108: a killed run can leave a file set aside
+        return {f: one(f) for f in FILES}
+    def leftovers():
+        listing = adb('shell', f"run-as {PACKAGE} sh -c 'ls no_backup 2>/dev/null; true'")
+        return sorted(n for n in listing.split() if n.startswith('vh-owner-') or n == 'vh-run-started.txt')
+    left = leftovers()
+    if args.recover:
+        require(left, 'No interrupted-run recovery files on the phone; nothing to recover')
+        args.class_name = args.class_name or RECOVERY_CLASS
+    else:
+        require(not left, 'An interrupted run left recovery files (' + ', '.join(left) +
+                '); run once with --recover first (BUG-108)')
     before = hashes()
     (out/'before.json').write_text(json.dumps(before))
     processes, handles, mapped = [], [], []
@@ -115,12 +139,18 @@ def main():
         for handle in handles: handle.close()
         after = hashes()
         report['profile_unchanged'] = before == after
-        if before != after:
+        remaining = leftovers() if args.recover else []
+        if args.recover:
+            # BUG-108: recovery changes the files back to the killed run's start, so no equality check.
+            report['recovery_files_before'], report['recovery_files_after'] = left, remaining
+            report['status'] = 'RECOVERED' if report['status'] == 'PASS' and not remaining else 'FAIL'
+        elif before != after:
             report['status'] = 'FAIL'
         (out/'after.json').write_text(json.dumps(after))
         (out/'summary.json').write_text(json.dumps(report,indent=2))
         print('Profile unchanged:',before == after,flush=True)
-        require(before == after, 'Protected owner files changed')
+        require(args.recover or before == after, 'Protected owner files changed')
+        require(not remaining, 'Recovery files remain on the phone: ' + ', '.join(remaining))
 
 if __name__ == '__main__':
     main()

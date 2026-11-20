@@ -48,12 +48,16 @@ class HttpExceptionTest {
 
     private fun address(host: String, run: String) = "http://$host.vh-http.invalid:8716/page?run=$run"
     private fun warning(tab: BrowserTab, host: String, run: String) {
+        val since = System.currentTimeMillis()
         compose.runOnIdle { app.tabs().select(tab); tab.submit(address(host, run)) }
         compose.waitUntil(30_000) { tab.notice is TabNotice.LoadFailed }
         SystemClock.sleep(3_000) // Error document callback sequence must have settled.
         assertEquals(LoadFailure.NO_SECURE_VERSION, (tab.notice as TabNotice.LoadFailed).kind)
         assertTrue("no trusted error document", tab.httpWarning)
-        assertTrue("warning recorded as a real visit", app.history().entries.none { it.url.contains("run=$run") })
+        // BUG-108: only this submit counts; a killed earlier run may have left the same address.
+        // A new visit to an old entry refreshes its lastVisited, so it is still caught.
+        assertTrue("warning recorded as a real visit",
+            app.history().entries.none { it.url.contains("run=$run") && it.lastVisited >= since })
         checkpoint(run)
     }
 

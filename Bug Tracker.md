@@ -2,14 +2,14 @@
 
 **Next free ID:** `BUG-109`
 
-**Open:** BUG-108 (low, test tooling). Engine/upstream gaps remain separately documented.
+**Open:** none. Engine/upstream gaps remain separately documented.
 
 ### BUG-108 — An interrupted phone run's fixture visits fail the next run's HTTP warning checks
 - Found 2026-11-19, Claude Code, in the GeckoView 160.0.1 debug gate; low, test tooling only. No app
   behavior is involved and no owner data is at risk.
 - Device/build: Pixel 9a / Android 17 / SDK 37, debug on the 160.0.1 bump (GeckoView
   160.0.20261116130455), working tree on top of `ae5cb26`.
-- Status: Open. Workaround applied for this gate (below); the test is not yet changed.
+- Status: **Verified/Closed** 2026-11-19 (device evidence below). Fixing commit: recorded in the next docs commit.
 - Repro: let a full `run_phone_suite.py` run die after `HttpExceptionTest` has run (here the USB cable
   dropped at 18:07, 142 tests in, `logs/gecko160.0.1-phone-full`). Its end-of-run
   `FixtureHistoryCleanup.removeTestVisits(started)` never runs, so the real visits the test makes
@@ -36,10 +36,32 @@
   the session restored by a focused `HistoryStoreTest` run (`logs/run4-session-restore`). All four files
   then equalled their hashes from before run 1. The next full run (`logs/run4-phone-full`) passed 265/265,
   30/30 audits, restart 1/1, profile unchanged.
-- Proposed fix: scope the assertion to entries visited after the warning's own `submit`, or use a
-  per-run ID; optionally have the runner offer the interrupted run's history cleanup.
+- Fix (patch scripts `tools/patches/BUG-108-interrupted-run-history.py`, `BUG-108-missing-profile-file.py`):
+  - `HttpExceptionTest.warning()` counts only entries with `lastVisited` at or after its own `submit`. A new
+    visit to an old entry refreshes `lastVisited`, so a real recording is still caught.
+  - New `InterruptedRunMarker` (`no_backup/vh-run-started.txt`): `FixtureHistoryCleanup` keeps a killed run's
+    earlier start, so the next completed run's cleanup also removes that run's test-only visits. The marker is
+    deleted only after every restore. New `InterruptedRunMarkerTest` (3 cases, synthetic files).
+  - `run_phone_suite.py` refuses a normal run while `vh-owner-*` or `vh-run-started.txt` files remain, before
+    touching the phone further. `--recover` runs one profile-independent class (`HistoryStoreTest` by
+    default, or `--class-name`), lets the guards restore the files, reports `RECOVERED`, and fails if any
+    recovery file remains. A file a killed run left set aside is hashed as `missing` instead of crashing.
+- Verification:
+  - **automated PASS:** host 220/220, including 6 new runner cases; lint 0 errors.
+  - **device PASS (agent-observed)**, Pixel 9a / Android 17 / SDK 37, debug 0.1.11-debug on 160.0.1:
+    focused `InterruptedRunMarkerTest` 3/3 and `HttpExceptionTest` 4/4, profile unchanged
+    (`logs/bug108-marker`, `bug108-http1`).
+  - Real interruption: `HttpExceptionTest` was force-stopped about 58 s in, after its `run=httpnormal`
+    visit (`logs/bug108-killed`). This left all seven recovery files, `bookmarks.json` set aside, and
+    session and history changed.
+  - A normal run then refused at once, naming the files (`logs/bug108-refuse`, empty).
+  - `--recover --class-name com.voidhorizon.browser.HttpExceptionTest` (`logs/bug108-recover`): **4/4 with the
+    stale visit present** (the case that failed before), status RECOVERED. All four files equal their
+    hashes from before the interruption, and no recovery file remains. No manual step was needed.
+  - Full suite `logs/bug108-full`: **268/268, 30/30 audits, restart 1/1**, profile unchanged.
 - Affected files: `app/src/androidTest/java/com/voidhorizon/browser/HttpExceptionTest.kt`,
-  `FixtureHistoryCleanup.kt`, `tools/release/run_phone_suite.py`.
+  `FixtureHistoryCleanup.kt`, `InterruptedRunMarker.kt` (new), `InterruptedRunMarkerTest.kt` (new),
+  `tools/release/run_phone_suite.py`, `tools/release/test_phone_suite_results.py`.
 
 ### BUG-107 — Save-as time limit can miss when its timer lands 1 ms early
 - Found 2026-11-04, Claude Code, in the 0.1.9 release gate; low, intermittent. Present since Slice 10b.

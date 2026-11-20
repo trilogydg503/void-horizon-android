@@ -9,6 +9,20 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-19 BUG-108 closed — killed phone runs recover by themselves:** if a phone run dies midway
+(cable, PC memory), the next normal run refuses and names the recovery files it found. Run once with
+`--recover`, then run normally:
+
+```powershell
+python tools\release\run_phone_suite.py --output logs\recover-NEW --recover
+python tools\release\run_phone_suite.py --output logs\phone-NEW
+```
+
+Recovery runs one class that doesn't touch the profile (`HistoryStoreTest`). The test guards put the debug
+app's tabs, bookmarks and downloads back and remove the killed run's test-only history visits. The summary
+says `RECOVERED`. If the bookmark copy differs from the current bookmarks, the runner still asks you to choose
+with `tools\release\resolve_bookmark_guard.py`. Full suite 268/268, 30/30 audits, restart 1/1.
+
 **2026-11-19 GeckoView 160.0.1 and daily app 0.1.11/12:** the engine is now GeckoView
 **160.0.20261116130455** (Firefox 160.0.1, MFSA 2026-130, impact High: a WebGL fix for Mali GPUs such
 as the Pixel 9a's and a media-playback use-after-free). No API, dependency or pref change; 26/26 engine

@@ -16,13 +16,14 @@ import org.junit.runner.notification.RunListener
  * (fixture hosts, the reserved example hosts, the search test's fixed query).
  * It also has OwnerSessionGuard put the owner's saved tabs back (BUG-028).
  * Registered for every run in app/build.gradle.kts. A run killed midway leaves its
- * fixture entries; the owner can delete them in the History panel.
+ * fixture entries until the next completed run, which cleans up since the killed run's
+ * start (BUG-108, InterruptedRunMarker).
  */
 class FixtureHistoryCleanup : RunListener() {
     private var started = 0L
 
     override fun testRunStarted(description: Description?) {
-        started = System.currentTimeMillis()
+        started = InterruptedRunMarker.begin(System.currentTimeMillis())
         // Before any activity starts: the run never triggers an automatic easylist.to check.
         FilterUpdater.automaticSuspended = true
         com.voidhorizon.browser.engine.BrowserEngine.httpFixturesForTesting =
@@ -48,6 +49,7 @@ class FixtureHistoryCleanup : RunListener() {
         OwnerDownloadSettingGuard.restore()
         OwnerPageDisplayGuard.restore()
         OwnerBookmarkGuard.restore()
+        InterruptedRunMarker.finish() // Only after every restore above has completed.
     }
 
     companion object {

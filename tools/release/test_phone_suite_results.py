@@ -177,5 +177,101 @@ class MissingEvidenceTest(unittest.TestCase):
         self.assertEqual(report["restart_tests"]["tests"], 1)
 
 
+class InterruptedRunRecoveryTest(unittest.TestCase):
+    """BUG-108: a killed run's recovery files block a normal run; --recover clears them."""
+    LEFT = "vh-bookmarks-set-aside-1 vh-owner-session.json vh-run-started.txt\n"
+
+    def run_fake(self, extra, listings, changed, missing=False):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / "logs" / "run"
+            fake_process = SimpleNamespace(poll=lambda: None, terminate=lambda: None, wait=lambda **_: None)
+            socket_context = unittest.mock.MagicMock()
+            socket_context.__enter__.return_value = SimpleNamespace(connect_ex=lambda _: 1)
+            listings = list(listings)
+            hashed = []
+            gradle = []
+
+            def adb(argv, **_):
+                if argv[1:3] == ["devices", "-l"]:
+                    return "List of devices attached\nFAKE device model:Fixture\n"
+                if any("ls no_backup" in str(part) for part in argv):
+                    return listings.pop(0)
+                if "sha256sum" in argv:
+                    hashed.append(argv)
+                    if missing and len(hashed) <= len(suite.FILES) and argv[-1].endswith("bookmarks.json"):
+                        raise suite.subprocess.CalledProcessError(1, argv)
+                    return ("b" if changed and len(hashed) > len(suite.FILES) else "a") * 64 + "  file\n"
+                return ""
+
+            def run(argv, **_):
+                if str(argv[0]).endswith("gradlew.bat"):
+                    gradle.append(argv)
+                    results = root / "app/build/outputs/androidTest-results/connected/debug"
+                    results.mkdir(parents=True, exist_ok=True)
+                    (results / "TEST-fixture.xml").write_text(
+                        '<testsuite tests="1" failures="0" errors="0" skipped="0">'
+                        '<testcase classname="com.voidhorizon.browser.HistoryStoreTest" name="passes"/>'
+                        '</testsuite>')
+                return SimpleNamespace(returncode=0)
+
+            with patch.object(suite, "ROOT", root), \
+                    patch("sys.argv", ["run_phone_suite.py", "--output", str(output), *extra]), \
+                    patch.object(suite.subprocess, "check_output", side_effect=adb), \
+                    patch.object(suite.subprocess, "Popen", return_value=fake_process), \
+                    patch.object(suite.subprocess, "run", side_effect=run), \
+                    patch.object(suite.time, "sleep"), \
+                    patch("builtins.print"), \
+                    patch("socket.socket", return_value=socket_context):
+                error = None
+                try:
+                    suite.main()
+                except SystemExit as raised:
+                    error = str(raised)
+            summary = output / "summary.json"
+            report = json.loads(summary.read_text()) if summary.is_file() else None
+            return error, report, gradle, hashed
+
+    def test_normal_run_refuses_before_touching_the_phone(self):
+        error, report, gradle, hashed = self.run_fake([], [self.LEFT], changed=False)
+        self.assertIn("--recover", error)
+        self.assertIn("vh-run-started.txt", error)
+        self.assertNotIn("vh-bookmarks-set-aside", error)
+        self.assertIsNone(report)
+        self.assertEqual(gradle, [])
+        self.assertEqual(hashed, [])
+
+    def test_recover_runs_one_safe_class_and_accepts_the_restored_files(self):
+        error, report, gradle, _ = self.run_fake(["--recover"], [self.LEFT, "vh-bookmarks-set-aside-1\n"], changed=True)
+        self.assertIsNone(error)
+        self.assertEqual(report["status"], "RECOVERED")
+        self.assertFalse(report["profile_unchanged"])
+        self.assertEqual(report["recovery_files_before"], ["vh-owner-session.json", "vh-run-started.txt"])
+        self.assertEqual(report["recovery_files_after"], [])
+        self.assertEqual(report["audits"], {})
+        self.assertEqual(len(gradle), 1)
+        self.assertIn("-Pandroid.testInstrumentationRunnerArguments.class=" + suite.RECOVERY_CLASS, gradle[0])
+
+    def test_recover_starts_when_a_killed_run_left_a_file_set_aside(self):
+        error, report, _, _ = self.run_fake(["--recover"], [self.LEFT, ""], changed=True, missing=True)
+        self.assertIsNone(error)
+        self.assertEqual(report["status"], "RECOVERED")
+
+    def test_recover_with_nothing_to_recover_refuses(self):
+        error, report, gradle, _ = self.run_fake(["--recover"], ["vh-bookmarks-set-aside-1\n"], changed=False)
+        self.assertIn("nothing to recover", error)
+        self.assertEqual(gradle, [])
+
+    def test_recovery_files_that_remain_fail(self):
+        error, report, _, _ = self.run_fake(["--recover"], [self.LEFT, self.LEFT], changed=True)
+        self.assertIn("remain", error)
+        self.assertEqual(report["status"], "FAIL")
+
+    def test_recover_cannot_skip_the_restart_rules(self):
+        error, _, gradle, _ = self.run_fake(["--recover", "--restart-only"], [], changed=False)
+        self.assertIn("--restart-only", error)
+        self.assertEqual(gradle, [])
+
+
 if __name__ == "__main__":
     unittest.main()
