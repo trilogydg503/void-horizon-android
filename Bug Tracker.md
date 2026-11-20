@@ -1,8 +1,45 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-108`
+**Next free ID:** `BUG-109`
 
-**Open:** none. Engine/upstream gaps remain separately documented.
+**Open:** BUG-108 (low, test tooling). Engine/upstream gaps remain separately documented.
+
+### BUG-108 — An interrupted phone run's fixture visits fail the next run's HTTP warning checks
+- Found 2026-11-19, Claude Code, in the GeckoView 160.0.1 debug gate; low, test tooling only. No app
+  behavior is involved and no owner data is at risk.
+- Device/build: Pixel 9a / Android 17 / SDK 37, debug on the 160.0.1 bump (GeckoView
+  160.0.20261116130455), working tree on top of `ae5cb26`.
+- Status: Open. Workaround applied for this gate (below); the test is not yet changed.
+- Repro: let a full `run_phone_suite.py` run die after `HttpExceptionTest` has run (here the USB cable
+  dropped at 18:07, 142 tests in, `logs/gecko160.0.1-phone-full`). Its end-of-run
+  `FixtureHistoryCleanup.removeTestVisits(started)` never runs, so the real visits the test makes
+  after granting an exception (`one.vh-http.invalid/page?run=httpnormal`,
+  `restart.vh-http.invalid/page?run=httprestartprepare`) stay in the debug history. Next full run
+  (`logs/gecko160.0.1-phone-full2`): 263/265.
+- Expected: a test checks only what its own run did; an earlier run's leftovers cannot fail it.
+- Actual: `HttpExceptionTest#normalScopeAndPrivateIsolation` (line 121) and `#restartScope` (line 189)
+  fail with "warning recorded as a real visit". `warning()` asserts that *no* history entry
+  contains `run=<id>`, with fixed run IDs and no time limit. The same run's cleanup also removes
+  older leftovers that its visits refreshed, so the runner's profile check reports
+  `history.json` changed.
+- Root cause: fixed run IDs plus an unscoped history assertion; the interrupted-run recovery that
+  exists for session, bookmarks and other settings (BUG-028/053/091) does not cover history.
+- Workaround used (2026-11-19): removed exactly the test-host entries visited since the interrupted
+  run's start (the cleanup it never ran), from the debug app's `history.json` only. The result's
+  SHA-256 equals the pre-run hash (`79915eae…`), so it is an exact restore; the replaced file is
+  kept in ignored `logs/gecko160.0.1/history-raw.json`. Bookmarks restored with
+  `resolve_bookmark_guard.py --choice restore`, session by one completed focused run.
+- Seen again 2026-11-19 19:00: a third run (`logs/gecko160.0.1-phone-full3`) stopped at 18:47 when the PC ran
+  low on memory. Same recovery in the `engine-update-release-gate` worktree: bookmarks restored
+  (`logs/run4-bookmark-resolve`), history cleaned by the same rule (test hosts `localhost`, `*.invalid` and
+  `example.com` from `PrivateHttpUpgradeTest`, visited since that run's start; 144 entries removed), and
+  the session restored by a focused `HistoryStoreTest` run (`logs/run4-session-restore`). All four files
+  then equalled their hashes from before run 1. The next full run (`logs/run4-phone-full`) passed 265/265,
+  30/30 audits, restart 1/1, profile unchanged.
+- Proposed fix: scope the assertion to entries visited after the warning's own `submit`, or use a
+  per-run ID; optionally have the runner offer the interrupted run's history cleanup.
+- Affected files: `app/src/androidTest/java/com/voidhorizon/browser/HttpExceptionTest.kt`,
+  `FixtureHistoryCleanup.kt`, `tools/release/run_phone_suite.py`.
 
 ### BUG-107 — Save-as time limit can miss when its timer lands 1 ms early
 - Found 2026-11-04, Claude Code, in the 0.1.9 release gate; low, intermittent. Present since Slice 10b.
