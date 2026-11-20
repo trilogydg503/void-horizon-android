@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-19 later — Claude Code: BUG-108 closed** (owner: "Yes, fix BUG-108"). Branch
+  `claude/engine-update-release-gate-ddc969`, latest implementation **`9e7a20d`** (androidTest and host tooling
+  only; no app change, no new release build). A phone run that dies midway now recovers with
+  `run_phone_suite.py --recover` and no manual steps. Daily stays 0.1.11/12. Open bugs: none; next free
+  **BUG-109**. Not yet merged into `main` (main is at `460a96e`). The ensuing docs commit leaves a clean tree.
+
 - **2026-11-19 merge:** owner: "Yes, merge to main". First the leftover uncommitted bump edits in the main
   checkout were compared with `c5df328`: identical, except that Bug Tracker lacked the later run-4 paragraph.
   They were backed up to ignored `logs/main-leftovers-2026-11-19/` and then discarded. `main` was fast-forwarded
@@ -2199,6 +2205,12 @@ Previous milestones retained:
 
 ## 4. Verification
 
+- **2026-11-19 BUG-108:** automated PASS: host 220/220, lint 0 errors. Device PASS (agent-observed): focused
+  marker 3/3 and HTTP 4/4; a deliberately force-stopped HTTP run, then normal-run refusal, then `--recover`
+  with the HTTP class: 4/4 with the stale visit present, RECOVERED, all four files equal to their hashes from
+  before the kill. Full suite `logs/bug108-full` **268/268, 30/30 audits, restart 1/1**, profile unchanged.
+  Details in `Bug Tracker.md`.
+
 - **2026-11-19, GeckoView 160.0.1 and 0.1.11** (details: `docs/PERSONAL-APK.md`):
   - **automated PASS:** `Get-GeckoRelease.ps1` up to date; `check_gecko_prefs.py --ref FIREFOX_160_0_1_BUILD1`
     26/26; lint 0 errors; 155/155 JVM; `assembleDebug`, `:app:assembleRelease`, `:app:assembleCanary`; `npm test`
@@ -3858,6 +3870,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-19 later:** BUG-108 Verified/Closed (`9e7a20d`). Open: none. Next free **BUG-109**.
+
 - **2026-11-19:** new **BUG-108** Open (low, test tooling): an interrupted phone run leaves its fixture
   visits in the debug history, and `HttpExceptionTest` fails on them in the next run. Proposed fix in the
   tracker. Next free **BUG-109**.
@@ -4450,6 +4464,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-19 later:** BUG-108 is done. Next: the owner's checks on daily 0.1.11. Keep running
+`Get-GeckoRelease.ps1` at session start (Firefox 161 is due about 2026-12-01). If a phone run dies, run
+`run_phone_suite.py --recover` once before the next normal run.
 
 **2026-11-19:** fix BUG-108: scope `HttpExceptionTest.warning()`'s history assertion to its own run (per-run
 ID or visits after its `submit`). Acceptance: an interrupted run followed by a full run passes without

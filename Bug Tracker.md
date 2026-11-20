@@ -9,7 +9,7 @@
   behavior is involved and no owner data is at risk.
 - Device/build: Pixel 9a / Android 17 / SDK 37, debug on the 160.0.1 bump (GeckoView
   160.0.20261116130455), working tree on top of `ae5cb26`.
-- Status: **Verified/Closed** 2026-11-19 (device evidence below). Fixing commit: recorded in the next docs commit.
+- Status: **Verified/Closed** 2026-11-19 (device evidence below). Fixing commit: `9e7a20d`.
 - Repro: let a full `run_phone_suite.py` run die after `HttpExceptionTest` has run (here the USB cable
   dropped at 18:07, 142 tests in, `logs/gecko160.0.1-phone-full`). Its end-of-run
   `FixtureHistoryCleanup.removeTestVisits(started)` never runs, so the real visits the test makes
