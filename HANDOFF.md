@@ -7,6 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-20 merge:** owner: "Yes, merge to main". `main` (clean) was fast-forwarded from `460a96e` to
+  `5b94c0a` (BUG-108 fix `9e7a20d` plus its docs), then this docs commit. No merge commit, nothing pushed.
+  The BUG-108 "not yet merged" note below is superseded. Clean tree after this commit.
+
 - **2026-11-19 later — Claude Code: BUG-108 closed** (owner: "Yes, fix BUG-108"). Branch
   `claude/engine-update-release-gate-ddc969`, latest implementation **`9e7a20d`** (androidTest and host tooling
   only; no app change, no new release build). A phone run that dies midway now recovers with
