@@ -9,6 +9,14 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-11-24 GeckoView 161 and daily app 0.1.12/13:** the engine is now GeckoView
+**161.0.20261118180411** (Firefox 161, MFSA 2026-131, impact High: 59 high-impact fixes). No API or
+dependency change; 26/26 engine prefs at `FIREFOX_161_0_BUILD1`. Gecko dropped its separate socket process
+and ships ANGLE graphics libraries that stay off on Android; HTTP Compression Dictionaries are now on in the
+engine. Phone suite 268/268 with 30/30 audits and restart 1/1; fresh-profile self-traffic 0 unapproved;
+YouTube canary 5/5 on the bump and 5/5 on the release source. The daily app was installed over 0.1.11 with
+the same key and the profile kept. Shield rules unchanged. Details: `docs/PERSONAL-APK.md`.
+
 **2026-11-19 BUG-108 closed — killed phone runs recover by themselves:** if a phone run dies midway
 (cable, PC memory), the next normal run refuses and names the recovery files it found. Run once with
 `--recover`, then run normally:
