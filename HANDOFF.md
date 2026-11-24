@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-24 final — owner checks on daily 0.1.12 complete:** "Tabs and bookmarks are there. All sites I use
+  looks good. Everything plays in the background." **Owner-confirmed PASS** for profile kept, sites and
+  background playback, on top of the YouTube pass below. Branch `main`, latest implementation `2f92850`. Open
+  bugs: none; next free **BUG-109**. The ensuing docs commit leaves a clean tree.
+
 - **2026-11-24 merge:** owner: "Yes, merge to main". `main` (clean) was fast-forwarded from `3ca1d48` to
   `8d9d78a` (bump `0dec72f`, release source `2f92850`, docs), then this docs commit. No merge commit, nothing
   pushed. The "not merged" note below is superseded. **Owner-confirmed PASS (YouTube) on daily 0.1.12:** "Happy
@@ -4161,10 +4166,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-11-24:** (1) Confirm the daily app still has your tabs and bookmarks after the 0.1.12 update.
-  (2) Owner checks on 0.1.12 / Firefox 161: YouTube playback **done** (owner-confirmed PASS, see §1); still open:
-  background next video with the screen off, other sites look right. (3) **Done:** merged into `main`. (4) Later,
-  as its own step: the uAssets `75d15d1703e9` YouTube rule refresh (+7/−6) and Ghostery v2.20.3.
+- **2026-11-24:** (1)–(3) **Done:** tabs and bookmarks kept, YouTube, sites and background playback all
+  owner-confirmed on 0.1.12; merged into `main`. (4) Still open, owner's call, as its own step: the uAssets
+  `75d15d1703e9` YouTube rule refresh (+7/−6) and Ghostery v2.20.3. Optional: owner-profile release acceptance.
 
 - **2026-11-19:** (1) Confirm the daily app still has your tabs and bookmarks after the update. The tab
   counter showed 1 tab, and agents can't read the release profile. (2) Owner checks on 0.1.11: YouTube
@@ -4522,7 +4526,7 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-11-24:** the owner's checks on daily 0.1.12, then the merge. Next engineering task if asked: the uAssets
+**2026-11-24:** owner checks and merge are done. Next engineering task if asked: the uAssets
 YouTube refresh (`update-ubo.ps1 -FiltersCommit 75d15d1703e9…`, then `npm run build`, `npm test`, phone suite,
 canary). Keep running `Get-GeckoRelease.ps1` at session start (watch for 161.0.x dot releases).
 

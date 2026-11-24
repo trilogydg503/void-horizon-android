@@ -69,8 +69,9 @@ R8 evidence: `logs/personal-release/r8-0.1.12/`. These files are in the main che
   (`first-launch-0.1.12.txt`). One PSS sample: 283,093 KB (main process). No screenshot and no page input.
 - **Owner-confirmed PASS (YouTube), 2026-11-24:** "Happy with Youtube videos. They are loading much faster now.
   Not getting the, Experiencing interruptions pop up." Loading speed not measured.
-- **NOT RUN:** release acceptance on the owner's profile (needs the owner's yes), BUG-077 UI smoke. Owner checks
-  not yet reported: tabs and bookmarks kept, background next video with the screen off, other sites.
+- **Owner-confirmed PASS (profile, sites, background), 2026-11-24:** "Tabs and bookmarks are there. All sites I
+  use looks good. Everything plays in the background."
+- **NOT RUN:** release acceptance on the owner's profile (needs the owner's yes), BUG-077 UI smoke.
 
 ## Personal release 0.1.11 — 2026-11-19 (installed over 0.1.10)
 
