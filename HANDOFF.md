@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-24 merge:** owner: "Yes, merge to main". `main` (clean) was fast-forwarded from `3ca1d48` to
+  `8d9d78a` (bump `0dec72f`, release source `2f92850`, docs), then this docs commit. No merge commit, nothing
+  pushed. The "not merged" note below is superseded. **Owner-confirmed PASS (YouTube) on daily 0.1.12:** "Happy
+  with Youtube videos. They are loading much faster now. Not getting the, Experiencing interruptions pop up."
+  Still open: tabs/bookmarks kept, background next video with the screen off, other sites. Clean tree after
+  this commit.
+
 - **2026-11-24 — Claude Code: GeckoView 161 and daily 0.1.12 installed** (owner: "new GechkoView engine update
   is out. So lets get updated. Bump it up", then "Yes, rebuild daily"; uAssets refresh "Not now"; the F: install
   kit is desktop-only and was left alone). Branch **`claude/gecko-161`** off clean `main` at `3ca1d48`, in the
@@ -4155,9 +4162,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 ## 6. Blocked on owner
 
 - **2026-11-24:** (1) Confirm the daily app still has your tabs and bookmarks after the 0.1.12 update.
-  (2) Owner checks on 0.1.12 / Firefox 161: YouTube audio, background next video with the screen off, sites
-  look right. (3) Merge `claude/gecko-161` into `main` when you're happy. (4) Later, as its own step: the uAssets
-  `75d15d1703e9` YouTube rule refresh (+7/−6) and Ghostery v2.20.3.
+  (2) Owner checks on 0.1.12 / Firefox 161: YouTube playback **done** (owner-confirmed PASS, see §1); still open:
+  background next video with the screen off, other sites look right. (3) **Done:** merged into `main`. (4) Later,
+  as its own step: the uAssets `75d15d1703e9` YouTube rule refresh (+7/−6) and Ghostery v2.20.3.
 
 - **2026-11-19:** (1) Confirm the daily app still has your tabs and bookmarks after the update. The tab
   counter showed 1 tab, and agents can't read the release profile. (2) Owner checks on 0.1.11: YouTube

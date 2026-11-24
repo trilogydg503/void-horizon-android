@@ -25,6 +25,11 @@ Android is different in mechanism and evidence:
 - **Owner-confirmed PASS on 0.1.8, 2026-11-03** (GeckoView 159.0.1, uAssets `36fc9f83ebcf`): "Youtube
   is working great. Not one ad or refusal, switching multiple videos." Signed-in state and which
   YouTube host were not stated.
+- **Owner-confirmed PASS on daily 0.1.12, 2026-11-24** (GeckoView 161, uAssets `36fc9f83ebcf`): "Happy with
+  Youtube videos. They are loading much faster now. Not getting the, Experiencing interruptions pop up.
+  (Youtube's anti ad blocker lol)". "Faster" is the owner's impression and was not measured. An earlier
+  "Experiencing interruptions" prompt on Android was never reported or recorded, so this note does not
+  say when it last appeared.
 
 These desktop gaps did apply:
 1. The canary called a refusal screen a generic "player error", so the video counted as INCONCLUSIVE.

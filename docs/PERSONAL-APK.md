@@ -67,8 +67,10 @@ R8 evidence: `logs/personal-release/r8-0.1.12/`. These files are in the main che
   saved Strict rule set (EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock YouTube, 181,801 rules, YouTube
   ads on); app media session idle (`active=false`, no playback state); no crash in the PID log
   (`first-launch-0.1.12.txt`). One PSS sample: 283,093 KB (main process). No screenshot and no page input.
-- **NOT RUN:** release acceptance on the owner's profile (needs the owner's yes), BUG-077 UI smoke, and owner
-  sensory checks on 161 (audio, background next video, real sites).
+- **Owner-confirmed PASS (YouTube), 2026-11-24:** "Happy with Youtube videos. They are loading much faster now.
+  Not getting the, Experiencing interruptions pop up." Loading speed not measured.
+- **NOT RUN:** release acceptance on the owner's profile (needs the owner's yes), BUG-077 UI smoke. Owner checks
+  not yet reported: tabs and bookmarks kept, background next video with the screen off, other sites.
 
 ## Personal release 0.1.11 — 2026-11-19 (installed over 0.1.10)
 
