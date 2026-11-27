@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-26 later — BUG-109 fixed in debug** (owner, with a screenshot of `you` and no completion:
+  "didn't work on myside. debug app"). Their debug profile only knows `m.youtube.com`; matching skipped only
+  `www.`. Fix **`d9ecac3`** (latest implementation) also skips a mobile `m.`. Branch
+  `claude/inline-autocomplete`, not merged. BUG-109 **Fixed — awaiting verification**; next free **BUG-110**.
+  The ensuing docs commit leaves a clean tree.
+
 - **2026-11-26 — Claude Code: inline address completion in debug** (owner: "I would like to add predictive
   text to the browser. Brave Android has it so i would like to match it"; asked which kind, chose **Inline
   autocomplete** only, not Gboard word predictions or remote search suggestions). Branch
@@ -2272,6 +2278,12 @@ Previous milestones retained:
 
 ## 4. Verification
 
+- **2026-11-26 later, BUG-109 (`d9ecac3`):** **automated PASS** lint 0 errors, 169/169 JVM. **device PASS
+  (agent-observed):** `InlineAutocompletePhoneTest` 3/3 + audit 8/8, `AddressSuggestionPhoneTest` 2/2 + audit,
+  profile unchanged. Owner's debug profile: `adb shell input text you` → `youtube.com` with `tube.com`
+  highlighted and `m.youtube.com` rows (screenshot local only). Full suite not rerun for this matching-only
+  change (last full: 271/271 on `1e47b42`). **Open:** owner's Gboard retry.
+
 - **2026-11-26, inline completion (`1e47b42`):**
   - **automated PASS:** baseline before edits (lint, 155 JVM, `assembleDebug`); after: lint 0 errors (no
     warning in new code), **167/167 JVM** (12 new), `assembleDebug` + `assembleDebugAndroidTest`, host
@@ -3964,6 +3976,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-26 later:** new **BUG-109** (mobile `m.` sites not suggested/completed), fixed in `d9ecac3`,
+  Fixed — awaiting verification. Next free **BUG-110**.
+
 - **2026-11-26:** no new bug from inline completion. Open: none. Next free **BUG-109**.
 
 - **2026-11-24:** no new bug from the GeckoView 161 bump or 0.1.12. Open: none. Next free **BUG-109**.
@@ -5145,6 +5160,10 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-11-26 later:** read the debug profile's history/bookmarks read-only to count YouTube host names
+  only; no titles or other addresses recorded. One tap and `input text you` in the debug app on the owner's
+  debug profile, no Go; the field was left showing the completion for the owner to see.
 
 - **2026-11-26:** debug app only: install-over by the runner, leave-installed, profile guard unchanged in
   every run; the tests put the owner's search settings back (provider, rows, inline switch). The idle Gradle

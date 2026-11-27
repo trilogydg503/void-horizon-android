@@ -28,7 +28,7 @@
   profile unchanged (`logs\bug109-*`). On the owner's debug profile, `you` typed with `adb shell input
   text` (key events, not Gboard taps) shows `youtube.com` with `tube.com` highlighted and `m.youtube.com`
   rows (`logs\bug109-after.png`, local only). **Open:** owner's retry with Gboard.
-- Fixing commit: recorded in the next docs commit.
+- Fixing commit: `d9ecac3`.
 
 ### BUG-108 — An interrupted phone run's fixture visits fail the next run's HTTP warning checks
 - Found 2026-11-19, Claude Code, in the GeckoView 160.0.1 debug gate; low, test tooling only. No app
