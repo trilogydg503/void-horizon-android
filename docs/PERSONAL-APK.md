@@ -31,6 +31,44 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.13 — 2026-11-26 (installed over 0.1.12)
+
+Owner: "works!! Now merge to main. run the release gates", then "Yes, rebuild daily" (asked during the
+gate). Built from **`9d7ba2c`** on `main` (version only, on top of inline completion `1e47b42` and BUG-109
+`d9ecac3`), versionCode **14**, with the existing personal key. Engine GeckoView **161.0.20261118180411**
+and rules unchanged (uAssets `36fc9f83ebcf`, resources v2.20.1; uAssets `9d8bdc758097` and Ghostery v2.20.3
+not taken).
+
+`logs/personal-release/Void-Horizon-0.1.13-arm64.apk`, **213,433,789 bytes** (the same size as 0.1.12, with
+a different hash; `aapt2` reads 0.1.13/14; cause of the equal size not examined, likely alignment padding).
+SHA-256: `4c1a975dea30f78d4a96950840b0eee64b4a46ccf107de01c1351cc7ec3525ef`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged).
+R8 evidence: `logs/personal-release/r8-0.1.13/`.
+
+- `lintDebug testDebugUnitTest :app:assembleRelease :app:assembleCanary` PASS, **169 JVM**, lint 0 errors.
+  Shield `npm test` 17 + 95 (Layer 1: 34/34 bundled + 34/34 cached), host **222/222**, canary tool tests
+  24/24, merged-release audit PASS, 26/26 engine prefs at `FIREFOX_161_0_BUILD1`.
+- Licences **0 undeclared** (122 modules) and `make_notices.py --check` **current**, after a throwaway init
+  script outside the repo put the release POMs and 3 parent POMs into the Gradle cache (same cause as 0.1.12).
+- Debug gate on `main` at `2af6af7` (same app source as the release): `logs/release-0.1.13-phone-full`
+  **271/271, 31/31 audits, restart 1/1**, debug profile unchanged. No full gate on the exact release build.
+- Fresh-profile self-traffic (canary package cleared, launch, 60 s): **0 unapproved**; seen
+  `firefox-settings-attachments.cdn.mozilla.net`, `content-signature-2.cdn.mozilla.net`. `Get-UidTraffic.ps1`
+  delta 24,757,499 B in / 312,113 B out (0.1.12: 22,786,968 / 237,788). Canary data cleared afterwards.
+- Release APK, unsigned and signed, **CLEAN**; positive canary control found every probe marker.
+- `preflight-0.1.13.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `9d7ba2c`.
+- Live YouTube canary on the release source (`test-results/youtube-canary/2026-11-26_1745.json`): **5/5 PASS**;
+  no ad or refusal seen in these plays.
+- Before install: daily app not running, launcher in front, no media session playing. `adb install -r`
+  **Success**; 0.1.13/14, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256 equals
+  the candidate.
+- Basic launch **device PASS (agent-observed)**: 234 ms cold start from `am start -W`; `Shield active` with the
+  saved Strict rule set (181,660 rules, YouTube ads on); no app media session; no crash in the PID log
+  (`first-launch-0.1.13.txt`). One PSS sample: 278,080 KB (main process). No screenshot and no page input.
+- **Owner-confirmed PASS (debug), 2026-11-26:** inline completion with Gboard: "works!!"
+- **NOT RUN:** release acceptance on the owner's profile (needs the owner's yes), BUG-077 UI smoke, owner
+  checks on the daily app (inline completion, profile kept, sites, background playback).
+
 ## Personal release 0.1.12 — 2026-11-24 (installed over 0.1.11)
 
 Owner: "Yes, rebuild daily" (asked during the gate). Built from **`2f92850`** (branch `claude/gecko-161`),

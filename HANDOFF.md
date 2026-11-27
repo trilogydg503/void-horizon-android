@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-26 final — daily 0.1.13 installed** (owner: "run the release gates", then "Yes, rebuild daily").
+  Branch **`main`**, release source and latest implementation **`9d7ba2c`** (version only), **0.1.13/14**, same
+  key, installed over 0.1.12 with the profile kept; installed hash matches. Every gate passed (§4; details
+  `docs/PERSONAL-APK.md`). Open bugs: none; next free **BUG-110**. Nothing pushed. The ensuing docs commit
+  leaves a clean tree.
+
 - **2026-11-26 evening — owner-confirmed, merged:** owner: "works!! Now merge to main. run the release
   gates". **Owner-confirmed PASS** of inline completion with Gboard in the debug app; BUG-109
   Verified/Closed. `main` fast-forwarded from `83c161c` to the branch (this docs commit included), no merge
@@ -820,6 +826,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-11-26 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app installed over by the
+  phone suite (source `2af6af7`), profile unchanged. Daily **0.1.13/14** installed 17:54 (firstInstallTime
+  2026-10-23 15:42:09 unchanged), launched once and left running in front. Canary data cleared after the
+  canary and the self-traffic watch. No reverse mappings left.
 
 - **2026-11-26:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered; keyboard Gboard. Debug app
   installed over by the phone runner (built from `1e47b42`'s source), profile unchanged after every run. Daily
@@ -2282,6 +2293,20 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-26 final, release gate and 0.1.13** (details: `docs/PERSONAL-APK.md`):
+  - **automated PASS:** `Get-GeckoRelease.ps1` up to date; `check_gecko_prefs.py --ref FIREFOX_161_0_BUILD1`
+    26/26; lint 0 errors; 169/169 JVM; `:app:assembleRelease`, `:app:assembleCanary`; `npm test` 17 + 95
+    (Layer 1 34/34 + 34/34); host 222/222; canary tool tests 24/24; `audit_release.py` PASS;
+    `list_runtime_licenses.py` 0 undeclared and `make_notices.py --check` current (after a throwaway POM
+    init script outside the repo); release unsigned and signed CLEAN, canary control OK; preflight
+    PASS_DEVICE_NOT_RUN on `9d7ba2c`.
+  - **device PASS (agent-observed):** `run_phone_suite.py --output logs\release-0.1.13-phone-full`
+    **271/271, 31/31 audits, restart 1/1**, profile unchanged. Fresh-profile self-traffic, canary, 60 s:
+    **0 unapproved**. YouTube canary **5/5** on the release source. Daily install hash matches; launch 234 ms,
+    Shield active (Strict, 181,660 rules), no app media session, no crash.
+  - **owner-confirmed PASS:** inline completion with Gboard in debug ("works!!").
+  - **NOT RUN:** release acceptance on the owner's profile, BUG-077 UI smoke, owner checks on daily 0.1.13.
 
 - **2026-11-26 later, BUG-109 (`d9ecac3`):** **automated PASS** lint 0 errors, 169/169 JVM. **device PASS
   (agent-observed):** `InlineAutocompletePhoneTest` 3/3 + audit 8/8, `AddressSuggestionPhoneTest` 2/2 + audit,
@@ -4227,6 +4252,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-11-26 final:** (1)–(3) of the entry below are **done** (Gboard check, merge, daily rebuild). Owner
+  checks on daily 0.1.13: inline completion in the daily app, tabs/bookmarks kept, sites and background
+  playback as before. Still open, owner's call: uAssets refresh (`9d8bdc758097`) and Ghostery v2.20.3.
+  Optional: owner-profile release acceptance.
+
 - **2026-11-26:** (1) In **Void Horizon Debug**, type with Gboard into the address bar: a few letters of a
   site you visited (e.g. `yo`) should fill in the rest highlighted; Go opens it; Backspace removes the
   highlight; typing a different letter replaces it; also try swipe typing and a paste (neither completes).
@@ -4593,6 +4623,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-26 final:** inline completion is merged and in daily 0.1.13. Next if asked: the uAssets YouTube
+refresh (`update-ubo.ps1 -FiltersCommit 9d8bdc758097…`, then `npm run build`, `npm test`, phone suite, canary).
+Keep running `Get-GeckoRelease.ps1` at session start. Note for future release gates: the licence/notice
+tools need the release POMs in the Gradle cache; a committed helper for that is still a small follow-up.
 
 **2026-11-26:** the owner's Gboard check of inline completion in the debug app (§6). If something is off,
 reproduce it with the `InputConnection` helpers in `InlineAutocompletePhoneTest`, add the case to
@@ -5165,6 +5200,11 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-11-26 final:** daily app: one install-over (`adb install -r`) and one cold launch, read through its
+  own PID log only; no screenshot, page input, data clear or uninstall. `pm clear` used on the throwaway
+  canary package only. Signing key used from its existing folder outside Git; nothing pushed. The POM init
+  script lived in the session scratchpad, not the repo.
 
 - **2026-11-26 later:** read the debug profile's history/bookmarks read-only to count YouTube host names
   only; no titles or other addresses recorded. One tap and `input text you` in the debug app on the owner's
