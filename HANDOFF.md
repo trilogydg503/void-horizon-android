@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-26 — Claude Code: inline address completion in debug** (owner: "I would like to add predictive
+  text to the browser. Brave Android has it so i would like to match it"; asked which kind, chose **Inline
+  autocomplete** only, not Gboard word predictions or remote search suggestions). Branch
+  **`claude/inline-autocomplete`** off clean `main` at `83c161c`, in the main checkout. **Not merged into
+  `main`.** Implementation **`1e47b42`**. Debug app only; **the daily release stays 0.1.12** until the owner
+  asks for a rebuild. Open bugs: none; next free **BUG-109**. The ensuing docs commit leaves a clean tree.
+
 - **2026-11-24 final — owner checks on daily 0.1.12 complete:** "Tabs and bookmarks are there. All sites I use
   looks good. Everything plays in the background." **Owner-confirmed PASS** for profile kept, sites and
   background playback, on top of the YouTube pass below. Branch `main`, latest implementation `2f92850`. Open
@@ -803,6 +810,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-11-26:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered; keyboard Gboard. Debug app
+  installed over by the phone runner (built from `1e47b42`'s source), profile unchanged after every run. Daily
+  0.1.12 not touched. Another app's paused media session was present and was not touched. No reverse mappings
+  left.
+
 - **2026-11-24:** USB Pixel 9a, Android 17 / SDK 37, 53% → 66%, USB powered. Debug app on 161 (installed over by
   the phone suite), profile unchanged. Daily **0.1.12/13** installed at 09:39 (firstInstallTime 2026-10-23
   15:42:09 unchanged), launched once, then the launcher was put in front. Canary data cleared by its script and
@@ -1170,6 +1182,20 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-11-26:** inline address completion, as in Brave (details: `docs/ADDRESS-SUGGESTIONS.md`). Typing
+  `yo` shows `youtube.com` with the added part highlighted; Go opens the matching bookmark/history address
+  exactly; typing over it or Backspace ignores it. Completion = the first local suggestion row, so the Slice 5
+  rules apply (bookmarks first, 90 days, site first, addresses only, never private). Decisions: only a single
+  typed character at the end completes (pastes, swipe words, `.com` key and middle edits never do, as
+  Brave/Chrome treat pastes); a stale tail Gboard leaves while re-composing is dropped; the rows follow the
+  typed part; own switch **Complete addresses as you type** (`inlineAutocomplete`, default on like Brave).
+  Files: new `browser/InlineAutocomplete.kt`; `ui/BrowserScreen.kt`, `browser/SearchSettings.kt`,
+  `ui/SearchOptions.kt`, `strings.xml` via `tools/patches/inline-autocomplete.py`; new phone test, audit
+  `tools/fixtures/verify_inline_autocomplete.py` registered by `tools/patches/inline-autocomplete-phone-audit.py`.
+  Test-writing notes: a key sent in the same frame as the focusing tap reaches the field before BUG-014's
+  select-all, and a tab opened in code leaves the address field focused; the phone test waits for idle and
+  uses the Tabs/Search options buttons, as a person would. No product bug found.
 
 - **2026-11-24:** GeckoView 161 via `tools/patches/gecko-bump-161.0.py` (catalog only). Delta read: POM
   dependency set and `api.txt` identical to 160.0.1; changelog adds only `ScrollCaptureCallback`. AAR manifest
@@ -2245,6 +2271,19 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-11-26, inline completion (`1e47b42`):**
+  - **automated PASS:** baseline before edits (lint, 155 JVM, `assembleDebug`); after: lint 0 errors (no
+    warning in new code), **167/167 JVM** (12 new), `assembleDebug` + `assembleDebugAndroidTest`, host
+    **222/222** (2 new audit tests). Patch scripts applied, second run a verified no-op.
+    `Get-GeckoRelease.ps1` exit 0 (161 is latest). `ubo-freshness.mjs` exit 2 (uAssets moved, Ghostery v2.20.3,
+    see §6; not taken).
+  - **device PASS (agent-observed):** focused `run_phone_suite.py --class-name …InlineAutocompletePhoneTest`
+    3/3 (`logs\inline-phone-3`) and `verify_inline_autocomplete.py` 8/8; full run `logs\inline-phone-full`
+    **271/271, 31/31 audits, restart 1/1**, profile unchanged. Earlier focused runs that failed on the test
+    timing described in §3 are in `logs\inline-phone-1`, `-2` and the probe folders; they are not PASS.
+  - **NOT RUN / owner checks:** real Gboard typing (taps, swipe, suggestion strip) and TalkBack on the
+    highlighted completion; release build; canary (no Shield/engine/list change).
 
 - **2026-11-24, GeckoView 161 and 0.1.12** (details: `docs/PERSONAL-APK.md`):
   - **automated PASS:** `Get-GeckoRelease.ps1` exit 2 before the bump (161 available); `check_gecko_prefs.py
@@ -3925,6 +3964,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-11-26:** no new bug from inline completion. Open: none. Next free **BUG-109**.
+
 - **2026-11-24:** no new bug from the GeckoView 161 bump or 0.1.12. Open: none. Next free **BUG-109**.
 
 - **2026-11-19 later:** BUG-108 Verified/Closed (`9e7a20d`). Open: none. Next free **BUG-109**.
@@ -4165,6 +4206,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-11-26:** (1) In **Void Horizon Debug**, type with Gboard into the address bar: a few letters of a
+  site you visited (e.g. `yo`) should fill in the rest highlighted; Go opens it; Backspace removes the
+  highlight; typing a different letter replaces it; also try swipe typing and a paste (neither completes).
+  Report anything doubled or jumpy. Off switch: Tools → **Search: DuckDuckGo** → **Complete addresses as you type**.
+  (2) Merge `claude/inline-autocomplete` into `main`? (3) Rebuild daily (0.1.13) with it? Signing gate.
+  (4) Still open from 2026-11-24: uAssets refresh (now `9d8bdc758097`) and Ghostery v2.20.3.
 
 - **2026-11-24:** (1)–(3) **Done:** tabs and bookmarks kept, YouTube, sites and background playback all
   owner-confirmed on 0.1.12; merged into `main`. (4) Still open, owner's call, as its own step: the uAssets
@@ -4525,6 +4573,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-11-26:** the owner's Gboard check of inline completion in the debug app (§6). If something is off,
+reproduce it with the `InputConnection` helpers in `InlineAutocompletePhoneTest`, add the case to
+`InlineAutocompleteTest`, and fix with a patch script. Then merge and, if asked, rebuild daily.
 
 **2026-11-24:** owner checks and merge are done. Next engineering task if asked: the uAssets
 YouTube refresh (`update-ubo.ps1 -FiltersCommit 75d15d1703e9…`, then `npm run build`, `npm test`, phone suite,
@@ -5093,6 +5145,11 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-11-26:** debug app only: install-over by the runner, leave-installed, profile guard unchanged in
+  every run; the tests put the owner's search settings back (provider, rows, inline switch). The idle Gradle
+  daemon was stopped before the full run (5.5 GB free PC memory). No uninstall, data clear, settings change,
+  global log clear, release build or key use. Fixture logs stay in ignored `logs\`.
 
 - **2026-11-24:** daily app: one install-over (`adb install -r`) and one launch, read through its own PID log
   only; no screenshot, page input, data clear or uninstall. `pm clear` was used on the throwaway canary package
