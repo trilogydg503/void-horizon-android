@@ -68,6 +68,19 @@ fun SearchOptions(settings: SearchSettings) {
                         }
                         Switch(settings.suggestions, onCheckedChange = null)
                     }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            .toggleable(settings.inlineCompletion, role = Role.Switch,
+                                onValueChange = settings::enableInlineCompletion)
+                            .testTag("search_inline"),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.search_inline_title))
+                            Text(stringResource(R.string.search_inline_desc), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(settings.inlineCompletion, onCheckedChange = null)
+                    }
                 }
             },
             confirmButton = {

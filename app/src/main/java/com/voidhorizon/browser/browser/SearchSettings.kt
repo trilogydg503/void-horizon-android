@@ -29,4 +29,13 @@ class SearchSettings(context: Context) {
         suggestions = enabled
         preferences.edit().putBoolean("localSuggestions", enabled).apply()
     }
+
+    /** Inline address completion from bookmarks/history; on by default, as in Brave (owner request 2026-11-26). */
+    var inlineCompletion: Boolean by mutableStateOf(preferences.getBoolean("inlineAutocomplete", true))
+        private set
+
+    fun enableInlineCompletion(enabled: Boolean) {
+        inlineCompletion = enabled
+        preferences.edit().putBoolean("inlineAutocomplete", enabled).apply()
+    }
 }

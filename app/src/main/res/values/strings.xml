@@ -241,6 +241,8 @@
     <string name="search_disclosure">Search terms are sent to the search engine you choose, over HTTPS, only when you press Go. Nothing you type is sent before that. DuckDuckGo is the default; Bing is run by Microsoft. Changing this setting does not reload the page.</string>
     <string name="search_suggestions_title">Suggest from bookmarks and history</string>
     <string name="search_suggestions_desc">Matches addresses from your bookmarks and the last 90 days of normal-tab history, on this phone only. Nothing you type is sent. Never in private tabs.</string>
+    <string name="search_inline_title">Complete addresses as you type</string>
+    <string name="search_inline_desc">Fills in the rest of a matching address from your bookmarks and history, highlighted. Go opens it; type over it or delete it to ignore it. On this phone only. Nothing you type is sent. Never in private tabs.</string>
     <string name="suggestion_open">Open %1$s</string>
     <string name="suggestion_bookmark">Bookmark</string>
     <string name="shield_lists_choices">Enabled filter lists</string>

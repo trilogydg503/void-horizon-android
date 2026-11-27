@@ -59,8 +59,11 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.voidhorizon.browser.R
+import com.voidhorizon.browser.browser.AddressField
 import com.voidhorizon.browser.browser.AddressResult
 import com.voidhorizon.browser.browser.BrowserTab
+import com.voidhorizon.browser.browser.InlineAutocomplete
+import com.voidhorizon.browser.browser.InlineCompletion
 import com.voidhorizon.browser.browser.LoadFailure
 import com.voidhorizon.browser.browser.TabManager
 import com.voidhorizon.browser.download.DownloadController
@@ -185,6 +188,8 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
     var text by remember { mutableStateOf(TextFieldValue("")) }
     // BUG-014: the focusing tap's caret placement must not undo select-all.
     var keepSelectAll by remember { mutableStateOf(false) }
+    // The inline completion on show, if any; Go on exactly its text opens its address.
+    var inline by remember { mutableStateOf<InlineCompletion?>(null) }
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val addressLabel = stringResource(R.string.cd_address_bar)
@@ -197,10 +202,20 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
         OutlinedTextField(
             value = if (editing) text else TextFieldValue(tab.url),
             onValueChange = { value ->
-                text = if (keepSelectAll && value.text == text.text) {
-                    value.copy(selection = TextRange(0, value.text.length))
+                if (keepSelectAll && value.text == text.text) {
+                    text = value.copy(selection = TextRange(0, value.text.length))
                 } else {
-                    value
+                    // Local only and never in private tabs, like the rows (InlineAutocomplete).
+                    val complete = !tab.isPrivate && tab.searchSettings.inlineCompletion
+                    val (field, shown) = InlineAutocomplete.edit(text.toField(), inline, value.toField()) { typed ->
+                        if (complete) {
+                            InlineAutocomplete.completion(typed, bookmarks.bookmarks, history.entries, System.currentTimeMillis())
+                        } else {
+                            null
+                        }
+                    }
+                    text = if (field == value.toField()) value else field.toValue()
+                    inline = shown
                 }
                 keepSelectAll = false
             },
@@ -212,7 +227,8 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
                 autoCorrectEnabled = false,
             ),
             keyboardActions = KeyboardActions(onGo = {
-                tab.submit(text.text)
+                tab.submit(inline?.takeIf { it.text == text.text }?.url ?: text.text)
+                inline = null
                 editing = false
                 keyboard?.hide()
                 focus.clearFocus(force = true)
@@ -227,9 +243,11 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
                         text = TextFieldValue(tab.url, selection = TextRange(0, tab.url.length))
                         editing = true
                         keepSelectAll = true
+                        inline = null
                     } else if (!state.isFocused) {
                         editing = false
                         keepSelectAll = false
+                        inline = null
                     }
                 },
         )
@@ -245,8 +263,10 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
         }
     }
     // Slice 5: local only, never in private tabs, and only once the user changed the address.
+    // The rows follow what was typed, not an inline completion's highlighted tail.
+    val typed = inline?.takeIf { it.text == text.text }?.let { text.text.take(it.typedLength) } ?: text.text
     if (editing && !tab.isPrivate && tab.searchSettings.suggestions && text.text != tab.url) {
-        AddressSuggestionRows(text.text, bookmarks, history) { url ->
+        AddressSuggestionRows(typed, bookmarks, history) { url ->
             tab.submit(url)
             editing = false
             keyboard?.hide()
@@ -254,6 +274,12 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
         }
     }
 }
+
+private fun TextFieldValue.toField() =
+    AddressField(text, selection.start, selection.end, composition?.min ?: -1, composition?.max ?: -1)
+
+private fun AddressField.toValue() =
+    TextFieldValue(text, TextRange(start, end), if (composeStart >= 0) TextRange(composeStart, composeEnd) else null)
 
 /** ☆/★ saves or removes the current page; Bookmarks opens the manager. */
 @Composable

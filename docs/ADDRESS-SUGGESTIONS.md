@@ -44,9 +44,54 @@ still opens or searches what you typed: a suggestion is never taken unless you t
 | Setting (`localSuggestions`, default true) and Bing | `browser/SearchSettings.kt`, `browser/SearchProvider.kt`, `ui/SearchOptions.kt` |
 | Patches | `tools/patches/slice5-address-suggestions.py`, `slice5-phone-suite-audit.py` |
 
-The desktop shows one inline completion. On Android the same ranking is shown as rows
-instead: rewriting the text field while the keyboard is composing is fragile with Gboard,
-and a row shows the full address before anything opens.
+The desktop shows one inline completion. Slice 5 showed the ranking as rows only, because
+rewriting the field while the keyboard composes is fragile with Gboard. Since 2026-11-26 the
+address bar also completes inline (below), with the Gboard cases handled and tested.
+
+## Inline completion (owner request 2026-11-26: "match Brave")
+
+Typing `yo` fills in `youtube.com`, with the added part highlighted, as in Brave's address bar.
+
+- **Go opens the completion**: exactly the address of the matching bookmark or history entry
+  (e.g. `https://www.youtube.com/`), not a search for what you typed.
+- **Type over it** to ignore it: a character that matches keeps the completion, any other
+  replaces the highlight. **Backspace** removes only the highlight and does not bring it back
+  until you type again. Moving the caret keeps the text; Go still opens that address.
+- The completion is the **first suggestion row** (same rules: bookmarks first, then 90 days of
+  history, site first, addresses only, host without case and the rest exactly). The rows keep
+  following what you typed, so the completed page is still listed as a row.
+- It completes **only while you type one character at the end**. A paste, a word committed at
+  once (swipe), the `.com` key, a deletion or an edit in the middle is taken as it is, as
+  Brave/Chrome do for pastes.
+- **Gboard:** while composing, Gboard may rewrite its word and leave the old highlighted tail
+  after the caret. That stale tail is dropped and the completion recomputed, so the address
+  never doubles up.
+- **Never in private tabs.** Switch: **Search options → Complete addresses as you type**, on by
+  default as in Brave, saved locally (`inlineAutocomplete`), independent of the rows switch.
+- Nothing is sent while typing or completing; only Go loads a page (server audit below).
+
+| Part | File |
+| --- | --- |
+| Pure rules (`completion`, `edit` with the Gboard cases) | `browser/InlineAutocomplete.kt` |
+| Field wiring, Go, rows from the typed part | `ui/BrowserScreen.kt` `Toolbar` |
+| Setting and switch | `browser/SearchSettings.kt`, `ui/SearchOptions.kt` |
+| Patches | `tools/patches/inline-autocomplete.py`, `inline-autocomplete-phone-audit.py` |
+
+- `InlineAutocompleteTest` (JVM, 12): forms with and without `www.`/scheme, path exactness,
+  bookmarks first, nothing for searches/exact/scheme-only/old/`.onion`, typing over the whole
+  selected address, keep/drop on the next character, Backspace, paste and middle edits, both
+  Gboard composing patterns, caret moves, switch off.
+- `InlineAutocompletePhoneTest` (phone, 3): keys go through the field's real `InputConnection`.
+  Committed characters complete and Go opens the completed page; a Gboard-style composing word
+  completes without doubling, Backspace removes the highlight and Go opens the typed address,
+  a paste is not completed; the switch (saved) and private tabs never complete, with a
+  normal-tab control. The owner's search settings are put back afterwards.
+- `verify_inline_autocomplete.py` (in full runs): seeded pages and the two Go loads arrive as
+  documents the expected number of times; the typed prefix `ia-s` and the pasted `ia-gb` never
+  reach the server.
+
+Real Gboard typing (including swipe and the suggestion strip) and TalkBack reading the
+highlighted completion are owner checks.
 
 ## Verification
 

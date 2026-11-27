@@ -558,6 +558,13 @@ saved-profile hashes unchanged.
     the phone and a tap opens the row. Never in private tabs. Switch: **Suggest
     from bookmarks and history** in Search options. See
     [`docs/ADDRESS-SUGGESTIONS.md`](docs/ADDRESS-SUGGESTIONS.md).
+  - **Inline completion** (2026-11-26, as in Brave; on by default): typing `yo`
+    fills in `youtube.com` in the bar with the added part highlighted, from the
+    same local matches as the first row. **Go** opens that bookmark/history
+    address; type over it or press Backspace to ignore it. Only single typed
+    characters complete; pastes are taken as they are. Never in private tabs;
+    nothing is sent while typing. Switch: **Complete addresses as you type** in
+    Search options.
   - Malformed explicit HTTP(S) URLs show a local error instead of becoming
     search queries. Malformed, encoded, trailing-dot and Unicode `.onion` /
     `.i2p` input remains local (BUG-006).
@@ -1095,8 +1102,9 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
   wait until selected. Typed text never leaves
   the phone before Go. Search queries go to `https://duckduckgo.com/?q=...`
   (or `https://www.bing.com/search?q=...` if you chose Bing) only on submission.
-  Address suggestions are matched locally from bookmarks and history; there are
-  no remote suggestion, prefetch or search-settings network calls. The search
+  Address suggestions and inline completion are matched locally from bookmarks
+  and history; there are no remote suggestion, prefetch or search-settings
+  network calls. The search
   result page can make its own site requests.
 - No telemetry, no accounts, no Safe Browsing (off by default).
 - Third-party cookies are isolated per site by default (Gecko's cookie isolation, set
