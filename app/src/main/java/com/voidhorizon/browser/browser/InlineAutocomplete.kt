@@ -83,13 +83,13 @@ object InlineAutocomplete {
         return AddressField(completion.text, completion.typedLength, completion.text.length) to completion
     }
 
-    /** The forms the rows match ([AddressSuggestions.rank]), shortest first: no `www.`, bare, with scheme. */
+    /** The forms the rows match ([AddressSuggestions.rank]), shortest first: no `www.`/`m.`, bare, with scheme. */
     private fun forms(row: AddressSuggestion): List<String> {
         val https = row.url.startsWith("https://")
         val display = if (https) "https://" + row.shown else row.shown
         val bare = display.substringAfter("://")
         return buildList {
-            if (bare.startsWith("www.", ignoreCase = true)) add(bare.substring(4))
+            AddressSuggestions.trimTrivial(bare)?.let(::add)
             add(bare)
             add(display)
         }

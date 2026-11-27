@@ -20,6 +20,8 @@ object AddressSuggestions {
     const val MAX_RESULTS = 5
     const val MAX_INPUT = 2_048
     const val HISTORY_DAYS = 90
+    /** Host prefixes that matching may skip, as Brave/Chromium do (BUG-109: m.youtube.com). */
+    val TRIVIAL_PREFIXES = listOf("www.", "m.")
     private const val DAY_MS = 24L * 60 * 60 * 1000
     private val unsafeInput = Regex("[\\s\\p{Cc}\\p{Cf}]")
     private val schemePrefix = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
@@ -61,7 +63,7 @@ object AddressSuggestions {
         val candidates = buildList {
             add(parts.display)
             add(parts.bare)
-            if (parts.host.startsWith("www.")) add(parts.bare.removePrefix("www."))
+            trimTrivial(parts.bare)?.let(::add)
         }
         var best: String? = null
         for (candidate in candidates) {
@@ -76,6 +78,17 @@ object AddressSuggestions {
             if (best == null || key < best) best = key
         }
         return best
+    }
+
+    /**
+     * [bare] (an address without its scheme) without a leading `www.` or `m.`, or null when it has
+     * none or what remains would not be a domain (`m.com` is not `com`).
+     */
+    fun trimTrivial(bare: String): String? {
+        val host = bare.substringBefore('/').lowercase()
+        val prefix = TRIVIAL_PREFIXES.firstOrNull { host.startsWith(it) && host.indexOf('.', it.length) > it.length }
+            ?: return null
+        return bare.substring(prefix.length)
     }
 
     /** A stored http(s) address split by plain string rules; null for anything else. */

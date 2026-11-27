@@ -52,6 +52,10 @@ address bar also completes inline (below), with the Gboard cases handled and tes
 
 Typing `yo` fills in `youtube.com`, with the added part highlighted, as in Brave's address bar.
 
+**Trivial prefixes (BUG-109):** like Brave/Chromium, matching skips a leading `www.` or mobile `m.`
+(when the rest is still a domain), so `you` finds `m.youtube.com` in the rows and the completion. The
+row shows the real host and Go opens the saved address.
+
 - **Go opens the completion**: exactly the address of the matching bookmark or history entry
   (e.g. `https://www.youtube.com/`), not a search for what you typed.
 - **Type over it** to ignore it: a character that matches keeps the completion, any other

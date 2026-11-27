@@ -71,6 +71,14 @@ class InlineAutocompleteTest {
     }
 
     @Test
+    fun bug109MobileSitesCompleteWithoutTheirMPrefixAndGoOpensThem() {
+        val visits = listOf(visit("https://m.youtube.com/watch?v=abc"))
+        assertEquals(InlineCompletion("youtube.com", 3, "https://m.youtube.com/"), complete("you", visits = visits))
+        assertEquals(InlineCompletion("m.youtube.com", 3, "https://m.youtube.com/"), complete("m.y", visits = visits))
+        assertEquals("youtube.com/watch?v=abc", complete("youtube.com/w", visits = visits)?.text)
+    }
+
+    @Test
     fun typingCompletesAndHighlightsTheAddedPart() {
         val (field, active) = type(caret(""), "yo")
         assertEquals(AddressField("youtube.com", 2, 11), field)

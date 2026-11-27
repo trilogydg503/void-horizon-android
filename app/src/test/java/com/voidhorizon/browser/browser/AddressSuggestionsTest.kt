@@ -105,6 +105,23 @@ class AddressSuggestionsTest {
     }
 
     @Test
+    fun bug109MobileSitesMatchWithoutTheirMPrefix() {
+        val history = listOf(visit("https://m.youtube.com/watch?v=abc", title = "A video"))
+        val rows = AddressSuggestions.suggest("you", emptyList(), history, now)
+        assertEquals(listOf("https://m.youtube.com/"), rows.map { it.url })
+        // The row still shows the real host.
+        assertEquals("m.youtube.com", rows.single().shown)
+        assertEquals(listOf("https://m.youtube.com/"), urls("m.you", history = history))
+        assertEquals(listOf("https://m.youtube.com/watch?v=abc"), urls("youtube.com/w", history = history))
+        assertEquals(listOf("https://m.youtube.com/"), urls("you", listOf(mark("https://m.youtube.com/"))))
+        // What remains must still be a domain: m.com is not "com", www.org is not "org".
+        assertEquals(emptyList<String>(), urls("co", history = listOf(visit("https://m.com/"))))
+        assertEquals(emptyList<String>(), urls("or", history = listOf(visit("https://www.org/"))))
+        assertNull(AddressSuggestions.trimTrivial("mobile.example.com"))
+        assertEquals("example.com:8080/a", AddressSuggestions.trimTrivial("M.example.com:8080/a"))
+    }
+
+    @Test
     fun bingSearchesOnlyOnSubmissionWithAnEncodedQuery() {
         assertEquals(AddressResult.Navigate("https://www.bing.com/search?q=void+horizon+%26+tea"),
             AddressInput.resolve("void horizon & tea", SearchProvider.BING))

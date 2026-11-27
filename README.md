@@ -560,7 +560,8 @@ saved-profile hashes unchanged.
     [`docs/ADDRESS-SUGGESTIONS.md`](docs/ADDRESS-SUGGESTIONS.md).
   - **Inline completion** (2026-11-26, as in Brave; on by default): typing `yo`
     fills in `youtube.com` in the bar with the added part highlighted, from the
-    same local matches as the first row. **Go** opens that bookmark/history
+    same local matches as the first row (a leading `www.` or mobile `m.` is
+    skipped, so `you` also finds `m.youtube.com`). **Go** opens that bookmark/history
     address; type over it or press Backspace to ignore it. Only single typed
     characters complete; pastes are taken as they are. Never in private tabs;
     nothing is sent while typing. Switch: **Complete addresses as you type** in
