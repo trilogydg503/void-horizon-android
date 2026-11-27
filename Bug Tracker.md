@@ -2,13 +2,13 @@
 
 **Next free ID:** `BUG-110`
 
-**Open:** BUG-109 (Fixed — awaiting verification). Engine/upstream gaps remain separately documented.
+**Open:** none. Engine/upstream gaps remain separately documented.
 
 ### BUG-109 — Mobile `m.` sites are never suggested or completed (`you` finds nothing for m.youtube.com)
 - Found 2026-11-26 by the owner, on the first real try of inline completion (debug, branch
   `claude/inline-autocomplete` at `1e47b42`); medium. Also affects the Slice 5 suggestion rows.
 - Device/build: Pixel 9a / Android 17 / SDK 37, Gboard; debug on GeckoView 161.0.20261118180411.
-- Status: **Fixed — awaiting verification** (owner's Gboard retry).
+- Status: **Verified/Closed** 2026-11-26. **Owner-confirmed PASS** with Gboard in the debug app: "works!!"
 - Repro: on a profile whose YouTube visits are all `https://m.youtube.com/…`, tap the address bar and type
   `you`.
 - Expected (Brave): `youtube.com` is filled in and offered; Go opens `m.youtube.com`.
@@ -27,7 +27,7 @@
   (agent-observed)**: `InlineAutocompletePhoneTest` 3/3 + audit, `AddressSuggestionPhoneTest` 2/2 + audit,
   profile unchanged (`logs\bug109-*`). On the owner's debug profile, `you` typed with `adb shell input
   text` (key events, not Gboard taps) shows `youtube.com` with `tube.com` highlighted and `m.youtube.com`
-  rows (`logs\bug109-after.png`, local only). **Open:** owner's retry with Gboard.
+  rows (`logs\bug109-after.png`, local only). Owner's Gboard retry: "works!!" (owner-confirmed PASS).
 - Fixing commit: `d9ecac3`.
 
 ### BUG-108 — An interrupted phone run's fixture visits fail the next run's HTTP warning checks

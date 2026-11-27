@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-11-26 evening — owner-confirmed, merged:** owner: "works!! Now merge to main. run the release
+  gates". **Owner-confirmed PASS** of inline completion with Gboard in the debug app; BUG-109
+  Verified/Closed. `main` fast-forwarded from `83c161c` to the branch (this docs commit included), no merge
+  commit, nothing pushed. Release gate in progress (see later entries). Open bugs: none; next free **BUG-110**.
+
 - **2026-11-26 later — BUG-109 fixed in debug** (owner, with a screenshot of `you` and no completion:
   "didn't work on myside. debug app"). Their debug profile only knows `m.youtube.com`; matching skipped only
   `www.`. Fix **`d9ecac3`** (latest implementation) also skips a mobile `m.`. Branch
