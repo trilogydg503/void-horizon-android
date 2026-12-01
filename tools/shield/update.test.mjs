@@ -190,8 +190,12 @@ test("stored records: format, composition, damage and app-shipped newer lists", 
   const lists = i.lists.filter((l) => i.update.sources.some((s) => s.title === l.title))
     .map((l) => ({ title: l.title, version: "209901010000" }));
   const good = { schema: RECORD_SCHEMA, engineFormat: ENGINE_VERSION, composition: i.update.composition,
-    sha256: "x", bytes: new Uint8Array(4), lists };
+    sha256: "x", bytes: new Uint8Array(4), lists, popup: "||ads.example^$subdocument", popupSha256: "y" };
   assert.equal(recordProblem(good, i, ENGINE_VERSION), null);
+  // BUG-113: a record without its pop-up rules (or with oversized ones) is not used.
+  assert.equal(recordProblem({ ...good, popup: undefined }, i, ENGINE_VERSION), "damaged");
+  assert.equal(recordProblem({ ...good, popupSha256: undefined }, i, ENGINE_VERSION), "damaged");
+  assert.equal(recordProblem({ ...good, popup: "x".repeat(1024 * 1024 + 1) }, i, ENGINE_VERSION), "damaged");
   assert.equal(recordProblem(null, i, ENGINE_VERSION), "missing");
   assert.equal(recordProblem({ ...good, schema: 0 }, i, ENGINE_VERSION), "schema");
   assert.equal(recordProblem({ ...good, engineFormat: ENGINE_VERSION - 1 }, i, ENGINE_VERSION), "format");

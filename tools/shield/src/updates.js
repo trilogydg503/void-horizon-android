@@ -16,6 +16,7 @@ import {
   canaryFailures, choseBundled, DEFAULT_TIMEOUT_MS, expiresMs, MAX_LIST_BYTES, oldestListTime,
   readBounded, RECORD_SCHEMA, recordProblem, revertPlan,
 } from "./list-update.js";
+import { attachPopupEngine, buildPopupEngine } from "./popup-filters.js";
 
 const KEYS = { live: "updates.v1.live", fixture: "updates.v1.fixture", channel: "updates.v1.channel" };
 // Strict keeps its own stored updates (they include Fanboy's Annoyance List).
@@ -52,6 +53,7 @@ function describe(info, { source, channel, record, fallback, previous }) {
     listsTime: oldestListTime(lists, info.update?.sources),
     expiresMs: hours.length ? Math.min(...hours.map((h) => expiresMs(h))) : expiresMs(null),
     networkFilters, cosmeticFilters, ruleCount: networkFilters + cosmeticFilters,
+    popupRules: (record ? record.popupRules : info.popup?.rules) || 0,
   };
 }
 
@@ -69,7 +71,10 @@ async function bundledEngine(info, loadAsset) {
   if (await sha256Hex(bytes) !== info.engineSha256) throw new Error("bundled-integrity");
   const blocker = WebExtensionBlocker.deserialize(bytes);
   if (canaryFailures(blocker, info.update.canaries, Request).length) throw new Error("bundled-canary");
-  return blocker;
+  // BUG-113: the set's pop-up rules, hash-checked like the engine.
+  const popup = info.popup ? await loadAsset(info.popup.file, "bytes") : new Uint8Array(0);
+  if (info.popup && await sha256Hex(popup) !== info.popup.sha256) throw new Error("bundled-integrity");
+  return attachPopupEngine(blocker, buildPopupEngine(new TextDecoder().decode(popup)));
 }
 
 async function usable(record, info) {
@@ -79,7 +84,8 @@ async function usable(record, info) {
     if (await sha256Hex(record.bytes) !== record.sha256) return { problem: "damaged" };
     const blocker = WebExtensionBlocker.deserialize(record.bytes);
     if (canaryFailures(blocker, info.update.canaries, Request).length) return { problem: "damaged" };
-    return { blocker };
+    if (await sha256Hex(new TextEncoder().encode(record.popup)) !== record.popupSha256) return { problem: "damaged" };
+    return { blocker: attachPopupEngine(blocker, buildPopupEngine(record.popup)) };
   } catch {
     return { problem: "damaged" };
   }
@@ -194,7 +200,8 @@ export class ListUpdater {
           lists.push({ title: source.title, buffer: bytes.buffer,
             active: baseline.find((l) => l.title === source.title)?.version || null,
             format: source.format || "adblock-plus",
-            prep: { trusted: source.trusted === true, excludeYouTube: source.excludeYouTube === true } });
+            prep: { trusted: source.trusted === true, excludeYouTube: source.excludeYouTube === true },
+            popupRules: this.info.lists.find((l) => l.title === source.title)?.popupRules || 0 });
         }
       } catch (e) {
         return { outcome: "failed", reason: e.message };
@@ -218,7 +225,8 @@ export class ListUpdater {
       let blocker;
       try {
         if (await sha256Hex(bytes) !== result.sha256) return { outcome: "failed", reason: "parse" };
-        blocker = WebExtensionBlocker.deserialize(bytes);
+        if (await sha256Hex(new TextEncoder().encode(result.popup)) !== result.popupSha256) return { outcome: "failed", reason: "parse" };
+        blocker = attachPopupEngine(WebExtensionBlocker.deserialize(bytes), buildPopupEngine(result.popup));
       } catch {
         return { outcome: "failed", reason: "parse" };
       }
@@ -227,6 +235,7 @@ export class ListUpdater {
         schema: RECORD_SCHEMA, engineFormat: ENGINE_VERSION, composition: this.info.update.composition,
         sha256: result.sha256, bytes, lists: result.lists, networkFilters: result.networkFilters,
         cosmeticFilters: result.cosmeticFilters, appliedAt: Date.now(), removed: result.removed,
+        popup: result.popup, popupSha256: result.popupSha256, popupRules: result.popupRules,
       };
       let previous = null;
       try {

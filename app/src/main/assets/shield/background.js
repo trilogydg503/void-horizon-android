@@ -12087,6 +12087,49 @@
    * file, You can obtain one at https://mozilla.org/MPL/2.0/.
    */
 
+  // src/popup-filters.js
+  var POPUP_RULE_TYPE = "subdocument";
+  var MAX_POPUP_BYTES = 1024 * 1024;
+  var POPUP_CONFIG = Object.freeze({
+    loadNetworkFilters: true,
+    loadExceptionFilters: true,
+    loadCosmeticFilters: false,
+    loadGenericCosmeticsFilters: false,
+    loadExtendedSelectors: false,
+    loadCSPFilters: false,
+    loadPreprocessors: false,
+    enableHtmlFiltering: false,
+    debug: false
+  });
+  function buildPopupEngine(text) {
+    return FilterEngine.parse(String(text || ""), POPUP_CONFIG);
+  }
+  function popupRuleLabel(rule) {
+    if (!rule) return null;
+    const dollar = rule.lastIndexOf("$");
+    if (dollar < 0) return rule;
+    const options = rule.slice(dollar + 1).split(",").map((o) => o === POPUP_RULE_TYPE || o === "frame" ? "popup" : o);
+    return `${rule.slice(0, dollar)}$${options.join(",")}`;
+  }
+  var httpUrl = (value) => {
+    try {
+      return ["http:", "https:"].includes(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  };
+  function popupDecision(engine, opener, target) {
+    if (!engine || !httpUrl(opener) || !httpUrl(target)) return { block: false };
+    const result = engine.match(Request.fromRawDetails({ url: target, sourceUrl: opener, type: "sub_frame" }));
+    return result.match === true ? { block: true, rule: popupRuleLabel(result.filter ? result.filter.toString() : null) } : { block: false };
+  }
+  var popupEngines = /* @__PURE__ */ new WeakMap();
+  function attachPopupEngine(blocker, engine) {
+    popupEngines.set(blocker, engine);
+    return blocker;
+  }
+  var popupEngineFor = (blocker) => popupEngines.get(blocker) || null;
+
   // node_modules/@ghostery/adblocker-webextension/dist/esm/index.js
   /*!
    * Copyright (c) 2017-present Ghostery GmbH. All rights reserved.
@@ -12619,6 +12662,7 @@ ${scripts.join("\n\n")}}
     if (record.composition !== bundledInfo.update?.composition) return "composition";
     if (Object.prototype.toString.call(record.bytes) !== "[object Uint8Array]" || typeof record.sha256 !== "string") return "damaged";
     if (record.bytes.byteLength > MAX_ENGINE_BYTES) return "damaged";
+    if (typeof record.popup !== "string" || record.popup.length > MAX_POPUP_BYTES || typeof record.popupSha256 !== "string") return "damaged";
     const stored = new Map((record.lists || []).map((l) => [l.title, l.version]));
     for (const source of bundledInfo.update?.sources || []) {
       const bundled = bundledInfo.lists.find((l) => l.title === source.title)?.version;
@@ -12682,7 +12726,8 @@ ${scripts.join("\n\n")}}
       expiresMs: hours.length ? Math.min(...hours.map((h) => expiresMs(h))) : expiresMs(null),
       networkFilters,
       cosmeticFilters,
-      ruleCount: networkFilters + cosmeticFilters
+      ruleCount: networkFilters + cosmeticFilters,
+      popupRules: (record ? record.popupRules : info.popup?.rules) || 0
     };
   }
   function previousChoice(info, slots) {
@@ -12699,7 +12744,9 @@ ${scripts.join("\n\n")}}
     if (await sha256Hex(bytes) !== info.engineSha256) throw new Error("bundled-integrity");
     const blocker = WebExtensionBlocker.deserialize(bytes);
     if (canaryFailures(blocker, info.update.canaries, Request).length) throw new Error("bundled-canary");
-    return blocker;
+    const popup = info.popup ? await loadAsset2(info.popup.file, "bytes") : new Uint8Array(0);
+    if (info.popup && await sha256Hex(popup) !== info.popup.sha256) throw new Error("bundled-integrity");
+    return attachPopupEngine(blocker, buildPopupEngine(new TextDecoder().decode(popup)));
   }
   async function usable(record, info) {
     const problem = recordProblem(record, info, ENGINE_VERSION);
@@ -12708,7 +12755,8 @@ ${scripts.join("\n\n")}}
       if (await sha256Hex(record.bytes) !== record.sha256) return { problem: "damaged" };
       const blocker = WebExtensionBlocker.deserialize(record.bytes);
       if (canaryFailures(blocker, info.update.canaries, Request).length) return { problem: "damaged" };
-      return { blocker };
+      if (await sha256Hex(new TextEncoder().encode(record.popup)) !== record.popupSha256) return { problem: "damaged" };
+      return { blocker: attachPopupEngine(blocker, buildPopupEngine(record.popup)) };
     } catch {
       return { problem: "damaged" };
     }
@@ -12837,7 +12885,8 @@ ${scripts.join("\n\n")}}
               buffer: bytes2.buffer,
               active: baseline.find((l) => l.title === source.title)?.version || null,
               format: source.format || "adblock-plus",
-              prep: { trusted: source.trusted === true, excludeYouTube: source.excludeYouTube === true }
+              prep: { trusted: source.trusted === true, excludeYouTube: source.excludeYouTube === true },
+              popupRules: this.info.lists.find((l) => l.title === source.title)?.popupRules || 0
             });
           }
         } catch (e) {
@@ -12866,7 +12915,8 @@ ${scripts.join("\n\n")}}
         let blocker;
         try {
           if (await sha256Hex(bytes) !== result.sha256) return { outcome: "failed", reason: "parse" };
-          blocker = WebExtensionBlocker.deserialize(bytes);
+          if (await sha256Hex(new TextEncoder().encode(result.popup)) !== result.popupSha256) return { outcome: "failed", reason: "parse" };
+          blocker = attachPopupEngine(WebExtensionBlocker.deserialize(bytes), buildPopupEngine(result.popup));
         } catch {
           return { outcome: "failed", reason: "parse" };
         }
@@ -12881,7 +12931,10 @@ ${scripts.join("\n\n")}}
           networkFilters: result.networkFilters,
           cosmeticFilters: result.cosmeticFilters,
           appliedAt: Date.now(),
-          removed: result.removed
+          removed: result.removed,
+          popup: result.popup,
+          popupSha256: result.popupSha256,
+          popupRules: result.popupRules
         };
         let previous = null;
         try {
@@ -13172,6 +13225,8 @@ ${scripts.join("\n\n")}}
           runMode(command);
         } else if (command?.command === "INSPECT") {
           inspection.set(command);
+        } else if (command?.command === "POPUP" && Number.isInteger(command.request)) {
+          runPopup(command);
         } else if (command?.command === "CHECK" && Number.isInteger(command.request)) {
           runCheck(command);
         } else if (command?.command === "YOUTUBE_ADS" && Number.isInteger(command.request)) {
@@ -13193,6 +13248,7 @@ ${scripts.join("\n\n")}}
   }
   browser.tabs.onRemoved.addListener((id) => {
     policy.pages.delete(id);
+    popupTabs.delete(id);
     inspection.stop(id);
     if (![...policy.pages.values()].some((p) => p.private)) clearSiteScriptlets((key) => key.startsWith(PRIVATE_STORE));
   });
@@ -13259,6 +13315,7 @@ ${scripts.join("\n\n")}}
         inspect(details, transport.cancel ? "transport-blocked" : "transport-upgraded", policy.pages.get(details.tabId));
         return transport;
       }
+      const popupOpener = details.type === "main_frame" ? popupNavigation(details) : null;
       const page = policy.observe(details);
       if (details.type === "main_frame") publish(page);
       let blocker;
@@ -13268,6 +13325,10 @@ ${scripts.join("\n\n")}}
       } catch (e) {
         inspect(details, "unavailable", page);
         return {};
+      }
+      if (popupOpener) {
+        const refused = refusePopupTab(blocker, details, popupOpener, page);
+        if (refused) return refused;
       }
       if (policy.disabled(page)) {
         inspect(details, "off", page);
@@ -13416,6 +13477,66 @@ ${scripts.join("\n\n")}}
     },
     (err) => report({ event: "FAILED", reason: String(err) })
   );
+  var popupTabs = /* @__PURE__ */ new Map();
+  var POPUP_TABS = 64;
+  function popupNavigation(details) {
+    if (details.tabId < 0) return null;
+    const known = popupTabs.get(details.tabId);
+    if (known) {
+      if (known.requestId === details.requestId) return known.opener;
+      popupTabs.delete(details.tabId);
+      return null;
+    }
+    if (policy.pages.has(details.tabId) || !/^https?:/i.test(details.originUrl || "")) return null;
+    if (popupTabs.size >= POPUP_TABS) popupTabs.delete(popupTabs.keys().next().value);
+    popupTabs.set(details.tabId, { requestId: details.requestId, opener: details.originUrl });
+    return details.originUrl;
+  }
+  var openerOff = (opener, incognito) => !incognito && policy.off.has(siteKey(opener));
+  function countPopup(opener, incognito, key) {
+    for (const p of policy.pages.values()) {
+      if (p.url === opener && p.private === incognito) {
+        if (policy.count(p, key)) publish(p);
+        return;
+      }
+    }
+  }
+  function refusePopupTab(blocker, details, opener, page) {
+    if (openerOff(opener, !!details.incognito)) return null;
+    const decision = popupDecision(popupEngineFor(blocker), opener, details.url);
+    if (!decision.block) return null;
+    popupTabs.delete(details.tabId);
+    inspect(details, "blocked", page);
+    countPopup(opener, !!details.incognito, `popup-tab:${details.requestId}`);
+    if (!details.incognito) report({ event: "BLOCK", type: "popup", incognito: false, url: details.url });
+    browser.tabs.remove(details.tabId).catch(() => {
+    });
+    return { cancel: true };
+  }
+  async function runPopup(command) {
+    let decision = "unavailable";
+    let rule = null;
+    try {
+      await ready;
+      const opener = String(command.opener || "");
+      const target = String(command.target || "");
+      const incognito = command.private === true;
+      if (openerOff(opener, incognito)) {
+        decision = "allow";
+      } else {
+        const d = popupDecision(popupEngineFor(current.blocker), opener, target);
+        decision = d.block ? "block" : "allow";
+        if (d.block) {
+          rule = d.rule || null;
+          countPopup(opener, incognito, `popup:${command.request}`);
+          if (!incognito) report({ event: "BLOCK", type: "popup", incognito: false, url: target });
+        }
+      }
+    } catch {
+      decision = "unavailable";
+    }
+    report({ event: "POPUP_RESULT", request: command.request, decision, ...rule ? { rule } : {} });
+  }
   async function runCheck(command) {
     let result;
     try {

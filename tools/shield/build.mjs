@@ -5,6 +5,7 @@
 //   app/src/main/assets/shield/engine.bin        EasyList + EasyPrivacy (release + debug)
 //   app/src/main/assets/shield/engine-strict.bin Strict: + Fanboy's Annoyance List (lists with mode "strict")
 //   app/src/main/assets/shield/engine-info.json
+//   app/src/main/assets/shield/popup*.txt         each engine's $popup rules, rewritten (BUG-113)
 //   app/src/main/assets/shield/background.js     bundled src/background.js
 //   app/src/main/assets/shield/content.js        bundled src/content.js
 //   app/src/main/assets/shield/update-worker.js  bundled src/update-worker.js (in-app list updates)
@@ -26,6 +27,7 @@ import { extractYouTubeRules, YOUTUBE_HOSTS } from "./youtube-subset.mjs";
 import { unresolvedScriptlets } from "./ubo-scriptlets.mjs";
 import { composeEngine, composeText, ENGINE_CONFIG } from "./src/engine-compose.js";
 import { LIST_RECIPE, prepareList } from "./src/list-text.js";
+import { buildPopupEngine, composePopupText, POPUP_RECIPE } from "./src/popup-filters.js";
 import { canaryFailures, listCanaryFailures, parseHeader } from "./src/list-update.js";
 import { selectionCanaries } from "./src/list-selection.js";
 
@@ -99,7 +101,8 @@ const sourceOptions = (l) => ({ ...(l.format ? { format: l.format } : {}), ...(l
 
 function updatePlan(lists, extraText, ubo, fixtureSources) {
   const composition = sha256(Buffer.from(JSON.stringify({
-    engineFormat: ENGINE_VERSION, config: ENGINE_CONFIG, recipe: LIST_RECIPE, order: lists.map((l) => l.title),
+    engineFormat: ENGINE_VERSION, config: ENGINE_CONFIG, recipe: LIST_RECIPE, popup: POPUP_RECIPE,
+    order: lists.map((l) => l.title),
     ubo: ubo.list.sha256, resources: ubo.resourcesSha256, extra: extraText ? sha256(Buffer.from(extraText)) : null,
   })));
   return {
@@ -122,10 +125,16 @@ function buildEngine(name, lists, extraText, ubo, scriptletHosts, fixtureSources
   const failed = canaryFailures(composed.engine, selectionCanaries(CANARIES, lists.map(l => l.title)), Request);
   if (failed.length) throw new Error(`${name}: canaries failed: ${failed.map((c) => c.url).join(", ")}`);
   const bytes = composed.bytes;
+  // BUG-113: the same prepared texts' $popup rules, for the separate pop-up engine.
+  const popup = composePopupText(texts, extraText);
+  buildPopupEngine(popup.text);
+  const easylist = lists.findIndex((l) => l.title === "EasyList");
+  if (easylist >= 0 && popup.counts[easylist] < 1000) throw new Error(`${name}: only ${popup.counts[easylist]} EasyList pop-up rules`);
   const info = {
     ruleset: name,
-    lists: lists.map((l) => ({ title: l.title, version: l.version, sha256: l.sha256,
-      ...(l.expiresHours ? { expiresHours: l.expiresHours } : {}), ...(l.scriptlets ? { scriptlets: true } : {}) })),
+    lists: lists.map((l, i) => ({ title: l.title, version: l.version, sha256: l.sha256,
+      ...(l.expiresHours ? { expiresHours: l.expiresHours } : {}), ...(l.scriptlets ? { scriptlets: true } : {}),
+      ...(popup.counts[i] ? { popupRules: popup.counts[i] } : {}) })),
     networkFilters: composed.networkFilters,
     cosmeticFilters: composed.cosmeticFilters,
     engine: `@ghostery/adblocker ${ghosteryVersion} (engine format ${ENGINE_VERSION})`,
@@ -136,7 +145,7 @@ function buildEngine(name, lists, extraText, ubo, scriptletHosts, fixtureSources
     update: updatePlan(lists, extraText, ubo, fixtureSources),
     engineSha256: sha256(bytes),
   };
-  return { bytes, info };
+  return { bytes, info, popup };
 }
 
 /** Balanced in engine.bin; Strict in engine-strict.bin, described under `strict` in the same info. */
@@ -144,7 +153,13 @@ function writeEngine(dir, balanced, strict) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "engine.bin"), balanced.bytes);
   writeFileSync(join(dir, "engine-strict.bin"), strict.bytes);
-  const info = { ...balanced.info, strict: { ...strict.info, mode: "strict", engineFile: "engine-strict.bin" } };
+  // BUG-113: each engine's pop-up rules beside it, hash-checked at startup like the engine.
+  const popupFile = (file, popup) => {
+    writeFileSync(join(dir, file), popup.text);
+    return { file, sha256: sha256(Buffer.from(popup.text)), rules: popup.rules };
+  };
+  const info = { ...balanced.info, popup: popupFile("popup.txt", balanced.popup),
+    strict: { ...strict.info, mode: "strict", engineFile: "engine-strict.bin", popup: popupFile("popup-strict.txt", strict.popup) } };
   info.selectionVariants = {};
   for (const bits of ["10", "01"]) {
     for (const mode of ["balanced", "strict"]) {
@@ -158,13 +173,16 @@ function writeEngine(dir, balanced, strict) {
       const engineFile = `engine-${bits}-${mode}.bin`;
       writeFileSync(join(dir, engineFile), built.bytes);
       info.selectionVariants[`${bits}-${mode}`] = { ...built.info, mode, engineFile,
-        selectionKey: bits };
+        selectionKey: bits, popup: popupFile(`popup-${bits}-${mode}.txt`, built.popup) };
     }
   }
   writeFileSync(join(dir, "engine-info.json"), JSON.stringify(info, null, 2) + "\n");
   for (const { bytes, info: i } of [balanced, strict]) {
     console.log(`${i.ruleset}: ${i.networkFilters} network + ${i.cosmeticFilters} cosmetic filters, ` +
       `${bytes.length} bytes -> ${dir.replace(repo, ".")}`);
+  }
+  for (const { info: i, popup } of [balanced, strict]) {
+    console.log(`${i.ruleset}: ${popup.rules} pop-up rules (${popup.text.length} bytes)`);
   }
 }
 

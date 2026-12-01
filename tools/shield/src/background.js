@@ -16,7 +16,8 @@
 
 import { parse } from "tldts-experimental";
 import { privateTransport } from "./private-transport.js";
-import { SitePolicy, offMatchPatterns } from "./site-policy.js";
+import { SitePolicy, offMatchPatterns, siteKey } from "./site-policy.js";
+import { popupDecision, popupEngineFor } from "./popup-filters.js";
 import { ListUpdater, loadStartupEngine } from "./updates.js";
 import { DEFAULT_SELECTION, listSelection, selectedRecipe } from "./list-selection.js";
 import { Inspection } from "./inspector.js";
@@ -78,6 +79,8 @@ function connectControls() {
         runMode(command);
       } else if (command?.command === 'INSPECT') {
         inspection.set(command);
+      } else if (command?.command === 'POPUP' && Number.isInteger(command.request)) {
+        runPopup(command);
       } else if (command?.command === 'CHECK' && Number.isInteger(command.request)) {
         runCheck(command);
       } else if (command?.command === 'YOUTUBE_ADS' && Number.isInteger(command.request)) {
@@ -98,6 +101,7 @@ function publish(page) {
 }
 browser.tabs.onRemoved.addListener(id => {
   policy.pages.delete(id);
+  popupTabs.delete(id);
   inspection.stop(id);
   // Private browsing leaves no site list behind: the last private tab drops its scriptlet registrations.
   if (![...policy.pages.values()].some((p) => p.private)) clearSiteScriptlets((key) => key.startsWith(PRIVATE_STORE));
@@ -172,6 +176,8 @@ browser.webRequest.onBeforeRequest.addListener(
       inspect(details, transport.cancel ? "transport-blocked" : "transport-upgraded", policy.pages.get(details.tabId));
       return transport;
     }
+    // Before observe(): whether this is a fresh page-opened tab's first navigation (BUG-113).
+    const popupOpener = details.type === "main_frame" ? popupNavigation(details) : null;
     const page = policy.observe(details);
     if (details.type === "main_frame") publish(page);
     let blocker;
@@ -182,6 +188,10 @@ browser.webRequest.onBeforeRequest.addListener(
       // FAILED was reported; the app keeps navigation gated until the user decides.
       inspect(details, "unavailable", page);
       return {};
+    }
+    if (popupOpener) {
+      const refused = refusePopupTab(blocker, details, popupOpener, page);
+      if (refused) return refused;
     }
     if (policy.disabled(page)) {
       inspect(details, "off", page);
@@ -337,6 +347,80 @@ ready.then(
 );
 
 // Slice 10a: an app image fetch is decided before it starts; no rules means no fetch.
+// Pop-up rules (BUG-113; desktop BUG-141). The lists' $popup rules live in a separate engine
+// (popup-filters.js), asked only about page-opened windows, judged against the opener page:
+// - the app asks first (POPUP, from onNewSession), so a matching window is never created;
+// - a fresh tab's first navigation from a page (window.open then location=, or a redirect hop
+//   inside the pop-up) is judged here; a match is cancelled and the app is asked to close the tab.
+// Off for the opener's site turns it off; private tabs keep it.
+const popupTabs = new Map(); // tabId -> { requestId, opener } for a fresh tab's first navigation
+const POPUP_TABS = 64;
+
+function popupNavigation(details) {
+  if (details.tabId < 0) return null;
+  const known = popupTabs.get(details.tabId);
+  if (known) {
+    if (known.requestId === details.requestId) return known.opener; // a redirect hop of that navigation
+    popupTabs.delete(details.tabId);
+    return null;
+  }
+  // A tab that already had a navigation is not a fresh pop-up; the app's own loads have no originUrl.
+  if (policy.pages.has(details.tabId) || !/^https?:/i.test(details.originUrl || "")) return null;
+  if (popupTabs.size >= POPUP_TABS) popupTabs.delete(popupTabs.keys().next().value);
+  popupTabs.set(details.tabId, { requestId: details.requestId, opener: details.originUrl });
+  return details.originUrl;
+}
+
+const openerOff = (opener, incognito) => !incognito && policy.off.has(siteKey(opener));
+
+/** Counts a refused pop-up on its opener page, when that page is still the tab's document. */
+function countPopup(opener, incognito, key) {
+  for (const p of policy.pages.values()) {
+    if (p.url === opener && p.private === incognito) {
+      if (policy.count(p, key)) publish(p);
+      return;
+    }
+  }
+}
+
+function refusePopupTab(blocker, details, opener, page) {
+  if (openerOff(opener, !!details.incognito)) return null;
+  const decision = popupDecision(popupEngineFor(blocker), opener, details.url);
+  if (!decision.block) return null;
+  popupTabs.delete(details.tabId);
+  inspect(details, "blocked", page);
+  countPopup(opener, !!details.incognito, `popup-tab:${details.requestId}`);
+  if (!details.incognito) report({ event: "BLOCK", type: "popup", incognito: false, url: details.url });
+  // The app closes only a page-opened tab that has not shown a page yet (TabManager).
+  browser.tabs.remove(details.tabId).catch(() => {});
+  return { cancel: true };
+}
+
+async function runPopup(command) {
+  let decision = "unavailable";
+  let rule = null;
+  try {
+    await ready;
+    const opener = String(command.opener || "");
+    const target = String(command.target || "");
+    const incognito = command.private === true;
+    if (openerOff(opener, incognito)) {
+      decision = "allow";
+    } else {
+      const d = popupDecision(popupEngineFor(current.blocker), opener, target);
+      decision = d.block ? "block" : "allow";
+      if (d.block) {
+        rule = d.rule || null;
+        countPopup(opener, incognito, `popup:${command.request}`);
+        if (!incognito) report({ event: "BLOCK", type: "popup", incognito: false, url: target });
+      }
+    }
+  } catch {
+    decision = "unavailable";
+  }
+  report({ event: "POPUP_RESULT", request: command.request, decision, ...(rule ? { rule } : {}) });
+}
+
 async function runCheck(command) {
   let result;
   try {

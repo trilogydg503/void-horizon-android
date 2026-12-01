@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
+import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.WebExtension
@@ -22,6 +23,9 @@ class ShieldPage {
         internal set
 }
 
+/** BUG-113: Shield's answer for a page-opened window. Unavailable never opens it. */
+enum class PopupCheck { ALLOW, BLOCK, UNAVAILABLE }
+
 /** Trusted controls travel only through the bundled background port. Content can bind a page, never set policy. */
 class ShieldController(context: Context) {
     private val preferences = context.getSharedPreferences("shield-sites-v1", Context.MODE_PRIVATE)
@@ -35,6 +39,14 @@ class ShieldController(context: Context) {
     private var pendingRequest: Int? = null
     /** Slice 10a: open CHECKs for app image fetches (asked address, callback), at most [MAX_CHECKS]. */
     private val checks = mutableMapOf<Int, Pair<String, (FetchCheck) -> Unit>>()
+    /** BUG-113: open POPUP checks, at most [MAX_POPUPS]. */
+    private val popups = mutableMapOf<Int, (PopupCheck) -> Unit>()
+
+    /**
+     * BUG-113: Shield asks to close a page-opened tab whose first navigation matched a pop-up rule.
+     * The tab manager decides (true = it closed that session's tab). Unset: nothing is closed.
+     */
+    var closePopupTab: ((GeckoSession) -> Boolean)? = null
 
     var changing: Boolean by mutableStateOf(false)
         private set
@@ -53,7 +65,10 @@ class ShieldController(context: Context) {
     fun unbind(session: GeckoSession) {
         sessions.remove(session)
         bindings.remove(session)?.let { states.remove(it) }
-        extension?.let { session.webExtensionController.setMessageDelegate(it, null, "horizon") }
+        extension?.let {
+            session.webExtensionController.setMessageDelegate(it, null, "horizon")
+            session.webExtensionController.setTabDelegate(it, null)
+        }
     }
 
     fun attach(extension: WebExtension) {
@@ -85,6 +100,12 @@ class ShieldController(context: Context) {
                 when (json.optString("event")) {
                     "STATE" -> decode(json.optJSONObject("page"))?.let { update(it) }
                     "REQUEST" -> inspector.onEvent(json)
+                    "POPUP_RESULT" -> popups.remove(json.optInt("request", -1))?.invoke(
+                        when (json.optString("decision")) {
+                            "allow" -> PopupCheck.ALLOW
+                            "block" -> PopupCheck.BLOCK
+                            else -> PopupCheck.UNAVAILABLE
+                        })
                     "CHECK_RESULT" -> checks.remove(json.optInt("request", -1))?.let { (asked, done) ->
                         done(FetchCheck.parse(json.optString("decision"), json.optString("url").takeIf { json.has("url") }, asked))
                     }
@@ -142,11 +163,30 @@ class ShieldController(context: Context) {
         main.postDelayed({ checks.remove(request)?.second?.invoke(FetchCheck.Unavailable) }, 5_000)
     }
 
+    /**
+     * BUG-113: may the page at [opener] open a window at [target]? Shield judges it with the lists'
+     * pop-up rules. [done] runs once on the main thread; no answer within 3 s means Unavailable.
+     */
+    fun popup(opener: String, target: String, private: Boolean, done: (PopupCheck) -> Unit) {
+        val channel = port
+        if (channel == null || popups.size >= MAX_POPUPS || opener.length > 16_384 || target.length > 16_384) {
+            return done(PopupCheck.UNAVAILABLE)
+        }
+        val request = ++nextRequest
+        popups[request] = done
+        channel.postMessage(JSONObject().put("command", "POPUP").put("request", request)
+            .put("opener", opener).put("target", target).put("private", private))
+        main.postDelayed({ popups.remove(request)?.invoke(PopupCheck.UNAVAILABLE) }, 3_000)
+    }
+
     /** A port change answers every open CHECK with Unavailable: nothing is fetched on a stale answer. */
     private fun failChecks() {
         val open = checks.values.toList()
         checks.clear()
         open.forEach { (_, done) -> main.post { done(FetchCheck.Unavailable) } }
+        val waiting = popups.values.toList()
+        popups.clear()
+        waiting.forEach { done -> main.post { done(PopupCheck.UNAVAILABLE) } }
     }
 
     /** Balanced or Strict for every tab, private ones included; sent in INIT before the first page. */
@@ -220,6 +260,16 @@ class ShieldController(context: Context) {
                 return null
             }
         }, "horizon")
+        // BUG-113: only the bundled Shield may ask to close a tab, and only a refused fresh pop-up closes.
+        session.webExtensionController.setTabDelegate(ext, object : WebExtension.SessionTabDelegate {
+            override fun onCloseTab(source: WebExtension?, closing: GeckoSession): GeckoResult<AllowOrDeny> {
+                if (source?.id == ID && closing === session) {
+                    main.post { closePopupTab?.invoke(closing) }
+                }
+                // The tab manager closes the tab itself; Gecko never closes a session on its own here.
+                return GeckoResult.deny()
+            }
+        })
     }
 
     private fun decode(json: JSONObject?): PageProtection? {
@@ -240,6 +290,7 @@ class ShieldController(context: Context) {
         private const val KEY_STRICT = "strict"
         private const val KEY_YOUTUBE_ADS = "youtubeAds"
         private const val MAX_CHECKS = 4
+        private const val MAX_POPUPS = 8
         const val DISCONNECTED = "Shield controls disconnected. Site status is unavailable."
     }
 }

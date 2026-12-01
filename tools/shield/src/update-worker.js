@@ -10,6 +10,7 @@ import { FiltersEngine, Request } from "@ghostery/adblocker";
 import { composeEngine, composeText } from "./engine-compose.js";
 import { canaryFailures, checkList, countProblem, listCanaryFailures, MAX_ENGINE_BYTES } from "./list-update.js";
 import { prepareList } from "./list-text.js";
+import { buildPopupEngine, composePopupText } from "./popup-filters.js";
 
 async function sha256Hex(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -57,6 +58,18 @@ async function run(job) {
   }
   if (canaryFailures(composed.engine, job.canaries, Request).length) return { ok: false, reason: "canary" };
   if (composed.bytes.byteLength > MAX_ENGINE_BYTES) return { ok: false, reason: "engine-too-large" };
+  // BUG-113: the pop-up rules of the same prepared texts. Each list keeps at least half of the
+  // pop-up rules it had in the bundled set, so a download cannot quietly drop them.
+  let popup;
+  try {
+    popup = composePopupText(texts, job.extra);
+    buildPopupEngine(popup.text);
+  } catch {
+    return { ok: false, reason: "parse" };
+  }
+  if (job.lists.some((l, i) => (l.popupRules || 0) >= 20 && popup.counts[i] * 2 < l.popupRules)) {
+    return { ok: false, reason: "too-few-rules" };
+  }
   const bytes = composed.bytes.slice().buffer; // own, transferable copy
   return {
     ok: true,
@@ -67,6 +80,9 @@ async function run(job) {
     networkFilters: composed.networkFilters,
     cosmeticFilters: composed.cosmeticFilters,
     removed,
+    popup: popup.text,
+    popupSha256: await sha256Hex(new TextEncoder().encode(popup.text)),
+    popupRules: popup.rules,
     parseMs: Date.now() - started,
   };
 }

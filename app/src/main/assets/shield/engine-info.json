@@ -5,7 +5,8 @@
       "title": "EasyList",
       "version": "202612011647",
       "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
-      "expiresHours": 96
+      "expiresHours": 96,
+      "popupRules": 2765
     },
     {
       "title": "EasyPrivacy",
@@ -17,7 +18,8 @@
       "title": "uBlock filters",
       "version": "202612011624",
       "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
-      "expiresHours": 120
+      "expiresHours": 120,
+      "popupRules": 108
     },
     {
       "title": "uBlock filters (YouTube subset)",
@@ -44,7 +46,7 @@
     "www.youtube-nocookie.com"
   ],
   "update": {
-    "composition": "86756a7ff6532d23e7862de180ad66c961f3213b3a9dae41f3cf85fdd5865496",
+    "composition": "6845689855c036dcf12b198463c01f9da8b0a865ef5d06da72388ce187d3752d",
     "inputs": {
       "uboSubset": "update/ubo-youtube-subset.txt",
       "resources": "update/resources.json",
@@ -125,6 +127,11 @@
     ]
   },
   "engineSha256": "43fdd60e4145095f34ca99892576c60e275bdaba3b370bf207bc0b8e4fa50ca2",
+  "popup": {
+    "file": "popup.txt",
+    "sha256": "4826d561571e32c4d485c2487fa3c99984aa722d9680a91204d47018238d469c",
+    "rules": 2873
+  },
   "strict": {
     "ruleset": "EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock filters + uBlock YouTube",
     "lists": [
@@ -132,7 +139,8 @@
         "title": "EasyList",
         "version": "202612011647",
         "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
-        "expiresHours": 96
+        "expiresHours": 96,
+        "popupRules": 2765
       },
       {
         "title": "EasyPrivacy",
@@ -144,13 +152,15 @@
         "title": "Fanboy's Annoyance List",
         "version": "202612011647",
         "sha256": "41265066838025e39b774bd34311a8c2c27e40a95a809ef2650229bf266e1d02",
-        "expiresHours": 96
+        "expiresHours": 96,
+        "popupRules": 1
       },
       {
         "title": "uBlock filters",
         "version": "202612011624",
         "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
-        "expiresHours": 120
+        "expiresHours": 120,
+        "popupRules": 108
       },
       {
         "title": "uBlock filters (YouTube subset)",
@@ -177,7 +187,7 @@
       "www.youtube-nocookie.com"
     ],
     "update": {
-      "composition": "906bd0517509ef79b09533fc71e70d863fa2d2e861d6d538117a487cfa5c1646",
+      "composition": "9693c9bfbf1b1c80409705a5d3216b5a673ab8e559587eae7455d0502f552608",
       "inputs": {
         "uboSubset": "update/ubo-youtube-subset.txt",
         "resources": "update/resources.json",
@@ -263,7 +273,12 @@
     },
     "engineSha256": "d7883bffbb1997f8d28701619734c571300edc7fe30a28fc9b1a7c3369d899ad",
     "mode": "strict",
-    "engineFile": "engine-strict.bin"
+    "engineFile": "engine-strict.bin",
+    "popup": {
+      "file": "popup-strict.txt",
+      "sha256": "10131ee55fbcbf002479998929703241606a1b05f640019cd78b9c1a6436be54",
+      "rules": 2874
+    }
   },
   "selectionVariants": {
     "10-balanced": {
@@ -273,13 +288,15 @@
           "title": "EasyList",
           "version": "202612011647",
           "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
-          "expiresHours": 96
+          "expiresHours": 96,
+          "popupRules": 2765
         },
         {
           "title": "uBlock filters",
           "version": "202612011624",
           "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
-          "expiresHours": 120
+          "expiresHours": 120,
+          "popupRules": 108
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -306,7 +323,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "cf6fed6adb82347970c367e20d39ae3036123c2cb4d8e215ac114587c8f46895",
+        "composition": "146217cdf70b43f303c3a5ffc856172eb3c61d0ef21e2f6c0a713b11a7d815d6",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -373,7 +390,12 @@
       "engineSha256": "a7978b711fb43d55b3d212d8766b85d922c56481c4a1c3c957aee4400a31d418",
       "mode": "balanced",
       "engineFile": "engine-10-balanced.bin",
-      "selectionKey": "10"
+      "selectionKey": "10",
+      "popup": {
+        "file": "popup-10-balanced.txt",
+        "sha256": "4826d561571e32c4d485c2487fa3c99984aa722d9680a91204d47018238d469c",
+        "rules": 2873
+      }
     },
     "10-strict": {
       "ruleset": "EasyList + Fanboy's Annoyance List + uBlock filters + uBlock YouTube",
@@ -382,19 +404,22 @@
           "title": "EasyList",
           "version": "202612011647",
           "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
-          "expiresHours": 96
+          "expiresHours": 96,
+          "popupRules": 2765
         },
         {
           "title": "Fanboy's Annoyance List",
           "version": "202612011647",
           "sha256": "41265066838025e39b774bd34311a8c2c27e40a95a809ef2650229bf266e1d02",
-          "expiresHours": 96
+          "expiresHours": 96,
+          "popupRules": 1
         },
         {
           "title": "uBlock filters",
           "version": "202612011624",
           "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
-          "expiresHours": 120
+          "expiresHours": 120,
+          "popupRules": 108
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -421,7 +446,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "0839010ba35e7ea478e5dae229cbe849ed4f69db15fd1b65dbc611f735f0b709",
+        "composition": "5e182dbfc33fbf26805830506d954dd52908741f94b2944adcc0d3a35ed425f5",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -492,7 +517,12 @@
       "engineSha256": "8342d3789e66401fc3477ca1a55ea7d0014e8f31a40a4cef98decea75d585113",
       "mode": "strict",
       "engineFile": "engine-10-strict.bin",
-      "selectionKey": "10"
+      "selectionKey": "10",
+      "popup": {
+        "file": "popup-10-strict.txt",
+        "sha256": "10131ee55fbcbf002479998929703241606a1b05f640019cd78b9c1a6436be54",
+        "rules": 2874
+      }
     },
     "01-balanced": {
       "ruleset": "EasyPrivacy + uBlock filters + uBlock YouTube",
@@ -507,7 +537,8 @@
           "title": "uBlock filters",
           "version": "202612011624",
           "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
-          "expiresHours": 120
+          "expiresHours": 120,
+          "popupRules": 108
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -534,7 +565,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "19cf814ae739f7e8a5535e18f30cd770938846a9d64e6ce4595ba8a336daa562",
+        "composition": "36bf44f313fa08140ac4c4f3abaa42a4b7a26a0beb64f1d9968bc2bc7be474ab",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -601,7 +632,12 @@
       "engineSha256": "6ecb798181cdc36c1e74fe4ef165dabdceeca4f542e952c3e18e5aa16bf0aa28",
       "mode": "balanced",
       "engineFile": "engine-01-balanced.bin",
-      "selectionKey": "01"
+      "selectionKey": "01",
+      "popup": {
+        "file": "popup-01-balanced.txt",
+        "sha256": "3be1ead61c0e115da61cc6d5939d9fc661a81aca890143f5c31e36bf8e027971",
+        "rules": 108
+      }
     },
     "01-strict": {
       "ruleset": "EasyPrivacy + Fanboy's Annoyance List + uBlock filters + uBlock YouTube",
@@ -616,13 +652,15 @@
           "title": "Fanboy's Annoyance List",
           "version": "202612011647",
           "sha256": "41265066838025e39b774bd34311a8c2c27e40a95a809ef2650229bf266e1d02",
-          "expiresHours": 96
+          "expiresHours": 96,
+          "popupRules": 1
         },
         {
           "title": "uBlock filters",
           "version": "202612011624",
           "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
-          "expiresHours": 120
+          "expiresHours": 120,
+          "popupRules": 108
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -649,7 +687,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "a9505073a898035e6e621ba46f09469508d91f9738b4803c70dd8258846f1c36",
+        "composition": "f0ad9b9b9411f379d100d21b0bdae271f3ad502654b4336812e10bf8256cd568",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -720,7 +758,12 @@
       "engineSha256": "2903ff1ae4d14f9a14c5930aa168da5c8f20c4a17bea3d551b14946a00368a7c",
       "mode": "strict",
       "engineFile": "engine-01-strict.bin",
-      "selectionKey": "01"
+      "selectionKey": "01",
+      "popup": {
+        "file": "popup-01-strict.txt",
+        "sha256": "9c319a7aa15ef1e509f12b6bb442688a6dc8501c52e5be9a787f5b15c69ca9ec",
+        "rules": 109
+      }
     }
   }
 }

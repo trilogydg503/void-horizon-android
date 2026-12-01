@@ -11823,6 +11823,91 @@
     return null;
   }
 
+  // src/popup-filters.js
+  var POPUP_RULE_TYPE = "subdocument";
+  var MAX_POPUP_BYTES = 1024 * 1024;
+  var CONTENT_TYPES = /* @__PURE__ */ new Set([
+    "all",
+    "image",
+    "media",
+    "object",
+    "object-subrequest",
+    "other",
+    "ping",
+    "beacon",
+    "script",
+    "css",
+    "stylesheet",
+    "frame",
+    "subdocument",
+    "xhr",
+    "xmlhttprequest",
+    "websocket",
+    "font",
+    "doc",
+    "document",
+    "popup",
+    "popunder",
+    "webrtc",
+    "genericblock",
+    "generichide",
+    "elemhide",
+    "specifichide",
+    "ghide",
+    "shide",
+    "ehide"
+  ]);
+  var NOT_BLOCK_OR_ALLOW = /^(csp|redirect|redirect-rule|removeparam|queryprune|replace|header|permissions|urltransform|uritransform|rewrite|empty|mp4)(=|$)/;
+  var COSMETIC = /#[@?$%]?#|#\+js|#@\+js|\$\$|\$@\$/;
+  var POPUP_CONFIG = Object.freeze({
+    loadNetworkFilters: true,
+    loadExceptionFilters: true,
+    loadCosmeticFilters: false,
+    loadGenericCosmeticsFilters: false,
+    loadExtendedSelectors: false,
+    loadCSPFilters: false,
+    loadPreprocessors: false,
+    enableHtmlFiltering: false,
+    debug: false
+  });
+  function namesOpenerSite(option) {
+    const match = /^(?:domain|from)=(.+)$/.exec(option);
+    return match !== null && match[1].split("|").some((site) => site !== "" && !site.startsWith("~"));
+  }
+  function popupRule(raw) {
+    const line = String(raw).trim();
+    if (line === "" || line.startsWith("!") || line.startsWith("[") || COSMETIC.test(line)) return null;
+    const dollar = line.lastIndexOf("$");
+    if (dollar < 0) return null;
+    const options = line.slice(dollar + 1).split(",").map((option) => option.trim());
+    if (!options.includes("popup")) return null;
+    const kept = [];
+    for (const option of options) {
+      if (option === "" || NOT_BLOCK_OR_ALLOW.test(option)) return null;
+      if (!CONTENT_TYPES.has(option.replace(/^~/, ""))) kept.push(option);
+    }
+    if (dollar === 0 && !kept.some(namesOpenerSite)) return null;
+    return `${line.slice(0, dollar)}$${[...kept, POPUP_RULE_TYPE].join(",")}`;
+  }
+  function popupFilterText(text) {
+    const rules = [];
+    for (const line of String(text || "").split("\n")) {
+      const rule = popupRule(line);
+      if (rule !== null) rules.push(rule);
+    }
+    return { text: rules.join("\n"), count: rules.length };
+  }
+  function composePopupText(texts, extraText) {
+    const parts = texts.map((t) => popupFilterText(t));
+    const extra = extraText ? popupFilterText(extraText) : { text: "", count: 0 };
+    const text = [...parts, extra].map((p) => p.text).filter(Boolean).join("\n");
+    if (text.length > MAX_POPUP_BYTES) throw new Error("popup rules too large");
+    return { text, counts: parts.map((p) => p.count), rules: parts.reduce((n, p) => n + p.count, 0) + extra.count };
+  }
+  function buildPopupEngine(text) {
+    return FilterEngine.parse(String(text || ""), POPUP_CONFIG);
+  }
+
   // src/list-update.js
   var MAX_LIST_BYTES = 8 * 1024 * 1024;
   var MAX_ENGINE_BYTES = 48 * 1024 * 1024;
@@ -12139,6 +12224,16 @@
     }
     if (canaryFailures(composed.engine, job.canaries, Request).length) return { ok: false, reason: "canary" };
     if (composed.bytes.byteLength > MAX_ENGINE_BYTES) return { ok: false, reason: "engine-too-large" };
+    let popup;
+    try {
+      popup = composePopupText(texts, job.extra);
+      buildPopupEngine(popup.text);
+    } catch {
+      return { ok: false, reason: "parse" };
+    }
+    if (job.lists.some((l, i) => (l.popupRules || 0) >= 20 && popup.counts[i] * 2 < l.popupRules)) {
+      return { ok: false, reason: "too-few-rules" };
+    }
     const bytes = composed.bytes.slice().buffer;
     return {
       ok: true,
@@ -12149,6 +12244,9 @@
       networkFilters: composed.networkFilters,
       cosmeticFilters: composed.cosmeticFilters,
       removed,
+      popup: popup.text,
+      popupSha256: await sha256Hex(new TextEncoder().encode(popup.text)),
+      popupRules: popup.rules,
       parseMs: Date.now() - started
     };
   }

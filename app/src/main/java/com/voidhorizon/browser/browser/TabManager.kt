@@ -56,7 +56,19 @@ class TabManager(
 
     private var initializing = true
 
+    /**
+     * BUG-113: Shield refused a page-opened tab's first navigation (a pop-up rule matched after a
+     * redirect or a later location change). Only such a tab, before it showed a page, is closed.
+     */
+    private fun closeRefusedPopup(session: GeckoSession): Boolean {
+        val tab = tabs.firstOrNull { it.session === session } ?: return false
+        if (!tab.openedByPage || !tab.beforeFirstPage) return false
+        close(tab)
+        return true
+    }
+
     init {
+        engine.protection.closePopupTab = ::closeRefusedPopup
         val saved = sessionStore?.restored
         if (saved == null) {
             tabs += selected

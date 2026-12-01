@@ -159,6 +159,12 @@ class BrowserTab(
     /** The last location the engine committed (BUG-018): a download restores it. */
     private var committedUrl: String = ""
 
+    /** Created for a page's new window (target=_blank, window.open). */
+    val openedByPage: Boolean = fromPage
+
+    /** BUG-113: no page shown yet (a fresh window may only have its initial about:blank). */
+    val beforeFirstPage: Boolean get() = committedUrl.isEmpty() || committedUrl == "about:blank"
+
     /** Share the committed document only; never a pending target, error or dormant tab. */
     val shareAddress: String? get() = committedUrl.takeIf { open && started && !loading &&
         restoreUrl == null && pendingUrl == null && !httpWarning && notice !is TabNotice.LoadFailed &&
@@ -493,9 +499,21 @@ class BrowserTab(
             // (in this tab at the tab limit or without a tab manager).
             when (val d = NavigationPolicy.decide(uri)) {
                 NavigationPolicy.Decision.Allow -> {
-                    val child = openFromPage?.invoke(this@BrowserTab)
-                    if (child != null) return GeckoResult.fromValue(child)
-                    load(uri)
+                    // BUG-115: a refused window in a private tab keeps Gecko's private context alive
+                    // after the last private tab closes, so private tabs skip the pre-check. Shield
+                    // still refuses a listed pop-up inside the new tab (first navigation and
+                    // redirects) and closes that tab.
+                    if (engine.shield !is com.voidhorizon.browser.engine.ShieldStatus.Active || isPrivate) {
+                        return pageWindow(uri)?.let { GeckoResult.fromValue(it) }
+                    }
+                    // BUG-113: Horizon Shield's pop-up rules decide first, before any tab exists. A
+                    // refusal (or no answer) completes with null: Gecko denies the window.
+                    val result = GeckoResult<GeckoSession>()
+                    engine.protection.popup(committedUrl, uri, isPrivate) { check ->
+                        val stillHere = open && session === this@BrowserTab.session && session.isOpen
+                        result.complete(if (check == com.voidhorizon.browser.shield.PopupCheck.ALLOW && stillHere) pageWindow(uri) else null)
+                    }
+                    return result
                 }
                 is NavigationPolicy.Decision.DenySeparateNetwork -> notice = TabNotice.SeparateNetwork(d.network)
                 is NavigationPolicy.Decision.DenyExternalScheme -> notice = TabNotice.ExternalSchemeBlocked(d.scheme)
@@ -527,6 +545,14 @@ class BrowserTab(
             }
             return null
         }
+    }
+
+    /** A page-requested window as a new tab, or this tab at the tab limit (then null). */
+    private fun pageWindow(uri: String): GeckoSession? {
+        val child = openFromPage?.invoke(this)
+        if (child != null) return child
+        load(uri)
+        return null
     }
 
     /** Load start/stop and progress: the toolbar's progress bar and loading state. */

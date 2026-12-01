@@ -446,6 +446,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if site_scriptlet is not None:
             return self.send(*site_scriptlet)
 
+        from popup_fixtures import response as popup_response
+        popup = popup_response(self.path)
+        if popup is not None:
+            return self.send(*popup)
+
         from pdf_fixtures import response as pdf_response
         pdf = pdf_response(p, run)
         if pdf is not None:

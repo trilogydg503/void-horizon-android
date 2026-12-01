@@ -12,3 +12,5 @@ localhost##+js(json-prune, playerResponse.adPlacements)
 ! Site scriptlets (desktop BUG-143 parity): 127.0.0.1 is not a static scriptlet host (/site-scriptlet.html)
 127.0.0.1##+js(set, vhSiteScriptlet, true)
 127.0.0.1##.vh-card:has-text(Sponsored)
+! BUG-113 pop-up fixtures (tools/fixtures/popup_fixtures.py): pages on 127.0.0.1:8712 open localhost:8711.
+||localhost^*/popup-ad/$popup,third-party

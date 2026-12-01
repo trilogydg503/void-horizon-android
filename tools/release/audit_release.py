@@ -4,6 +4,7 @@ This does not run R8, sign, build an APK, install, or prove runtime network/back
 """
 import hashlib
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -144,11 +145,20 @@ def main():
         payload = (shield / name).read_bytes()
         require(hashlib.sha256(payload).hexdigest() == recipe["engineSha256"], "Recipe engine digest mismatch")
         require(payload == (ROOT / "app/src/main/assets/shield" / name).read_bytes(), "Recipe release overlay mismatch")
+        # BUG-113: each recipe's pop-up rules, hash-checked, identical to main, no debug fixture rule.
+        popup = recipe.get("popup") or {}
+        popup_name = popup.get("file", "")
+        require(re.fullmatch(r"popup(-[a-z0-9]+)*\.txt", popup_name) is not None, "Unexpected pop-up rule filename")
+        popup_bytes = (shield / popup_name).read_bytes()
+        require(hashlib.sha256(popup_bytes).hexdigest() == popup.get("sha256"), "Pop-up rule digest mismatch")
+        require(popup_bytes == (ROOT / "app/src/main/assets/shield" / popup_name).read_bytes(), "Pop-up rule overlay mismatch")
+        require(b"/popup-ad/" not in popup_bytes and popup.get("rules", 0) > 1000, "Pop-up rules missing or fixture rule leaked")
         update = recipe["update"]
         require(not update.get("fixtureSources") and update["inputs"].get("extra") is None, "Recipe contains fixture inputs")
         require(2 <= len(update["sources"]) <= 4 and all(reviewed(s) for s in update["sources"]) and
                 update["sources"][-1]["url"] == "https://ublockorigin.github.io/uAssets/filters/filters.min.txt", "Unreviewed recipe source")
-    print("PASS merged release assets: 6 recipe hashes/overlays, live list sources, offline notices/prefs, no fixture inputs")
+    print("PASS merged release assets: 6 recipe hashes/overlays (engines and pop-up rules), live list sources, "
+          "offline notices/prefs, no fixture inputs")
     print("LIMIT: device-protected storage is unused; adding it requires new device_* exclusions.")
     print("NOT RUN: R8 output, signed APK, OEM backup/transfer, release device/network/media checks.")
     return 0

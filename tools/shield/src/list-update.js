@@ -5,6 +5,7 @@
 // before it can replace working rules.
 
 import { canaryList } from "./list-selection.js";
+import { MAX_POPUP_BYTES } from "./popup-filters.js";
 
 export const MAX_LIST_BYTES = 8 * 1024 * 1024;
 export const MAX_ENGINE_BYTES = 48 * 1024 * 1024;
@@ -173,6 +174,9 @@ export function recordProblem(record, bundledInfo, engineVersion) {
   if (Object.prototype.toString.call(record.bytes) !== "[object Uint8Array]" ||
       typeof record.sha256 !== "string") return "damaged";
   if (record.bytes.byteLength > MAX_ENGINE_BYTES) return "damaged";
+  // BUG-113: the set's pop-up rules travel with the engine.
+  if (typeof record.popup !== "string" || record.popup.length > MAX_POPUP_BYTES ||
+      typeof record.popupSha256 !== "string") return "damaged";
   const stored = new Map((record.lists || []).map((l) => [l.title, l.version]));
   for (const source of bundledInfo.update?.sources || []) {
     const bundled = bundledInfo.lists.find((l) => l.title === source.title)?.version;
