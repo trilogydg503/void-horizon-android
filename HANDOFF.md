@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-01 — Claude Code: BUG-110 router / local-network pages fixed in debug** (owner, after desktop work:
+  "see what I can bring over. One thing for sure, log in on router pages like [my router]", then "Yes lets
+  continue"). Branch **`claude/router-lan-access`** off clean `main` at `ea12d7d`, in the main checkout.
+  **Not merged into `main`.** Implementation **`29288bc`**. Debug app only; **the daily release stays 0.1.13**
+  (it has the bug) until the owner asks for a rebuild. BUG-110 Verified/Closed (owner-confirmed); open bugs:
+  none; next free **BUG-111**. The ensuing docs commit leaves a clean tree. Agreed next: **Paste and go**.
+
 - **2026-11-26 final — daily 0.1.13 installed** (owner: "run the release gates", then "Yes, rebuild daily").
   Branch **`main`**, release source and latest implementation **`9d7ba2c`** (version only), **0.1.13/14**, same
   key, installed over 0.1.12 with the profile kept; installed hash matches. Every gate passed (§4; details
@@ -827,6 +834,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-01:** USB Pixel 9a, Android 17 / SDK 37, 78–80%, USB powered, on the owner's home Wi-Fi with the
+  home router at `192.168.88.1`. Debug app (0.1.13-debug, source `29288bc` plus tests) installed over by
+  `run_phone_suite.py`, profile unchanged. The owner granted the debug app **Nearby devices**
+  (`ACCESS_LOCAL_NETWORK` granted, `USER_SET`). Debug has extra tabs/history for `192.168.88.1` from the
+  checks. Daily 0.1.13 untouched. No reverse mappings left.
+
 - **2026-11-26 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app installed over by the
   phone suite (source `2af6af7`), profile unchanged. Daily **0.1.13/14** installed 17:54 (firstInstallTime
   2026-10-23 15:42:09 unchanged), launched once and left running in front. Canary data cleared after the
@@ -1204,6 +1217,21 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-01:** desktop parity check, then BUG-110. Desktop features since late October that Android lacks:
+  Paste and go (agreed next), Shield pop-up rules / `:has-text` / uBlock filters list in Balanced and Strict
+  (BUG-141/142/143; needs an audit of what the Ghostery engine on Android already covers, owner approval of
+  list changes and a canary), and Dark/Light theme with forced dark websites (Gecko has no built-in forced
+  dark; research first). Already on Android: Downloads Open, reopen closed tabs, link menu, image actions,
+  history completion, bookmark folders/export. Not applicable: Web Serial, Google sign-in UA, Electron
+  bumps, install kits.
+  BUG-110: Android 17 local network protection blocked every local address (error 195, after a ~40 s TCP
+  timeout); Gecko's own LNA was not the cause (top-level navigations are exempt). The app now declares
+  `ACCESS_LOCAL_NETWORK`, explains a 195 and asks only after the user taps **Allow**, then retries. Like
+  desktop BUG-136, a local address that refuses HTTPS offers **Open over HTTP** (normal tabs; never after
+  certificate errors or for public hosts). Key files: new `browser/LocalNetwork.kt`, `BrowserTab.kt`,
+  `LoadFailure.kt`, `ui/BrowserScreen.kt` (notice buttons now wrap in a FlowRow), manifest, strings.
+  Decision: no pre-check before loading, so a first try on an ungranted install still waits ~40 s.
 
 - **2026-11-26:** inline address completion, as in Brave (details: `docs/ADDRESS-SUGGESTIONS.md`). Typing
   `yo` shows `youtube.com` with the added part highlighted; Go opens the matching bookmark/history address
@@ -2293,6 +2321,16 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-01, BUG-110:**
+  - **automated PASS:** `Get-GeckoRelease.ps1` up to date (161.0.20261118180411); lint 0 errors, no new
+    warnings; 175/175 JVM (6 new: `LocalNetworkTest` 5, `LoadFailureTest` 1); patch replay no writes.
+  - **device PASS (agent-observed):** `run_phone_suite.py --output logs\bug110-loaderror --class-name
+    com.voidhorizon.browser.LoadErrorTest` 2/2; `... --output logs\bug110-foundation --class-name
+    com.voidhorizon.browser.FoundationLaunchTest` 3/3; profile unchanged both times. Real router: the Allow
+    notice after ~40 s (`logs\router-after-1.png`, local only).
+  - **owner-confirmed PASS:** home router login page at `http://192.168.88.1/`, "Not secure", Shield on · Strict.
+  - NOT RUN: full phone suite, audits, canary, `npm test`, release build (no Shield or engine change).
 
 - **2026-11-26 final, release gate and 0.1.13** (details: `docs/PERSONAL-APK.md`):
   - **automated PASS:** `Get-GeckoRelease.ps1` up to date; `check_gecko_prefs.py --ref FIREFOX_161_0_BUILD1`
@@ -4006,6 +4044,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-01:** new **BUG-110** (router / local-network pages, error 195), fixed in `29288bc`,
+  Verified/Closed. Open: none. Next free **BUG-111**. The daily 0.1.13 still has it until rebuilt.
+
 - **2026-11-26 later:** new **BUG-109** (mobile `m.` sites not suggested/completed), fixed in `d9ecac3`,
   Fixed — awaiting verification. Next free **BUG-110**.
 
@@ -4251,6 +4292,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-01:** (1) merge `claude/router-lan-access` into `main` when the owner says so; (2) rebuild daily
+  (signing gate) to bring BUG-110 to the release app, where Android will ask for Nearby devices again
+  (separate app). Earlier open items below are unchanged.
 
 - **2026-11-26 final:** (1)–(3) of the entry below are **done** (Gboard check, merge, daily rebuild). Owner
   checks on daily 0.1.13: inline completion in the daily app, tabs/bookmarks kept, sites and background
@@ -4623,6 +4668,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-01:** **Paste and go** in the address bar, as on desktop (`76d2d83`, owner-agreed next). Acceptance:
+an explicit action pastes the clipboard and submits it through `AddressInput` exactly like typing then Go
+(search/address/.onion rules unchanged); nothing is read from the clipboard until the tap; private tabs
+behave like normal ones but record nothing; JVM + focused phone test; owner check with Gboard.
 
 **2026-11-26 final:** inline completion is merged and in daily 0.1.13. Next if asked: the uAssets YouTube
 refresh (`update-ubo.ps1 -FiltersCommit 9d8bdc758097…`, then `npm run build`, `npm test`, phone suite, canary).
@@ -5200,6 +5250,10 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-12-01:** only the debug app was driven (VIEW intents to `192.168.88.1`, screenshots, two focused
+  suite runs). Router probed read-only from the PC (TCP connect to 80/443); no credentials typed by the agent.
+  Gecko sources for `FIREFOX_161_0_BUILD1` were fetched into the session scratchpad only.
 
 - **2026-11-26 final:** daily app: one install-over (`adb install -r`) and one cold launch, read through its
   own PID log only; no screenshot, page input, data clear or uninstall. `pm clear` used on the throwaway

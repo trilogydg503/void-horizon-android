@@ -9,6 +9,13 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-01 BUG-110 — router and local-network pages (debug app; branch `claude/router-lan-access`):**
+Android 17 blocks an app from devices on the local network (routers, NAS, printers) until you allow
+**Nearby devices**. VOID HORIZON never asked, so `192.168.88.1` ended with "engine error 195". Now that
+failure explains it and offers **Allow**, which opens Android's prompt and retries. Nothing asks at
+startup. Like desktop BUG-136, a local address that refuses HTTPS offers **Open over HTTP** (normal tabs).
+Owner-confirmed on the home router login page. The daily app 0.1.13 gets it with the next rebuild.
+
 **2026-11-26 daily app 0.1.13/14:** adds **inline address completion** as in Brave (typing `yo` fills in
 `youtube.com`; owner-confirmed with Gboard) and BUG-109 (mobile `m.` sites are suggested and completed).
 Engine (GeckoView 161) and filter rules unchanged. Phone suite 271/271 with 31/31 audits and restart 1/1;
@@ -583,6 +590,19 @@ saved-profile hashes unchanged.
     address not found, site not responding, untrusted certificate, no secure
     (HTTPS) version, redirect loop, or an engine error number — with **Retry**
     and **Dismiss** (BUG-015). Certificate errors have no bypass.
+    **Routers and other local devices (BUG-110):** on Android 17 the first visit to a local
+    address (a private IP such as `192.168.x.x`/`10.x.x.x`, link-local, or a name such as
+    `*.lan`/`*.local`) waits about 40 s and then explains that Android blocks the app from the
+    local network. **Allow** opens Android's Nearby devices prompt (nothing asks at startup);
+    once granted, the address loads again. If refused, the notice names the Settings path
+    (Apps › VOID HORIZON › Permissions › Nearby devices). Many such devices serve HTTP only:
+    when HTTPS to a local address is refused, reset or times out, the notice offers **Open
+    over HTTP**. Nothing is sent in plaintext before that tap; the page then shows **Not
+    secure** and Horizon Shield stays on. Certificate errors, public sites and private tabs
+    never get it. After one visit, address completion opens `http://192.168.88.1/` directly.
+    The Android permission covers the whole app; a website's own requests to local devices
+    still meet the engine's local-network check, which the app keeps answering with deny
+    (unchanged code; not separately re-tested on the phone for BUG-110).
     **HTTP-only sites (owner-approved 2026-10-15):** a normal tab's HTTPS-only
     failure shows a local warning with the origin and **Allow HTTP until browser
     restart (normal tabs)**. A tap allows that origin in other normal tabs/reloads

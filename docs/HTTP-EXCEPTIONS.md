@@ -46,6 +46,27 @@ cookie/profile format changed. The attempted private container workaround was
 removed after it failed: this permission forcibly strips both privateBrowsingId
 and userContextId. Private browsing still uses its existing native private mode.
 
+## Local-network devices (BUG-110, 2026-11-30)
+
+A second, separate HTTP path exists for routers and other local devices, ported from
+desktop BUG-136. It does **not** use the HTTPS-only exception above: Gecko already
+leaves private IP addresses un-upgraded (`dom.security.https_only_mode.upgrade_local`
+default false), so `http://192.168.88.1/` loads as typed.
+
+- A typed bare address still opens as HTTPS. When a top-level `https:` load to a local
+  host fails with refused, reset, timeout, interrupt or `ERROR_SECURITY_SSL`, the
+  failure notice shows **Open over HTTP** (`LocalNetwork.httpFallback`). The tab loads
+  its own stored address; nothing goes out in plaintext before that tap. Certificate
+  errors, public hosts, `http:` failures and private tabs get no offer.
+- A local name that Gecko does upgrade (for example `router.lan`) can still end in the
+  HTTPS-only warning document above.
+- Android 17 additionally blocks the app's local-network sockets until the user grants
+  `ACCESS_LOCAL_NETWORK` (Nearby devices). Gecko then reports
+  `ERROR_LOCAL_NETWORK_ACCESS_DENIED` (195); the notice offers **Allow**, which opens
+  Android's prompt. This is a system permission for the whole app, not a per-origin
+  browsing exception. Gecko's own LNA prompt for pages reaching local devices
+  (`PERMISSION_LOCAL_NETWORK_ACCESS`) is still answered with deny.
+
 ## Fixture commands
 
 Run the existing Shield (8711/8712), panel (8713), updates (8714) and permission

@@ -1,8 +1,60 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-110`
+**Next free ID:** `BUG-111`
 
 **Open:** none. Engine/upstream gaps remain separately documented.
+
+### BUG-110 — Router and other local-network pages never load (engine error 195)
+- Found 2026-11-30 by the owner's request to bring desktop BUG-136 (home router login) to Android; high
+  (no device on the home network is reachable). Affects the daily release 0.1.13 and debug alike.
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app on GeckoView 161.0.20261118180411, targetSdk 37.
+  Router: the owner's home router at `192.168.88.1` (HTTP only; port 443 refused).
+- Status: **Verified/Closed** 2026-12-01 in debug. **Owner-confirmed PASS** on the real router: "we are good on
+  the router log in now!", with a screenshot of the home router login page at `http://192.168.88.1/`, "Not secure ·
+  HTTP connection is not encrypted", Horizon Shield on · Strict. The daily release 0.1.13 does not have the
+  fix until it is rebuilt.
+- Repro: type `192.168.88.1` (opens `https://192.168.88.1/`), or open `http://192.168.88.1/`.
+- Expected (Brave, desktop VOID HORIZON 0.1.14+): the router's login page, over HTTP after an explicit choice.
+- Actual: a blank page for about 40 s, then "This page couldn't load (engine error 195)" with only
+  Retry/Dismiss, for both schemes (`logs\router-https-before-2.png`, `logs\router-http-before-2.png`, local only).
+- Evidence: 195 is `WebRequestError.ERROR_LOCAL_NETWORK_ACCESS_DENIED` (GeckoView 161 API). From the PC the
+  router answers on 80 and refuses 443. The phone defines `android.permission.ACCESS_LOCAL_NETWORK`
+  (dangerous, group NEARBY_DEVICES); the app does not request it. Android documentation: local network
+  protection is enforced from Android 17 for apps targeting 37, and blocked TCP connections typically time
+  out. Gecko's own LNA exempts top-level navigations (`network.lna.allow_top_level_navigation` true in
+  `FIREFOX_161_0_BUILD1`).
+- Root cause (two layers): (1) Android 17 local network protection blocks all of the app's traffic to
+  local addresses until the user grants Nearby devices / `ACCESS_LOCAL_NETWORK`; the app never asks.
+  (2) Same as desktop BUG-136: a typed bare address opens as HTTPS, and nothing offers HTTP when an
+  HTTP-only local device refuses TLS (the existing HTTP warning only handles `ERROR_HTTPS_ONLY`).
+- Affected files: `AndroidManifest.xml`, new `browser/LocalNetwork.kt`, `browser/LoadFailure.kt`,
+  `browser/BrowserTab.kt`, `ui/BrowserScreen.kt`, `res/values/strings.xml`; tests `LocalNetworkTest` (new),
+  `LoadFailureTest`, `LoadErrorTest`, `FoundationLaunchTest`; `tools/release/audit_release.py`.
+- Fix (patch script `tools/patches/BUG-110-local-network.py`; replay: already applied, no writes):
+  - The manifest declares `ACCESS_LOCAL_NETWORK` (Android 17 runtime permission, Nearby devices); it is
+    added to the reviewed permission sets of `FoundationLaunchTest` and the release audit. Nothing asks at
+    startup: error 195 becomes `LoadFailure.LOCAL_NETWORK`, and when Android 17+ has not granted access the
+    notice explains it and offers **Allow**. Only that tap opens Android's prompt (`CaptureRuntime`, like
+    camera/location); once granted, the failed address loads again. A refusal changes the notice to the
+    Settings path. With access granted, a 195 is reported as an engine block. Gecko's own LNA permission
+    (pages reaching local devices) stays denied as before.
+  - `LocalNetwork.httpFallback()` (desktop BUG-136 rules): only a failed top-level `https:` load to a local
+    host (RFC 1918, 127/8, 169.254/16, `::1`, `fc00::/7`, `fe80::/10`, single-label names, `localhost`,
+    `.local`, `.lan`, `.home`, `.home.arpa`, `.internal`, `.localdomain`) with a no-TLS error (refused, reset,
+    timeout, interrupt, `ERROR_SECURITY_SSL`). Certificate errors, public sites, `http:` and private tabs get
+    no offer. The notice shows **Open over HTTP**; the tab loads its own stored address. A failed HTTP
+    attempt ends with the plain error. Once visited, history completes `http://192.168.88.1/` directly.
+- Verification 2026-11-30/12-01: **automated PASS** lint 0 errors (no new warnings), 175/175 JVM (6 new).
+  **device PASS (agent-observed)** via `run_phone_suite.py --class-name`: `LoadErrorTest` 2/2 (new: refused
+  local HTTPS offers HTTP once, HTTP failure ends plain), `FoundationLaunchTest` 3/3, profile unchanged
+  both times (`logs\bug110-*`). On the real router the debug app showed the Allow notice after about 40 s
+  (`logs\router-after-1.png`, local only). **Owner-confirmed PASS**: the router login page over HTTP in the debug
+  app (owner screenshot above). Afterwards `dumpsys package` showed `ACCESS_LOCAL_NETWORK: granted=true`
+  with `USER_SET` for the debug app, and the debug app in front. Whether a login was completed was not
+  stated.
+- Limit: before access is granted, the first attempt waits for Android's TCP timeout (about 40 s) before the
+  notice appears; Android gives the app no earlier signal for a blocked connection.
+- Fixing commit: `29288bc`.
 
 ### BUG-109 — Mobile `m.` sites are never suggested or completed (`you` finds nothing for m.youtube.com)
 - Found 2026-11-26 by the owner, on the first real try of inline completion (debug, branch
