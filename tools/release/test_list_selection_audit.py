@@ -20,8 +20,9 @@ class SelectionAuditTest(unittest.TestCase):
             {'path': '/ok/media-report?run=sel-media&ev=tick&paused=false&t=' + t} for t in ('1.0', '3.0')
         ] + [{'path': '/ok/media-report?run=sel-media&ev=pause'}]
         lists = [{'scenario': scenario, 'file': file, 'method': 'GET'} for scenario, files in (
-            ('ok-209901010021', ['easyprivacy.txt']), ('ok-209901010022', ['easylist.txt']),
-            ('ok-209901010023', ['easylist.txt', 'fanboy-annoyance.txt'])) for file in files]
+            ('ok-209901010021', ['easyprivacy.txt', 'ublock-filters.txt']),
+            ('ok-209901010022', ['easylist.txt', 'ublock-filters.txt']),
+            ('ok-209901010023', ['easylist.txt', 'fanboy-annoyance.txt', 'ublock-filters.txt'])) for file in files]
         return requests, lists
 
     def test_complete_evidence(self):
@@ -38,6 +39,10 @@ class SelectionAuditTest(unittest.TestCase):
         self.assertTrue(audit(requests, lists + [{'scenario':'ok-209901010021','file':'easylist.txt','method':'GET'}]))
         self.assertTrue(audit(requests + [{'path':'/ok/media-report?run=sel-media&ev=pause'}], lists))
         self.assertTrue(audit(requests + [{'path':'/media-bg.html?run=sel-media'}], lists))
+
+    def test_missing_ublock_filters_download_fails(self):
+        requests, lists = self.rows()
+        self.assertTrue(audit(requests, [row for row in lists if row['file'] != 'ublock-filters.txt']))
 
 
 if __name__ == '__main__':

@@ -152,7 +152,8 @@ def main():
         popup_bytes = (shield / popup_name).read_bytes()
         require(hashlib.sha256(popup_bytes).hexdigest() == popup.get("sha256"), "Pop-up rule digest mismatch")
         require(popup_bytes == (ROOT / "app/src/main/assets/shield" / popup_name).read_bytes(), "Pop-up rule overlay mismatch")
-        require(b"/popup-ad/" not in popup_bytes and popup.get("rules", 0) > 1000, "Pop-up rules missing or fixture rule leaked")
+        # EasyList alone brings ~2,750 pop-up rules; uBlock filters (always on) ~100.
+        require(b"/popup-ad/" not in popup_bytes and popup.get("rules", 0) > 50, "Pop-up rules missing or fixture rule leaked")
         update = recipe["update"]
         require(not update.get("fixtureSources") and update["inputs"].get("extra") is None, "Recipe contains fixture inputs")
         require(2 <= len(update["sources"]) <= 4 and all(reviewed(s) for s in update["sources"]) and
