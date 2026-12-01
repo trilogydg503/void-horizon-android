@@ -2380,7 +2380,9 @@ Previous milestones retained:
     30/31 audits at run time; `list_selection` failed only because its expected download plans lacked
     `ublock-filters.txt`. After `shield-ublock-selection-audit.py` it **PASS**es on the same run's server log
     (5 request scenarios, 3 exact plans). `--restart-only` 1/1. Profile unchanged every run.
-  - **owner-confirmed:** Light-theme look in the debug app was shown via screenshots only, not yet owner-checked.
+  - **owner-confirmed PASS (Appearance):** "Light and system default works." **Owner decision:** "I'm happy!"
+    with `ublockorigin.github.io` as the uBlock filters update host. Not yet stated: Shield 0.6.0 on the
+    owner's real sites.
   - **YouTube canary (Layer 2), device PASS:** the first attempt was stopped by Claude Code for low PC memory.
     The owner said "go, rerun the YouTube canary", and the rerun at 10:30 on `e388435` gave **5/5 PASS** (0 FAIL,
     0 INCONCLUSIVE). Lists: bundled EasyList/EasyPrivacy 202612011647, uBlock filters 202612011624, YouTube
@@ -4371,6 +4373,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-01 late:** owner: "1. Light and system default works. 2. I'm happy! 3. Merge to main and then do the
+  $popup rules next. Build the daily app last". Items (1), (3) and (4) of the entry below are answered; the
+  real-site Shield check is still open.
 - **2026-12-01 evening:** (1) ~~rerun the YouTube canary~~ done, 5/5 PASS. (2) In the debug app: try
   Appearance Light / System default, and browse your usual sites with Shield 0.6.0 (ads, anti-adblock walls,
   anything broken). (3) Confirm the new list-update host `ublockorigin.github.io` (requested with the uBlock

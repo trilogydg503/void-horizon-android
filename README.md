@@ -12,8 +12,8 @@ application IDs, profiles, signing keys or network settings.
 **2026-12-01 Horizon Shield 0.6.0 — uBlock filters (debug app; branch `claude/theme-and-shield`):** the
 desktop's newer Shield (desktop BUG-143) on Android. **uBlock filters** (uBlockOrigin/uAssets, GPL-3.0) is now
 in Balanced and Strict next to EasyList/EasyPrivacy (and Fanboy's in Strict). It updates in the app from
-`https://ublockorigin.github.io/uAssets/filters/filters.min.txt` like the other lists (new host, owner
-request). Its scriptlets now run on **any site** a rule names, not only YouTube, before the page's own
+`https://ublockorigin.github.io/uAssets/filters/filters.min.txt` like the other lists (new host,
+owner-approved 2026-12-01). Its scriptlets now run on **any site** a rule names, not only YouTube, before the page's own
 scripts; they follow **Off for this site** and work in private tabs. Procedural hiding (`#?#`, such as
 `:has-text()`) is applied instead of dropped. YouTube stays governed by the reviewed YouTube subset and
 **Remove YouTube video ads**: uBlock filters' own YouTube rules are left out. Each list must block its own
@@ -23,6 +23,7 @@ Not yet: `$popup` rules (desktop BUG-141). The daily app 0.1.13 gets it with the
 **2026-12-01 Appearance (debug app; branch `claude/theme-and-shield`):** **Appearance** in the top bar
 chooses **Dark** (default), **Light** or **System default**. The app's colours and websites' own
 light/dark styles switch at once, without reloading pages; System default follows the phone.
+Owner-confirmed in the debug app.
 
 **2026-12-01 Paste and go (debug app; branch `claude/router-lan-access`):** long-press the address bar
 and choose **Paste and go** to open a copied link, or search for copied text, in one step, as on
@@ -1025,7 +1026,7 @@ default** and will become a visible opt-in. The only hosts the engine may
 contact on its own are `firefox.settings.services.mozilla.com`,
 `firefox-settings-attachments.cdn.mozilla.net` and
 `content-signature-2.cdn.mozilla.net`; Horizon Shield itself contacts only
-`easylist.to` (owner-approved 2026-10-14) and `ublockorigin.github.io` (uBlock filters, owner request
+`easylist.to` (owner-approved 2026-10-14) and `ublockorigin.github.io` (uBlock filters, owner-approved
 2026-12-01) for list updates. GeckoView is bundled, so the project
 ships engine security updates itself — `.\tools\gecko\Get-GeckoRelease.ps1`
 and the Gecko bump routine in `AGENTS.md` §10A / `CLAUDE.md`.

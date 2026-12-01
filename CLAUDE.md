@@ -262,7 +262,8 @@ start a Chromium fork.
   `firefox-settings-attachments.cdn.mozilla.net`,
   `content-signature-2.cdn.mozilla.net`; plus `easylist.to` for Horizon
   Shield's EasyList/EasyPrivacy updates (owner decision 2026-10-14: automatic
-  while the app is open + Check now, switchable). User-initiated only: `maven.mozilla.org`
+  while the app is open + Check now, switchable), and `ublockorigin.github.io` for
+  uBlock filters (owner decision 2026-12-01, same rules). User-initiated only: `maven.mozilla.org`
   for the New Tab "Check for engine update" tap (owner decision 2026-10-23); never on
   startup/idle, so not in the self-traffic tool's default approved list. Any other host or
   collection needs owner approval before it ships.

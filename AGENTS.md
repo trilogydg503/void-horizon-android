@@ -329,7 +329,8 @@ Engine self-traffic policy:
   `firefox-settings-attachments.cdn.mozilla.net`,
   `content-signature-2.cdn.mozilla.net`; and, for Horizon Shield's own list
   updates (owner decision 2026-10-14: automatic while the app is open + Check
-  now, switchable), `easylist.to` (EasyList/EasyPrivacy, HTTPS, no cookies).
+  now, switchable), `easylist.to` (EasyList/EasyPrivacy, HTTPS, no cookies) and,
+  by owner decision 2026-12-01, `ublockorigin.github.io` (uBlock filters only, same rules).
   User-initiated only (owner decision 2026-10-23): `maven.mozilla.org` for the
   New Tab "Check for engine update" tap (one anonymous GET of GeckoView's
   `maven-metadata.xml`). It is never contacted on startup or idle, so it stays
