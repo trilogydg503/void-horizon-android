@@ -16,6 +16,7 @@ and level has its own update/rollback slots. The uBO subset always stays include
 | EasyList | `https://easylist.to/easylist/easylist.txt` | yes |
 | EasyPrivacy | `https://easylist.to/easylist/easyprivacy.txt` | yes |
 | Fanboy's Annoyance List (Strict only, 2026-10-29) | `https://easylist.to/easylist/fanboy-annoyance.txt` | yes, only while Strict is on ([SHIELD-STRICT.md](SHIELD-STRICT.md)) |
+| uBlock filters (Balanced and Strict, 2026-12-01, Shield 0.6.0) | `https://ublockorigin.github.io/uAssets/filters/filters.min.txt` | yes; always part of the set (no switch yet) |
 | uBlock filters (YouTube subset) + uBO resources | pinned in the build (`tools/shield/update-ubo.ps1`) | no — ships with each app build |
 | Debug fixture rules | `tools/shield/lists/debug-fixture-test.txt` | no — debug builds only |
 
@@ -42,7 +43,9 @@ Release builds have none, and the background refuses that channel there.
   normal schedule, so the choice holds.
   There are no background jobs, wake locks or foreground services; nothing
   runs while the app is closed. Instrumented test runs suspend automatic checks.
-- Typical cost: one check per 4 days of use; both lists are downloaded in full
+- Second host since 2026-12-01 (owner request, desktop BUG-143 parity): `ublockorigin.github.io`
+  (GitHub Pages) for uBlock filters, with the same fetch settings, bounds and schedule.
+- Typical cost: one check per 4 days of use; every enabled list is downloaded in full
   each time (no conditional request yet; see Limits).
 
 ## Pipeline (extension: `tools/shield/src/updates.js`, `update-worker.js`, `list-update.js`)
@@ -54,14 +57,23 @@ Release builds have none, and the background refuses that channel there.
    decisions never wait for a parse:
    - strict UTF-8 decoding;
    - an Adblock header whose `! Title:` equals the expected list and a valid
-     12-digit `! Version:`;
+     12-digit `! Version:`; uBlock filters has no `! Version:`, so its version is
+     its `! Last modified:` time in UTC (yyyyMMddHHmm), and a list of the wrong
+     format is refused as a bad header;
+   - the build's list recipe (`src/list-text.js`): uBlock `!#if` blocks resolved for
+     Firefox on Android, procedural `#?#` rules kept as extended rules, `##^` and
+     `$replace=` dropped, scriptlet arguments percent-encoded, and uBlock filters'
+     own YouTube rules left out;
    - never older than the active list (refused), and identical versions mean
      "up to date" with no parse;
-   - downloaded `+js(trusted-…)` scriptlet rules are removed. Trusted scriptlets
-     may only come from the bundled uBO subset;
+   - downloaded `+js(trusted-…)` scriptlet rules are removed, except in uBlock
+     filters itself (uBlock's own list, as in uBlock Origin);
    - recombined with the bundled uBO subset, resources and debug extra in the
      same order as the build (`src/engine-compose.js`, shared with `build.mjs`);
    - rule counts must be between ½× and 4× the bundled engine's;
+   - each list must block **its own** canaries by itself (BUG-112): uBlock filters
+     also blocks the EasyList canary, so a gutted EasyList download would otherwise
+     pass the combined check;
    - the new engine must pass every canary in `tools/shield/update-canaries.json`
      (known ad/tracker URLs blocked; ordinary pages, CDNs and YouTube's player
      API allowed). The build refuses to write an engine that fails a canary too.

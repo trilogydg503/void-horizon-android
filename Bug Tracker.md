@@ -1,8 +1,76 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-111`
+**Next free ID:** `BUG-114`
 
-**Open:** none. Engine/upstream gaps remain separately documented.
+**Open:** BUG-113 (`$popup` rules dropped; next task). BUG-111 awaits the owner's real-site check.
+Engine/upstream gaps remain separately documented.
+
+### BUG-113 — `$popup` filter rules are dropped (desktop BUG-141 parity)
+- Found 2026-12-01 while porting desktop BUG-141/142/143; medium (pop-up and pop-under ads that EasyList and
+  uBlock filters name with `$popup` still open).
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Horizon Shield 0.6.0.
+- Status: **Open**.
+- Root cause: the Ghostery engine does not support the `$popup` option and drops those rules when it parses
+  a list; nothing else in Shield decides whether a new window may open.
+- Planned fix: keep `$popup` rules in a separate small engine; when a page opens a new window
+  (`onNewSession`), the app asks Shield for that engine's decision about the target URL (and about each
+  redirect inside the pop-up) before the window loads anything.
+
+### BUG-112 — Another list could hide a damaged EasyList update
+- Found 2026-12-01 by `FilterUpdateTest` (`nocanary-209901010003`) on the phone while adding uBlock filters;
+  high for list updates (a download with EasyList's Google ad rules removed was applied). Never shipped.
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Shield 0.6.0 work in progress.
+- Status: **Verified/Closed** 2026-12-01 (device evidence below).
+- Expected: the fixture list without its canary rules is refused (`FAILED`, reason `canary`).
+- Actual: `expected:<FAILED> but was:<UPDATED>` (`logs\shield-filterupdatetest`, local only).
+- Root cause: update canaries were only checked on the combined engine. uBlock filters blocks
+  `adsbygoogle.js` with its own `redirect=` rule, so the EasyList canary still passed.
+- Fix (patch script `tools/patches/shield-list-canaries.py`): each list must block its own canaries by itself,
+  in a network-only engine parsed from that list (`listCanaryFailures` in `src/list-update.js`), in the
+  update worker after the rule-count checks and in `build.mjs`. The combined engine still has to pass every
+  canary. New Node test builds a gutted EasyList with uBlock filters and shows the combined check accepts it
+  while the per-list check refuses it.
+- Fixing commit: `5cd348a`.
+- Verification: automated PASS (`npm test` 104/104); device PASS: `FilterUpdateTest` 8/8 on the phone
+  (`logs\shield3-filterupdatetest`), including `nocanary` (refused) and `truncated` (still `too-few-rules`).
+
+### BUG-111 — Shield lacked uBlock filters; list scriptlets only ran on YouTube; `#?#` rules were dropped
+- Found 2026-12-01 by the owner's request to bring the desktop's newer Horizon Shield (desktop BUG-142/143) to
+  Android; medium (ads and anti-adblock walls that uBlock Origin handles stayed on many sites).
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Horizon Shield 0.5.1 → 0.6.0.
+- Status: **Fixed — awaiting verification** (device PASS on fixtures; owner check on real sites pending).
+- Root cause: (1) only uBlock's YouTube subset was bundled. (2) Scriptlets were registered statically for a
+  fixed host list, so a list's `example.com##+js(…)` never ran elsewhere. (3) Ghostery rejects `#?#` lines,
+  so procedural rules (`:has-text()`) in EasyList and uBlock filters were lost. (4) uBlock `!#if` blocks were
+  not resolved. Also hardened: Ghostery pastes scriptlet arguments into a template literal without escaping
+  the backtick, so every list scriptlet argument is now percent-encoded (`toGhosteryScriptlet`) and can never
+  become code; `trusted-` scriptlets only come from uBlock's own list.
+- Affected files: `tools/shield/src/list-text.js` (new), `build.mjs`, `src/background.js`, `src/updates.js`,
+  `src/update-worker.js`, `src/list-update.js`, `update-lists.ps1`, `lists/SOURCES.json`,
+  `lists/ublock-filters.txt` (new), tests; app assets under `app/src/{main,debug}/assets/shield/`;
+  `tools/release/audit_release.py`, `tools/spike/Watch-UidSockets.ps1`, `tools/licenses/make_notices.py`,
+  `notices.json`; phone tests `SiteScriptletTest` (new), `EngineStartupTest`, `ListSelectionTest`.
+- Fix (patch scripts `tools/patches/shield-ublock-filters.py`, `shield-ublock-filters-app.py`,
+  `shield-procedural-fixture.py`):
+  - uBlock filters (uAssets `filters.min.txt`, GPL-3.0) is in every Balanced/Strict set and updated in the app
+    from `ublockorigin.github.io` (new approved host, owner request). Its version is its `! Last modified:`.
+  - One list recipe (`list-text-1`) for the build and the updater: `!#if` resolved for Firefox on Android,
+    `#?#` → extended `##`, `##^` and `$replace=` dropped, uBlock filters' own YouTube rules removed (YouTube
+    keeps the reviewed subset and the Remove YouTube video ads switch).
+  - Site scriptlets: at each main-frame request the background registers that host's scriptlets
+    (`MAIN` world, document start, per cookie store, at most 64 hosts, LRU), skipping YouTube, the static
+    hosts and Off sites; private registrations go when the last private page closes.
+  - YouTube regression attribution is judged on the EasyList family plus the YouTube subset, as desktop does;
+    the shipped engine still has to block every case.
+- Fixing commit: `5cd348a`.
+- Verification so far: automated PASS (`npm test` 104/104, lint 0 errors, JVM 182/182); device PASS:
+  `SiteScriptletTest` 2/2 (scriptlet: first visit ran, Off missing, back on ran, private ran; procedural
+  `:has-text()` rule: only the sponsored card hidden, shown again with Off, hidden again when back on;
+  `logs\shield4-sitescriptlet`), `ScriptletTest` 2/2,
+  `EngineStartupTest` 2/2, `ListSelectionTest` 4/4, `StrictModeTest` 4/4, `FilterUpdateTest` 8/8; full phone
+  suite 277/277 with 31/31 audits (`list_selection` re-evaluated on the same run's log after its download
+  plans gained `ublock-filters.txt`) and restart 1/1. NOT RUN: YouTube canary (stopped by Claude Code for low
+  PC memory), fresh-profile self-traffic watch. Pending: owner check on real sites.
 
 ### BUG-110 — Router and other local-network pages never load (engine error 195)
 - Found 2026-11-30 by the owner's request to bring desktop BUG-136 (home router login) to Android; high

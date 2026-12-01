@@ -9,6 +9,21 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-01 Horizon Shield 0.6.0 — uBlock filters (debug app; branch `claude/theme-and-shield`):** the
+desktop's newer Shield (desktop BUG-143) on Android. **uBlock filters** (uBlockOrigin/uAssets, GPL-3.0) is now
+in Balanced and Strict next to EasyList/EasyPrivacy (and Fanboy's in Strict). It updates in the app from
+`https://ublockorigin.github.io/uAssets/filters/filters.min.txt` like the other lists (new host, owner
+request). Its scriptlets now run on **any site** a rule names, not only YouTube, before the page's own
+scripts; they follow **Off for this site** and work in private tabs. Procedural hiding (`#?#`, such as
+`:has-text()`) is applied instead of dropped. YouTube stays governed by the reviewed YouTube subset and
+**Remove YouTube video ads**: uBlock filters' own YouTube rules are left out. Each list must block its own
+check requests by itself before an update is applied. The APK grows by about 11 MB (engines ~29 → ~40 MB).
+Not yet: `$popup` rules (desktop BUG-141). The daily app 0.1.13 gets it with the next rebuild.
+
+**2026-12-01 Appearance (debug app; branch `claude/theme-and-shield`):** **Appearance** in the top bar
+chooses **Dark** (default), **Light** or **System default**. The app's colours and websites' own
+light/dark styles switch at once, without reloading pages; System default follows the phone.
+
 **2026-12-01 Paste and go (debug app; branch `claude/router-lan-access`):** long-press the address bar
 and choose **Paste and go** to open a copied link, or search for copied text, in one step, as on
 desktop. Owner-confirmed in the debug app. The daily app 0.1.13 gets it with the next rebuild.
@@ -664,7 +679,12 @@ saved-profile hashes unchanged.
   lists, and a damaged saved update falls back to the previous one, then to the
   bundled lists. Details: [`docs/FILTER-UPDATES.md`](docs/FILTER-UPDATES.md).
   Strict (Fanboy's Annoyance List) is opt-in in the panel ([`docs/SHIELD-STRICT.md`](docs/SHIELD-STRICT.md)).
-  Not yet: scriptlets for other sites, per-list on/off switches.
+  **uBlock filters (Shield 0.6.0):** uBlockOrigin/uAssets' main list (GPL-3.0) is in both modes and
+  updates from `ublockorigin.github.io` with the other lists. Its scriptlets run on any site its rules
+  name (registered at the page's own request, before the page's scripts; percent-encoded arguments, and
+  `trusted-` scriptlets only from uBlock's own list), following Off for this site; procedural `#?#`
+  rules hide elements. Its YouTube rules are left out (YouTube uses the reviewed subset above).
+  Not yet: `$popup` rules, a switch for uBlock filters.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**. A missing site-control connection also
   times out; that explicit choice can release the pending page (BUG-013).
@@ -820,6 +840,9 @@ Sharing a link from a real app (the shared-link card) is **owner-confirmed**
   previous/next (wraps), match case and close; matches in frames count too. Local only,
   never stored; closes on navigation, tab switch and Back. Details:
   [`docs/FIND-IN-PAGE.md`](docs/FIND-IN-PAGE.md).
+- **Appearance:** **Appearance** in the top bar: **Dark** (default), **Light** or **System
+  default**. It sets the app's colours and the light/dark preference websites see; open pages
+  switch without reloading. Saved locally.
 
 Not yet: background-safe/resumable long downloads, site notifications, picture-in-picture,
 bookmark import/export and folders. The media card's app icon is the VOID
@@ -1002,7 +1025,8 @@ default** and will become a visible opt-in. The only hosts the engine may
 contact on its own are `firefox.settings.services.mozilla.com`,
 `firefox-settings-attachments.cdn.mozilla.net` and
 `content-signature-2.cdn.mozilla.net`; Horizon Shield itself contacts only
-`easylist.to` for list updates (owner-approved 2026-10-14). GeckoView is bundled, so the project
+`easylist.to` (owner-approved 2026-10-14) and `ublockorigin.github.io` (uBlock filters, owner request
+2026-12-01) for list updates. GeckoView is bundled, so the project
 ships engine security updates itself — `.\tools\gecko\Get-GeckoRelease.ps1`
 and the Gecko bump routine in `AGENTS.md` §10A / `CLAUDE.md`.
 
@@ -1157,7 +1181,8 @@ Debug APK output: `app\build\outputs\apk\debug\app-debug.apk`.
   again. A copied picture is shared only through a temporary read grant to the app that
   pastes it. A private copy is deleted when the last private tab closes.
 - The engine's own traffic is limited to the three approved Mozilla Remote
-  Settings hosts (certificate revocation, tracker lists, signatures). Check it
+  Settings hosts (certificate revocation, tracker lists, signatures). Horizon
+  Shield's list updates add `easylist.to` and `ublockorigin.github.io`. Check it
   on the phone with
   `.\tools\spike\Watch-UidSockets.ps1 -Package com.voidhorizon.browser.debug -Launch`.
 - Cloud backup and device-to-device transfer exclude all app data.

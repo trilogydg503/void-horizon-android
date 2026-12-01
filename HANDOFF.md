@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-01 evening — Claude Code: merge, Appearance theme, Horizon Shield 0.6.0 (uBlock filters)** (owner:
+  "merge the last work to main. Then lets add light, dark mode with system default setting. Then the newer VOID
+  HORIZON shield with the ublock filters in."). `main` was fast-forwarded to **`ebd5ceb`** (BUG-110 + Paste and
+  go), no merge commit, nothing pushed. New branch **`claude/theme-and-shield`** off it: Appearance
+  **`5853496`**, then Shield 0.6.0 **`5cd348a`** (latest implementation).
+  **Not merged into `main`.** Debug app only; daily stays 0.1.13. Open: BUG-113 (`$popup`), BUG-111 awaits the
+  owner's real-site check; next free **BUG-114**. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-01 later — Paste and go in debug, owner-confirmed** ("go, Paste and go works"). Same branch
   **`claude/router-lan-access`**, latest implementation **`baaaa1d`** on top of BUG-110 (`29288bc`). **Not merged
   into `main`**; daily stays 0.1.13 without either change. Open bugs: none; next free **BUG-111**. The ensuing
@@ -839,6 +847,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-01 evening:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app (0.6.0 Shield source)
+  installed over by `run_phone_suite.py`, profile unchanged every run; debug Appearance left on **Dark**. The
+  YouTube canary run was **stopped by Claude Code for low PC memory** (about 4 of 23 GB free); the canary app
+  `com.voidhorizon.browser.canary` is not running and may still hold that run's throwaway data (the next
+  canary run clears it first). No reverse mappings left. Daily 0.1.13 untouched.
+
 - **2026-12-01:** USB Pixel 9a, Android 17 / SDK 37, 78–80%, USB powered, on the owner's home Wi-Fi with the
   home router at `192.168.88.1`. Debug app (0.1.13-debug, source `29288bc` plus tests) installed over by
   `run_phone_suite.py`, profile unchanged. The owner granted the debug app **Nearby devices**
@@ -1222,6 +1236,28 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-01 evening, Appearance (`5853496`):** **Appearance** button in the top bar → Dark (default) / Light /
+  System default (`engine/AppearanceSettings.kt`, `ui/AppearanceButton.kt`, light palette in `Theme.kt`, window
+  and system bars follow). Gecko's `preferredColorScheme` switches open pages live; GeckoView ignores the
+  builder value at startup, so `attach()` re-announces the saved choice. Patch `tools/patches/appearance-theme.py`.
+- **2026-12-01 evening, Horizon Shield 0.6.0 (desktop BUG-142/143 parity; BUG-111, BUG-112):**
+  - **uBlock filters** (`tools/shield/lists/ublock-filters.txt`, uAssets `filters.min.txt`, GPL-3.0) in every
+    Balanced/Strict set, updated in the app from `ublockorigin.github.io` (**new self-initiated host**, added on
+    the owner's request; release audit, `Watch-UidSockets.ps1` and notices updated). Version = `! Last modified:`.
+  - One list recipe `src/list-text.js` (`list-text-1`) for build and updater: `!#if` resolved (Firefox Android),
+    `#?#` → extended `##`, `##^`/`$replace=` dropped, scriptlet args percent-encoded (Ghostery backtick
+    hardening), `trusted-` only from uBlock's own list, uBlock filters' YouTube rules removed.
+  - Site scriptlets: `background.js` registers a host's scriptlets at its main-frame request (MAIN world,
+    document_start, per cookie store, LRU 64, not YouTube/static hosts/Off sites).
+  - BUG-112: per-list update canaries (`listCanaryFailures`), because uBlock filters masked a gutted EasyList.
+  - YouTube Layer 1 attribution judged on the EasyList family + subset (as desktop); the shipped engine must
+    still block every case. Engines grew ~29 → ~40 MB (debug APK 226.5 MB). Manifest 0.5.1 → 0.6.0.
+  - Patches: `shield-ublock-filters.py`, `shield-list-canaries.py`, `shield-ublock-filters-app.py`,
+    `shield-procedural-fixture.py`, `shield-ublock-selection-audit.py` (apply in that order; each replays clean
+    on its own, but `shield-ublock-filters.py` no longer replays after `shield-list-canaries.py` changed one of
+    its lines).
+  - Not done: `$popup` rules (BUG-113), a switch for uBlock filters.
 
 - **2026-12-01 later:** **Paste and go** (desktop `76d2d83`). `Modifier.appendTextContextMenuComponents` on the
   address field adds the item to Android's text toolbar (Compose foundation 1.12.1, new context menu on by
@@ -2334,6 +2370,19 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-01 evening, Appearance + Shield 0.6.0:**
+  - **automated PASS:** lint 0 errors; 182/182 JVM (`AppearanceThemeTest` 3 new); `npm test` 104/104 (includes
+    YouTube Layer 1 on the bundled and cached lists, `list-text.test.mjs` 8 new, per-list canary test).
+  - **device PASS (agent-observed):** `AppearanceTest` 1/1 (startup scheme + live Light/Dark/System without
+    reload). `SiteScriptletTest` 2/2 (`logs\shield4-sitescriptlet`), `FilterUpdateTest` 8/8
+    (`logs\shield3-filterupdatetest`). Full `run_phone_suite.py --output logs\shield-full-2`: **277/277**,
+    30/31 audits at run time; `list_selection` failed only because its expected download plans lacked
+    `ublock-filters.txt`. After `shield-ublock-selection-audit.py` it **PASS**es on the same run's server log
+    (5 request scenarios, 3 exact plans). `--restart-only` 1/1. Profile unchanged every run.
+  - **owner-confirmed:** Light-theme look in the debug app was shown via screenshots only, not yet owner-checked.
+  - **NOT RUN:** YouTube canary (Layer 2): started, then **stopped by Claude Code for low PC memory**. Not rerun
+    without the owner. Fresh-profile self-traffic watch with the new `ublockorigin.github.io` host. Release audit.
 
 - **2026-12-01 later, Paste and go:** **automated PASS** lint 0 errors (warnings unchanged), 179/179 JVM
   (`PasteAndGoTest` 4 new), patch replay no writes. **device PASS (agent-observed):** `run_phone_suite.py
@@ -4065,6 +4114,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-01 evening:** new **BUG-111** (no uBlock filters / scriptlets only on YouTube / `#?#` dropped) Fixed —
+  awaiting verification (owner real-site check); **BUG-112** (another list hid a damaged EasyList update; caught
+  before commit) Verified/Closed; **BUG-113** (`$popup` dropped) Open. Next free **BUG-114**.
+
 - **2026-12-01:** new **BUG-110** (router / local-network pages, error 195), fixed in `29288bc`,
   Verified/Closed. Open: none. Next free **BUG-111**. The daily 0.1.13 still has it until rebuilt.
 
@@ -4313,6 +4366,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-01 evening:** (1) say "go" to rerun the YouTube canary (`.\tools\canary\Invoke-YouTubeCanary.ps1`,
+  about 15 min, muted) once the PC has memory to spare; it was stopped for low memory. (2) In the debug app: try
+  Appearance Light / System default, and browse your usual sites with Shield 0.6.0 (ads, anti-adblock walls,
+  anything broken). (3) Confirm the new list-update host `ublockorigin.github.io` (requested with the uBlock
+  filters ask; recorded as the owner's request). (4) Merge `claude/theme-and-shield` into `main` and a daily
+  rebuild (signing gate) when you want it.
 
 - **2026-12-01 later:** (1) merge `claude/router-lan-access` (BUG-110 + Paste and go) into `main`; (2) rebuild
   daily (signing gate; run the full phone suite and release gates first).
@@ -4692,6 +4752,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-01 evening:** BUG-113, **`$popup` rules** (desktop BUG-141), the last part of the owner's "newer
+shield" ask. Acceptance: `$popup` rules from EasyList/uBlock filters are kept in a separate small engine (built
+and updated with the others); a page-opened window (`onNewSession`) whose target, or a redirect inside it,
+matches is not opened, and the Shield panel counts it; ordinary `target=_blank` links and user-opened tabs
+still work; Off for this site disables it; private tabs too. Node tests plus a phone test with a fixture
+pop-up. First rerun the YouTube canary if the owner agrees.
 
 **2026-12-01 later:** Paste and go is done. If asked: merge, then the release gate and daily rebuild (full
 `run_phone_suite.py`, `npm test`, canary, `audit_release.py` now expects `ACCESS_LOCAL_NETWORK`). Remaining
