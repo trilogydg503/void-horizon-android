@@ -849,9 +849,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 - **2026-12-01 evening:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app (0.6.0 Shield source)
   installed over by `run_phone_suite.py`, profile unchanged every run; debug Appearance left on **Dark**. The
-  YouTube canary run was **stopped by Claude Code for low PC memory** (about 4 of 23 GB free); the canary app
-  `com.voidhorizon.browser.canary` is not running and may still hold that run's throwaway data (the next
-  canary run clears it first). No reverse mappings left. Daily 0.1.13 untouched.
+  first YouTube canary run was stopped by Claude Code for low PC memory; the owner-approved rerun completed
+  (the canary app's own data is cleared by the script before and after). No reverse mappings left. Daily
+  0.1.13 untouched.
 
 - **2026-12-01:** USB Pixel 9a, Android 17 / SDK 37, 78–80%, USB powered, on the owner's home Wi-Fi with the
   home router at `192.168.88.1`. Debug app (0.1.13-debug, source `29288bc` plus tests) installed over by
@@ -2381,8 +2381,12 @@ Previous milestones retained:
     `ublock-filters.txt`. After `shield-ublock-selection-audit.py` it **PASS**es on the same run's server log
     (5 request scenarios, 3 exact plans). `--restart-only` 1/1. Profile unchanged every run.
   - **owner-confirmed:** Light-theme look in the debug app was shown via screenshots only, not yet owner-checked.
-  - **NOT RUN:** YouTube canary (Layer 2): started, then **stopped by Claude Code for low PC memory**. Not rerun
-    without the owner. Fresh-profile self-traffic watch with the new `ublockorigin.github.io` host. Release audit.
+  - **YouTube canary (Layer 2), device PASS:** the first attempt was stopped by Claude Code for low PC memory.
+    The owner said "go, rerun the YouTube canary", and the rerun at 10:30 on `e388435` gave **5/5 PASS** (0 FAIL,
+    0 INCONCLUSIVE). Lists: bundled EasyList/EasyPrivacy 202612011647, uBlock filters 202612011624, YouTube
+    subset uAssets `36fc9f83ebcf`; Layer 1 34/34 on both the bundled and today's cached lists. Row in
+    `docs/YOUTUBE-CANARY.md`; output `logs\canary-shield060.txt`.
+  - **NOT RUN:** fresh-profile self-traffic watch with the new `ublockorigin.github.io` host; release audit.
 
 - **2026-12-01 later, Paste and go:** **automated PASS** lint 0 errors (warnings unchanged), 179/179 JVM
   (`PasteAndGoTest` 4 new), patch replay no writes. **device PASS (agent-observed):** `run_phone_suite.py
@@ -4367,8 +4371,7 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-01 evening:** (1) say "go" to rerun the YouTube canary (`.\tools\canary\Invoke-YouTubeCanary.ps1`,
-  about 15 min, muted) once the PC has memory to spare; it was stopped for low memory. (2) In the debug app: try
+- **2026-12-01 evening:** (1) ~~rerun the YouTube canary~~ done, 5/5 PASS. (2) In the debug app: try
   Appearance Light / System default, and browse your usual sites with Shield 0.6.0 (ads, anti-adblock walls,
   anything broken). (3) Confirm the new list-update host `ublockorigin.github.io` (requested with the uBlock
   filters ask; recorded as the owner's request). (4) Merge `claude/theme-and-shield` into `main` and a daily
@@ -4758,7 +4761,7 @@ shield" ask. Acceptance: `$popup` rules from EasyList/uBlock filters are kept in
 and updated with the others); a page-opened window (`onNewSession`) whose target, or a redirect inside it,
 matches is not opened, and the Shield panel counts it; ordinary `target=_blank` links and user-opened tabs
 still work; Off for this site disables it; private tabs too. Node tests plus a phone test with a fixture
-pop-up. First rerun the YouTube canary if the owner agrees.
+pop-up.
 
 **2026-12-01 later:** Paste and go is done. If asked: merge, then the release gate and daily rebuild (full
 `run_phone_suite.py`, `npm test`, canary, `audit_release.py` now expects `ACCESS_LOCAL_NETWORK`). Remaining

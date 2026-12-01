@@ -69,8 +69,9 @@ Engine/upstream gaps remain separately documented.
   `logs\shield4-sitescriptlet`), `ScriptletTest` 2/2,
   `EngineStartupTest` 2/2, `ListSelectionTest` 4/4, `StrictModeTest` 4/4, `FilterUpdateTest` 8/8; full phone
   suite 277/277 with 31/31 audits (`list_selection` re-evaluated on the same run's log after its download
-  plans gained `ublock-filters.txt`) and restart 1/1. NOT RUN: YouTube canary (stopped by Claude Code for low
-  PC memory), fresh-profile self-traffic watch. Pending: owner check on real sites.
+  plans gained `ublock-filters.txt`) and restart 1/1. YouTube canary 5/5 PASS (2026-12-01 10:30, `e388435`,
+  rerun after a first attempt was stopped for low PC memory). NOT RUN: fresh-profile self-traffic watch.
+  Pending: owner check on real sites.
 
 ### BUG-110 — Router and other local-network pages never load (engine error 195)
 - Found 2026-11-30 by the owner's request to bring desktop BUG-136 (home router login) to Android; high
