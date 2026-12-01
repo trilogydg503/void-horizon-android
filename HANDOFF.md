@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-01 later — Paste and go in debug, owner-confirmed** ("go, Paste and go works"). Same branch
+  **`claude/router-lan-access`**, latest implementation **`baaaa1d`** on top of BUG-110 (`29288bc`). **Not merged
+  into `main`**; daily stays 0.1.13 without either change. Open bugs: none; next free **BUG-111**. The ensuing
+  docs commit leaves a clean tree. This supersedes the "Agreed next: Paste and go" note below.
+
 - **2026-12-01 — Claude Code: BUG-110 router / local-network pages fixed in debug** (owner, after desktop work:
   "see what I can bring over. One thing for sure, log in on router pages like [my router]", then "Yes lets
   continue"). Branch **`claude/router-lan-access`** off clean `main` at `ea12d7d`, in the main checkout.
@@ -1218,6 +1223,14 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 3. What changed
 
+- **2026-12-01 later:** **Paste and go** (desktop `76d2d83`). `Modifier.appendTextContextMenuComponents` on the
+  address field adds the item to Android's text toolbar (Compose foundation 1.12.1, new context menu on by
+  default) only while the clip description has `text/*`; the clip is read only after the tap (item text, or
+  its URI; never `coerceToText`). New `browser/PasteAndGo.kt` cleans like desktop/Chromium and limits 4,096
+  chars; `BrowserTab.pasteAndGo` submits through `AddressInput`; new `TabNotice.PasteTooLong`. The first phone
+  run crashed: Android's ICU regex rejects `(?U)`, which the JVM accepts; the whitespace class is now spelled
+  out (caught before commit, so no tracker entry).
+
 - **2026-12-01:** desktop parity check, then BUG-110. Desktop features since late October that Android lacks:
   Paste and go (agreed next), Shield pop-up rules / `:has-text` / uBlock filters list in Balanced and Strict
   (BUG-141/142/143; needs an audit of what the Ghostery engine on Android already covers, owner approval of
@@ -2321,6 +2334,14 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-01 later, Paste and go:** **automated PASS** lint 0 errors (warnings unchanged), 179/179 JVM
+  (`PasteAndGoTest` 4 new), patch replay no writes. **device PASS (agent-observed):** `run_phone_suite.py
+  --output logs\paste-and-go-phone-2 --class-name com.voidhorizon.browser.PasteAndGoPhoneTest` 2/2 (first run
+  `logs\paste-and-go-phone` failed: the ICU regex error above), profile unchanged; real clipboard never
+  touched by the agent. Toolbar with an empty clipboard showed neither Paste nor Paste and go
+  (`logs\paste-and-go-menu*.png`, local only). **owner-confirmed PASS:** "Paste and go works" (position in the
+  menu not stated). NOT RUN: full phone suite and audits for this branch.
 
 - **2026-12-01, BUG-110:**
   - **automated PASS:** `Get-GeckoRelease.ps1` up to date (161.0.20261118180411); lint 0 errors, no new
@@ -4293,6 +4314,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-01 later:** (1) merge `claude/router-lan-access` (BUG-110 + Paste and go) into `main`; (2) rebuild
+  daily (signing gate; run the full phone suite and release gates first).
+
 - **2026-12-01:** (1) merge `claude/router-lan-access` into `main` when the owner says so; (2) rebuild daily
   (signing gate) to bring BUG-110 to the release app, where Android will ask for Nearby devices again
   (separate app). Earlier open items below are unchanged.
@@ -4668,6 +4692,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-01 later:** Paste and go is done. If asked: merge, then the release gate and daily rebuild (full
+`run_phone_suite.py`, `npm test`, canary, `audit_release.py` now expects `ACCESS_LOCAL_NETWORK`). Remaining
+desktop-parity candidates (owner's pick): Shield pop-up / `:has-text` / uBlock filters list audit, and
+website dark mode research.
 
 **2026-12-01:** **Paste and go** in the address bar, as on desktop (`76d2d83`, owner-agreed next). Acceptance:
 an explicit action pastes the clipboard and submits it through `AddressInput` exactly like typing then Go

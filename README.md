@@ -9,6 +9,10 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-01 Paste and go (debug app; branch `claude/router-lan-access`):** long-press the address bar
+and choose **Paste and go** to open a copied link, or search for copied text, in one step, as on
+desktop. Owner-confirmed in the debug app. The daily app 0.1.13 gets it with the next rebuild.
+
 **2026-12-01 BUG-110 — router and local-network pages (debug app; branch `claude/router-lan-access`):**
 Android 17 blocks an app from devices on the local network (routers, NAS, printers) until you allow
 **Nearby devices**. VOID HORIZON never asked, so `192.168.88.1` ended with "engine error 195". Now that
@@ -579,6 +583,15 @@ saved-profile hashes unchanged.
     characters complete; pastes are taken as they are. Never in private tabs;
     nothing is sent while typing. Switch: **Complete addresses as you type** in
     Search options.
+  - **Paste and go** (2026-12-01, as on desktop): long-press the address bar; while the
+    clipboard holds text, Android's text toolbar offers **Paste and go** (on a narrow
+    toolbar it can sit under ⋮). Only that tap reads the clipboard (Android may show its
+    "pasted from your clipboard" notice). The text is cleaned as in Chrome (a link that
+    wrapped across lines joins back up, spaces collapse) and submitted exactly as if typed
+    and Go pressed: addresses open (HTTPS first), other text searches, `.onion`/`.i2p` is
+    refused with the usual message. Over 4,096 characters is refused with a notice. The
+    copied text is never shown in the menu or logged. Private tabs work the same and
+    record nothing.
   - Malformed explicit HTTP(S) URLs show a local error instead of becoming
     search queries. Malformed, encoded, trailing-dot and Unicode `.onion` /
     `.i2p` input remains local (BUG-006).
