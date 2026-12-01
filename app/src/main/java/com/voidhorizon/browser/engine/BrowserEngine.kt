@@ -48,6 +48,8 @@ class BrowserEngine private constructor(
     /** Third-party cookie choice (Slice 9); applied to this runtime's content-blocking settings. */
     val cookies: CookiePolicy,
     val pageDisplay: PageDisplaySettings,
+    /** Appearance → Theme; also the design websites are told you prefer. */
+    val appearance: AppearanceSettings,
 ) {
     val captureRuntime = com.voidhorizon.browser.permissions.CaptureRuntime(context.applicationContext)
 
@@ -304,7 +306,8 @@ class BrowserEngine private constructor(
             require(connectControlsForTesting || debuggable) { "Control fault injection is debug-only" }
             val cookies = CookiePolicy(app)
             val pageDisplay = PageDisplaySettings(app)
-            val settings = pageDisplay.applyTo(GeckoRuntimeSettings.Builder())
+            val appearance = AppearanceSettings(app)
+            val settings = appearance.applyTo(pageDisplay.applyTo(GeckoRuntimeSettings.Builder()))
                 .configFilePath(writeConfig(app))
                 .remoteDebuggingEnabled(false)
                 .consoleOutput(false)
@@ -318,7 +321,8 @@ class BrowserEngine private constructor(
             val runtime = GeckoRuntime.create(app, settings)
             cookies.attach(runtime.settings.contentBlocking)
             pageDisplay.attach(runtime.settings)
-            return BrowserEngine(runtime, debuggable, app, connectControlsForTesting, cookies, pageDisplay).also {
+            appearance.attach(runtime.settings)
+            return BrowserEngine(runtime, debuggable, app, connectControlsForTesting, cookies, pageDisplay, appearance).also {
                 it.installShield()
                 it.clearStoredPermissions()
                 // No-op in debug and release; the canary build type installs its test probe.

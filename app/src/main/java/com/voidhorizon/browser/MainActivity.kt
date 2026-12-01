@@ -1,16 +1,22 @@
 package com.voidhorizon.browser
 
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.graphics.toArgb
 import com.voidhorizon.browser.browser.IncomingLinks
+import com.voidhorizon.browser.engine.AppearanceSettings
 import com.voidhorizon.browser.ui.BrowserScreen
 import com.voidhorizon.browser.ui.theme.VoidHorizonTheme
+import com.voidhorizon.browser.ui.theme.VoidLightBackground
 import com.voidhorizon.browser.ui.theme.VoidObsidian
 
 class MainActivity : ComponentActivity() {
@@ -51,10 +57,18 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        // The VOID UI is always dark, so system bar icons stay light.
-        val bars = SystemBarStyle.dark(VoidObsidian.toArgb())
+    /** System bar icons and the window background follow Appearance → Theme. */
+    private fun applyWindowTheme(dark: Boolean) {
+        val color = (if (dark) VoidObsidian else VoidLightBackground).toArgb()
+        val bars = if (dark) SystemBarStyle.dark(color) else SystemBarStyle.light(color, color)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        window.setBackgroundDrawable(ColorDrawable(color))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        applyWindowTheme(AppearanceSettings.stored(this).isDark(systemDark))
         super.onCreate(savedInstanceState)
         val versionName = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
         val app = application as VoidHorizonApp
@@ -66,7 +80,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             // Startup metric (platform "Fully drawn"): navigation may start. No page load is awaited.
             ReportDrawnWhen { engine.navigationAllowed }
-            VoidHorizonTheme {
+            // uiMode is handled by this Activity, so System default switches live without recreating it.
+            val dark = engine.appearance.theme.isDark(isSystemInDarkTheme())
+            LaunchedEffect(dark) { applyWindowTheme(dark) }
+            VoidHorizonTheme(dark) {
                 BrowserScreen(engine = engine, tabs = tabs, bookmarks = app.bookmarks(), history = app.history(), downloads = app.downloads(), versionName = versionName)
             }
         }

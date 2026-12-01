@@ -60,9 +60,6 @@ import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.prompts.PagePrompts
 import com.voidhorizon.browser.prompts.PagePrompts.Request
 import com.voidhorizon.browser.prompts.PromptValues
-import com.voidhorizon.browser.ui.theme.VoidCyan
-import com.voidhorizon.browser.ui.theme.VoidEmerald
-import com.voidhorizon.browser.ui.theme.VoidObsidian
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -285,14 +282,15 @@ private fun DateTimeDialog(request: Request.DateTime, prompts: PagePrompts) {
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     SiteLine(request.site)
-                    // The theme defines no container roles; keep the picker on the VOID palette.
+                    // The dark theme defines no container roles; keep the picker on the VOID accents in both themes.
+                    val accents = MaterialTheme.colorScheme
                     TimePicker(state = state, modifier = Modifier.testTag("prompt_time"), colors = TimePickerDefaults.colors(
-                        selectorColor = VoidEmerald,
-                        clockDialSelectedContentColor = VoidObsidian,
-                        timeSelectorSelectedContainerColor = VoidEmerald.copy(alpha = 0.22f),
-                        timeSelectorSelectedContentColor = VoidEmerald,
-                        periodSelectorSelectedContainerColor = VoidCyan.copy(alpha = 0.22f),
-                        periodSelectorSelectedContentColor = VoidCyan,
+                        selectorColor = accents.primary,
+                        clockDialSelectedContentColor = accents.onPrimary,
+                        timeSelectorSelectedContainerColor = accents.primary.copy(alpha = 0.22f),
+                        timeSelectorSelectedContentColor = accents.primary,
+                        periodSelectorSelectedContainerColor = accents.secondary.copy(alpha = 0.22f),
+                        periodSelectorSelectedContentColor = accents.secondary,
                         periodSelectorBorderColor = MaterialTheme.colorScheme.outline,
                     ))
                 }

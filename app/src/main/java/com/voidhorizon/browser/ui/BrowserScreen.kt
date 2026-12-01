@@ -140,6 +140,7 @@ fun BrowserScreen(
                             FlowRow(verticalArrangement = Arrangement.Center) {
                                 SearchOptions(tab.searchSettings)
                                 PageDisplayButton(engine.pageDisplay)
+                                AppearanceButton(engine.appearance)
                                 BookmarkButtons(tab, tabs, bookmarks)
                                 HistoryButton(tabs, history)
                             }

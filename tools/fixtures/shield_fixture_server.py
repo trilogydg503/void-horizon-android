@@ -436,6 +436,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if display is not None:
             return self.send(*display)
 
+        from appearance_fixtures import response as appearance_response
+        appearance = appearance_response(p)
+        if appearance is not None:
+            return self.send(*appearance)
+
         from pdf_fixtures import response as pdf_response
         pdf = pdf_response(p, run)
         if pdf is not None:

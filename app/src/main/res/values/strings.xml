@@ -312,4 +312,10 @@ Skip: %3$d duplicates, %4$d unsafe entries, %5$d separate-network addresses, %6$
     <string name="page_force_zoom_note">Allows pinch zoom despite page restrictions. Does not reload the page.</string>
     <string name="page_display_done">Done</string>
     <string name="page_display_reset">Reset</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">System default</string>
+    <string name="appearance_note">Sets VOID HORIZON\'s colours and tells websites which design you prefer, in normal and private tabs. Sites that offer both designs switch without reloading. System default follows Android\'s dark theme.</string>
 </resources>
