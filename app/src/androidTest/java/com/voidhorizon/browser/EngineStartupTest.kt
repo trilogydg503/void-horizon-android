@@ -24,7 +24,7 @@ class EngineStartupTest {
         compose.waitUntil(timeoutMillis = 30_000) { app.engine().shield !is ShieldStatus.Starting }
         val status = app.engine().shield
         assertTrue("Shield did not become active: $status", status is ShieldStatus.Active)
-        assertEquals("EasyList + EasyPrivacy + uBlock YouTube + debug fixture rules", (status as ShieldStatus.Active).ruleset)
+        assertEquals("EasyList + EasyPrivacy + uBlock filters + uBlock YouTube + debug fixture rules", (status as ShieldStatus.Active).ruleset)
         assertTrue("too few rules: ${status.ruleCount}", status.ruleCount > 100_000)
     }
 

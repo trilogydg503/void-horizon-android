@@ -12539,6 +12539,19 @@ ${scripts.join("\n\n")}}
     }
   };
 
+  // src/list-selection.js
+  var DEFAULT_SELECTION = Object.freeze({ easylist: true, easyprivacy: true, fanboy: true });
+  function listSelection(raw = DEFAULT_SELECTION) {
+    if (!raw || typeof raw !== "object" || Object.keys(raw).length !== 3 || ["easylist", "easyprivacy", "fanboy"].some((k) => typeof raw[k] !== "boolean") || !raw.easylist && !raw.easyprivacy) throw new Error("invalid-selection");
+    return { easylist: raw.easylist, easyprivacy: raw.easyprivacy, fanboy: raw.fanboy };
+  }
+  function selectedRecipe(info, mode, selection) {
+    const s = listSelection(selection);
+    if (mode === "strict" && !s.fanboy) return null;
+    if (s.easylist && s.easyprivacy) return mode === "strict" ? info.strict || null : info;
+    return info.selectionVariants?.[`${s.easylist ? "10" : "01"}-${mode}`] || null;
+  }
+
   // src/list-update.js
   var MAX_LIST_BYTES = 8 * 1024 * 1024;
   var MAX_ENGINE_BYTES = 48 * 1024 * 1024;
@@ -12582,6 +12595,17 @@ ${scripts.join("\n\n")}}
     }
     return out;
   }
+  var LIST_CANARY_CONFIG = Object.freeze({
+    loadNetworkFilters: true,
+    loadExceptionFilters: true,
+    loadCosmeticFilters: false,
+    loadGenericCosmeticsFilters: false,
+    loadExtendedSelectors: false,
+    loadCSPFilters: false,
+    loadPreprocessors: false,
+    enableHtmlFiltering: false,
+    debug: false
+  });
   function canaryFailures(engine, canaries, Request2) {
     return (canaries || []).filter((c) => {
       const { match } = engine.match(Request2.fromRawDetails({ url: c.url, sourceUrl: c.sourceUrl, type: c.type }));
@@ -12811,7 +12835,9 @@ ${scripts.join("\n\n")}}
             lists.push({
               title: source.title,
               buffer: bytes2.buffer,
-              active: baseline.find((l) => l.title === source.title)?.version || null
+              active: baseline.find((l) => l.title === source.title)?.version || null,
+              format: source.format || "adblock-plus",
+              prep: { trusted: source.trusted === true, excludeYouTube: source.excludeYouTube === true }
             });
           }
         } catch (e) {
@@ -12954,19 +12980,6 @@ ${scripts.join("\n\n")}}
     }
   };
 
-  // src/list-selection.js
-  var DEFAULT_SELECTION = Object.freeze({ easylist: true, easyprivacy: true, fanboy: true });
-  function listSelection(raw = DEFAULT_SELECTION) {
-    if (!raw || typeof raw !== "object" || Object.keys(raw).length !== 3 || ["easylist", "easyprivacy", "fanboy"].some((k) => typeof raw[k] !== "boolean") || !raw.easylist && !raw.easyprivacy) throw new Error("invalid-selection");
-    return { easylist: raw.easylist, easyprivacy: raw.easyprivacy, fanboy: raw.fanboy };
-  }
-  function selectedRecipe(info, mode, selection) {
-    const s = listSelection(selection);
-    if (mode === "strict" && !s.fanboy) return null;
-    if (s.easylist && s.easyprivacy) return mode === "strict" ? info.strict || null : info;
-    return info.selectionVariants?.[`${s.easylist ? "10" : "01"}-${mode}`] || null;
-  }
-
   // src/inspector.js
   var TYPES = /* @__PURE__ */ new Set([
     "main_frame",
@@ -13101,6 +13114,10 @@ ${scripts.join("\n\n")}}
   }
   var scriptletHostsFor = (hosts, removeYouTubeAds2) => removeYouTubeAds2 ? hosts : [];
 
+  // youtube-subset.mjs
+  var YOUTUBE_SITES = ["youtube.com", "youtubekids.com", "youtube-nocookie.com"];
+  var isYouTubeHost = (host) => YOUTUBE_SITES.some((site) => host === site || host.endsWith("." + site));
+
   // src/background.js
   var NATIVE_APP = "horizon";
   var policy = new SitePolicy();
@@ -13177,6 +13194,7 @@ ${scripts.join("\n\n")}}
   browser.tabs.onRemoved.addListener((id) => {
     policy.pages.delete(id);
     inspection.stop(id);
+    if (![...policy.pages.values()].some((p) => p.private)) clearSiteScriptlets((key) => key.startsWith(PRIVATE_STORE));
   });
   browser.tabs.onUpdated.addListener((id, changes) => {
     if (changes.url) publish(policy.sameDocumentUrl(id, changes.url));
@@ -13267,6 +13285,9 @@ ${scripts.join("\n\n")}}
           url: details.url
         });
       }
+      if (details.type === "main_frame" && !response.cancel && !response.redirectUrl) {
+        await siteScriptlets(blocker, details, page);
+      }
       return response;
     },
     { urls: ["<all_urls>"] },
@@ -13302,7 +13323,52 @@ ${scripts.join("\n\n")}}
     return scripts.map((s) => `try{(function(){${s}
 })();}catch(e){}`).join("\n");
   }
+  var SITE_LIMIT = 64;
+  var REGISTER_TIMEOUT_MS = 2e3;
+  var PRIVATE_STORE = "firefox-private";
+  var siteRegistrations = /* @__PURE__ */ new Map();
+  function clearSiteScriptlets(which = () => true) {
+    for (const [key, pending] of [...siteRegistrations]) {
+      if (!which(key)) continue;
+      siteRegistrations.delete(key);
+      pending.then((handle) => handle?.unregister().catch(() => {
+      }));
+    }
+  }
+  function siteScriptlets(blocker, details, page) {
+    let host;
+    try {
+      host = new URL(details.url).hostname;
+    } catch {
+      return null;
+    }
+    if (!host || isYouTubeHost(host) || (current?.info.scriptletHosts || []).includes(host) || policy.disabled(page)) return null;
+    const store = details.incognito ? PRIVATE_STORE : "firefox-default";
+    const key = `${store}|${host}`;
+    let pending = siteRegistrations.get(key);
+    if (pending) {
+      siteRegistrations.delete(key);
+    } else {
+      const code = scriptletCode(blocker, host);
+      pending = code === null ? Promise.resolve(null) : browser.contentScripts.register({
+        matches: [`*://${host}/*`],
+        js: [{ code }],
+        runAt: "document_start",
+        allFrames: false,
+        matchAboutBlank: false,
+        world: "MAIN",
+        cookieStoreId: store
+      }).catch(() => null);
+    }
+    siteRegistrations.set(key, pending);
+    while (siteRegistrations.size > SITE_LIMIT) {
+      const [oldest] = siteRegistrations.keys();
+      clearSiteScriptlets((k) => k === oldest);
+    }
+    return Promise.race([pending, new Promise((resolve) => setTimeout(resolve, REGISTER_TIMEOUT_MS))]);
+  }
   function refreshScriptlets(blocker, hosts) {
+    clearSiteScriptlets();
     scriptletQueue = scriptletQueue.then(async () => {
       const plans = scriptletHostsFor(hosts, removeYouTubeAds).map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);
       const excludeMatches = offMatchPatterns(policy.off);

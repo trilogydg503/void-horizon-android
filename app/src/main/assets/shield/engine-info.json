@@ -1,17 +1,23 @@
 {
-  "ruleset": "EasyList + EasyPrivacy + uBlock YouTube",
+  "ruleset": "EasyList + EasyPrivacy + uBlock filters + uBlock YouTube",
   "lists": [
     {
       "title": "EasyList",
-      "version": "202610121919",
-      "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+      "version": "202612011647",
+      "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
       "expiresHours": 96
     },
     {
       "title": "EasyPrivacy",
-      "version": "202610121919",
-      "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+      "version": "202612011647",
+      "sha256": "ef1940cef904e7c29194c26e20ff9b56726e935d1e018ce023a84314cb2f33d1",
       "expiresHours": 96
+    },
+    {
+      "title": "uBlock filters",
+      "version": "202612011624",
+      "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
+      "expiresHours": 120
     },
     {
       "title": "uBlock filters (YouTube subset)",
@@ -20,8 +26,8 @@
       "scriptlets": true
     }
   ],
-  "networkFilters": 110186,
-  "cosmeticFilters": 24439,
+  "networkFilters": 114816,
+  "cosmeticFilters": 41844,
   "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
   "scriptlets": true,
   "redirectResources": true,
@@ -38,7 +44,7 @@
     "www.youtube-nocookie.com"
   ],
   "update": {
-    "composition": "f285e8129442206bb508aa7e66638726b33e2d14722ad08e36286ebc69e55a24",
+    "composition": "86756a7ff6532d23e7862de180ad66c961f3213b3a9dae41f3cf85fdd5865496",
     "inputs": {
       "uboSubset": "update/ubo-youtube-subset.txt",
       "resources": "update/resources.json",
@@ -52,6 +58,13 @@
       {
         "title": "EasyPrivacy",
         "url": "https://easylist.to/easylist/easyprivacy.txt"
+      },
+      {
+        "title": "uBlock filters",
+        "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+        "format": "ublock",
+        "trusted": true,
+        "excludeYouTube": true
       }
     ],
     "canaries": [
@@ -111,27 +124,33 @@
       }
     ]
   },
-  "engineSha256": "30e0407d767270fa0487d4ed21ac3b4d12f2eec56afd4c15e7fc2187c58b7b25",
+  "engineSha256": "43fdd60e4145095f34ca99892576c60e275bdaba3b370bf207bc0b8e4fa50ca2",
   "strict": {
-    "ruleset": "EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock YouTube",
+    "ruleset": "EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock filters + uBlock YouTube",
     "lists": [
       {
         "title": "EasyList",
-        "version": "202610121919",
-        "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+        "version": "202612011647",
+        "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
         "expiresHours": 96
       },
       {
         "title": "EasyPrivacy",
-        "version": "202610121919",
-        "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+        "version": "202612011647",
+        "sha256": "ef1940cef904e7c29194c26e20ff9b56726e935d1e018ce023a84314cb2f33d1",
         "expiresHours": 96
       },
       {
         "title": "Fanboy's Annoyance List",
-        "version": "202610300055",
-        "sha256": "b94fa78352b3635d1880671ac45987e59a5a31e4afe231d2c9834b3d3dff5b19",
+        "version": "202612011647",
+        "sha256": "41265066838025e39b774bd34311a8c2c27e40a95a809ef2650229bf266e1d02",
         "expiresHours": 96
+      },
+      {
+        "title": "uBlock filters",
+        "version": "202612011624",
+        "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
+        "expiresHours": 120
       },
       {
         "title": "uBlock filters (YouTube subset)",
@@ -140,8 +159,8 @@
         "scriptlets": true
       }
     ],
-    "networkFilters": 114396,
-    "cosmeticFilters": 69247,
+    "networkFilters": 119042,
+    "cosmeticFilters": 87226,
     "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
     "scriptlets": true,
     "redirectResources": true,
@@ -158,7 +177,7 @@
       "www.youtube-nocookie.com"
     ],
     "update": {
-      "composition": "1fafc7f7fd4f54b8c31efb61bf3f27b2d36fc7c7f6c3ffa9b28fb33266ffd0ba",
+      "composition": "906bd0517509ef79b09533fc71e70d863fa2d2e861d6d538117a487cfa5c1646",
       "inputs": {
         "uboSubset": "update/ubo-youtube-subset.txt",
         "resources": "update/resources.json",
@@ -176,6 +195,13 @@
         {
           "title": "Fanboy's Annoyance List",
           "url": "https://easylist.to/easylist/fanboy-annoyance.txt"
+        },
+        {
+          "title": "uBlock filters",
+          "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+          "format": "ublock",
+          "trusted": true,
+          "excludeYouTube": true
         }
       ],
       "canaries": [
@@ -235,19 +261,25 @@
         }
       ]
     },
-    "engineSha256": "d33b60b5874e6625674f97e286adba025372a0d63c768585689eb9f202c97424",
+    "engineSha256": "d7883bffbb1997f8d28701619734c571300edc7fe30a28fc9b1a7c3369d899ad",
     "mode": "strict",
     "engineFile": "engine-strict.bin"
   },
   "selectionVariants": {
     "10-balanced": {
-      "ruleset": "EasyList + uBlock YouTube",
+      "ruleset": "EasyList + uBlock filters + uBlock YouTube",
       "lists": [
         {
           "title": "EasyList",
-          "version": "202610121919",
-          "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+          "version": "202612011647",
+          "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
           "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters",
+          "version": "202612011624",
+          "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
+          "expiresHours": 120
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -256,8 +288,8 @@
           "scriptlets": true
         }
       ],
-      "networkFilters": 53913,
-      "cosmeticFilters": 24403,
+      "networkFilters": 57951,
+      "cosmeticFilters": 41800,
       "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
@@ -274,7 +306,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "c994b17758962ed040e32c61e2659dc444ffa39b40906f546de1ad5b2b396040",
+        "composition": "cf6fed6adb82347970c367e20d39ae3036123c2cb4d8e215ac114587c8f46895",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -284,6 +316,13 @@
           {
             "title": "EasyList",
             "url": "https://easylist.to/easylist/easylist.txt"
+          },
+          {
+            "title": "uBlock filters",
+            "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+            "format": "ublock",
+            "trusted": true,
+            "excludeYouTube": true
           }
         ],
         "canaries": [
@@ -331,25 +370,31 @@
           }
         ]
       },
-      "engineSha256": "195ab8bb647ae9ce1789399108f1610099e6e16883db27aa7a88241ed0d00cb0",
+      "engineSha256": "a7978b711fb43d55b3d212d8766b85d922c56481c4a1c3c957aee4400a31d418",
       "mode": "balanced",
       "engineFile": "engine-10-balanced.bin",
       "selectionKey": "10"
     },
     "10-strict": {
-      "ruleset": "EasyList + Fanboy's Annoyance List + uBlock YouTube",
+      "ruleset": "EasyList + Fanboy's Annoyance List + uBlock filters + uBlock YouTube",
       "lists": [
         {
           "title": "EasyList",
-          "version": "202610121919",
-          "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
+          "version": "202612011647",
+          "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
           "expiresHours": 96
         },
         {
           "title": "Fanboy's Annoyance List",
-          "version": "202610300055",
-          "sha256": "b94fa78352b3635d1880671ac45987e59a5a31e4afe231d2c9834b3d3dff5b19",
+          "version": "202612011647",
+          "sha256": "41265066838025e39b774bd34311a8c2c27e40a95a809ef2650229bf266e1d02",
           "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters",
+          "version": "202612011624",
+          "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
+          "expiresHours": 120
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -358,8 +403,8 @@
           "scriptlets": true
         }
       ],
-      "networkFilters": 58123,
-      "cosmeticFilters": 69211,
+      "networkFilters": 62177,
+      "cosmeticFilters": 87182,
       "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
@@ -376,7 +421,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "a4966a66687579f1e38dbb76ca97ab60af3fe5f2b92813089c8fb7144297db30",
+        "composition": "0839010ba35e7ea478e5dae229cbe849ed4f69db15fd1b65dbc611f735f0b709",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -390,6 +435,13 @@
           {
             "title": "Fanboy's Annoyance List",
             "url": "https://easylist.to/easylist/fanboy-annoyance.txt"
+          },
+          {
+            "title": "uBlock filters",
+            "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+            "format": "ublock",
+            "trusted": true,
+            "excludeYouTube": true
           }
         ],
         "canaries": [
@@ -437,19 +489,25 @@
           }
         ]
       },
-      "engineSha256": "1d0a3d82042ae2186240405a07ac5c5cc618a8c7b9093acd210d155c8e2e39fa",
+      "engineSha256": "8342d3789e66401fc3477ca1a55ea7d0014e8f31a40a4cef98decea75d585113",
       "mode": "strict",
       "engineFile": "engine-10-strict.bin",
       "selectionKey": "10"
     },
     "01-balanced": {
-      "ruleset": "EasyPrivacy + uBlock YouTube",
+      "ruleset": "EasyPrivacy + uBlock filters + uBlock YouTube",
       "lists": [
         {
           "title": "EasyPrivacy",
-          "version": "202610121919",
-          "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+          "version": "202612011647",
+          "sha256": "ef1940cef904e7c29194c26e20ff9b56726e935d1e018ce023a84314cb2f33d1",
           "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters",
+          "version": "202612011624",
+          "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
+          "expiresHours": 120
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -458,8 +516,8 @@
           "scriptlets": true
         }
       ],
-      "networkFilters": 56278,
-      "cosmeticFilters": 78,
+      "networkFilters": 63102,
+      "cosmeticFilters": 16964,
       "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
@@ -476,7 +534,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "3279026451abc36aa0c7a62c06a8dfc1c061bcc9e947d18d7e9cd786b9702d30",
+        "composition": "19cf814ae739f7e8a5535e18f30cd770938846a9d64e6ce4595ba8a336daa562",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -486,6 +544,13 @@
           {
             "title": "EasyPrivacy",
             "url": "https://easylist.to/easylist/easyprivacy.txt"
+          },
+          {
+            "title": "uBlock filters",
+            "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+            "format": "ublock",
+            "trusted": true,
+            "excludeYouTube": true
           }
         ],
         "canaries": [
@@ -533,25 +598,31 @@
           }
         ]
       },
-      "engineSha256": "f46c0052190e4b5e6c47e230ab4a1c0ac59c5abfa95d2234d58284525298df5a",
+      "engineSha256": "6ecb798181cdc36c1e74fe4ef165dabdceeca4f542e952c3e18e5aa16bf0aa28",
       "mode": "balanced",
       "engineFile": "engine-01-balanced.bin",
       "selectionKey": "01"
     },
     "01-strict": {
-      "ruleset": "EasyPrivacy + Fanboy's Annoyance List + uBlock YouTube",
+      "ruleset": "EasyPrivacy + Fanboy's Annoyance List + uBlock filters + uBlock YouTube",
       "lists": [
         {
           "title": "EasyPrivacy",
-          "version": "202610121919",
-          "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
+          "version": "202612011647",
+          "sha256": "ef1940cef904e7c29194c26e20ff9b56726e935d1e018ce023a84314cb2f33d1",
           "expiresHours": 96
         },
         {
           "title": "Fanboy's Annoyance List",
-          "version": "202610300055",
-          "sha256": "b94fa78352b3635d1880671ac45987e59a5a31e4afe231d2c9834b3d3dff5b19",
+          "version": "202612011647",
+          "sha256": "41265066838025e39b774bd34311a8c2c27e40a95a809ef2650229bf266e1d02",
           "expiresHours": 96
+        },
+        {
+          "title": "uBlock filters",
+          "version": "202612011624",
+          "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
+          "expiresHours": 120
         },
         {
           "title": "uBlock filters (YouTube subset)",
@@ -560,8 +631,8 @@
           "scriptlets": true
         }
       ],
-      "networkFilters": 60488,
-      "cosmeticFilters": 44886,
+      "networkFilters": 67328,
+      "cosmeticFilters": 62346,
       "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
@@ -578,7 +649,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "f26c0b2f2f8e84559b5c0db06d2a6230ef355a3896c5f28987f56ff72b74f6fe",
+        "composition": "a9505073a898035e6e621ba46f09469508d91f9738b4803c70dd8258846f1c36",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -592,6 +663,13 @@
           {
             "title": "Fanboy's Annoyance List",
             "url": "https://easylist.to/easylist/fanboy-annoyance.txt"
+          },
+          {
+            "title": "uBlock filters",
+            "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+            "format": "ublock",
+            "trusted": true,
+            "excludeYouTube": true
           }
         ],
         "canaries": [
@@ -639,7 +717,7 @@
           }
         ]
       },
-      "engineSha256": "5ed1c780d586b3434ab0cdab58e425275198718ce36425995c98d4d50f9619d8",
+      "engineSha256": "2903ff1ae4d14f9a14c5930aa168da5c8f20c4a17bea3d551b14946a00368a7c",
       "mode": "strict",
       "engineFile": "engine-01-strict.bin",
       "selectionKey": "01"

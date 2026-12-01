@@ -20,8 +20,10 @@ def audit(requests, lists):
             arrived = any(parse_qs(urlsplit(r['path']).query).get('probe') == [key] for r in hits)
             if arrived != (expected[key] == ['0']):
                 failures.append(f'{run}: {key} arrived={arrived}, expected blocked={expected[key]}')
-    plans = {'ok-209901010021': {'easyprivacy.txt'}, 'ok-209901010022': {'easylist.txt'},
-             'ok-209901010023': {'easylist.txt', 'fanboy-annoyance.txt'}}
+    # uBlock filters is in every set (owner request 2026-12-01), so every plan downloads it.
+    plans = {'ok-209901010021': {'easyprivacy.txt', 'ublock-filters.txt'},
+             'ok-209901010022': {'easylist.txt', 'ublock-filters.txt'},
+             'ok-209901010023': {'easylist.txt', 'fanboy-annoyance.txt', 'ublock-filters.txt'}}
     for scenario, wanted in plans.items():
         hits = [r for r in lists if r.get('scenario') == scenario]
         if {r.get('file') for r in hits} != wanted or len(hits) != len(wanted):

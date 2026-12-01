@@ -5,9 +5,9 @@
       "file": "easylist.txt",
       "title": "EasyList",
       "url": "https://easylist.to/easylist/easylist.txt",
-      "version": "202610121919",
-      "sha256": "95a1a6fdffa2c277d3dbff0542e7466e1e379590befdc6f5dcd3f97b8032fb94",
-      "fetched": "2026-10-12",
+      "version": "202612011647",
+      "sha256": "ea645df6d03929eb72723ff7956d2b8cef4c1d133613edc83f723e172e31896d",
+      "fetched": "2026-12-01",
       "license": "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
       "attribution": "The EasyList authors (https://easylist.to/)"
     },
@@ -15,9 +15,9 @@
       "file": "easyprivacy.txt",
       "title": "EasyPrivacy",
       "url": "https://easylist.to/easylist/easyprivacy.txt",
-      "version": "202610121919",
-      "sha256": "8f1518311bb176414b9c62a330c89039e3dd95d75d7f6469bb32ba157bdb14fa",
-      "fetched": "2026-10-12",
+      "version": "202612011647",
+      "sha256": "ef1940cef904e7c29194c26e20ff9b56726e935d1e018ce023a84314cb2f33d1",
+      "fetched": "2026-12-01",
       "license": "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
       "attribution": "The EasyList authors (https://easylist.to/)"
     },
@@ -25,12 +25,25 @@
       "file": "fanboy-annoyance.txt",
       "title": "Fanboy's Annoyance List",
       "url": "https://easylist.to/easylist/fanboy-annoyance.txt",
-      "version": "202610300055",
-      "sha256": "b94fa78352b3635d1880671ac45987e59a5a31e4afe231d2c9834b3d3dff5b19",
-      "fetched": "2026-10-29",
+      "version": "202612011647",
+      "sha256": "41265066838025e39b774bd34311a8c2c27e40a95a809ef2650229bf266e1d02",
+      "fetched": "2026-12-01",
       "license": "Dual licensed GPL-3.0-or-later / CC BY-SA 3.0 or later (https://easylist.to/pages/licence.html)",
       "attribution": "The EasyList authors (https://easylist.to/)",
       "mode": "strict"
+    },
+    {
+      "file": "ublock-filters.txt",
+      "title": "uBlock filters",
+      "url": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+      "version": "202612011624",
+      "sha256": "66a329a79133e8dc70e27ce603433be3042bae2302c5a64a805dd525cbcf1c88",
+      "fetched": "2026-12-01",
+      "license": "GPL-3.0 (https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE)",
+      "attribution": "Raymond Hill and the uBlock Origin / uAssets contributors",
+      "format": "ublock",
+      "trusted": true,
+      "excludeYouTube": true
     }
   ]
 }

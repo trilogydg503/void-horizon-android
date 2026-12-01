@@ -8,6 +8,13 @@ import { listSelection, selectedRecipe, selectionCanaries } from './src/list-sel
 import { canaryFailures } from './src/list-update.js';
 import { loadStartupEngine, ListUpdater } from './src/updates.js';
 
+// uBlock filters also blocks adsbygoogle.js (with a redirect), so "EasyList is out" is probed with a
+// host that only EasyList names.
+const otherLists = ['easyprivacy.txt', 'fanboy-annoyance.txt', 'ublock-filters.txt']
+  .map(f => readFileSync('./lists/' + f, 'utf8')).join('\n');
+const easylistOnly = readFileSync('./lists/easylist.txt', 'utf8').split('\n').map(l => l.trim())
+  .map(l => /^\|\|([a-z0-9.-]+\.[a-z]{2,})\^$/.exec(l)?.[1]).find(h => h && !otherLists.includes(h));
+
 test('selection rejects empty, unknown, nonboolean and all ads/tracker lists off', () => {
   for (const value of [null, {}, [], {easylist:false,easyprivacy:false,fanboy:true},
     {easylist:1,easyprivacy:true,fanboy:true}, {easylist:true,easyprivacy:true,fanboy:true,extra:true}]) {
@@ -31,8 +38,9 @@ for (const variant of ['main', 'debug']) {
       test(`${variant}: ${easylist}/${easyprivacy} ${mode} excludes disabled lists from engine and downloads`, async () => {
         const recipe = selectedRecipe(info, mode, {easylist,easyprivacy,fanboy:true});
         assert.ok(recipe);
+        // uBlock filters is in every set (owner request 2026-12-01), never a choice.
         const titles = [easylist && 'EasyList',easyprivacy && 'EasyPrivacy',
-          mode === 'strict' && "Fanboy's Annoyance List"].filter(Boolean);
+          mode === 'strict' && "Fanboy's Annoyance List", 'uBlock filters'].filter(Boolean);
         assert.deepEqual(recipe.update.sources.map(s=>s.title), titles);
         assert.deepEqual(recipe.lists.map(s=>s.title), [...titles,'uBlock filters (YouTube subset)']);
         const bytes = new Uint8Array(readFileSync(root + (recipe.engineFile || 'engine.bin')));
@@ -41,7 +49,8 @@ for (const variant of ['main', 'debug']) {
         assert.deepEqual(canaryFailures(engine,recipe.update.canaries,Request), []);
         const blocked = url => engine.match(Request.fromRawDetails({url,sourceUrl:'https://example.com/',type:'script'})).match;
         // These probes are covered by the pinned lists (also used in update-canaries.json).
-        assert.equal(blocked('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'),easylist);
+        assert.ok(easylistOnly);
+        assert.equal(blocked(`https://${easylistOnly}/ad.js`),easylist);
         assert.equal(blocked('https://www.google-analytics.com/analytics.js'),easyprivacy);
         assert.equal(blocked('https://m.youtube.com/s/player/ad.js'),true);
         const old=globalThis.browser;

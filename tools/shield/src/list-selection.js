@@ -12,13 +12,18 @@ export function selectedRecipe(info, mode, selection) {
   if (s.easylist && s.easyprivacy) return mode === 'strict' ? info.strict || null : info;
   return info.selectionVariants?.[`${s.easylist ? '10' : '01'}-${mode}`] || null;
 }
+/** The list a block canary belongs to, or null (allow checks and future unattributed checks). */
+export function canaryList(c) {
+  if (c.expect === 'allow') return null;
+  if (/googlesyndication|doubleclick/.test(c.url)) return 'EasyList';
+  if (/google-analytics|googletagmanager/.test(c.url)) return 'EasyPrivacy';
+  return null;
+}
 // Explicit disabling changes which list-specific block canaries are applicable; allow checks stay.
 export function selectionCanaries(canaries, titles) {
   return canaries.filter(c => {
-    if (c.expect === 'allow') return true;
-    if (/googlesyndication|doubleclick/.test(c.url)) return titles.includes('EasyList');
-    if (/google-analytics|googletagmanager/.test(c.url)) return titles.includes('EasyPrivacy');
+    const list = canaryList(c);
     // A future unattributed block check stays required until explicitly reviewed.
-    return true;
+    return list === null || titles.includes(list);
   });
 }

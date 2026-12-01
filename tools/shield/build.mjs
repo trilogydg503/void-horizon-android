@@ -21,11 +21,12 @@ import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
-import { ENGINE_VERSION, Request } from "@ghostery/adblocker";
+import { ENGINE_VERSION, FiltersEngine, Request } from "@ghostery/adblocker";
 import { extractYouTubeRules, YOUTUBE_HOSTS } from "./youtube-subset.mjs";
 import { unresolvedScriptlets } from "./ubo-scriptlets.mjs";
 import { composeEngine, composeText, ENGINE_CONFIG } from "./src/engine-compose.js";
-import { canaryFailures, parseHeader } from "./src/list-update.js";
+import { LIST_RECIPE, prepareList } from "./src/list-text.js";
+import { canaryFailures, listCanaryFailures, parseHeader } from "./src/list-update.js";
 import { selectionCanaries } from "./src/list-selection.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -75,7 +76,9 @@ function loadUbo() {
   return {
     list: { title: "uBlock filters (YouTube subset)",
       version: `uAssets ${meta.filters.commit.slice(0, 12)} · resources ${meta.release}`,
-      sha256: sha256(Buffer.from(text)), text, scriptlets: true },
+      sha256: sha256(Buffer.from(text)), text, scriptlets: true, prepared: true },
+    // Already prepared by youtube-subset.mjs; list-text.js must not encode its arguments twice.
+    prepared: true,
     resources: texts.get("resources.json"),
     resourcesSha256: meta.files.find((f) => f.file === "resources.json").sha256,
     subset,
@@ -90,23 +93,32 @@ const CANARIES = JSON.parse(read(join(here, "update-canaries.json"))).canaries;
  * the bundled inputs (uBO subset, resources, debug extra), their composition hash (a stored
  * update made from other inputs is not used) and the approved download sources.
  */
+/** How the updater treats a downloaded list (format and list-text options), from SOURCES.json only. */
+const sourceOptions = (l) => ({ ...(l.format ? { format: l.format } : {}), ...(l.trusted ? { trusted: true } : {}),
+  ...(l.excludeYouTube ? { excludeYouTube: true } : {}) });
+
 function updatePlan(lists, extraText, ubo, fixtureSources) {
   const composition = sha256(Buffer.from(JSON.stringify({
-    engineFormat: ENGINE_VERSION, config: ENGINE_CONFIG, order: lists.map((l) => l.title),
+    engineFormat: ENGINE_VERSION, config: ENGINE_CONFIG, recipe: LIST_RECIPE, order: lists.map((l) => l.title),
     ubo: ubo.list.sha256, resources: ubo.resourcesSha256, extra: extraText ? sha256(Buffer.from(extraText)) : null,
   })));
   return {
     composition,
     inputs: { uboSubset: "update/ubo-youtube-subset.txt", resources: "update/resources.json",
       extra: extraText ? "update/extra.txt" : null },
-    sources: lists.filter((l) => l.url).map((l) => ({ title: l.title, url: l.url })),
+    sources: lists.filter((l) => l.url).map((l) => ({ title: l.title, url: l.url, ...sourceOptions(l) })),
     ...(fixtureSources ? { fixtureSources } : {}),
     canaries: selectionCanaries(CANARIES, lists.map(l => l.title)),
   };
 }
 
 function buildEngine(name, lists, extraText, ubo, scriptletHosts, fixtureSources) {
-  const composed = composeEngine(composeText(lists.map((l) => l.text), extraText), ubo.resources, ubo.resourcesSha256);
+  const texts = lists.map((l) => (l.prepared ? l.text : prepareList(l.text, l).text));
+  lists.forEach((l, i) => {
+    const own = listCanaryFailures(texts[i], l.title, CANARIES, FiltersEngine, Request);
+    if (own.length) throw new Error(`${name}: ${l.title} alone fails its canaries: ${own.map((c) => c.url).join(", ")}`);
+  });
+  const composed = composeEngine(composeText(texts, extraText), ubo.resources, ubo.resourcesSha256);
   const failed = canaryFailures(composed.engine, selectionCanaries(CANARIES, lists.map(l => l.title)), Request);
   if (failed.length) throw new Error(`${name}: canaries failed: ${failed.map((c) => c.url).join(", ")}`);
   const bytes = composed.bytes;
@@ -136,8 +148,9 @@ function writeEngine(dir, balanced, strict) {
   info.selectionVariants = {};
   for (const bits of ["10", "01"]) {
     for (const mode of ["balanced", "strict"]) {
+      // uBlock filters is in every Balanced and Strict set (owner request 2026-12-01); not a choice.
       const set = lists.filter(l => l.title === (bits === "10" ? "EasyList" : "EasyPrivacy") ||
-        (mode === "strict" && l.mode === "strict"));
+        l.title === "uBlock filters" || (mode === "strict" && l.mode === "strict"));
       const extra = dir === debugDir ? debugExtra : null;
       const built = buildEngine(set.map(l => l.title).join(" + ") + " + uBlock YouTube",
         [...set, ubo.list], extra, ubo, dir === debugDir ? [...YOUTUBE_HOSTS, "localhost"] : YOUTUBE_HOSTS,
@@ -186,18 +199,19 @@ const mainDir = join(repo, "app", "src", "main", "assets", "shield");
 const debugDir = join(repo, "app", "src", "debug", "assets", "shield");
 const debugExtra = read(join(here, "lists", "debug-fixture-test.txt"));
 // Debug-only list fixture server (tools/fixtures/list_update_server.py, port 8714) for updater tests.
-const fixtureSources = (set) => set.map((l) => ({ title: l.title, url: `http://localhost:8714/lists/{scenario}/${l.file}` }));
+const fixtureSources = (set) => set.map((l) => ({ title: l.title, url: `http://localhost:8714/lists/{scenario}/${l.file}`,
+  ...sourceOptions(l) }));
 // Balanced: every list without a mode. Strict (owner approval 2026-10-29): those plus "strict" lists.
 const balancedLists = lists.filter((l) => !l.mode);
 const strictLists = lists.filter((l) => !l.mode || l.mode === "strict");
 writeEngine(mainDir,
-  buildEngine("EasyList + EasyPrivacy + uBlock YouTube", [...balancedLists, ubo.list], null, ubo, YOUTUBE_HOSTS),
-  buildEngine("EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock YouTube", [...strictLists, ubo.list],
+  buildEngine("EasyList + EasyPrivacy + uBlock filters + uBlock YouTube", [...balancedLists, ubo.list], null, ubo, YOUTUBE_HOSTS),
+  buildEngine("EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock filters + uBlock YouTube", [...strictLists, ubo.list],
     null, ubo, YOUTUBE_HOSTS));
 writeEngine(debugDir,
-  buildEngine("EasyList + EasyPrivacy + uBlock YouTube + debug fixture rules", [...balancedLists, ubo.list],
+  buildEngine("EasyList + EasyPrivacy + uBlock filters + uBlock YouTube + debug fixture rules", [...balancedLists, ubo.list],
     debugExtra, ubo, [...YOUTUBE_HOSTS, "localhost"], fixtureSources(balancedLists)),
-  buildEngine("EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock YouTube + debug fixture rules",
+  buildEngine("EasyList + EasyPrivacy + Fanboy's Annoyance + uBlock filters + uBlock YouTube + debug fixture rules",
     [...strictLists, ubo.list], debugExtra, ubo, [...YOUTUBE_HOSTS, "localhost"], fixtureSources(strictLists)));
 writeInput(mainDir, "update/ubo-youtube-subset.txt", ubo.list.text);
 writeInput(mainDir, "update/resources.json", ubo.resources);

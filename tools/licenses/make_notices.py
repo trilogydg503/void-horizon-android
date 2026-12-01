@@ -114,6 +114,15 @@ def list_components():
     ubo = json.loads((ROOT / "tools" / "shield" / "lists" / "ubo" / "SOURCES.json").read_text(encoding="utf-8-sig"))
     components = []
     for item in lists["lists"]:
+        if item.get("format") == "ublock":
+            components.append({
+                "name": item["title"], "version": item["version"], "licence": "GPL-3.0",
+                "source": item["url"],
+                "note": f"Filter list data in Horizon Shield, in Balanced and Strict. Attribution: "
+                        f"{item['attribution']}. Newer versions are downloaded from ublockorigin.github.io "
+                        f"while the app is open.",
+            })
+            continue
         components.append({
             "name": item["title"], "version": item["version"], "licence": "CC-BY-SA-3.0",
             "source": item["url"],
@@ -127,7 +136,8 @@ def list_components():
         "version": f"{ubo['release']} · {ubo['commit'][:12]}", "licence": "GPL-3.0",
         "source": ubo["source"],
         "note": f"Data in Horizon Shield (Ghostery's resources.json conversion), run as page scripts on "
-                f"YouTube. Upstream: {ubo['upstream']}. Attribution: {ubo['attribution']}.",
+                f"the sites filter rules name (YouTube only with Remove YouTube video ads). "
+                f"Upstream: {ubo['upstream']}. Attribution: {ubo['attribution']}.",
     })
     components.append({
         "name": "uBlock filters (uAssets), YouTube subset",

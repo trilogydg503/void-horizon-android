@@ -25,7 +25,8 @@ import { fileURLToPath } from "node:url";
 import { CosmeticFilter, FiltersEngine, NetworkFilter, Request } from "@ghostery/adblocker";
 import { parse } from "tldts-experimental";
 import { composeEngine, composeText } from "./src/engine-compose.js";
-import { canaryFailures, checkList, stripUntrusted } from "./src/list-update.js";
+import { canaryFailures, checkList } from "./src/list-update.js";
+import { prepareList } from "./src/list-text.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(here, "..", "..");
@@ -46,13 +47,30 @@ function lines(text) {
   return text.split(/\r?\n/);
 }
 
+const SOURCES = () => JSON.parse(read(join(here, "lists", "SOURCES.json"))).lists;
+
+/**
+ * Coverage is judged on the real engine. Which rule blocks a case is judged on the EasyList family
+ * plus the YouTube subset alone (desktop BUG-143 did the same): uBlock filters blocks some of the
+ * same endpoints first, often with a harmless `redirect=` stand-in, and must not hide a lost rule.
+ */
+function attributionEngine(texts, info) {
+  const ubo = read(join(MAIN, "update", "ubo-youtube-subset.txt"));
+  const resources = read(join(MAIN, "update", "resources.json"));
+  return composeEngine(composeText([...texts, ubo], null), resources, info.resourcesSha256).engine;
+}
+
 /** The shipped engine and the committed list texts it was built from. */
 export function bundledSet() {
   const info = JSON.parse(read(join(MAIN, "engine-info.json")));
   const engine = FiltersEngine.deserialize(new Uint8Array(readFileSync(join(MAIN, "engine.bin"))));
   const listTexts = { [UBO_TITLE]: read(join(here, "lists", "ubo", "youtube-subset.txt")) };
   for (const [title, file] of Object.entries(LIST_FILES)) listTexts[title] = read(join(here, "lists", file));
-  return { name: "bundled", engine, listTexts, versions: info.lists.map((l) => ({ title: l.title, version: l.version })) };
+  const sources = SOURCES();
+  const attribution = attributionEngine(Object.keys(LIST_FILES).map((title) =>
+    prepareList(listTexts[title], sources.find((s) => s.title === title)).text), info);
+  return { name: "bundled", engine, attribution, listTexts,
+    versions: info.lists.map((l) => ({ title: l.title, version: l.version })) };
 }
 
 /**
@@ -72,15 +90,19 @@ export function cachedSet(dir = DEFAULT_CACHE) {
     const checked = checkList(new Uint8Array(readFileSync(join(dir, file))), title, null);
     if (!checked.ok) throw new Error(`${dir}\\${file}: refused like an in-app update (${checked.reason})`);
     listTexts[title] = checked.text;
-    texts.push(stripUntrusted(checked.text).text);
+    texts.push(prepareList(checked.text).text);
     versions.push({ title, version: checked.header.version });
   }
-  const { engine } = composeEngine(composeText([...texts, ubo], null), resources, info.resourcesSha256);
+  // With the bundled uBlock filters list, as an in-app update of only these two lists would be.
+  const ublock = SOURCES().find((s) => s.title === "uBlock filters");
+  const ublockText = prepareList(read(join(here, "lists", ublock.file)), ublock).text;
+  const { engine } = composeEngine(composeText([...texts, ublockText, ubo], null), resources, info.resourcesSha256);
+  const attribution = attributionEngine(texts, info);
   const canaries = canaryFailures(engine, info.update.canaries, Request);
   if (canaries.length) throw new Error(`cached lists fail the update canaries: ${canaries.map((c) => c.url).join(", ")}`);
   let fetched = null;
   if (existsSync(join(dir, "cache.json"))) fetched = JSON.parse(read(join(dir, "cache.json"))).fetched || null;
-  return { name: "cached", engine, listTexts, versions, fetched, dir };
+  return { name: "cached", engine, attribution, listTexts, versions, fetched, dir };
 }
 
 /** The rule line is in the named list (and, for uBO, right under its origin comment). */
@@ -132,9 +154,12 @@ function evaluateNetwork(set, cases, c) {
     return out;
   }
   const expected = NetworkFilter.parse(c.rule)?.toString();
+  const named = (set.attribution || set.engine).match(Request.fromRawDetails({ url: c.url, sourceUrl: page, type: c.type }));
+  const namedBy = named.filter ? named.filter.toString() : null;
   out.ok = true;
   if (expected === undefined) out.drift = `recorded rule does not parse: ${c.rule}`;
-  else if (used !== expected) out.drift = `still blocked, but by ${used} instead of ${c.rule}`;
+  else if (named.match !== true) out.drift = `blocked only by ${used}; ${c.list} no longer blocks it (${c.rule})`;
+  else if (namedBy !== expected) out.drift = `still blocked, but by ${namedBy} instead of ${c.rule}`;
   const missing = provenanceProblem(set, c);
   if (missing) out.drift = out.drift ? `${out.drift}; ${missing}` : missing;
   return out;

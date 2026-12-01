@@ -22,6 +22,7 @@ import { DEFAULT_SELECTION, listSelection, selectedRecipe } from "./list-selecti
 import { Inspection } from "./inspector.js";
 import { checkImageFetch } from "./fetch-check.js";
 import { DEFAULT_YOUTUBE_ADS, scriptletHostsFor, youtubeAdsSetting } from "./youtube-ads.js";
+import { isYouTubeHost } from "../youtube-subset.mjs";
 
 const NATIVE_APP = "horizon";
 
@@ -95,7 +96,12 @@ connectControls();
 function publish(page) {
   if (page) report({ event: 'STATE', page: policy.snapshot(page) });
 }
-browser.tabs.onRemoved.addListener(id => { policy.pages.delete(id); inspection.stop(id); });
+browser.tabs.onRemoved.addListener(id => {
+  policy.pages.delete(id);
+  inspection.stop(id);
+  // Private browsing leaves no site list behind: the last private tab drops its scriptlet registrations.
+  if (![...policy.pages.values()].some((p) => p.private)) clearSiteScriptlets((key) => key.startsWith(PRIVATE_STORE));
+});
 browser.tabs.onUpdated.addListener((id, changes) => {
   if (changes.url) publish(policy.sameDocumentUrl(id, changes.url));
 });
@@ -193,6 +199,10 @@ browser.webRequest.onBeforeRequest.addListener(
         url: details.url,
       });
     }
+    if (details.type === "main_frame" && !response.cancel && !response.redirectUrl) {
+      // List scriptlets for this site, registered before the request continues (before its document).
+      await siteScriptlets(blocker, details, page);
+    }
     return response;
   },
   { urls: ["<all_urls>"] },
@@ -235,7 +245,50 @@ function scriptletCode(blocker, host) {
   return scripts.map((s) => `try{(function(){${s}\n})();}catch(e){}`).join("\n");
 }
 
+// List scriptlets on every other site (desktop BUG-143 parity; uBlock filters, EasyPrivacy …): the
+// main-frame request of a page registers that host's scriptlets as a document_start MAIN-world script
+// before it continues, so they run before the page's own scripts. Top frame only, as on desktop. The
+// YouTube family and the static hosts above never get them here ("Remove YouTube video ads" decides).
+// Off sites get none. Kept per host and store (normal/private) for the last SITE_LIMIT sites; any
+// engine, Off-site or YouTube-setting change starts over.
+const SITE_LIMIT = 64;
+const REGISTER_TIMEOUT_MS = 2_000;
+const PRIVATE_STORE = "firefox-private";
+const siteRegistrations = new Map(); // `${store}|${host}` -> Promise<handle | null>
+
+function clearSiteScriptlets(which = () => true) {
+  for (const [key, pending] of [...siteRegistrations]) {
+    if (!which(key)) continue;
+    siteRegistrations.delete(key);
+    pending.then((handle) => handle?.unregister().catch(() => {}));
+  }
+}
+
+function siteScriptlets(blocker, details, page) {
+  let host;
+  try { host = new URL(details.url).hostname; } catch { return null; }
+  if (!host || isYouTubeHost(host) || (current?.info.scriptletHosts || []).includes(host) || policy.disabled(page)) return null;
+  const store = details.incognito ? PRIVATE_STORE : "firefox-default";
+  const key = `${store}|${host}`;
+  let pending = siteRegistrations.get(key);
+  if (pending) {
+    siteRegistrations.delete(key); // most recently used last
+  } else {
+    const code = scriptletCode(blocker, host);
+    pending = code === null ? Promise.resolve(null)
+      : browser.contentScripts.register({ matches: [`*://${host}/*`], js: [{ code }], runAt: "document_start",
+        allFrames: false, matchAboutBlank: false, world: "MAIN", cookieStoreId: store }).catch(() => null);
+  }
+  siteRegistrations.set(key, pending);
+  while (siteRegistrations.size > SITE_LIMIT) {
+    const [oldest] = siteRegistrations.keys();
+    clearSiteScriptlets((k) => k === oldest);
+  }
+  return Promise.race([pending, new Promise((resolve) => setTimeout(resolve, REGISTER_TIMEOUT_MS))]);
+}
+
 function refreshScriptlets(blocker, hosts) {
+  clearSiteScriptlets();
   scriptletQueue = scriptletQueue.then(async () => {
     const plans = scriptletHostsFor(hosts, removeYouTubeAds)
       .map((host) => ({ host, code: scriptletCode(blocker, host) })).filter((p) => p.code);

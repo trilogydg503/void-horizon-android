@@ -441,6 +441,11 @@ class FixtureHandler(BaseHTTPRequestHandler):
         if appearance is not None:
             return self.send(*appearance)
 
+        from site_scriptlet_fixtures import response as site_scriptlet_response
+        site_scriptlet = site_scriptlet_response(p)
+        if site_scriptlet is not None:
+            return self.send(*site_scriptlet)
+
         from pdf_fixtures import response as pdf_response
         pdf = pdf_response(p, run)
         if pdf is not None:

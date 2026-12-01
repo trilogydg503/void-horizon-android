@@ -4,28 +4,52 @@
 // "trusted" scriptlets, and the resulting engine must pass the build's canaries
 // before it can replace working rules.
 
+import { canaryList } from "./list-selection.js";
+
 export const MAX_LIST_BYTES = 8 * 1024 * 1024;
 export const MAX_ENGINE_BYTES = 48 * 1024 * 1024;
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const RECORD_SCHEMA = 1;
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Reads `! Title`, `! Version` (12 digits) and `! Expires` from an Adblock-format header. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** `[Sat, ]28 Nov 2026 16:29[:06] (+0000|UTC|GMT)`, as desktop's list-format.ts. */
+const MODIFIED = /^(?:[A-Z][a-z]{2}, )?(\d{1,2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}):(\d{2})(?::\d{2})? (?:\+0000|UTC|GMT)$/;
+
+/** `! Last modified:` → the list's 12-digit version (UTC), or null. */
+export function modifiedVersion(value) {
+  const m = MODIFIED.exec(value || "");
+  if (!m) return null;
+  const month = MONTHS.indexOf(m[2]) + 1;
+  if (month === 0) return null;
+  const version = `${m[3]}${String(month).padStart(2, "0")}${m[1].padStart(2, "0")}${m[4]}${m[5]}`;
+  return Number.isNaN(versionTime(version)) ? null : version;
+}
+
+/**
+ * Reads a list header. `adblock-plus` (EasyList family): first line `[Adblock Plus …]` and a 12-digit
+ * `! Version:`. `ublock` (uBlock filters): first line `! Title: …`, version = `! Last modified:` in UTC.
+ * Both may have `! Expires:`. Returns { title, version, expiresHours, format } or null.
+ */
 export function parseHeader(text) {
   const lines = text.slice(0, 8192).split(/\r?\n/).slice(0, 40);
-  if (!/^\[Adblock Plus \d+(\.\d+)?\]$/.test((lines[0] || "").trim())) return null;
-  let title = null, version = null, expiresHours = null;
+  const first = (lines[0] || "").trim();
+  const format = /^\[Adblock Plus \d+(\.\d+)?\]$/.test(first) ? "adblock-plus" : first.startsWith("! Title: ") ? "ublock" : null;
+  if (!format) return null;
+  let title = null, version = null, modified = null, expiresHours = null;
   for (const raw of lines) {
     const line = raw.trim();
     let m;
     if (title === null && (m = /^! Title: (.{1,100})$/.exec(line))) title = m[1].trim();
     else if (version === null && (m = /^! Version: (\d{12})$/.exec(line))) version = m[1];
+    else if (modified === null && (m = /^! Last modified: (.{1,60})$/.exec(line))) modified = m[1].trim();
     else if (expiresHours === null && (m = /^! Expires: (\d{1,3}) (day|days|hour|hours)\b/i.exec(line))) {
       expiresHours = Number(m[1]) * (m[2].toLowerCase().startsWith("day") ? 24 : 1);
     }
   }
+  if (format === "ublock" && version === null) version = modifiedVersion(modified);
   if (!title || !version) return null;
-  return { title, version, expiresHours };
+  return { title, version, expiresHours, format };
 }
 
 /** `yyyyMMddHHmm` (UTC, EasyList's version format) → epoch ms, or NaN. */
@@ -86,17 +110,36 @@ export async function readBounded(response, maxBytes = MAX_LIST_BYTES) {
  * Checks one downloaded list against its expected title and the active version.
  * Returns { ok, reason?, header?, text? } where reason is a short code.
  */
-export function checkList(bytes, expectedTitle, activeVersion) {
+export function checkList(bytes, expectedTitle, activeVersion, expectedFormat = "adblock-plus") {
   let text;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^﻿/, "");
   } catch { return { ok: false, reason: "not-utf8" }; }
   const header = parseHeader(text);
   if (!header) return { ok: false, reason: "bad-header" };
+  // A list keeps its header format: an EasyList file without `! Version:` is never dated another way.
+  if (header.format !== expectedFormat) return { ok: false, reason: "bad-header" };
   if (header.title !== expectedTitle) return { ok: false, reason: "wrong-title" };
   if (Number.isNaN(versionTime(header.version))) return { ok: false, reason: "bad-header" };
   if (activeVersion && header.version < activeVersion) return { ok: false, reason: "older", header };
   return { ok: true, header, text, same: activeVersion === header.version };
+}
+
+/** Network rules only: enough to ask one list about its own canaries, at a fraction of a full parse. */
+export const LIST_CANARY_CONFIG = Object.freeze({
+  loadNetworkFilters: true, loadExceptionFilters: true, loadCosmeticFilters: false,
+  loadGenericCosmeticsFilters: false, loadExtendedSelectors: false, loadCSPFilters: false,
+  loadPreprocessors: false, enableHtmlFiltering: false, debug: false,
+});
+
+/**
+ * The block canaries of list `title` that its own prepared `text` no longer blocks. Another list
+ * (uBlock filters redirects adsbygoogle.js, for one) must not hide a gutted EasyList download.
+ */
+export function listCanaryFailures(text, title, canaries, FiltersEngine, Request) {
+  const own = (canaries || []).filter((c) => canaryList(c) === title);
+  if (own.length === 0) return [];
+  return canaryFailures(FiltersEngine.parse(text, LIST_CANARY_CONFIG), own, Request);
 }
 
 /** Canary requests an engine must block/allow; returns the failed canaries. */

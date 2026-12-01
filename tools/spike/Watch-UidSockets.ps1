@@ -30,7 +30,9 @@ param(
         "firefox-settings-attachments.cdn.mozilla.net",
         "content-signature-2.cdn.mozilla.net",
         # Horizon Shield list updates (owner-approved 2026-10-14).
-        "easylist.to"
+        "easylist.to",
+        # uBlock filters list updates (owner request 2026-12-01, desktop BUG-143 parity).
+        "ublockorigin.github.io"
     )
 )
 

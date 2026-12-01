@@ -8,8 +8,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENGINE_VERSION, FiltersEngine, Request } from "@ghostery/adblocker";
 import { composeEngine, composeText } from "./src/engine-compose.js";
+import { prepareList } from "./src/list-text.js";
 import {
-  BUNDLED_CHOICE, canaryFailures, checkList, choseBundled, countProblem, expiresMs, MAX_LIST_BYTES,
+  BUNDLED_CHOICE, canaryFailures, checkList, choseBundled, countProblem, expiresMs, listCanaryFailures, MAX_LIST_BYTES,
   oldestListTime, parseHeader, readBounded, RECORD_SCHEMA, recordProblem, revertPlan, stripUntrusted, versionTime,
 } from "./src/list-update.js";
 
@@ -21,6 +22,10 @@ const listBytes = (file) => new Uint8Array(readFileSync(join(here, "lists", file
 const listText = (file) => readFileSync(join(here, "lists", file), "utf8");
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 const enc = (s) => new TextEncoder().encode(s);
+// The updater's recipe: each source list prepared with its bundled options, then the bundled inputs.
+const sourceFiles = JSON.parse(readFileSync(join(here, "lists", "SOURCES.json"), "utf8")).lists;
+const preparedSources = (sources) => sources.map((s) =>
+  prepareList(listText(sourceFiles.find((f) => f.title === s.title).file), s).text);
 const HOUR = 3600 * 1000;
 
 test("header: bundled EasyList and EasyPrivacy parse with version and 4-day expiry", () => {
@@ -95,7 +100,8 @@ for (const variant of ["main", "debug"]) {
     const i = info(variant);
     const inputs = i.update.inputs;
     const read = (name) => readFileSync(name.startsWith("update/extra") ? asset("debug", name) : asset("main", name), "utf8");
-    const texts = [listText("easylist.txt"), listText("easyprivacy.txt"), read(inputs.uboSubset)];
+    assert.deepEqual(i.update.sources.map((s) => s.title), ["EasyList", "EasyPrivacy", "uBlock filters"]);
+    const texts = [...preparedSources(i.update.sources), read(inputs.uboSubset)];
     const composed = composeEngine(composeText(texts, inputs.extra ? read(inputs.extra) : null),
       read(inputs.resources), i.resourcesSha256);
     assert.equal(sha256(composed.bytes), i.engineSha256);
@@ -108,13 +114,14 @@ for (const variant of ["main", "debug"]) {
     const i = info(variant).strict;
     assert.equal(i.mode, "strict");
     assert.equal(i.engineFile, "engine-strict.bin");
-    assert.deepEqual(i.update.sources.map((s) => s.title), ["EasyList", "EasyPrivacy", "Fanboy's Annoyance List"]);
-    assert.ok(i.update.sources.every((s) => s.url.startsWith("https://easylist.to/easylist/")));
+    assert.deepEqual(i.update.sources.map((s) => s.title), ["EasyList", "EasyPrivacy", "Fanboy's Annoyance List", "uBlock filters"]);
+    assert.ok(i.update.sources.every((s) => s.url.startsWith("https://easylist.to/easylist/") ||
+      s.url === "https://ublockorigin.github.io/uAssets/filters/filters.min.txt"));
     assert.notEqual(i.update.composition, info(variant).update.composition);
-    assert.equal(i.update.fixtureSources?.length, variant === "debug" ? 3 : undefined);
+    assert.equal(i.update.fixtureSources?.length, variant === "debug" ? 4 : undefined);
     const inputs = i.update.inputs;
     const read = (name) => readFileSync(name.startsWith("update/extra") ? asset("debug", name) : asset("main", name), "utf8");
-    const texts = [listText("easylist.txt"), listText("easyprivacy.txt"), listText("fanboy-annoyance.txt"), read(inputs.uboSubset)];
+    const texts = [...preparedSources(i.update.sources), read(inputs.uboSubset)]; // with Fanboy's
     const composed = composeEngine(composeText(texts, inputs.extra ? read(inputs.extra) : null),
       read(inputs.resources), i.resourcesSha256);
     assert.equal(sha256(composed.bytes), i.engineSha256);
@@ -123,15 +130,21 @@ for (const variant of ["main", "debug"]) {
   });
 }
 
-test("update plan: release fetches only HTTPS easylist.to; debug adds localhost:8714 fixtures", () => {
+test("update plan: release fetches only HTTPS easylist.to and uBlock's list; debug adds localhost:8714 fixtures", () => {
   const release = info("main").update;
-  assert.deepEqual(release.sources.map((s) => s.title), ["EasyList", "EasyPrivacy"]);
-  for (const s of release.sources) assert.match(s.url, /^https:\/\/easylist\.to\/easylist\/[a-z]+\.txt$/);
+  assert.deepEqual(release.sources.map((s) => s.title), ["EasyList", "EasyPrivacy", "uBlock filters"]);
+  for (const s of release.sources.slice(0, 2)) {
+    assert.match(s.url, /^https:\/\/easylist\.to\/easylist\/[a-z]+\.txt$/);
+    assert.equal(s.format, undefined);
+    assert.equal(s.trusted, undefined);
+  }
+  assert.deepEqual(release.sources[2], { title: "uBlock filters", url: "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+    format: "ublock", trusted: true, excludeYouTube: true });
   assert.equal(release.fixtureSources, undefined);
   assert.equal(release.inputs.extra, null);
   const debug = info("debug").update;
   assert.deepEqual(debug.sources, release.sources);
-  for (const s of debug.fixtureSources) assert.match(s.url, /^http:\/\/localhost:8714\/lists\/\{scenario\}\/[a-z]+\.txt$/);
+  for (const s of debug.fixtureSources) assert.match(s.url, /^http:\/\/localhost:8714\/lists\/\{scenario\}\/[a-z-]+\.txt$/);
   assert.notEqual(debug.composition, release.composition);
 });
 
@@ -153,9 +166,29 @@ test("a truncated list is refused by the rule-count bound; a list without ad rul
   assert.ok(canaryFailures(everything.engine, i.update.canaries, Request).some((c) => c.expect === "allow"));
 });
 
+test("per-list canaries: a gutted EasyList is refused even when uBlock filters covers the URL", () => {
+  const i = info("main");
+  const ublock = sourceFiles.find((s) => s.title === "uBlock filters");
+  const easylist = sourceFiles.find((s) => s.title === "EasyList");
+  const gutted = prepareList(listText("easylist.txt").split("\n").filter((l) => !l.includes("googlesyndication")).join("\n"), easylist).text;
+  const resources = readFileSync(asset("main", i.update.inputs.resources), "utf8");
+  const ubo = readFileSync(asset("main", i.update.inputs.uboSubset), "utf8");
+  const combined = composeEngine(composeText([gutted, prepareList(listText("easyprivacy.txt")).text,
+    prepareList(listText(ublock.file), ublock).text, ubo]), resources, i.resourcesSha256);
+  // The combined engine alone would accept it: uBlock redirects adsbygoogle.js.
+  assert.deepEqual(canaryFailures(combined.engine, i.update.canaries, Request), []);
+  assert.ok(listCanaryFailures(gutted, "EasyList", i.update.canaries, FiltersEngine, Request)
+    .some((c) => c.url.includes("googlesyndication")));
+  assert.deepEqual(listCanaryFailures(prepareList(listText("easylist.txt"), easylist).text, "EasyList",
+    i.update.canaries, FiltersEngine, Request), []);
+  assert.deepEqual(listCanaryFailures(prepareList(listText(ublock.file), ublock).text, "uBlock filters",
+    i.update.canaries, FiltersEngine, Request), []);
+});
+
 test("stored records: format, composition, damage and app-shipped newer lists", () => {
   const i = info("main");
-  const lists = i.lists.slice(0, 2).map((l) => ({ title: l.title, version: "209901010000" }));
+  const lists = i.lists.filter((l) => i.update.sources.some((s) => s.title === l.title))
+    .map((l) => ({ title: l.title, version: "209901010000" }));
   const good = { schema: RECORD_SCHEMA, engineFormat: ENGINE_VERSION, composition: i.update.composition,
     sha256: "x", bytes: new Uint8Array(4), lists };
   assert.equal(recordProblem(good, i, ENGINE_VERSION), null);
@@ -164,7 +197,7 @@ test("stored records: format, composition, damage and app-shipped newer lists", 
   assert.equal(recordProblem({ ...good, engineFormat: ENGINE_VERSION - 1 }, i, ENGINE_VERSION), "format");
   assert.equal(recordProblem({ ...good, composition: "other" }, i, ENGINE_VERSION), "composition");
   assert.equal(recordProblem({ ...good, bytes: [1, 2] }, i, ENGINE_VERSION), "damaged");
-  assert.equal(recordProblem({ ...good, lists: lists.slice(0, 1) }, i, ENGINE_VERSION), "damaged");
+  assert.equal(recordProblem({ ...good, lists: lists.slice(0, 2) }, i, ENGINE_VERSION), "damaged");
   const older = lists.map((l) => ({ ...l, version: "202001010000" }));
   assert.equal(recordProblem({ ...good, lists: older }, i, ENGINE_VERSION), "bundled-newer");
 });
@@ -216,5 +249,7 @@ test("Strict fixture marker (StrictModeTest): only the Strict engine blocks it; 
 test("oldest list time covers only the updatable lists", () => {
   const i = info("main");
   const t = oldestListTime(i.lists, i.update.sources);
-  assert.equal(t, Math.min(...i.lists.slice(0, 2).map((l) => versionTime(l.version))));
+  const updatable = i.lists.filter((l) => i.update.sources.some((s) => s.title === l.title));
+  assert.equal(updatable.length, 3);
+  assert.equal(t, Math.min(...updatable.map((l) => versionTime(l.version))));
 });

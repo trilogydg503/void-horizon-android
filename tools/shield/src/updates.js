@@ -192,7 +192,9 @@ export class ListUpdater {
         for (const source of sources) {
           const bytes = await download(source.url, deadline, controller.signal);
           lists.push({ title: source.title, buffer: bytes.buffer,
-            active: baseline.find((l) => l.title === source.title)?.version || null });
+            active: baseline.find((l) => l.title === source.title)?.version || null,
+            format: source.format || "adblock-plus",
+            prep: { trusted: source.trusted === true, excludeYouTube: source.excludeYouTube === true } });
         }
       } catch (e) {
         return { outcome: "failed", reason: e.message };

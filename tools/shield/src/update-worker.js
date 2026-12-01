@@ -6,9 +6,10 @@
 // bytes (already size-bounded by the background) plus the bundled inputs. Output:
 // a serialized engine that passed every check, or a short reason code. No network
 // access and no storage here; the background activates the result.
-import { Request } from "@ghostery/adblocker";
+import { FiltersEngine, Request } from "@ghostery/adblocker";
 import { composeEngine, composeText } from "./engine-compose.js";
-import { canaryFailures, checkList, countProblem, MAX_ENGINE_BYTES, stripUntrusted } from "./list-update.js";
+import { canaryFailures, checkList, countProblem, listCanaryFailures, MAX_ENGINE_BYTES } from "./list-update.js";
+import { prepareList } from "./list-text.js";
 
 async function sha256Hex(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -18,18 +19,24 @@ async function sha256Hex(bytes) {
 async function run(job) {
   const checked = [];
   for (const list of job.lists) {
-    const result = checkList(new Uint8Array(list.buffer), list.title, list.active);
+    const result = checkList(new Uint8Array(list.buffer), list.title, list.active, list.format);
     if (!result.ok) return { ok: false, reason: result.reason, list: list.title };
     checked.push({ ...result, title: list.title, sha256: await sha256Hex(list.buffer) });
   }
   if (checked.every((c) => c.same)) return { ok: true, outcome: "current" };
 
+  // The build's recipe (list-text.js); options come from the bundled engine-info, never from a list.
   let removed = 0;
-  const texts = checked.map((c) => {
-    const stripped = stripUntrusted(c.text);
-    removed += stripped.removed;
-    return stripped.text;
-  });
+  let texts;
+  try {
+    texts = checked.map((c, i) => {
+      const prepared = prepareList(c.text, job.lists[i].prep || {});
+      removed += prepared.stats.trusted;
+      return prepared.text;
+    });
+  } catch {
+    return { ok: false, reason: "parse" };
+  }
   const started = Date.now();
   let composed;
   try {
@@ -39,6 +46,15 @@ async function run(job) {
   }
   const problem = countProblem(composed, job.bundledCounts);
   if (problem) return { ok: false, reason: problem };
+  // Each list must still block its own canaries by itself (after the rule-count checks, so a
+  // truncated download keeps its clearer reason).
+  try {
+    if (checked.some((c, i) => listCanaryFailures(texts[i], c.title, job.canaries, FiltersEngine, Request).length)) {
+      return { ok: false, reason: "canary" };
+    }
+  } catch {
+    return { ok: false, reason: "parse" };
+  }
   if (canaryFailures(composed.engine, job.canaries, Request).length) return { ok: false, reason: "canary" };
   if (composed.bytes.byteLength > MAX_ENGINE_BYTES) return { ok: false, reason: "engine-too-large" };
   const bytes = composed.bytes.slice().buffer; // own, transferable copy

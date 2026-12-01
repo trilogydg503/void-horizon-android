@@ -716,6 +716,13 @@
       "note": "Bundled unmodified into Horizon Shield"
     },
     {
+      "name": "uBlock filters",
+      "version": "202612011624",
+      "licence": "GPL-3.0",
+      "source": "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+      "note": "Filter list data in Horizon Shield, in Balanced and Strict. Attribution: Raymond Hill and the uBlock Origin / uAssets contributors. Newer versions are downloaded from ublockorigin.github.io while the app is open."
+    },
+    {
       "name": "uBlock filters (uAssets), YouTube subset",
       "version": "36fc9f83ebcf",
       "licence": "GPL-3.0",
@@ -727,25 +734,25 @@
       "version": "v2.20.1 · c18718adc33e",
       "licence": "GPL-3.0",
       "source": "https://github.com/ghostery/adblocker/tree/c18718adc33e82a086d996d0b0f75deb3d01745a/packages/adblocker/assets/ublock-origin",
-      "note": "Data in Horizon Shield (Ghostery's resources.json conversion), run as page scripts on YouTube. Upstream: https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters). Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
+      "note": "Data in Horizon Shield (Ghostery's resources.json conversion), run as page scripts on the sites filter rules name (YouTube only with Remove YouTube video ads). Upstream: https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters). Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
     },
     {
       "name": "EasyList",
-      "version": "202610121919",
+      "version": "202612011647",
       "licence": "CC-BY-SA-3.0",
       "source": "https://easylist.to/easylist/easylist.txt",
       "note": "Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with GPL-3.0-or-later). Attribution: The EasyList authors (https://easylist.to/). Newer versions are downloaded from easylist.to while the app is open."
     },
     {
       "name": "EasyPrivacy",
-      "version": "202610121919",
+      "version": "202612011647",
       "licence": "CC-BY-SA-3.0",
       "source": "https://easylist.to/easylist/easyprivacy.txt",
       "note": "Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with GPL-3.0-or-later). Attribution: The EasyList authors (https://easylist.to/). Newer versions are downloaded from easylist.to while the app is open."
     },
     {
       "name": "Fanboy's Annoyance List",
-      "version": "202610300055",
+      "version": "202612011647",
       "licence": "CC-BY-SA-3.0",
       "source": "https://easylist.to/easylist/fanboy-annoyance.txt",
       "note": "Filter list data in Horizon Shield, used under CC BY-SA 3.0 (dual licensed with GPL-3.0-or-later). Attribution: The EasyList authors (https://easylist.to/). Newer versions are downloaded from easylist.to while the app is open and Strict protection is on."

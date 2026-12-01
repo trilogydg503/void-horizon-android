@@ -27,6 +27,7 @@ check the server log. Every /lists/ request is logged to logs/fixtures/list-requ
 (cookie and referer presence only, never values).
 """
 import argparse
+from datetime import datetime, timezone
 import json
 import re
 import threading
@@ -41,10 +42,18 @@ REPO = Path(__file__).resolve().parent.parent.parent
 LISTS = REPO / "tools" / "shield" / "lists"
 LOG_LOCK = threading.Lock()
 SCENARIO = re.compile(r"^(ok|trusted|truncated|nocanary|big|badheader|wrongtitle|notutf8|http500|redirect|slow)(?:-(\d{12}))?$")
-FILES = {"easylist.txt", "easyprivacy.txt", "fanboy-annoyance.txt"}  # the last: Strict updates
+# fanboy-annoyance.txt: Strict updates. ublock-filters.txt: uBO header, version from `! Last modified:`.
+FILES = {"easylist.txt", "easyprivacy.txt", "fanboy-annoyance.txt", "ublock-filters.txt"}
 
 
 def with_version(text, version):
+    if text.startswith("! Title: "):
+        try:
+            when = datetime.strptime(version, "%Y%m%d%H%M").replace(tzinfo=timezone.utc)
+        except ValueError:
+            return text
+        stamp = when.strftime("%a, %d %b %Y %H:%M:%S +0000")
+        return re.sub(r"^! Last modified: .*$", f"! Last modified: {stamp}", text, count=1, flags=re.M)
     return re.sub(r"^! Version: \d{12}$", f"! Version: {version}", text, count=1, flags=re.M)
 
 

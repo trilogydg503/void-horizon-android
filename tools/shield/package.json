@@ -7,7 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test.mjs && node --test policy.test.mjs youtube-background.test.mjs youtube-media-controls.test.mjs update.test.mjs private-transport.test.mjs inspector.test.mjs fetch-check.test.mjs youtube-regression.test.mjs bundled-integrity.test.mjs list-selection.test.mjs youtube-ads.test.mjs ubo-freshness.test.mjs ubo-scriptlets.test.mjs"
+    "test": "node test.mjs && node --test policy.test.mjs youtube-background.test.mjs youtube-media-controls.test.mjs update.test.mjs private-transport.test.mjs inspector.test.mjs fetch-check.test.mjs youtube-regression.test.mjs bundled-integrity.test.mjs list-selection.test.mjs youtube-ads.test.mjs ubo-freshness.test.mjs ubo-scriptlets.test.mjs list-text.test.mjs"
   },
   "dependencies": {
     "@ghostery/adblocker": "2.20.1",

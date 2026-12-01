@@ -138,7 +138,7 @@ class ListSelectionTest {
         }
         select(ListSelection(easylist = false))
         update("ok-209901010021")
-        assertEquals(listOf("EasyPrivacy", "uBlock filters (YouTube subset)"), updates.lists!!.lists.map { it.title })
+        assertEquals(listOf("EasyPrivacy", "uBlock filters", "uBlock filters (YouTube subset)"), updates.lists!!.lists.map { it.title })
         select(ListSelection(easyprivacy = false))
         assertEquals("bundled", updates.lists!!.source)
         update("ok-209901010022")

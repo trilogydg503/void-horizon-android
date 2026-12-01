@@ -11814,25 +11814,48 @@
     };
   }
 
+  // src/list-selection.js
+  var DEFAULT_SELECTION = Object.freeze({ easylist: true, easyprivacy: true, fanboy: true });
+  function canaryList(c) {
+    if (c.expect === "allow") return null;
+    if (/googlesyndication|doubleclick/.test(c.url)) return "EasyList";
+    if (/google-analytics|googletagmanager/.test(c.url)) return "EasyPrivacy";
+    return null;
+  }
+
   // src/list-update.js
   var MAX_LIST_BYTES = 8 * 1024 * 1024;
   var MAX_ENGINE_BYTES = 48 * 1024 * 1024;
   var DAY = 24 * 60 * 60 * 1e3;
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var MODIFIED = /^(?:[A-Z][a-z]{2}, )?(\d{1,2}) ([A-Z][a-z]{2}) (\d{4}) (\d{2}):(\d{2})(?::\d{2})? (?:\+0000|UTC|GMT)$/;
+  function modifiedVersion(value) {
+    const m = MODIFIED.exec(value || "");
+    if (!m) return null;
+    const month = MONTHS.indexOf(m[2]) + 1;
+    if (month === 0) return null;
+    const version = `${m[3]}${String(month).padStart(2, "0")}${m[1].padStart(2, "0")}${m[4]}${m[5]}`;
+    return Number.isNaN(versionTime(version)) ? null : version;
+  }
   function parseHeader(text) {
     const lines = text.slice(0, 8192).split(/\r?\n/).slice(0, 40);
-    if (!/^\[Adblock Plus \d+(\.\d+)?\]$/.test((lines[0] || "").trim())) return null;
-    let title = null, version = null, expiresHours = null;
+    const first = (lines[0] || "").trim();
+    const format = /^\[Adblock Plus \d+(\.\d+)?\]$/.test(first) ? "adblock-plus" : first.startsWith("! Title: ") ? "ublock" : null;
+    if (!format) return null;
+    let title = null, version = null, modified = null, expiresHours = null;
     for (const raw of lines) {
       const line = raw.trim();
       let m;
       if (title === null && (m = /^! Title: (.{1,100})$/.exec(line))) title = m[1].trim();
       else if (version === null && (m = /^! Version: (\d{12})$/.exec(line))) version = m[1];
+      else if (modified === null && (m = /^! Last modified: (.{1,60})$/.exec(line))) modified = m[1].trim();
       else if (expiresHours === null && (m = /^! Expires: (\d{1,3}) (day|days|hour|hours)\b/i.exec(line))) {
         expiresHours = Number(m[1]) * (m[2].toLowerCase().startsWith("day") ? 24 : 1);
       }
     }
+    if (format === "ublock" && version === null) version = modifiedVersion(modified);
     if (!title || !version) return null;
-    return { title, version, expiresHours };
+    return { title, version, expiresHours, format };
   }
   function versionTime(version) {
     const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(version || "");
@@ -11842,16 +11865,7 @@
     const back = new Date(t);
     return back.getUTCMonth() === mo - 1 && back.getUTCDate() === d && h < 24 && mi < 60 ? t : NaN;
   }
-  function stripUntrusted(text) {
-    let removed = 0;
-    const kept = text.split("\n").filter((line) => {
-      const bad = /#@?#\+js\(\s*trusted-/i.test(line);
-      if (bad) removed++;
-      return !bad;
-    });
-    return { text: kept.join("\n"), removed };
-  }
-  function checkList(bytes, expectedTitle, activeVersion) {
+  function checkList(bytes, expectedTitle, activeVersion, expectedFormat = "adblock-plus") {
     let text;
     try {
       text = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^﻿/, "");
@@ -11860,10 +11874,27 @@
     }
     const header = parseHeader(text);
     if (!header) return { ok: false, reason: "bad-header" };
+    if (header.format !== expectedFormat) return { ok: false, reason: "bad-header" };
     if (header.title !== expectedTitle) return { ok: false, reason: "wrong-title" };
     if (Number.isNaN(versionTime(header.version))) return { ok: false, reason: "bad-header" };
     if (activeVersion && header.version < activeVersion) return { ok: false, reason: "older", header };
     return { ok: true, header, text, same: activeVersion === header.version };
+  }
+  var LIST_CANARY_CONFIG = Object.freeze({
+    loadNetworkFilters: true,
+    loadExceptionFilters: true,
+    loadCosmeticFilters: false,
+    loadGenericCosmeticsFilters: false,
+    loadExtendedSelectors: false,
+    loadCSPFilters: false,
+    loadPreprocessors: false,
+    enableHtmlFiltering: false,
+    debug: false
+  });
+  function listCanaryFailures(text, title, canaries, FiltersEngine, Request2) {
+    const own = (canaries || []).filter((c) => canaryList(c) === title);
+    if (own.length === 0) return [];
+    return canaryFailures(FiltersEngine.parse(text, LIST_CANARY_CONFIG), own, Request2);
   }
   function canaryFailures(engine, canaries, Request2) {
     return (canaries || []).filter((c) => {
@@ -11877,6 +11908,195 @@
     return null;
   }
 
+  // ubo-scriptlets.mjs
+  var SEPARATOR = ",";
+  var QUOTES = /* @__PURE__ */ new Set(['"', "'", "`"]);
+  var ODD_TRAILING_ESCAPE = /(?:^|[^\\])(?:\\\\)*\\$/;
+  var TRAILING_ESCAPES = /\\+$/;
+  var leftSpace = (s) => s.length - s.trimStart().length;
+  function nextUnescaped(text, char, from) {
+    let at = from;
+    let escaped = false;
+    while (at < text.length) {
+      const pos = text.indexOf(char, at);
+      if (pos === -1) return { end: text.length, escaped };
+      if (!ODD_TRAILING_ESCAPE.test(text.slice(0, pos))) return { end: pos, escaped };
+      escaped = true;
+      at = pos + 1;
+    }
+    return { end: text.length, escaped };
+  }
+  function unescapeChar(s, char) {
+    let out = "";
+    let pos;
+    while ((pos = s.lastIndexOf(char)) !== -1) {
+      out = s.slice(pos + 1) + out;
+      s = s.slice(0, pos);
+      const tail = TRAILING_ESCAPES.exec(s);
+      if (tail !== null && tail[0].length % 2 === 1) s = s.slice(0, -1);
+      out = char + out;
+    }
+    return s + out;
+  }
+  function parseUboArgs(list) {
+    const args = [];
+    let beg = 0;
+    while (beg < list.length) {
+      const quoteBeg = beg + leftSpace(list.slice(beg));
+      const quote = list[quoteBeg];
+      if (QUOTES.has(quote)) {
+        const { end: end2, escaped: escaped2 } = nextUnescaped(list, quote, quoteBeg + 1);
+        if (end2 !== list.length) {
+          const after = end2 + 1 + leftSpace(list.slice(end2 + 1));
+          if (after === list.length || list[after] === SEPARATOR) {
+            const raw2 = list.slice(quoteBeg + 1, end2);
+            args.push(escaped2 ? unescapeChar(raw2, quote) : raw2);
+            beg = after === list.length ? after : after + 1;
+            continue;
+          }
+        }
+      }
+      const { end, escaped } = nextUnescaped(list, SEPARATOR, quoteBeg);
+      const raw = list.slice(quoteBeg, end).trimEnd();
+      args.push(escaped ? unescapeChar(raw, SEPARATOR) : raw);
+      beg = end < list.length ? end + 1 : end;
+    }
+    return args;
+  }
+  var SCRIPTLET = /^([^#]*#@?#)\+js\((.*)\)$/;
+  function toGhosteryScriptlet(rule) {
+    const match = rule.match(SCRIPTLET);
+    if (match === null) return rule;
+    const [, prefix, list] = match;
+    if (list.trim() === "") return rule;
+    const [name, ...args] = parseUboArgs(list);
+    if (name === "" || /[\s%,()]/.test(name)) throw new Error(`bad scriptlet name: ${rule}`);
+    return `${prefix}+js(${[name, ...args.map((a) => encodeURIComponent(a))].join(", ")})`;
+  }
+
+  // youtube-subset.mjs
+  var YOUTUBE_SITES = ["youtube.com", "youtubekids.com", "youtube-nocookie.com"];
+  var UBO_ENV = /* @__PURE__ */ new Map([
+    ["env_firefox", true],
+    ["env_mobile", true],
+    ["env_chromium", false],
+    ["env_mv3", false],
+    ["cap_html_filtering", false],
+    ["ext_ubol", false]
+  ]);
+  var isYouTubeHost = (host) => YOUTUBE_SITES.some((site) => host === site || host.endsWith("." + site));
+
+  // src/list-text.js
+  var COSMETIC_SEPARATOR = /#@?[?$%]?#/;
+  var HTML_COSMETIC = /^#@?#\^/;
+  var HTML_REPLACE = /[$,]replace=/;
+  var PROCEDURAL = /^#(@?)\?#/;
+  var SCRIPTLET_BODY = /^#@?#\+js\(/;
+  var NETWORK_YOUTUBE = /^(?:@@)?(?:\|\|)?(?:[a-z0-9-]+\.)*(?:youtube\.com|youtubekids\.com|youtube-nocookie\.com|googlevideo\.com)[\^/|]/;
+  var NETWORK_REGEX_YOUTUBE = /^(?:@@)?\/.*(?:youtube\\\.com|googlevideo\\\.com)/;
+  var YOUTUBE_ENTITY = /^(?:[a-z0-9-]+\.)*youtube(?:kids|-nocookie)?\.\*$/;
+  var NOT_YOUTUBE = YOUTUBE_SITES.map((site) => `~${site}`).join(",");
+  var isYouTubeEntry = (entry) => isYouTubeHost(entry) || YOUTUBE_ENTITY.test(entry);
+  function withoutYouTube(entries, separator) {
+    const positive = entries.filter((d) => !d.startsWith("~"));
+    const kept = entries.filter((d) => d.startsWith("~") || !isYouTubeEntry(d));
+    if (positive.length > 0 && !kept.some((d) => !d.startsWith("~"))) return null;
+    return kept.join(separator);
+  }
+  function cosmetic(line, at, options, stats) {
+    let domains = line.slice(0, at);
+    let body = line.slice(at);
+    if (HTML_COSMETIC.test(body)) {
+      stats.html++;
+      return null;
+    }
+    if (PROCEDURAL.test(body) && domains !== "") {
+      body = body.replace(PROCEDURAL, "#$1#");
+      stats.procedural++;
+    }
+    if (options.excludeYouTube && domains !== "") {
+      const narrowed = withoutYouTube(domains.split(","), ",");
+      if (narrowed === null) {
+        stats.youtube++;
+        return null;
+      }
+      domains = narrowed;
+    }
+    if (!SCRIPTLET_BODY.test(body)) return domains + body;
+    if (options.excludeYouTube && domains === "" && body.startsWith("##")) domains = NOT_YOUTUBE;
+    const list = body.slice(body.indexOf("+js(") + 4, -1);
+    const name = list.trim() === "" ? "" : parseUboArgs(list)[0] || "";
+    if (/^trusted-/i.test(name) && !options.trusted) {
+      stats.trusted++;
+      return null;
+    }
+    try {
+      return toGhosteryScriptlet(domains + body);
+    } catch {
+      stats.scriptlets++;
+      return null;
+    }
+  }
+  function network(line, options, stats) {
+    if (HTML_REPLACE.test(line)) {
+      stats.html++;
+      return null;
+    }
+    if (!options.excludeYouTube) return line;
+    const optionsAt = line.startsWith("/") || line.startsWith("@@/") ? line.lastIndexOf("/$") + 1 : line.lastIndexOf("$");
+    const pattern = optionsAt > 0 ? line.slice(0, optionsAt) : line;
+    const parts = optionsAt > 0 ? line.slice(optionsAt + 1).split(",") : [];
+    const scoped = parts.findIndex((o) => o.startsWith("domain=") || o.startsWith("from="));
+    if (scoped >= 0) {
+      const [name, value = ""] = parts[scoped].split("=");
+      const narrowed = withoutYouTube(value.split("|"), "|");
+      if (narrowed === null) {
+        stats.youtube++;
+        return null;
+      }
+      const rewritten = [...parts];
+      rewritten[scoped] = `${name}=${narrowed}`;
+      return `${pattern}$${rewritten.join(",")}`;
+    }
+    if (NETWORK_YOUTUBE.test(pattern) || NETWORK_REGEX_YOUTUBE.test(pattern)) {
+      stats.youtube++;
+      return null;
+    }
+    return line;
+  }
+  function prepareList(text, { trusted = false, excludeYouTube = false } = {}) {
+    const options = { trusted: trusted === true, excludeYouTube: excludeYouTube === true };
+    const stats = { conditional: 0, html: 0, procedural: 0, trusted: 0, scriptlets: 0, youtube: 0 };
+    const out = [];
+    const stack = [];
+    for (const raw of text.split("\n")) {
+      const line = raw.trim();
+      if (line.startsWith("!#if ")) {
+        stack.push(evaluate(line.slice(5).replace(/\s+/g, ""), UBO_ENV));
+        continue;
+      }
+      if (line === "!#else") {
+        if (stack.length) stack[stack.length - 1] = !stack[stack.length - 1];
+        continue;
+      }
+      if (line === "!#endif") {
+        stack.pop();
+        continue;
+      }
+      if (line === "" || line.startsWith("!") || line.startsWith("[")) continue;
+      if (!stack.every(Boolean)) {
+        stats.conditional++;
+        continue;
+      }
+      const separator = line.match(COSMETIC_SEPARATOR);
+      const isCosmetic = separator && !line.startsWith("/") && !line.startsWith("|") && !line.startsWith("@@");
+      const rule = isCosmetic ? cosmetic(line, separator.index, options, stats) : network(line, options, stats);
+      if (rule !== null) out.push(rule);
+    }
+    if (stack.length !== 0) throw new Error("unbalanced");
+    return { text: out.join("\n"), stats };
+  }
+
   // src/update-worker.js
   async function sha256Hex(bytes) {
     const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -11885,17 +12105,22 @@
   async function run(job) {
     const checked = [];
     for (const list of job.lists) {
-      const result = checkList(new Uint8Array(list.buffer), list.title, list.active);
+      const result = checkList(new Uint8Array(list.buffer), list.title, list.active, list.format);
       if (!result.ok) return { ok: false, reason: result.reason, list: list.title };
       checked.push({ ...result, title: list.title, sha256: await sha256Hex(list.buffer) });
     }
     if (checked.every((c) => c.same)) return { ok: true, outcome: "current" };
     let removed = 0;
-    const texts = checked.map((c) => {
-      const stripped = stripUntrusted(c.text);
-      removed += stripped.removed;
-      return stripped.text;
-    });
+    let texts;
+    try {
+      texts = checked.map((c, i) => {
+        const prepared = prepareList(c.text, job.lists[i].prep || {});
+        removed += prepared.stats.trusted;
+        return prepared.text;
+      });
+    } catch {
+      return { ok: false, reason: "parse" };
+    }
     const started = Date.now();
     let composed;
     try {
@@ -11905,6 +12130,13 @@
     }
     const problem = countProblem(composed, job.bundledCounts);
     if (problem) return { ok: false, reason: problem };
+    try {
+      if (checked.some((c, i) => listCanaryFailures(texts[i], c.title, job.canaries, FilterEngine, Request).length)) {
+        return { ok: false, reason: "canary" };
+      }
+    } catch {
+      return { ok: false, reason: "parse" };
+    }
     if (canaryFailures(composed.engine, job.canaries, Request).length) return { ok: false, reason: "canary" };
     if (composed.bytes.byteLength > MAX_ENGINE_BYTES) return { ok: false, reason: "engine-too-large" };
     const bytes = composed.bytes.slice().buffer;

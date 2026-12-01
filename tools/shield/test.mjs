@@ -8,6 +8,9 @@ import assert from "node:assert/strict";
 import { WebExtensionBlocker } from "@ghostery/adblocker-webextension";
 import { Request } from "@ghostery/adblocker";
 import { selectRule, YOUTUBE_HOSTS } from "./youtube-subset.mjs";
+import { parse } from "tldts-experimental";
+import { composeEngine, composeText } from "./src/engine-compose.js";
+import { prepareList } from "./src/list-text.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..", "..");
@@ -81,10 +84,54 @@ test("BUG-005: m.youtube.com gets player-ad scriptlets from the bundled resource
   assert.match(s, /adPlacements/);
   assert.match(s, /function jsonPrune|jsonPruneFn|json-prune/i);
 });
-test("BUG-005: scriptlets stay on YouTube (no other site, no generic)", () => {
+test("BUG-005: no generic scriptlets; release has none on unlisted sites", () => {
   assert.equal(scriptsFor(release, "example.com", "example.com"), "");
-  assert.equal(scriptsFor(release, "www.google.com", "google.com"), "");
   assert.equal(scriptsFor(release, "localhost", "localhost"), "");
+});
+
+const listFile = (file) => readFileSync(join(here, "lists", file), "utf8");
+const sources = JSON.parse(listFile("SOURCES.json")).lists;
+const siteOf = (host) => ({ hostname: host, domain: parse(host).domain || host });
+
+test("uBlock filters: bundled in Balanced and Strict, with its own update source", () => {
+  for (const i of [info("main"), info("main").strict]) {
+    assert.ok(i.lists.some((l) => l.title === "uBlock filters"), i.ruleset);
+    assert.match(i.ruleset, /uBlock filters/);
+  }
+  for (const v of Object.values(info("main").selectionVariants)) assert.ok(v.lists.some((l) => l.title === "uBlock filters"));
+});
+
+test("uBlock filters: a site's list scriptlet reaches it (desktop BUG-143 parity)", () => {
+  const rule = listFile("ublock-filters.txt").split("\n").map((l) => l.trim())
+    .find((l) => /^[a-z0-9-]+\.(?:com|net|org)##\+js\((?:nowoif|set-constant|set|abort-on-property-read|aopr)[,)]/.test(l) &&
+      !/youtube/.test(l));
+  assert.ok(rule, "no single-site uBlock scriptlet rule found");
+  const host = rule.slice(0, rule.indexOf("##"));
+  const { hostname, domain } = siteOf(host);
+  assert.notEqual(scriptsFor(release, hostname, domain), "", rule);
+});
+
+test("procedural: an EasyList #?# rule is kept for its site (desktop BUG-142 parity)", () => {
+  const rule = listFile("easylist.txt").split("\n").map((l) => l.trim())
+    .find((l) => /^[a-z0-9-]+\.[a-z]{2,}#\?#.+:has-text\(/.test(l));
+  assert.ok(rule, "no single-site #?# rule found");
+  const host = rule.slice(0, rule.indexOf("#?#"));
+  const { extended } = release.getCosmeticsFilters({ url: `https://${host}/`, ...siteOf(host),
+    getBaseRules: false, getInjectionRules: false, getExtendedRules: true, getRulesFromHostname: true, getRulesFromDOM: false });
+  assert.ok(extended.length > 0, rule);
+});
+
+test("YouTube: adding uBlock filters changed no YouTube scriptlet (they come from the subset only)", () => {
+  const i = info("main");
+  const read = (name) => readFileSync(join(repo, "app", "src", "main", "assets", "shield", name), "utf8");
+  const easylistFamily = sources.filter((s) => s.title === "EasyList" || s.title === "EasyPrivacy")
+    .map((s) => prepareList(listFile(s.file), s).text);
+  const without = composeEngine(composeText([...easylistFamily, read(i.update.inputs.uboSubset)]),
+    read(i.update.inputs.resources), i.resourcesSha256).engine;
+  for (const host of YOUTUBE_HOSTS) {
+    const { hostname, domain } = siteOf(host);
+    assert.equal(scriptsFor(release, hostname, domain), scriptsFor(without, hostname, domain), host);
+  }
 });
 test("BUG-005: uBO YouTube network rule blocks m.youtube.com ad.js; video data stays allowed", () => {
   assert.equal(blocked(release, "https://m.youtube.com/s/player/ad.js", "https://m.youtube.com/watch?v=x", "script"), true);

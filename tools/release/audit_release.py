@@ -127,8 +127,11 @@ def main():
     require(not info["update"].get("fixtureSources") and info["update"]["inputs"].get("extra") is None,
             "Debug fixture input leaked into release")
     require(not (shield / "update/extra.txt").exists(), "Debug fixture asset leaked into release")
-    require(all(urlsplit(s["url"]).scheme == "https" and urlsplit(s["url"]).hostname == "easylist.to"
-                for s in info["update"]["sources"]) and len(info["update"]["sources"]) == 2, "Unreviewed list update sources")
+    # easylist.to lists plus exactly one uBlock filters URL (owner request 2026-12-01).
+    reviewed = lambda s: (urlsplit(s["url"]).scheme == "https" and urlsplit(s["url"]).hostname == "easylist.to") or \
+        s["url"] == "https://ublockorigin.github.io/uAssets/filters/filters.min.txt"
+    require(all(reviewed(s) for s in info["update"]["sources"]) and len(info["update"]["sources"]) == 3,
+            "Unreviewed list update sources")
     for relative in ("gecko/engine-prefs.json", "notices/notices.json", "shield/manifest.json",
                      "shield/engine-info.json", "shield/engine.bin"):
         require((assets / relative).read_bytes() == (ROOT / "app/src/main/assets" / relative).read_bytes(),
@@ -143,8 +146,8 @@ def main():
         require(payload == (ROOT / "app/src/main/assets/shield" / name).read_bytes(), "Recipe release overlay mismatch")
         update = recipe["update"]
         require(not update.get("fixtureSources") and update["inputs"].get("extra") is None, "Recipe contains fixture inputs")
-        require(1 <= len(update["sources"]) <= 3 and all(urlsplit(s["url"]).scheme == "https" and
-                urlsplit(s["url"]).hostname == "easylist.to" for s in update["sources"]), "Unreviewed recipe source")
+        require(2 <= len(update["sources"]) <= 4 and all(reviewed(s) for s in update["sources"]) and
+                update["sources"][-1]["url"] == "https://ublockorigin.github.io/uAssets/filters/filters.min.txt", "Unreviewed recipe source")
     print("PASS merged release assets: 6 recipe hashes/overlays, live list sources, offline notices/prefs, no fixture inputs")
     print("LIMIT: device-protected storage is unused; adding it requires new device_* exclusions.")
     print("NOT RUN: R8 output, signed APK, OEM backup/transfer, release device/network/media checks.")
