@@ -4,6 +4,9 @@
 
     <!-- Browsing (GeckoView). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- BUG-110: Android 17 blocks local-network traffic (routers, NAS) without it. Requested only
+         after a local-network load fails and the user taps Allow. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Only explicit, page-scoped camera/microphone consent can request these. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

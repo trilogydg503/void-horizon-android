@@ -26,7 +26,16 @@ sealed interface TabNotice {
     data object NoSearchProvider : TabNotice
     data object InvalidAddress : TabNotice
     data object Crashed : TabNotice
-    data class LoadFailed(val kind: LoadFailure, val code: Int) : TabNotice
+    /**
+     * [httpFallback]: BUG-110, the `http:` address offered after a local device refused HTTPS (normal
+     * tabs only). [localNetwork]: Android's permission state behind a [LoadFailure.LOCAL_NETWORK] failure.
+     */
+    data class LoadFailed(
+        val kind: LoadFailure,
+        val code: Int,
+        val httpFallback: String? = null,
+        val localNetwork: LocalNetworkAccess? = null,
+    ) : TabNotice
 
     /** Text another app shared; nothing is sent until the user taps Open/Search. */
     data class Shared(val text: String, val isLink: Boolean) : TabNotice
@@ -270,6 +279,30 @@ class BrowserTab(
         if (target != null && LoadFailure.retryable(target)) load(target) else session.reload()
     }
 
+    /** BUG-110: the Android permission state behind a local-network failure. */
+    private fun localNetworkAccess(): LocalNetworkAccess =
+        if (LocalNetwork.permissionMissing(android.os.Build.VERSION.SDK_INT,
+                engine.captureRuntime.granted(setOf(LocalNetwork.PERMISSION)))) LocalNetworkAccess.MISSING
+        else LocalNetworkAccess.GRANTED
+
+    /** BUG-110: Allow opens Android's Nearby devices prompt; once granted, the failed address loads again. */
+    fun allowLocalNetwork() {
+        val failed = notice as? TabNotice.LoadFailed ?: return
+        if (failed.localNetwork != LocalNetworkAccess.MISSING) return
+        engine.captureRuntime.request(setOf(LocalNetwork.PERMISSION)) { granted ->
+            if (!open || notice !== failed) return@request
+            if (granted) retryFailedLoad() else notice = failed.copy(localNetwork = LocalNetworkAccess.REFUSED)
+        }
+    }
+
+    /** BUG-110: loads the tab's own stored HTTP offer after a tap; the UI never supplies the address. */
+    fun openOverHttp() {
+        val target = (notice as? TabNotice.LoadFailed)?.httpFallback ?: return
+        if (isPrivate) return
+        url = target
+        load(target)
+    }
+
     fun stop() = session.stop()
 
     /** Back in fullscreen leaves fullscreen first; the page and its media keep running. */
@@ -464,7 +497,10 @@ class BrowserTab(
             failedUrl = uri
             val kind = LoadFailure.from(error.code, error.category)
             notice = if (isPrivate && privateHttpFailure(uri, kind)) TabNotice.PrivateHttpBlocked
-                else TabNotice.LoadFailed(kind, error.code)
+                else TabNotice.LoadFailed(kind, error.code,
+                    // BUG-110: private tabs never fall back to HTTP.
+                    httpFallback = if (isPrivate) null else LocalNetwork.httpFallback(uri, error.code),
+                    localNetwork = if (kind == LoadFailure.LOCAL_NETWORK) localNetworkAccess() else null)
             val page = if (engine.shield is com.voidhorizon.browser.engine.ShieldStatus.Active)
                 HttpErrorPage.forFailure(uri, error.code, isPrivate) else null
             httpWarning = page != null

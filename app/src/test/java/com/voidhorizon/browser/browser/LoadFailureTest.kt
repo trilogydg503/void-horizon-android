@@ -36,6 +36,13 @@ class LoadFailureTest {
     }
 
     @Test
+    fun bug110LocalNetworkDenialIsItsOwnKind() {
+        assertEquals(195, WebRequestError.ERROR_LOCAL_NETWORK_ACCESS_DENIED)
+        assertEquals(LoadFailure.LOCAL_NETWORK,
+            kind(WebRequestError.ERROR_LOCAL_NETWORK_ACCESS_DENIED, WebRequestError.ERROR_CATEGORY_NETWORK))
+    }
+
+    @Test
     fun retryOnlyReloadsAllowedWebAddresses() {
         assertTrue(LoadFailure.retryable("https://example.com/a"))
         assertTrue(LoadFailure.retryable("http://localhost:8719/x"))

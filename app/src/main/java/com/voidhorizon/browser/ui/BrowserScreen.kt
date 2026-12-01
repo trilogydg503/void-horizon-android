@@ -65,6 +65,7 @@ import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.InlineAutocomplete
 import com.voidhorizon.browser.browser.InlineCompletion
 import com.voidhorizon.browser.browser.LoadFailure
+import com.voidhorizon.browser.browser.LocalNetworkAccess
 import com.voidhorizon.browser.browser.TabManager
 import com.voidhorizon.browser.download.DownloadController
 import com.voidhorizon.browser.download.ImageFetch
@@ -154,7 +155,8 @@ fun BrowserScreen(
                         if (!tab.httpWarning) {
                             tab.notice?.let {
                                 NoticeCard(it, onDismiss = tab::dismissNotice, onReload = tab::reload, onOpenShared = tab::submit,
-                                    onSwitch = { target -> tab.dismissNotice(); tabs.select(target) })
+                                    onSwitch = { target -> tab.dismissNotice(); tabs.select(target) },
+                                    onOpenHttp = tab::openOverHttp, onAllowLocalNetwork = tab::allowLocalNetwork)
                             }
                         }
                         DownloadStatus(downloads, tab.isPrivate)
@@ -435,7 +437,10 @@ private fun NoticeCard(
     onReload: () -> Unit,
     onOpenShared: (String) -> Unit,
     onSwitch: (BrowserTab) -> Unit,
+    onOpenHttp: () -> Unit = {},
+    onAllowLocalNetwork: () -> Unit = {},
 ) {
+    val appName = stringResource(R.string.app_name)
     val message = when (notice) {
         is TabNotice.SeparateNetwork -> when (notice.network) {
             AddressResult.Network.TOR -> stringResource(R.string.notice_onion)
@@ -452,13 +457,18 @@ private fun NoticeCard(
         TabNotice.OpenTabLimit -> stringResource(R.string.notice_open_tab_limit, TabManager.MAX_TABS)
         is TabNotice.Image -> imageMessage(notice)
         TabNotice.Crashed -> stringResource(R.string.notice_crashed)
-        is TabNotice.LoadFailed -> when (notice.kind) {
+        is TabNotice.LoadFailed -> if (notice.httpFallback != null) stringResource(R.string.notice_local_http) else when (notice.kind) {
             LoadFailure.OFFLINE -> stringResource(R.string.notice_load_offline)
             LoadFailure.UNKNOWN_HOST -> stringResource(R.string.notice_load_unknown_host)
             LoadFailure.CONNECTION -> stringResource(R.string.notice_load_connection)
             LoadFailure.INSECURE_CONNECTION -> stringResource(R.string.notice_load_insecure)
             LoadFailure.NO_SECURE_VERSION -> stringResource(R.string.notice_load_no_https)
             LoadFailure.REDIRECT_LOOP -> stringResource(R.string.notice_load_redirect_loop)
+            LoadFailure.LOCAL_NETWORK -> when (notice.localNetwork) {
+                LocalNetworkAccess.MISSING -> stringResource(R.string.notice_local_network_missing, appName)
+                LocalNetworkAccess.REFUSED -> stringResource(R.string.notice_local_network_refused, appName)
+                else -> stringResource(R.string.notice_local_network_blocked, notice.code)
+            }
             LoadFailure.OTHER -> stringResource(R.string.notice_load_other, notice.code)
         }
     }
@@ -478,13 +488,24 @@ private fun NoticeCard(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // BUG-110: up to three actions; they wrap instead of clipping at large font sizes.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (notice == TabNotice.Crashed) {
                     TextButton(onClick = onReload) { Text(stringResource(R.string.cd_reload)) }
                 }
                 if (notice is TabNotice.Shared) {
                     TextButton(onClick = { onOpenShared(notice.text) }, modifier = Modifier.testTag("notice_open_shared")) {
                         Text(stringResource(if (notice.isLink) R.string.notice_open else R.string.notice_search))
+                    }
+                }
+                if (notice is TabNotice.LoadFailed && notice.httpFallback != null) {
+                    TextButton(onClick = onOpenHttp, modifier = Modifier.testTag("notice_open_http")) {
+                        Text(stringResource(R.string.notice_open_http))
+                    }
+                }
+                if (notice is TabNotice.LoadFailed && notice.localNetwork == LocalNetworkAccess.MISSING) {
+                    TextButton(onClick = onAllowLocalNetwork, modifier = Modifier.testTag("notice_allow_local_network")) {
+                        Text(stringResource(R.string.notice_allow_local_network))
                     }
                 }
                 if (notice is TabNotice.LoadFailed) {

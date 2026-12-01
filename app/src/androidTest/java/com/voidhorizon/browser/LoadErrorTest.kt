@@ -9,6 +9,7 @@ import com.voidhorizon.browser.browser.LoadFailure
 import com.voidhorizon.browser.browser.TabNotice
 import com.voidhorizon.browser.engine.ShieldStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +42,28 @@ class LoadErrorTest {
         // Retry clears the notice and requests the same address, which fails the same way again.
         assertEquals(LoadFailure.CONNECTION, awaitFailure().kind)
         assertEquals("http://localhost:8719/bug015", app.tab().url)
+        compose.runOnIdle { app.tab().dismissNotice() }
+    }
+
+    /**
+     * BUG-110 (desktop BUG-136): a local address that refuses HTTPS offers Open over HTTP, which loads
+     * the same address over HTTP; that refusal ends with the plain error and no second offer.
+     */
+    @Test
+    fun bug110RefusedLocalHttpsOffersHttpOnceAndHttpFailureEndsPlain() {
+        compose.waitUntil(timeoutMillis = 30_000) { app.engine().shield is ShieldStatus.Active }
+        compose.runOnIdle { app.tab().submit("https://localhost:8719/bug110?x=1") }
+        val offered = awaitFailure()
+        assertEquals("http://localhost:8719/bug110?x=1", offered.httpFallback)
+        compose.onNodeWithTag("notice_open_http").assertIsDisplayed().performClick()
+        compose.waitUntil(timeoutMillis = 20_000) {
+            (app.tab().notice as? TabNotice.LoadFailed)?.let { it !== offered } == true
+        }
+        val plain = app.tab().notice as TabNotice.LoadFailed
+        assertEquals(LoadFailure.CONNECTION, plain.kind)
+        assertNull(plain.httpFallback)
+        assertEquals("http://localhost:8719/bug110?x=1", app.tab().url)
+        compose.onNodeWithTag("notice_open_http").assertDoesNotExist()
         compose.runOnIdle { app.tab().dismissNotice() }
     }
 }

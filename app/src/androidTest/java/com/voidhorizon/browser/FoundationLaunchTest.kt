@@ -46,6 +46,8 @@ class FoundationLaunchTest {
         // only explicit per-page consent opens their Android prompts.
         val reviewed = setOf(
             "android.permission.INTERNET",
+            // BUG-110: Android 17 runtime permission (Nearby devices), asked only after a tap on Allow.
+            "android.permission.ACCESS_LOCAL_NETWORK",
             "android.permission.CAMERA",
             "android.permission.RECORD_AUDIO",
             "android.permission.ACCESS_COARSE_LOCATION",

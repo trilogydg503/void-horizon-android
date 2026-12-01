@@ -191,6 +191,12 @@
     <string name="notice_private_http">This site\'s secure (HTTPS) connection failed. Private tabs never fall back to unencrypted HTTP; HTTP exceptions are available only in normal tabs.</string>
     <string name="notice_load_redirect_loop">This site keeps redirecting and never finishes loading.</string>
     <string name="notice_load_other">This page couldn\'t load (engine error %1$d).</string>
+    <string name="notice_local_http">This device on your local network didn\'t answer over HTTPS. Many routers only use HTTP, which is not encrypted: someone on your network could read what you send. Horizon Shield stays on.</string>
+    <string name="notice_open_http">Open over HTTP</string>
+    <string name="notice_local_network_missing">Android blocks %1$s from reaching devices on your local network, such as your router. Tap Allow, then allow Nearby devices in Android\'s prompt.</string>
+    <string name="notice_local_network_refused">Android didn\'t allow access to devices on your local network. You can allow it in Android Settings › Apps › %1$s › Permissions › Nearby devices.</string>
+    <string name="notice_local_network_blocked">The browser engine blocked this local network address (engine error %1$d).</string>
+    <string name="notice_allow_local_network">Allow</string>
     <string name="version_label">Version %1$s</string>
     <string name="engine_version_label">Engine: GeckoView %1$s</string>
     <string name="engine_update_check">Check for engine update</string>

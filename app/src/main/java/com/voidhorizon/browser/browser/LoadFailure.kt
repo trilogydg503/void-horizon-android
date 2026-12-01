@@ -14,6 +14,8 @@ enum class LoadFailure {
     INSECURE_CONNECTION,
     NO_SECURE_VERSION,
     REDIRECT_LOOP,
+    /** BUG-110: Android or the engine blocked a local-network address (router, NAS). */
+    LOCAL_NETWORK,
     OTHER,
     ;
 
@@ -28,6 +30,7 @@ enum class LoadFailure {
             -> CONNECTION
             WebRequestError.ERROR_HTTPS_ONLY -> NO_SECURE_VERSION
             WebRequestError.ERROR_REDIRECT_LOOP -> REDIRECT_LOOP
+            WebRequestError.ERROR_LOCAL_NETWORK_ACCESS_DENIED -> LOCAL_NETWORK
             else -> when (category) {
                 WebRequestError.ERROR_CATEGORY_SECURITY -> INSECURE_CONNECTION
                 WebRequestError.ERROR_CATEGORY_PROXY -> CONNECTION
