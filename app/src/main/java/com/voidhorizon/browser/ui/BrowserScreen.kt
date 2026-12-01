@@ -1,5 +1,7 @@
 package com.voidhorizon.browser.ui
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -25,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.contextmenu.builder.item
+import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -40,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -195,6 +200,8 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val addressLabel = stringResource(R.string.cd_address_bar)
+    val pasteAndGoLabel = stringResource(R.string.paste_and_go)
+    val context = LocalContext.current
 
     ResponsiveToolbar(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
@@ -239,6 +246,21 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
             modifier = Modifier
                 .testTag("address_bar")
                 .semantics { contentDescription = addressLabel }
+                // Paste and go (desktop 76d2d83): offered only while the clipboard holds text; its
+                // description is checked, the text itself is read only after the tap.
+                .appendTextContextMenuComponents {
+                    if (clipboardHasText(context)) {
+                        item(key = PasteAndGoKey, label = pasteAndGoLabel) {
+                            close()
+                            if (tab.pasteAndGo(clipboardText(context))) {
+                                inline = null
+                                editing = false
+                                keyboard?.hide()
+                                focus.clearFocus(force = true)
+                            }
+                        }
+                    }
+                }
                 .onFocusChanged { state ->
                     if (state.isFocused && !editing) {
                         // BUG-002: select all so typing replaces the current address.
@@ -276,6 +298,18 @@ private fun Toolbar(tab: BrowserTab, tabs: TabManager, bookmarks: BookmarkStore,
         }
     }
 }
+
+/** Menu key for Paste and go in the address bar's text toolbar. */
+private object PasteAndGoKey
+
+/** Reads only the clip's description (no clipboard-access notice): is there text to paste? */
+private fun clipboardHasText(context: Context): Boolean =
+    context.getSystemService(ClipboardManager::class.java)?.primaryClipDescription?.hasMimeType("text/*") == true
+
+/** The first clip item as text, or its URI; never coerces content (no stream is opened). */
+private fun clipboardText(context: Context): CharSequence? =
+    context.getSystemService(ClipboardManager::class.java)?.primaryClip
+        ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.let { it.text ?: it.uri?.toString() }
 
 private fun TextFieldValue.toField() =
     AddressField(text, selection.start, selection.end, composition?.min ?: -1, composition?.max ?: -1)
@@ -453,6 +487,7 @@ private fun NoticeCard(
         is TabNotice.Shared -> stringResource(if (notice.isLink) R.string.notice_shared_link else R.string.notice_shared_text, notice.text)
         TabNotice.TabLimit -> stringResource(R.string.notice_tab_limit, TabManager.MAX_TABS)
         TabNotice.PrivateHttpBlocked -> stringResource(R.string.notice_private_http)
+        TabNotice.PasteTooLong -> stringResource(R.string.notice_paste_too_long)
         is TabNotice.OpenedInTab -> stringResource(if (notice.tab.isPrivate) R.string.notice_opened_private_tab else R.string.notice_opened_tab)
         TabNotice.OpenTabLimit -> stringResource(R.string.notice_open_tab_limit, TabManager.MAX_TABS)
         is TabNotice.Image -> imageMessage(notice)

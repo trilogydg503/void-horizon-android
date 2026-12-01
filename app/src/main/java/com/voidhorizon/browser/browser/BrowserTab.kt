@@ -44,6 +44,9 @@ sealed interface TabNotice {
     data object TabLimit : TabNotice
     data object PrivateHttpBlocked : TabNotice
 
+    /** Paste and go refused clipboard text over [PasteAndGo.LIMIT] characters. */
+    data object PasteTooLong : TabNotice
+
     /** A long-press "Open in new tab" added [tab]; it loads when selected. */
     data class OpenedInTab(val tab: BrowserTab) : TabNotice
 
@@ -240,6 +243,16 @@ class BrowserTab(
             AddressResult.Empty -> Unit
             AddressResult.InvalidAddress -> notice = TabNotice.InvalidAddress
         }
+    }
+
+    /**
+     * Paste and go: [raw] is the clipboard text the user just chose to paste. Returns true when it was
+     * submitted like typed input (the address bar then closes), false when nothing happened or it was too long.
+     */
+    fun pasteAndGo(raw: CharSequence?): Boolean = when (val outcome = PasteAndGo.prepare(raw)) {
+        is PasteAndGo.Outcome.Go -> { submit(outcome.text); true }
+        PasteAndGo.Outcome.TooLong -> { notice = TabNotice.PasteTooLong; false }
+        PasteAndGo.Outcome.Nothing -> false
     }
 
     fun load(target: String) {
