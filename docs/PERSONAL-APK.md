@@ -31,6 +31,50 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.14 — 2026-12-01 (installed over 0.1.13)
+
+Owner: "Merge to main and then do the $popup rules next. Build the daily app last". Built from **`ab90d45`**
+on branch `claude/shield-popup` (version bump and two audit/test fixes on top of BUG-113 `9e2a02a`, which sits on
+`main` `e429ccf`), versionCode **15**, with the existing personal key. Adds since 0.1.13: BUG-110 router /
+local-network pages, Paste and go, Appearance (Dark / Light / System default), Horizon Shield 0.6.0 (uBlock
+filters, site scriptlets, procedural rules) and 0.7.0 (pop-up rules, BUG-113). Engine GeckoView
+**161.0.20261118180411** (latest; `Get-GeckoRelease.ps1` exit 0). uAssets `f45385df3d73` and Ghostery v2.20.3
+(`ubo-freshness.mjs` exit 2) not taken; still the owner's call.
+
+`logs/personal-release/Void-Horizon-0.1.14-arm64.apk`, **218,148,750 bytes** (0.1.13: 213,433,789).
+SHA-256: `26cd4821d9ccf404750da4b060cfcfb90d8f62da3662517c6cbefb0a9b217e23`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged, checked by
+preflight). R8 evidence: `logs/personal-release/r8-0.1.14/`.
+
+- `lintDebug testDebugUnitTest :app:assembleRelease :app:assembleCanary` PASS, **182 JVM**, lint 0 errors.
+  Shield `npm test` **111/111** (incl. YouTube Layer 1). Host **223/223** after fixing the list-selection
+  audit's own test, which still described the download plans before uBlock filters (broken since `5cd348a`).
+  Canary tool tests 24/24. `check_gecko_prefs.py --ref FIREFOX_161_0_BUILD1` 26/26.
+- `audit_release.py` PASS after one fix to the new BUG-113 check (recipes with EasyList off carry only uBlock
+  filters' ~100 pop-up rules; the first threshold of 1,000 refused them).
+- Licences **0 undeclared** (122 modules); `make_notices.py --check` **current**.
+- Debug gate on the same app source (`9e2a02a`; the release adds only the version): `logs/popup-full-2`
+  **281/281, 32/32 audits, restart 1/1**, debug profile unchanged.
+- Release APK, unsigned and signed, **CLEAN**; canary control found every probe marker.
+- `preflight-0.1.14.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `ab90d45`.
+- Live YouTube canary on the release source (`test-results/youtube-canary/2026-12-01_1229.json`; the table row
+  says `ab90d45+dirty` because only docs were uncommitted): **5/5 PASS**; no ad or refusal seen in these plays.
+- Fresh-profile self-traffic (canary package, data cleared by the canary script, launch, 60 s): one endpoint
+  the watcher could not match, `199.232.145.91`. The phone's own resolver maps both approved Mozilla settings
+  hosts to it (`mozilla.map.fastly.net`); the watcher resolves the approved hosts with the PC's DNS, which gave
+  other Fastly addresses. Attributed: **0 unapproved**; also seen `content-signature-2.cdn.mozilla.net`.
+  `Get-UidTraffic.ps1` delta 23,749,257 B in / 254,239 B out. Canary data cleared afterwards.
+- Before install: daily app not running, launcher in front, no media session playing. `adb install -r`
+  **Success**; 0.1.14/15, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256 equals the
+  candidate.
+- Basic launch **device PASS (agent-observed)**: 199 ms cold start (`am start -W`); `Shield active` with the
+  saved Strict set (206,268 rules, YouTube ads on); the app's media session inactive, nothing playing; no crash
+  in the PID log (`first-launch-0.1.14.txt`). One PSS sample: 341,647 KB. No screenshot and no page input.
+- **NOT RUN / owner checks on the daily app:** tabs and bookmarks kept, Appearance, sites with Shield 0.7.0
+  (pop-ups), background playback, release acceptance on the owner's profile.
+- Known open in this build: BUG-115 (a private page's refused window to an app link, `.onion` or a blank
+  address keeps private data until the app restarts; Shield's pop-up refusals avoid it), BUG-114.
+
 ## Personal release 0.1.13 — 2026-11-26 (installed over 0.1.12)
 
 Owner: "works!! Now merge to main. run the release gates", then "Yes, rebuild daily" (asked during the

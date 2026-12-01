@@ -71,6 +71,10 @@ Release builds have none, and the background refuses that channel there.
    - recombined with the bundled uBO subset, resources and debug extra in the
      same order as the build (`src/engine-compose.js`, shared with `build.mjs`);
    - rule counts must be between ½× and 4× the bundled engine's;
+   - pop-up rules (BUG-113, Shield 0.7.0): the same prepared texts' `$popup` rules
+     are rewritten for the separate pop-up engine and stored with the update
+     record (with their SHA-256); each list must keep at least half of the pop-up
+     rules it had in the bundled set, and a record without them is not used;
    - each list must block **its own** canaries by itself (BUG-112): uBlock filters
      also blocks the EasyList canary, so a gutted EasyList download would otherwise
      pass the combined check;

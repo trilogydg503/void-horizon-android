@@ -7,6 +7,16 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-01 final — Claude Code: `$popup` rules (BUG-113) and daily 0.1.14 installed** (owner: "1. Light and
+  system default works. 2. I'm happy! 3. Merge to main and then do the $popup rules next. Build the daily app
+  last"). Appearance and the `ublockorigin.github.io` host are owner-confirmed. `main` was fast-forwarded to
+  **`e429ccf`** (theme + Shield 0.6.0 + docs), nothing pushed. New branch **`claude/shield-popup`** off it:
+  BUG-113 **`9e2a02a`**, release source **`ab90d45`** (0.1.14/15; latest implementation). **Not merged into
+  `main`.** Daily **0.1.14** installed over 0.1.13 with the profile kept (details `docs/PERSONAL-APK.md`). Open:
+  **BUG-115** (high, engine: a refused window in a private tab keeps private data; pop-up rules work around it),
+  BUG-114; BUG-111 and BUG-113 await the owner's real-site check. Next free **BUG-116**. The ensuing docs commit
+  leaves a clean tree.
+
 - **2026-12-01 evening — Claude Code: merge, Appearance theme, Horizon Shield 0.6.0 (uBlock filters)** (owner:
   "merge the last work to main. Then lets add light, dark mode with system default setting. Then the newer VOID
   HORIZON shield with the ublock filters in."). `main` was fast-forwarded to **`ebd5ceb`** (BUG-110 + Paste and
@@ -847,6 +857,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-01 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app installed over by
+  `run_phone_suite.py` (source `9e2a02a`), profile unchanged every run. Daily **0.1.14/15** installed 12:40
+  (firstInstallTime 2026-10-23 15:42:09 unchanged), launched once and left running in front, nothing playing.
+  Canary data cleared after the canary and the self-traffic watch. `ANDROID_SERIAL` was set only in this
+  session's shell. No reverse mappings left.
+
 - **2026-12-01 evening:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app (0.6.0 Shield source)
   installed over by `run_phone_suite.py`, profile unchanged every run; debug Appearance left on **Dark**. The
   first YouTube canary run was stopped by Claude Code for low PC memory; the owner-approved rerun completed
@@ -1236,6 +1252,26 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-01 final, BUG-113 pop-up rules (`9e2a02a`) and daily 0.1.14 (`ab90d45`):**
+  - `tools/shield/src/popup-filters.js` (port of desktop `popup-filters.ts`): the lists' `$popup` rules
+    (~2,870 with EasyList, ~100 from uBlock filters) become a second network-only engine per recipe, rewritten as
+    `$subdocument` so `third-party`/`domain=` apply to the opener. Bundled `popup*.txt` (SHA-256 in
+    `engine-info.json`); rebuilt and stored by list updates (each list keeps ≥ half of its bundled pop-up rules).
+    Horizon Shield **0.7.0**.
+  - App: `BrowserTab.onNewSession` asks Shield (`POPUP`, `ShieldController.popup`, 3 s) before a tab exists;
+    a match or no answer completes with null. In a fresh page-opened tab, the extension refuses a listed first
+    navigation or redirect hop against the opener (`originUrl`) and calls `tabs.remove` →
+    `SessionTabDelegate.onCloseTab` → `TabManager.closeRefusedPopup` (page-opened tabs before their first page
+    only). Off for the opener's site allows pop-ups.
+  - **Private tabs skip the pre-check** (BUG-115): refusing a private tab's window outright keeps Gecko's private
+    context alive after the last private tab closes (proved with a temporary probe class, not committed). In
+    private tabs the refused pop-up appears briefly as a tab and Shield closes it.
+  - Fixtures `tools/fixtures/popup_fixtures.py` (direct/link/blank/redirect/ok cases), audit
+    `verify_popup_rules.py` (in the phone suite), `PopupRulesTest` (4 tests), release audit checks each recipe's
+    pop-up file. Patch scripts `BUG-113-popup-{rules,app,fixtures,release,private,release-audit}.py`.
+  - `ab90d45`: version 0.1.14/15 (`release-0.1.14.py`); list-selection audit host test updated for the always-on
+    uBlock filters download (`shield-ublock-selection-audit-test.py`).
 
 - **2026-12-01 evening, Appearance (`5853496`):** **Appearance** button in the top bar → Dark (default) / Light /
   System default (`engine/AppearanceSettings.kt`, `ui/AppearanceButton.kt`, light palette in `Theme.kt`, window
@@ -2370,6 +2406,23 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-01 final, BUG-113 and release gate 0.1.14** (details: `docs/PERSONAL-APK.md`, Bug Tracker):
+  - **automated PASS:** `npm test` 111/111; lint 0 errors; 182/182 JVM; host 223/223 (after the test-data fix;
+    before it 1 failure, plus 2 that needed a fresh release build); canary tool tests 24/24;
+    `check_gecko_prefs.py` 26/26; `Get-GeckoRelease.ps1` up to date; `audit_release.py` PASS (after the
+    threshold fix); licences 0 undeclared, notices current; release unsigned and signed CLEAN, canary control
+    OK; preflight PASS_DEVICE_NOT_RUN on `ab90d45`. `ubo-freshness.mjs` exit 2 (uAssets `f45385df3d73`,
+    Ghostery v2.20.3; not taken).
+  - **device PASS (agent-observed):** `PopupRulesTest` 4/4 + `verify_popup_rules.py` PASS (`logs\popup-phone-5`);
+    full `run_phone_suite.py --output logs\popup-full-2` **281/281, 32/32 audits, restart 1/1**, profile
+    unchanged. The first full run (`logs\popup-full`) **FAILED**: `PrivateTabsTest` 3 failures after
+    `PopupRulesTest` → BUG-115, fixed for pop-ups as above. YouTube canary **5/5 PASS** on the release source.
+    Fresh-profile self-traffic **0 unapproved** after attributing `199.232.145.91` to the approved Mozilla
+    settings hosts via the phone's resolver. Daily install hash matches; launch 199 ms, Shield active (Strict,
+    206,268 rules), media session inactive, no crash.
+  - **NOT RUN:** owner checks on daily 0.1.14 (profile kept, Appearance, pop-ups on real sites, playback);
+    release acceptance on the owner's profile.
 
 - **2026-12-01 evening, Appearance + Shield 0.6.0:**
   - **automated PASS:** lint 0 errors; 182/182 JVM (`AppearanceThemeTest` 3 new); `npm test` 104/104 (includes
@@ -4120,6 +4173,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-01 final:** BUG-113 **Fixed — awaiting verification** (`9e2a02a`; owner real-site check). New
+  **BUG-114** (blank pop-up `window.open('')` refused by `NavigationPolicy`; low, older behaviour) and **BUG-115**
+  (high, engine: a refused new window in a private tab keeps the private session alive until the app restarts;
+  worked around for Shield's pop-up refusals; still affects private pages' windows to app links, `.onion`/`.i2p`
+  and blank addresses; upstream report not filed). Next free **BUG-116**.
+
 - **2026-12-01 evening:** new **BUG-111** (no uBlock filters / scriptlets only on YouTube / `#?#` dropped) Fixed —
   awaiting verification (owner real-site check); **BUG-112** (another list hid a damaged EasyList update; caught
   before commit) Verified/Closed; **BUG-113** (`$popup` dropped) Open. Next free **BUG-114**.
@@ -4372,6 +4431,12 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-01 final:** (1) On daily **0.1.14**: tabs and bookmarks still there; Appearance; your usual sites,
+  including pop-ups that should still open (sign-in windows, links that open new tabs); background playback.
+  (2) Merge `claude/shield-popup` (BUG-113 + 0.1.14 source) into `main`? (3) BUG-115: fix the remaining private
+  refusals next (open-and-close instead of refuse), and file it upstream with Mozilla? (4) Still open: uAssets
+  refresh (`f45385df3d73`) and Ghostery v2.20.3.
 
 - **2026-12-01 late:** owner: "1. Light and system default works. 2. I'm happy! 3. Merge to main and then do the
   $popup rules next. Build the daily app last". Items (1), (3) and (4) of the entry below are answered; the
@@ -4760,6 +4825,14 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-01 final:** BUG-115 for the remaining paths. In a private tab, a page's new window that
+`NavigationPolicy` refuses (external scheme, `.onion`/`.i2p`, empty address) must not keep the private context
+alive. Candidate: let the window open as a page-opened tab whose own policy refuses the load (the notice stays
+on the opener), then close it. Acceptance: a `PopupRulesTest`-style private check (set storage, trigger
+`case=blank` and an `intent:` window, close all private tabs, a fresh private tab reads `empty`), no external app
+launched, `PrivateTabsTest` 7/7 after it in the same run, full suite green. Repro: the probe steps in Bug Tracker
+BUG-115. The BUG-113 entry below is done.
 
 **2026-12-01 evening:** BUG-113, **`$popup` rules** (desktop BUG-141), the last part of the owner's "newer
 shield" ask. Acceptance: `$popup` rules from EasyList/uBlock filters are kept in a separate small engine (built

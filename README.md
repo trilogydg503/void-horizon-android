@@ -9,6 +9,19 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-01 daily 0.1.14** (installed over 0.1.13, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)) adds
+router pages, Paste and go, Appearance, and Horizon Shield 0.6.0 and 0.7.0 below.
+
+**2026-12-01 Horizon Shield 0.7.0 — pop-up rules (branch `claude/shield-popup`, not yet in `main`; BUG-113):** EasyList's
+and uBlock filters' `$popup` rules (about 2,900) now work, as on desktop (BUG-141). When a page opens a window
+(`window.open`, a `target=_blank` link) to a listed pop-up ad server, it is refused before a tab appears. A pop-up
+that redirects to one is closed. Ordinary pop-ups and new-tab links still open; **Off for this site** lets that
+site's pop-ups through; private tabs keep the rules, but there a refused pop-up shows briefly as a tab before
+Shield closes it (an engine bug, BUG-115, means refusing a private tab's window outright would keep its private
+data until the app restarts). Known gaps: a page's blank pop-up (`window.open('')`) never opens (BUG-114, older
+behaviour); a private page's pop-up to an app link (`intent:` …), `.onion`/`.i2p` or a blank address still hits
+BUG-115.
+
 **2026-12-01 Horizon Shield 0.6.0 — uBlock filters (debug app; branch `claude/theme-and-shield`):** the
 desktop's newer Shield (desktop BUG-143) on Android. **uBlock filters** (uBlockOrigin/uAssets, GPL-3.0) is now
 in Balanced and Strict next to EasyList/EasyPrivacy (and Fanboy's in Strict). It updates in the app from
@@ -685,7 +698,10 @@ saved-profile hashes unchanged.
   name (registered at the page's own request, before the page's scripts; percent-encoded arguments, and
   `trusted-` scriptlets only from uBlock's own list), following Off for this site; procedural `#?#`
   rules hide elements. Its YouTube rules are left out (YouTube uses the reviewed subset above).
-  Not yet: `$popup` rules, a switch for uBlock filters.
+  **Pop-up rules (Shield 0.7.0, BUG-113):** the lists' `$popup` rules run in a separate small engine that
+  judges only page-opened windows against the opener page: before the tab exists (the app asks Shield), and
+  for a fresh pop-up's first navigation and redirects (Shield cancels it and closes that tab). Off for the
+  opener's site turns them off. Not yet: a switch for uBlock filters.
   If Shield fails to start, pages don't load until you **Retry** or explicitly
   choose **Browse without Shield**. A missing site-control connection also
   times out; that explicit choice can release the pending page (BUG-013).

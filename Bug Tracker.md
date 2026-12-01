@@ -1,20 +1,81 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-114`
+**Next free ID:** `BUG-116`
 
-**Open:** BUG-113 (`$popup` rules dropped; next task). BUG-111 awaits the owner's real-site check.
-Engine/upstream gaps remain separately documented.
+**Open:** BUG-115 (a refused new window in a private tab keeps private data until restart; engine bug,
+worked around for pop-up ads), BUG-114 (blank pop-ups refused). BUG-111 and BUG-113 await the owner's
+real-site check. Engine/upstream gaps remain separately documented.
+
+### BUG-115 — A refused new window in a private tab keeps the private session alive
+- Found 2026-12-01 by the full phone suite while fixing BUG-113 (`PrivateTabsTest` failed 3/7 only after
+  `PopupRulesTest`; alone 7/7); **high** (privacy: cookies and storage of private tabs survive closing the last
+  private tab, until the app process ends).
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161.0.20261118180411.
+- Status: **Open** (engine bug; the pop-up ad path is worked around, the older refusals are not).
+- Repro (temporary probe class, not committed; `logs\probe-*`, local only): in a private tab, set a cookie and
+  storage on `localhost:8711/private/storage.html`, then on `popup-case.html` tap a button whose window the
+  app refuses; close every private tab; open a new private tab and read the same key.
+- Expected: `cookie=empty storage=empty`. Actual: `cookie=secret storage=secret`, also after waiting 5 s.
+- Probe results: no tap PASS; allowed pop-up opened and closed PASS; pop-up opened, ad refused inside it by
+  Shield and the tab closed PASS; window refused in `onNewSession` (completed with null) **FAIL**; window
+  refused in `onLoadRequest` (`window.open('')`, BUG-114 path) **FAIL**.
+- Root cause (engine, not proven in Gecko source): when the app refuses a page's new window,
+  `GeckoViewNavigation.createContentWindowInFrame` returns null without cancelling the pending
+  `openWindowInfo` (its sibling `createContentWindow` cancels it), and Gecko never sees the private
+  context end. Upstream report not filed yet.
+- Workaround for Horizon Shield's pop-up rules (`tools/patches/BUG-113-popup-private.py`): private tabs skip the
+  pre-check; the window opens as a tab, Shield refuses its first navigation and closes it.
+  `PopupRulesTest#privateTabsKeepPopupRulesAndLeaveNothingBehind` checks a fresh private tab is empty
+  afterwards; server audit: the ad never arrives.
+- Still affected (older, unchanged): a private page's new window to an external scheme (`intent:`, `market:` …),
+  `.onion`/`.i2p`, or an empty address (BUG-114). Fix options: open and close such windows instead of refusing
+  them, or a GeckoView fix upstream.
+
+### BUG-114 — A page's blank pop-up (`window.open('')`) is always refused
+- Found 2026-12-01 by `PopupRulesTest` on the phone while fixing BUG-113; low (sites that open an empty
+  window and fill in its address later, some sign-in and payment flows, get no window). Pre-existing.
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Horizon Shield 0.7.0.
+- Status: **Open**.
+- Repro: on `popup-case.html?case=blank` (tools/fixtures/popup_fixtures.py), tap the button.
+- Expected (desktop, Firefox): a new blank window that the page can then send to an address.
+- Actual: `window.open('')` returns null; no tab opens (`logs\popup-phone-3`, local only).
+- Evidence: Gecko asks `onLoadRequest` with an empty address for the new window. `NavigationPolicy.decide("")`
+  finds no scheme and returns `DenyExternalScheme("unknown")`, so the load is denied before `onNewSession`.
+  That code path also sets an "external scheme" notice on the opener tab (not device-observed).
+- Root cause: `NavigationPolicy` treats an empty address as an unknown external scheme.
+- Not fixed yet: allowing it needs the address to be treated as `about:blank`; Horizon Shield already judges
+  such a tab's later navigation (BUG-113), so an ad sent there would still be refused.
 
 ### BUG-113 — `$popup` filter rules are dropped (desktop BUG-141 parity)
 - Found 2026-12-01 while porting desktop BUG-141/142/143; medium (pop-up and pop-under ads that EasyList and
   uBlock filters name with `$popup` still open).
-- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Horizon Shield 0.6.0.
-- Status: **Open**.
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Horizon Shield 0.6.0 → 0.7.0.
+- Status: **Fixed — awaiting verification** (device PASS on fixtures; owner check on real sites pending).
 - Root cause: the Ghostery engine does not support the `$popup` option and drops those rules when it parses
-  a list; nothing else in Shield decides whether a new window may open.
-- Planned fix: keep `$popup` rules in a separate small engine; when a page opens a new window
-  (`onNewSession`), the app asks Shield for that engine's decision about the target URL (and about each
-  redirect inside the pop-up) before the window loads anything.
+  a list (2,765 in EasyList, 108 in uBlock filters); nothing else in Shield decided whether a new window may open.
+- Fix (patch scripts `tools/patches/BUG-113-popup-rules.py`, `BUG-113-popup-app.py`, `BUG-113-popup-fixtures.py`,
+  `BUG-113-popup-release.py`; new `tools/shield/src/popup-filters.js`, reviewed port of desktop `popup-filters.ts`):
+  - The lists' `$popup` rules become a second, network-only engine per Shield set (rewritten as `$subdocument`,
+    so `third-party` and `domain=` keep their meaning against the opener page). Bundled as `popup*.txt` beside each
+    engine (SHA-256 in `engine-info.json`); the update worker rebuilds them from downloaded lists and stores them
+    with the update record (each list keeps at least half of its bundled pop-up rules, or the update is refused).
+  - `onNewSession`: with Shield active, the app asks Shield (`POPUP`) before any tab exists; a match (or no answer
+    in 3 s) completes with null, which GeckoView treats as denied. Off for the opener's site allows them. A
+    refused pop-up counts on the opener page. Private tabs skip this pre-check (BUG-115): their pop-ups are
+    refused by the in-tab check below, so a refused private pop-up appears briefly as a tab.
+  - Inside a fresh page-opened tab, Shield also judges the first navigation and its redirect hops against the
+    opener (`originUrl`); a match is cancelled and Shield asks the app to close the tab (`tabs.remove` →
+    `SessionTabDelegate.onCloseTab`), which `TabManager` does only for a page-opened tab before its first page.
+- Verification so far: automated PASS (`npm test` 111/111 incl. `popup-filters.test.mjs` 8 new with the real
+  bundled EasyList; lint 0 errors; JVM 182/182). Device PASS: `PopupRulesTest` 4/4 (`logs\popup-phone-4`):
+  `window.open` and `target=_blank` to the fixture ad server refused before a tab exists (window.open returns
+  null); an allowed pop-up whose first hop redirects to the ad is closed (`BLOCK type=popup` in logcat); an
+  ordinary pop-up opens; Off for the opener's site lets the ad open; private tab refuses it. Server audit
+  `verify_popup_rules.py`: 0 requests to the refused ad URLs. After the BUG-115 workaround:
+  `PopupRulesTest` 4/4 again (`logs\popup-phone-5`) with the private check (ad refused inside the pop-up, tab
+  closed, a fresh private tab empty) and the audit PASS. Full phone suite `logs\popup-full-2`: **281/281,
+  32/32 audits (incl. `popup_rules`), restart 1/1**, debug profile unchanged.
+- Fixing commit: `9e2a02a` (release-audit threshold follow-up in `ab90d45`). In daily 0.1.14.
 
 ### BUG-112 — Another list could hide a damaged EasyList update
 - Found 2026-12-01 by `FilterUpdateTest` (`nocanary-209901010003`) on the phone while adding uBlock filters;
