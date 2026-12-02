@@ -9,10 +9,17 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-02 GeckoView 161.0.1 and daily 0.1.15** (installed over 0.1.14, profile kept;
+[docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **161.0.20261130185826** (161.0.1, a
+small fix release with no security advisory of its own; dependencies and engine prefs unchanged, 26/26 at
+`FIREFOX_161_0_1_BUILD1`). The daily app adds Horizon Shield 0.7.1 and the private-window fixes below
+(BUG-114/115/116, owner-confirmed in the debug app). Phone suite 288/288 with 33/33 audits, YouTube canary 5/5,
+fresh-profile self-traffic 0 unapproved.
+
 **2026-12-01 daily 0.1.14** (installed over 0.1.13, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)) adds
 router pages, Paste and go, Appearance, and Horizon Shield 0.6.0 and 0.7.0 below.
 
-**2026-12-01 Horizon Shield 0.7.1 and private window refusals (debug app; branch `claude/private-refusals`):**
+**2026-12-01 Horizon Shield 0.7.1 and private window refusals (in `main` and daily 0.1.15):**
 Ghostery adblocker 2.20.3 and uBlock filters at uAssets `00e7663ed6f1` (YouTube rules unchanged, only their
 lines moved). In a private tab, a page's window to an app link (`intent:` …) or `.onion`/`.i2p` is no longer
 refused outright (that kept private data alive, BUG-115, an engine bug; draft upstream report

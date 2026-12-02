@@ -2,16 +2,16 @@
 
 **Next free ID:** `BUG-117`
 
-**Open:** none. Awaiting owner verification on a real site: BUG-114 (blank pop-ups), BUG-115 (private window
-refusals; engine bug worked around, upstream draft `docs/UPSTREAM-BUG-115.md`), BUG-116 (refused pop-up left
-open). Engine/upstream gaps remain separately documented.
+**Open:** none. BUG-114/115/116 Verified/Closed 2026-12-02 (owner). BUG-115's engine bug stays upstream (draft
+`docs/UPSTREAM-BUG-115.md`, owner files it). Engine/upstream gaps remain separately documented.
 
 ### BUG-116 — A refused pop-up could stay open as an empty tab
 - Found 2026-12-01 by the full phone suite (`PrivateWindowRefusalTest#privateBlankWindowTurnedIntoAnAdLeavesNothingBehind`
   failed only after other classes; alone and as a class it passed); medium (a pop-up ad that Shield refused
   after the window opened left an empty tab in front of the page). Introduced with BUG-113 (0.1.14).
 - Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Horizon Shield 0.7.0/0.7.1.
-- Status: **Fixed — awaiting verification** (device PASS).
+- Status: **Verified/Closed** 2026-12-02. **Owner-confirmed PASS** in the debug app (private tab with app links
+  and pop-ups, normal browsing with Shield 0.7.1): "Everything checks out and working well".
 - Repro: create a second `TabManager` on the app's engine (as `PrivateTabsTest` and `SessionRestoreTest` do),
   then on `popup-case.html?case=blank` tap the button.
 - Expected: the blank window opens, Shield refuses the ad it is sent to, and the empty tab closes.
@@ -31,7 +31,8 @@ open). Engine/upstream gaps remain separately documented.
   `PopupRulesTest`; alone 7/7); **high** (privacy: cookies and storage of private tabs survive closing the last
   private tab, until the app process ends).
 - Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161.0.20261118180411.
-- Status: **Fixed — awaiting verification** (app workaround for every path below, device PASS; the engine bug
+- Status: **Verified/Closed** 2026-12-02 (app workaround; owner-confirmed PASS in the debug app: "Everything
+  checks out and working well"; device PASS for every path below; the engine bug
   stays upstream: draft report `docs/UPSTREAM-BUG-115.md`, for the owner to file).
 - Repro (temporary probe class, not committed; `logs\probe-*`, local only): in a private tab, set a cookie and
   storage on `localhost:8711/private/storage.html`, then on `popup-case.html` tap a button whose window the
@@ -68,7 +69,8 @@ open). Engine/upstream gaps remain separately documented.
 - Found 2026-12-01 by `PopupRulesTest` on the phone while fixing BUG-113; low (sites that open an empty
   window and fill in its address later, some sign-in and payment flows, get no window). Pre-existing.
 - Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161, Horizon Shield 0.7.0.
-- Status: **Fixed — awaiting verification** (device PASS on fixtures; owner check on a real site pending).
+- Status: **Verified/Closed** 2026-12-02. **Owner-confirmed PASS** in the debug app: "Everything checks out and
+  working well".
 - Repro: on `popup-case.html?case=blank` (tools/fixtures/popup_fixtures.py), tap the button.
 - Expected (desktop, Firefox): a new blank window that the page can then send to an address.
 - Actual: `window.open('')` returns null; no tab opens (`logs\popup-phone-3`, local only).

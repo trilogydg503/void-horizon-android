@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-02 — Claude Code: merge, GeckoView 161.0.1, daily 0.1.15 installed** (owner: "1. Everything checks
+  out and working well. 2. Merge to main 3. There's a new engine update, lets get that in. 4. update the daily to
+  the latest bump"). BUG-114/115/116 Verified/Closed (owner). `main` fast-forwarded to **`ccc3e3b`**
+  (`claude/private-refusals`), nothing pushed. New branch **`claude/gecko-161-1130`** off it: GeckoView bump +
+  version 0.1.15/16 **`9443ef6`** (latest implementation). **Not merged into `main`.** Daily **0.1.15** installed
+  over 0.1.14, profile kept (`docs/PERSONAL-APK.md`). Open bugs: none; next free **BUG-117**. The ensuing docs
+  commit leaves a clean tree.
+
 - **2026-12-01 night — Claude Code: BUG-115 private window refusals, BUG-114, BUG-116, Shield 0.7.1 refresh**
   (owner: "1. All a pass. 2. yes merged to main. 3. Yes fix and 4; yes, do the refresh."). Daily 0.1.14 is
   owner-confirmed; BUG-111 and BUG-113 Verified/Closed. `main` was fast-forwarded to **`020ac57`**, nothing
@@ -866,6 +874,11 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-02:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app on GeckoView 161.0.1 installed
+  over by `run_phone_suite.py`, profile unchanged. Daily **0.1.15/16** installed 10:18 (firstInstallTime
+  2026-10-23 15:42:09 unchanged), launched once and left running in front, nothing playing. Canary data cleared
+  after the canary and the self-traffic watch. `ANDROID_SERIAL` set only in this session's shell.
+
 - **2026-12-01 night:** USB Pixel 9a, Android 17 / SDK 37, USB powered. Debug app installed over by
   `run_phone_suite.py`, profile unchanged every run. Daily 0.1.14 untouched. Canary data cleared by the canary
   tool. No reverse mappings left.
@@ -1265,6 +1278,10 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-02, GeckoView 161.0.1 and 0.1.15 (`9443ef6`):** catalog `geckoview = "161.0.20261130185826"`
+  (`gecko-bump-161.0.1.py`), notices for `FIREFOX_161_0_1_BUILD1`, ARCHITECTURE toolchain row
+  (`gecko-bump-161.0.1-docs.py`), version 0.1.15/16 (`release-0.1.15.py`). No code change.
 
 - **2026-12-01 night, BUG-114/115/116 and Shield 0.7.1:**
   - BUG-115 (private tabs): new `browser/RefusedWindow.kt`, a hidden private throwaway `GeckoSession` that denies
@@ -2441,6 +2458,19 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-02, GeckoView 161.0.1 and release gate 0.1.15** (details: `docs/PERSONAL-APK.md`):
+  - **automated PASS:** `check_gecko_prefs.py --ref FIREFOX_161_0_1_BUILD1` 26/26; POM deps and AAR manifest
+    identical to 161.0; lint 0; 182/182 JVM; host 223/223; `npm test` 112/112; canary tools 24/24;
+    `audit_release.py` PASS; licences 0 undeclared; notices current; release CLEAN, canary control OK; preflight
+    PASS_DEVICE_NOT_RUN on `9443ef6`. `ubo-freshness.mjs`: uAssets moved to `8292919a4fa4`, YouTube +0/−0 (not
+    taken); Ghostery up to date.
+  - **device PASS (agent-observed):** full `run_phone_suite.py --output logs\gecko1611-full` **288/288, 33/33
+    audits**, profile unchanged; YouTube canary **5/5 PASS** on 161.0.1; fresh-profile self-traffic **0
+    unapproved** (`199.232.145.91` = approved Mozilla settings hosts via the phone's resolver); daily install hash
+    matches, launch 383 ms, Shield active (Strict, 206,268 rules), media inactive, no crash.
+  - **owner-confirmed PASS:** BUG-114/115/116 in the debug app ("Everything checks out and working well").
+  - **NOT RUN:** owner checks on daily 0.1.15.
 
 - **2026-12-01 night, BUG-114/115/116 and Shield 0.7.1:**
   - **automated PASS:** `npm test` 112/112 (YouTube Layer 1 bundled 34/34, cached 34/34 after the origin-line
@@ -4223,6 +4253,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-02:** BUG-114, BUG-115 (app workaround; engine bug upstream, draft `docs/UPSTREAM-BUG-115.md`) and
+  BUG-116 **Verified/Closed** (owner). Open: none. Next free **BUG-117**.
+
 - **2026-12-01 night:** BUG-111 and BUG-113 **Verified/Closed** (owner: "All a pass" on daily 0.1.14). BUG-114,
   BUG-115 and new **BUG-116** Fixed — awaiting verification (device PASS). BUG-115 residuals documented (private
   `.onion`/`.i2p` window before Shield is active, private `ws:`, private tab limit). Open: none. Next free
@@ -4486,6 +4519,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-02:** (1) On daily **0.1.15**: tabs and bookmarks still there, your usual sites, a private tab,
+  background playback. (2) Merge `claude/gecko-161-1130` (GeckoView 161.0.1 + 0.1.15) into `main`? (3) Filing
+  `docs/UPSTREAM-BUG-115.md` with Mozilla stays your call. The "night" entry below is answered.
 
 - **2026-12-01 night:** (1) In the **debug** app: a private tab with a site that opens app links or pop-ups;
   normal browsing with Shield 0.7.1. (2) Merge `claude/private-refusals` into `main`? (3) Rebuild the daily app
@@ -4885,6 +4922,9 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-02:** after the owner's check of daily 0.1.15, merge `claude/gecko-161-1130` into `main` if asked. Keep
+running `Get-GeckoRelease.ps1` and `ubo-freshness.mjs` at session start. The "night" entry below is done.
 
 **2026-12-01 night:** if the owner agrees: merge `claude/private-refusals` into `main`, then the release gate and
 daily 0.1.15 (`docs/PERSONAL-APK.md` routine: version patch, host/release audits, full phone suite, canary,

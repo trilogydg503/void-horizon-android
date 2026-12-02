@@ -31,6 +31,46 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.15 — 2026-12-02 (installed over 0.1.14)
+
+Owner: "2. Merge to main 3. There's a new engine update, lets get that in. 4. update the daily to the latest
+bump". Built from **`9443ef6`** on branch `claude/gecko-161-1130` (GeckoView bump + version on top of `main`
+`ccc3e3b`), versionCode **16**, with the existing personal key. Adds since 0.1.14: GeckoView **161.0.1**
+(161.0.20261130185826; `Get-GeckoRelease.ps1` up to date), Horizon Shield 0.7.1 (Ghostery 2.20.3, uBlock filters
+at uAssets `00e7663ed6f1`), BUG-114 (blank pop-ups open), BUG-115 (private window refusals no longer keep private
+data), BUG-116. uAssets master moved again to `8292919a4fa4` with no YouTube rule change (+0/−0); not taken.
+
+`logs/personal-release/Void-Horizon-0.1.15-arm64.apk`, **218,091,406 bytes** (0.1.14: 218,148,750).
+SHA-256: `58bc9d0541e75efd723fbb2be6a52b7811f7e1970ac175ec783d602eb941d7ee`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged, checked by
+preflight). R8 evidence: `logs/personal-release/r8-0.1.15/`.
+
+- Gecko bump routine: POM revision `7a5e357c…` = `FIREFOX_161_0_1_BUILD1` (a desktop Wayland backout); no
+  separate security advisory for 161.0.1 (MFSA 2026-131 for 161 was already in 0.1.14). POM dependency set and
+  AAR manifest identical; no native or asset file added or removed. `check_gecko_prefs.py --ref
+  FIREFOX_161_0_1_BUILD1` **26/26**.
+- `lintDebug testDebugUnitTest assembleDebug :app:assembleRelease :app:assembleCanary` PASS, **182 JVM**, lint 0
+  errors. Shield `npm test` **112/112** (incl. YouTube Layer 1). Host **223/223**. Canary tool tests 24/24.
+- `audit_release.py` PASS; licences **0 undeclared**; notices regenerated for the new tag and `--check` current.
+- Release APK, unsigned and signed, **CLEAN**; canary control found every probe marker.
+- Debug gate on the bump (`logs/gecko1611-full`): **288/288, 33/33 audits**, debug profile unchanged.
+- `preflight-0.1.15.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `9443ef6`.
+- Live YouTube canary on GeckoView 161.0.1 (`test-results/youtube-canary/2026-12-02_1007.json`): **5/5 PASS**.
+- Fresh-profile self-traffic (canary package, data cleared by the canary script, launch, 60 s): one endpoint the
+  watcher could not match, `199.232.145.91`; the phone's resolver maps both approved Mozilla settings hosts to it
+  (`mozilla.map.fastly.net`), as for 0.1.14. Attributed: **0 unapproved**; also seen
+  `content-signature-2.cdn.mozilla.net`. `Get-UidTraffic.ps1` delta 13,811,690 B in / 141,919 B out. Canary data
+  cleared afterwards.
+- Before install: daily app in the background, launcher in front, media session inactive. `adb install -r`
+  **Success**; 0.1.15/16, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256 equals the
+  candidate.
+- Basic launch **device PASS (agent-observed)**: 383 ms cold start (`am start -W`); `Shield active` with the
+  saved Strict set (206,268 rules, YouTube ads on); media session inactive; no crash in the PID log
+  (`first-launch-0.1.15.txt`). One PSS sample: 349,512 KB. No screenshot and no page input.
+- **NOT RUN / owner checks on the daily app:** tabs and bookmarks kept, your usual sites, private tabs,
+  background playback.
+- Known open in this build: none (BUG-115's engine bug is worked around; upstream draft `docs/UPSTREAM-BUG-115.md`).
+
 ## Personal release 0.1.14 — 2026-12-01 (installed over 0.1.13)
 
 Owner: "Merge to main and then do the $popup rules next. Build the daily app last". Built from **`ab90d45`**
