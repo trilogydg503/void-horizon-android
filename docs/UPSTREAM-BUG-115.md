@@ -43,6 +43,20 @@ until the app process ends.
 - The window allowed, and its first navigation cancelled by a WebExtension `webRequest` listener, then
   the session closed: data cleared.
 
+## Screenshots (attach)
+
+Taken 2026-12-02 on the phone, fixture pages only, kept locally in `logs\bug115-screens\` (git-ignored, not
+committed). A temporary debug build had the app's workaround switched off (window refused, `onNewSession`
+completing with null) and private-tab `FLAG_SECURE` off so screenshots work; neither change was committed.
+
+- `bug-1-private-tab-stores-secret.png`: step 1, the private page stores `secret`.
+- `bug-2-page-opens-app-link-window.png`: step 2–3, the page's `window.open` to an `intent:` address is
+  refused; `window.open` returned `null`.
+- `bug-3-all-private-tabs-closed.png`: step 4, no private tab open (5 s wait).
+- `bug-4-new-private-tab-reads-key.png`: step 5, **actual**: `cookie=secret storage=secret`.
+- `control-1-…`, `control-4-new-private-tab-reads-key.png`: no window requested: `cookie=empty storage=empty`.
+- `fixed-*.png`: the same steps with the embedder workaround: `cookie=empty storage=empty`.
+
 ## Possible cause (not verified in Gecko)
 
 `GeckoViewNavigation.createContentWindowInFrame` returns `null` on refusal without cancelling the
