@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-02 later:** owner: "All working well and checks out. MErge to main. And I will file that report. i
+  will let you know once done so it can be marked done". Daily 0.1.15 **owner-confirmed PASS**. `main`
+  fast-forwarded to **`673d01c`** (GeckoView 161.0.1 + 0.1.15), nothing pushed; work continues on `main`. Open
+  bugs: none; next free **BUG-117**. Pending: the owner files `docs/UPSTREAM-BUG-115.md` and says so; then mark it
+  filed (that doc's Status line and Bug Tracker BUG-115). The ensuing docs commit leaves a clean tree.
+
 - **2026-12-02 — Claude Code: merge, GeckoView 161.0.1, daily 0.1.15 installed** (owner: "1. Everything checks
   out and working well. 2. Merge to main 3. There's a new engine update, lets get that in. 4. update the daily to
   the latest bump"). BUG-114/115/116 Verified/Closed (owner). `main` fast-forwarded to **`ccc3e3b`**
@@ -4519,6 +4525,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-02 later:** only the Mozilla report: the owner files `docs/UPSTREAM-BUG-115.md` and tells us (ideally
+  with the bug number); then mark it filed. Items (1)–(2) of the entry below are answered: daily 0.1.15 PASS,
+  merged.
 
 - **2026-12-02:** (1) On daily **0.1.15**: tabs and bookmarks still there, your usual sites, a private tab,
   background playback. (2) Merge `claude/gecko-161-1130` (GeckoView 161.0.1 + 0.1.15) into `main`? (3) Filing

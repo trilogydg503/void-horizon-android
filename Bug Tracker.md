@@ -44,7 +44,8 @@
 - Root cause (engine, not proven in Gecko source): when the app refuses a page's new window,
   `GeckoViewNavigation.createContentWindowInFrame` returns null without cancelling the pending
   `openWindowInfo` (its sibling `createContentWindow` cancels it), and Gecko never sees the private
-  context end. Upstream: draft in `docs/UPSTREAM-BUG-115.md`, not filed (the owner files it).
+  context end. Upstream: draft in `docs/UPSTREAM-BUG-115.md`; the owner is filing it (2026-12-02), to be marked
+  filed once the owner confirms.
 - Workaround for Horizon Shield's pop-up rules (`tools/patches/BUG-113-popup-private.py`): private tabs skip the
   pre-check; the window opens as a tab, Shield refuses its first navigation and closes it.
   `PopupRulesTest#privateTabsKeepPopupRulesAndLeaveNothingBehind` checks a fresh private tab is empty

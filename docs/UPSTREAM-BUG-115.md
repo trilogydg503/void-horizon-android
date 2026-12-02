@@ -3,6 +3,9 @@
 Draft for the owner to file at <https://bugzilla.mozilla.org/> (Product: GeckoView, Component: General).
 Not filed by an agent: filing is outward-facing and uses the owner's account. Nothing below is private data.
 
+**Status:** the owner is filing it (2026-12-02); mark it filed here and in Bug Tracker BUG-115 once the owner
+confirms.
+
 ## Summary
 
 GeckoView: refusing a page's new window from a private session (onLoadRequest deny, or onNewSession

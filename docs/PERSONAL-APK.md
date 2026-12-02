@@ -67,8 +67,8 @@ preflight). R8 evidence: `logs/personal-release/r8-0.1.15/`.
 - Basic launch **device PASS (agent-observed)**: 383 ms cold start (`am start -W`); `Shield active` with the
   saved Strict set (206,268 rules, YouTube ads on); media session inactive; no crash in the PID log
   (`first-launch-0.1.15.txt`). One PSS sample: 349,512 KB. No screenshot and no page input.
-- **NOT RUN / owner checks on the daily app:** tabs and bookmarks kept, your usual sites, private tabs,
-  background playback.
+- **Owner-confirmed PASS** on the daily app (2026-12-02): tabs and bookmarks kept, usual sites, private tabs,
+  background playback — "All working well and checks out".
 - Known open in this build: none (BUG-115's engine bug is worked around; upstream draft `docs/UPSTREAM-BUG-115.md`).
 
 ## Personal release 0.1.14 — 2026-12-01 (installed over 0.1.13)
