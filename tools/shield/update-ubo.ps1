@@ -34,8 +34,8 @@
 #>
 param(
     [ValidatePattern('^[0-9a-f]{40}$')]
-    [string]$Commit = "c18718adc33e82a086d996d0b0f75deb3d01745a",
-    [string]$Release = "v2.20.1",
+    [string]$Commit = "6f0610bf5eec1f31c4975ce0e707cdf47023e5b5",
+    [string]$Release = "v2.20.3",
     [ValidatePattern('^([0-9a-f]{40})?$')]
     [string]$FiltersCommit = ""
 )

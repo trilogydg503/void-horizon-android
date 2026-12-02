@@ -35,37 +35,37 @@
   "components": [
     {
       "name": "@ghostery/adblocker",
-      "version": "2.20.1",
+      "version": "2.20.3",
       "licence": "MPL-2.0",
-      "source": "https://www.npmjs.com/package/@ghostery/adblocker/v/2.20.1",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker/v/2.20.3",
       "note": "Bundled unmodified into Horizon Shield"
     },
     {
       "name": "@ghostery/adblocker-content",
-      "version": "2.20.1",
+      "version": "2.20.3",
       "licence": "MPL-2.0",
-      "source": "https://www.npmjs.com/package/@ghostery/adblocker-content/v/2.20.1",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-content/v/2.20.3",
       "note": "Bundled unmodified into Horizon Shield"
     },
     {
       "name": "@ghostery/adblocker-extended-selectors",
-      "version": "2.20.1",
+      "version": "2.20.3",
       "licence": "MPL-2.0",
-      "source": "https://www.npmjs.com/package/@ghostery/adblocker-extended-selectors/v/2.20.1",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-extended-selectors/v/2.20.3",
       "note": "Bundled unmodified into Horizon Shield"
     },
     {
       "name": "@ghostery/adblocker-webextension",
-      "version": "2.20.1",
+      "version": "2.20.3",
       "licence": "MPL-2.0",
-      "source": "https://www.npmjs.com/package/@ghostery/adblocker-webextension/v/2.20.1",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-webextension/v/2.20.3",
       "note": "Bundled unmodified into Horizon Shield"
     },
     {
       "name": "@ghostery/adblocker-webextension-cosmetics",
-      "version": "2.20.1",
+      "version": "2.20.3",
       "licence": "MPL-2.0",
-      "source": "https://www.npmjs.com/package/@ghostery/adblocker-webextension-cosmetics/v/2.20.1",
+      "source": "https://www.npmjs.com/package/@ghostery/adblocker-webextension-cosmetics/v/2.20.3",
       "note": "Bundled unmodified into Horizon Shield"
     },
     {
@@ -724,16 +724,16 @@
     },
     {
       "name": "uBlock filters (uAssets), YouTube subset",
-      "version": "36fc9f83ebcf",
+      "version": "00e7663ed6f1",
       "licence": "GPL-3.0",
-      "source": "https://github.com/uBlockOrigin/uAssets/tree/36fc9f83ebcf7a0fce18a772c6a6f0b2b03ef6d7/filters",
+      "source": "https://github.com/uBlockOrigin/uAssets/tree/00e7663ed6f149b50e6acb8e46c474de88c04155/filters",
       "note": "Filter data in Horizon Shield, YouTube rules only, updated with the app. Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
     },
     {
       "name": "uBlock Origin scriptlets and redirect resources",
-      "version": "v2.20.1 · c18718adc33e",
+      "version": "v2.20.3 · 6f0610bf5eec",
       "licence": "GPL-3.0",
-      "source": "https://github.com/ghostery/adblocker/tree/c18718adc33e82a086d996d0b0f75deb3d01745a/packages/adblocker/assets/ublock-origin",
+      "source": "https://github.com/ghostery/adblocker/tree/6f0610bf5eec1f31c4975ce0e707cdf47023e5b5/packages/adblocker/assets/ublock-origin",
       "note": "Data in Horizon Shield (Ghostery's resources.json conversion), run as page scripts on the sites filter rules name (YouTube only with Remove YouTube video ads). Upstream: https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters). Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
     },
     {

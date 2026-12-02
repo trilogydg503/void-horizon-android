@@ -38,16 +38,16 @@ the owner distribution gates remain open; the in-app notices are unchanged.
 | Component | Version | Licence | Where / notes |
 | --- | --- | --- | --- |
 | GeckoView (`org.mozilla.geckoview:geckoview-arm64-v8a`) | 158.0.20261007201254 | MPL-2.0 | Browser engine, unmodified binary from maven.mozilla.org |
-| `@ghostery/adblocker` | 2.20.1 | MPL-2.0 | Horizon Shield filter engine, bundled into `assets/shield/background.js`, unmodified |
-| `@ghostery/adblocker-webextension` | 2.20.1 | MPL-2.0 | same bundle |
-| `@ghostery/adblocker-webextension-cosmetics` | 2.20.1 | MPL-2.0 | `assets/shield/content.js` |
-| `@ghostery/adblocker-content`, `@ghostery/adblocker-extended-selectors` | 2.20.1 | MPL-2.0 | bundled |
+| `@ghostery/adblocker` | 2.20.3 | MPL-2.0 | Horizon Shield filter engine, bundled into `assets/shield/background.js`, unmodified |
+| `@ghostery/adblocker-webextension` | 2.20.3 | MPL-2.0 | same bundle |
+| `@ghostery/adblocker-webextension-cosmetics` | 2.20.3 | MPL-2.0 | `assets/shield/content.js` |
+| `@ghostery/adblocker-content`, `@ghostery/adblocker-extended-selectors` | 2.20.3 | MPL-2.0 | bundled |
 | `@ghostery/url-parser` | 1.3.1 | MPL-2.0 | bundled |
 | `@remusao/guess-url-type`, `small`, `smaz`, `smaz-compress`, `smaz-decompress`, `trie` | 2.1.0–2.2.0 | MPL-2.0 | bundled |
 | `webextension-polyfill` | 0.12.0 | MPL-2.0 | bundled |
 | `tldts-experimental`, `tldts-core` | 7.4.18 | MIT | bundled |
 | EasyList, EasyPrivacy | version in `tools/shield/lists/SOURCES.json` | GPL-3.0-or-later **or** CC BY-SA 3.0-or-later (dual) | Data inside `assets/shield/engine.bin`. Attribution: "The EasyList authors (https://easylist.to/)" |
-| uBlock Origin scriptlets and redirect resources (Ghostery's `resources.json` conversion) | `ghostery/adblocker` commit in `tools/shield/lists/ubo/SOURCES.json` (v2.20.1 release commit) | **GPL-3.0** | Inside `assets/shield/engine.bin`; registered as MAIN-world page scripts on YouTube hosts (BUG-005). Upstream source: https://github.com/gorhill/uBlock. Owner-approved 2026-10-12 |
+| uBlock Origin scriptlets and redirect resources (Ghostery's `resources.json` conversion) | `ghostery/adblocker` commit in `tools/shield/lists/ubo/SOURCES.json` (v2.20.3 release commit) | **GPL-3.0** | Inside `assets/shield/engine.bin`; registered as MAIN-world page scripts on YouTube hosts (BUG-005). Upstream source: https://github.com/gorhill/uBlock. Owner-approved 2026-10-12 |
 | uBlock filters — YouTube subset (`filters*.txt`, `quick-fixes.txt`, `unbreak.txt`; 49 rules) | `uBlockOrigin/uAssets` commit in `tools/shield/lists/ubo/SOURCES.json` (`filters`) | **GPL-3.0** | Generated subset `tools/shield/lists/ubo/youtube-subset.txt` inside `engine.bin`, scriptlet arguments re-encoded for the engine (`ubo-scriptlets.mjs`). Taken directly from https://github.com/uBlockOrigin/uAssets since 2026-10-31 (owner decision; before that via Ghostery's mirror). Owner-approved 2026-10-12 |
 | AndroidX (core, activity, Compose, Material 3) | see `gradle/libs.versions.toml` | Apache-2.0 | |
 | Kotlin standard library | 2.4.x | Apache-2.0 | |

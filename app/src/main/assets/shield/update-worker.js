@@ -5980,6 +5980,16 @@
     }
     filter = filter.replace(/([|.$+?{}()[\]\\])/g, "\\$1");
     filter = filter.replace(/\*/g, ".*");
+    if (!isLeftAnchor) {
+      while (filter.startsWith(".*")) {
+        filter = filter.slice(2);
+      }
+    }
+    if (!isRightAnchor) {
+      while (filter.endsWith(".*")) {
+        filter = filter.slice(0, -2);
+      }
+    }
     filter = filter.replace(/\^/g, "(?:[^\\w\\d_.%-]|$)");
     if (isRightAnchor) {
       filter = `${filter}$`;

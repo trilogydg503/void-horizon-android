@@ -6257,6 +6257,16 @@
     }
     filter = filter.replace(/([|.$+?{}()[\]\\])/g, "\\$1");
     filter = filter.replace(/\*/g, ".*");
+    if (!isLeftAnchor) {
+      while (filter.startsWith(".*")) {
+        filter = filter.slice(2);
+      }
+    }
+    if (!isRightAnchor) {
+      while (filter.endsWith(".*")) {
+        filter = filter.slice(0, -2);
+      }
+    }
     filter = filter.replace(/\^/g, "(?:[^\\w\\d_.%-]|$)");
     if (isRightAnchor) {
       filter = `${filter}$`;
@@ -12124,6 +12134,16 @@
     return result.match === true ? { block: true, rule: popupRuleLabel(result.filter ? result.filter.toString() : null) } : { block: false };
   }
   var popupEngines = /* @__PURE__ */ new WeakMap();
+  function separateNetworkTarget(url) {
+    try {
+      const parsed = new URL(url);
+      if (!/^(https?|wss?):$/.test(parsed.protocol)) return false;
+      const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+      return host.endsWith(".onion") || host.endsWith(".i2p");
+    } catch {
+      return false;
+    }
+  }
   function attachPopupEngine(blocker, engine) {
     popupEngines.set(blocker, engine);
     return blocker;
@@ -13316,6 +13336,13 @@ ${scripts.join("\n\n")}}
         return transport;
       }
       const popupOpener = details.type === "main_frame" ? popupNavigation(details) : null;
+      if (popupOpener && separateNetworkTarget(details.url)) {
+        popupTabs.delete(details.tabId);
+        if (!details.incognito) report({ event: "BLOCK", type: "separate-network", incognito: false, url: details.url });
+        browser.tabs.remove(details.tabId).catch(() => {
+        });
+        return { cancel: true };
+      }
       const page = policy.observe(details);
       if (details.type === "main_frame") publish(page);
       let blocker;

@@ -27,7 +27,7 @@ annoyance lists (Strict).
 
 | | **Ghostery adblocker** (`@ghostery/adblocker` + `-webextension`) | **Brave adblock-rust** (crate `adblock`) | **uBlock Origin core** (`@gorhill/ubo-core`) | **AdGuard** (`@adguard/tsurlfilter` + `tswebextension`) |
 | --- | --- | --- | --- | --- |
-| Version / last release | 2.20.1 / 2026-10-09 | 0.13.3 / 2026-08-20 | 0.1.30 / **2024-10-07** (npm package stale; engine lives on in the uBO repo) | 6.0.3 / 2026-08-25; 6.0.0 / 2026-09-29 |
+| Version / last release | 2.20.3 / 2026-10-28 (in use since 2026-12-01) | 0.13.3 / 2026-08-20 | 0.1.30 / **2024-10-07** (npm package stale; engine lives on in the uBO repo) | 6.0.3 / 2026-08-25; 6.0.0 / 2026-09-29 |
 | Licence | **MPL-2.0** | **MPL-2.0** | **GPL-3.0-or-later** | **GPL-3.0-only** |
 | Same licence family as GeckoView (MPL-2.0) | ✅ | ✅ | ❌ copyleft | ❌ copyleft |
 | Language in the extension | TypeScript/JS, runs as-is | Rust → **WASM build we own** (JS bindings `adblock-rs` exist, maintainer status unclear) | JS (+ WASM parts) | TypeScript |
@@ -108,7 +108,7 @@ Owner decision: option A — uBlock Origin parts under GPL-3.0 are acceptable.
 
 - **Inputs:** `tools/shield/update-ubo.ps1` fetches `resources.json` (uBO
   scriptlets/redirects in Ghostery's format) from `github.com/ghostery/adblocker`
-  at the **v2.20.1 release commit**, the same version as the engine, and, since
+  at the **v2.20.3 release commit**, the same version as the engine, and, since
   2026-10-31 (owner decision), the uBlock filter files directly from
   `github.com/uBlockOrigin/uAssets` at a pinned commit (`-FiltersCommit`; default
   the current master, printed). Size-bounded, into `tools/shield/lists/ubo/` with

@@ -1,13 +1,13 @@
 {
   "_comment": "uBlock Origin inputs for Horizon Shield: resources.json (scriptlets) from Ghostery's mirror at the engine's release commit (source/commit/release), the filter files from uBlockOrigin/uAssets at a pinned commit (filters; owner decision 2026-10-31). Refresh with tools/shield/update-ubo.ps1. Only the YouTube subset of the filter files is compiled into the app.",
-  "source": "https://github.com/ghostery/adblocker/tree/c18718adc33e82a086d996d0b0f75deb3d01745a/packages/adblocker/assets/ublock-origin",
-  "commit": "c18718adc33e82a086d996d0b0f75deb3d01745a",
-  "release": "v2.20.1",
+  "source": "https://github.com/ghostery/adblocker/tree/6f0610bf5eec1f31c4975ce0e707cdf47023e5b5/packages/adblocker/assets/ublock-origin",
+  "commit": "6f0610bf5eec1f31c4975ce0e707cdf47023e5b5",
+  "release": "v2.20.3",
   "filters": {
-    "source": "https://github.com/uBlockOrigin/uAssets/tree/36fc9f83ebcf7a0fce18a772c6a6f0b2b03ef6d7/filters",
-    "commit": "36fc9f83ebcf7a0fce18a772c6a6f0b2b03ef6d7"
+    "source": "https://github.com/uBlockOrigin/uAssets/tree/00e7663ed6f149b50e6acb8e46c474de88c04155/filters",
+    "commit": "00e7663ed6f149b50e6acb8e46c474de88c04155"
   },
-  "fetched": "2026-11-03",
+  "fetched": "2026-12-01",
   "upstream": "https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters)",
   "license": "GPL-3.0 (uBlock Origin, uAssets); owner-approved 2026-10-12",
   "attribution": "Raymond Hill and the uBlock Origin / uAssets contributors",
@@ -20,52 +20,52 @@
     {
       "file": "filters.txt",
       "title": "uBlock filters",
-      "sha256": "4fb7820d6339b0a277e3f02ae00a7f44df662a15e468e0356ed36f953885bef7"
+      "sha256": "2fea8ca57a2355fe1e6e9c7512741540d5054e6fe9821bcdf5f6133ac212c968"
     },
     {
       "file": "filters-2020.txt",
       "title": "uBlock filters (2020)",
-      "sha256": "1c6e62c5d3daecaebf1d75d72807e61879bbe55234807c3c2d03b8d35e863535"
+      "sha256": "bf16d89cb9fee7c581c7b364b031f3de4059322ce36e19c2e8a51c0a4c15a21a"
     },
     {
       "file": "filters-2021.txt",
       "title": "uBlock filters (2021)",
-      "sha256": "f8e8dbea4f3f516ff1844528ab48031ffc348f90eca40aef5bfe1c0840000f89"
+      "sha256": "ee2111c10cc224838a464ed23e7d8098ae54ac6b7ac125ce6eec088f82997837"
     },
     {
       "file": "filters-2022.txt",
       "title": "uBlock filters (2022)",
-      "sha256": "3a752f40c39d24df885922496b4a97d3f8a642e8af21ad8694cb661b19af8e70"
+      "sha256": "b4fc9b6f0366a284d17261d3c584a35bd7ee28c745fcbe3e9f50fc542371f37b"
     },
     {
       "file": "filters-2023.txt",
       "title": "uBlock filters (2023)",
-      "sha256": "b4455e65cb94f0b4a214cf22e1af1b5239a29e1bef4db9481f907f4aa006108a"
+      "sha256": "5f64cf388c6c994046f2ebe40966c453939904b3e4a9b57686bec971eef5d45b"
     },
     {
       "file": "filters-2024.txt",
       "title": "uBlock filters (2024)",
-      "sha256": "00bbcecbfbda9207925731a498057fdd1928f66b0f8904df80fc5dd704ee3bb7"
+      "sha256": "b3dd9e1dfed1985f0fc33df6060bd137d65ed318ca32c2787f7ab91d5a66bb53"
     },
     {
       "file": "filters-2025.txt",
       "title": "uBlock filters (2025)",
-      "sha256": "604823201403582993d704c0c306d9bfdbc5ff37f382b020b7a76147edcade96"
+      "sha256": "f2b9b1250c15abeee2558391c42fcb1f6a2e3949dbf6bb8f14af76c60230c4ef"
     },
     {
       "file": "filters-2026.txt",
       "title": "uBlock filters (2026)",
-      "sha256": "3a99f169524f7fd121494412a64af1ad889eb2d20bf0c51e5c1e6c75b400039a"
+      "sha256": "6a4bbf9c18301f8d27c4e762dbb19eac2d3edfdb735ee2bdf62e35ebad55240e"
     },
     {
       "file": "quick-fixes.txt",
       "title": "uBlock₀ filters – Quick fixes",
-      "sha256": "21a5d93b23b7b2df4644cb7348f30ba364bd81dc34935e6a6e0f02d24b3f7977"
+      "sha256": "d8668792990d416dfc56d70ad3a11bdb6f2f93ccc2bd6ccf9a11af75d60d9e8c"
     },
     {
       "file": "unbreak.txt",
       "title": "uBlock filters – Unbreak",
-      "sha256": "47e51339af066019b24c0c6018240ee6796cfcb9978cd64a20e586e9f455f9c0"
+      "sha256": "4356108a15dbb9494db37a1d9843000966b72562dcab997b31879bdc3cd426a2"
     }
   ]
 }

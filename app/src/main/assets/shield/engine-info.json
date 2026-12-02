@@ -23,14 +23,14 @@
     },
     {
       "title": "uBlock filters (YouTube subset)",
-      "version": "uAssets 36fc9f83ebcf · resources v2.20.1",
-      "sha256": "cd27c17507b2fe342a9657c9d16e5c38094d034ec1f43308f29a177305d73452",
+      "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
+      "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
       "scriptlets": true
     }
   ],
   "networkFilters": 114816,
   "cosmeticFilters": 41844,
-  "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+  "engine": "@ghostery/adblocker 2.20.3 (engine format 899)",
   "scriptlets": true,
   "redirectResources": true,
   "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
@@ -46,7 +46,7 @@
     "www.youtube-nocookie.com"
   ],
   "update": {
-    "composition": "6845689855c036dcf12b198463c01f9da8b0a865ef5d06da72388ce187d3752d",
+    "composition": "121de810d714142ec1559b69f683f027e7d83765071ae9abda1126e2683faf5b",
     "inputs": {
       "uboSubset": "update/ubo-youtube-subset.txt",
       "resources": "update/resources.json",
@@ -126,7 +126,7 @@
       }
     ]
   },
-  "engineSha256": "43fdd60e4145095f34ca99892576c60e275bdaba3b370bf207bc0b8e4fa50ca2",
+  "engineSha256": "17640d1a8a98184bfd49706b79b5f245582315d930c7d02e325eebe4581ecf85",
   "popup": {
     "file": "popup.txt",
     "sha256": "4826d561571e32c4d485c2487fa3c99984aa722d9680a91204d47018238d469c",
@@ -164,14 +164,14 @@
       },
       {
         "title": "uBlock filters (YouTube subset)",
-        "version": "uAssets 36fc9f83ebcf · resources v2.20.1",
-        "sha256": "cd27c17507b2fe342a9657c9d16e5c38094d034ec1f43308f29a177305d73452",
+        "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
+        "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
         "scriptlets": true
       }
     ],
     "networkFilters": 119042,
     "cosmeticFilters": 87226,
-    "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+    "engine": "@ghostery/adblocker 2.20.3 (engine format 899)",
     "scriptlets": true,
     "redirectResources": true,
     "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
@@ -187,7 +187,7 @@
       "www.youtube-nocookie.com"
     ],
     "update": {
-      "composition": "9693c9bfbf1b1c80409705a5d3216b5a673ab8e559587eae7455d0502f552608",
+      "composition": "da3fd8eb365daacb91272c3bae524f561bbc8e2661cd79f309d4e4319d854614",
       "inputs": {
         "uboSubset": "update/ubo-youtube-subset.txt",
         "resources": "update/resources.json",
@@ -271,7 +271,7 @@
         }
       ]
     },
-    "engineSha256": "d7883bffbb1997f8d28701619734c571300edc7fe30a28fc9b1a7c3369d899ad",
+    "engineSha256": "ee13cf301f97c1bddacf95e24d4ed070b94d8f0a0e64dadc074e976c8a4c8cb6",
     "mode": "strict",
     "engineFile": "engine-strict.bin",
     "popup": {
@@ -300,14 +300,14 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 36fc9f83ebcf · resources v2.20.1",
-          "sha256": "cd27c17507b2fe342a9657c9d16e5c38094d034ec1f43308f29a177305d73452",
+          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
+          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
           "scriptlets": true
         }
       ],
       "networkFilters": 57951,
       "cosmeticFilters": 41800,
-      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "engine": "@ghostery/adblocker 2.20.3 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
       "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
@@ -323,7 +323,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "146217cdf70b43f303c3a5ffc856172eb3c61d0ef21e2f6c0a713b11a7d815d6",
+        "composition": "1893094449304a65e60396105d12178377de5423ef5dc63bbc0d1454791544b7",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -387,7 +387,7 @@
           }
         ]
       },
-      "engineSha256": "a7978b711fb43d55b3d212d8766b85d922c56481c4a1c3c957aee4400a31d418",
+      "engineSha256": "b65d96518964a05d2788f7cd132c54ee3ecf0976ea5b082b433c6fb8393f3492",
       "mode": "balanced",
       "engineFile": "engine-10-balanced.bin",
       "selectionKey": "10",
@@ -423,14 +423,14 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 36fc9f83ebcf · resources v2.20.1",
-          "sha256": "cd27c17507b2fe342a9657c9d16e5c38094d034ec1f43308f29a177305d73452",
+          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
+          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
           "scriptlets": true
         }
       ],
       "networkFilters": 62177,
       "cosmeticFilters": 87182,
-      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "engine": "@ghostery/adblocker 2.20.3 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
       "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
@@ -446,7 +446,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "5e182dbfc33fbf26805830506d954dd52908741f94b2944adcc0d3a35ed425f5",
+        "composition": "0f5beae37df47e16c7d08365b5cc30c847137f8d129fb5b256f059ab0ed47e97",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -514,7 +514,7 @@
           }
         ]
       },
-      "engineSha256": "8342d3789e66401fc3477ca1a55ea7d0014e8f31a40a4cef98decea75d585113",
+      "engineSha256": "c9cbf3309fa8905fe78b673d36456bed66c15d1743a9dc9de976a1000f972265",
       "mode": "strict",
       "engineFile": "engine-10-strict.bin",
       "selectionKey": "10",
@@ -542,14 +542,14 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 36fc9f83ebcf · resources v2.20.1",
-          "sha256": "cd27c17507b2fe342a9657c9d16e5c38094d034ec1f43308f29a177305d73452",
+          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
+          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
           "scriptlets": true
         }
       ],
       "networkFilters": 63102,
       "cosmeticFilters": 16964,
-      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "engine": "@ghostery/adblocker 2.20.3 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
       "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
@@ -565,7 +565,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "36bf44f313fa08140ac4c4f3abaa42a4b7a26a0beb64f1d9968bc2bc7be474ab",
+        "composition": "fb0b4f0e84ce9361f9fe0bb258ee1863bae7dfb5e5abe35b8651cb62092b5215",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -629,7 +629,7 @@
           }
         ]
       },
-      "engineSha256": "6ecb798181cdc36c1e74fe4ef165dabdceeca4f542e952c3e18e5aa16bf0aa28",
+      "engineSha256": "53c5a7a19c2d666db738e4307e36b4ab63a4bf4dd5ff9481d3e919ae2e134675",
       "mode": "balanced",
       "engineFile": "engine-01-balanced.bin",
       "selectionKey": "01",
@@ -664,14 +664,14 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 36fc9f83ebcf · resources v2.20.1",
-          "sha256": "cd27c17507b2fe342a9657c9d16e5c38094d034ec1f43308f29a177305d73452",
+          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
+          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
           "scriptlets": true
         }
       ],
       "networkFilters": 67328,
       "cosmeticFilters": 62346,
-      "engine": "@ghostery/adblocker 2.20.1 (engine format 899)",
+      "engine": "@ghostery/adblocker 2.20.3 (engine format 899)",
       "scriptlets": true,
       "redirectResources": true,
       "resourcesSha256": "5ce0ce483f0e5514308ccb0240960a9dd7bfeab417debeef96960dce2c95f690",
@@ -687,7 +687,7 @@
         "www.youtube-nocookie.com"
       ],
       "update": {
-        "composition": "f0ad9b9b9411f379d100d21b0bdae271f3ad502654b4336812e10bf8256cd568",
+        "composition": "4cfa8ee7d4127baf5c876317792e478aa908cca0819134f76f2d73f65d566a76",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -755,7 +755,7 @@
           }
         ]
       },
-      "engineSha256": "2903ff1ae4d14f9a14c5930aa168da5c8f20c4a17bea3d551b14946a00368a7c",
+      "engineSha256": "4a75965f00e854584bf93ddd4424bcc22c58f81ba8dbc3ee5aa5480038504d13",
       "mode": "strict",
       "engineFile": "engine-01-strict.bin",
       "selectionKey": "01",

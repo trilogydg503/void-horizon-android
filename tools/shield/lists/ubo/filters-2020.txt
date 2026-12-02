@@ -1968,9 +1968,6 @@ linuxhint.com,thekitchenmagpie.com##+js(acs, Math, adthrive)
 ! https://github.com/AdguardTeam/AdguardFilters/issues/64220
 bonobono.com##.custom-html-widget
 
-! https://github.com/uBlockOrigin/uAssets/pull/7930
-makefreecallsonline.com##+js(rmnt, script, onerror)
-
 ! https://github.com/NanoMeow/QuickReports/issues/4729
 businesstimes.com.sg##.overlayWhite
 businesstimes.com.sg##html:style(overflow-y: auto !important;)
@@ -2521,6 +2518,7 @@ go.discovery.com,investigationdiscovery.com,go.tlc.com,sciencechannel.com,watch.
 discoveryplus.*##+js(xml-prune, 'xpath(//*[name()="MPD"][.//*[name()="BaseURL" and contains(text(),"emea-free")]]/@mediaPresentationDuration | //*[name()="MPD"][.//*[name()="BaseURL" and contains(text(),"emea-free")]]//*[name()="Period"]/@start | //*[name()="Period"][./*[name()="BaseURL" and contains(text(),"emea-free")]])', , .mpd)
 ! https://github.com/uBlockOrigin/uAssets/issues/27520
 play.discoveryplus.com##+js(json-prune, ssaiInfo)
+||media.h264.io/*/dash.mpd$xhr,3p,domain=play.discovery.com
 ! https://github.com/uBlockOrigin/uAssets/issues/20172
 ! https://github.com/uBlockOrigin/uAssets/issues/25997
 go.tlc.com,investigationdiscovery.com##+js(json-prune-xhr-response, data.attributes.ssaiInfo, , propsToMatch, /videoPlaybackInfo)
