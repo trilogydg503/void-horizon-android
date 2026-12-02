@@ -124,6 +124,22 @@ export function popupDecision(engine, opener, target) {
 // The pop-up engine that belongs to each main engine object (bundled, stored or just updated), so
 // every path that hands an engine around (startup, update, revert) carries its pop-up rules along.
 const popupEngines = new WeakMap();
+/**
+ * BUG-115: a .onion/.i2p address, which the app never loads (it needs a separate network). A private tab's
+ * refused window to one opens as a hidden throwaway session; background.js cancels its first request here
+ * so the name is never looked up.
+ */
+export function separateNetworkTarget(url) {
+  try {
+    const parsed = new URL(url);
+    if (!/^(https?|wss?):$/.test(parsed.protocol)) return false;
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    return host.endsWith(".onion") || host.endsWith(".i2p");
+  } catch {
+    return false;
+  }
+}
+
 export function attachPopupEngine(blocker, engine) {
   popupEngines.set(blocker, engine);
   return blocker;

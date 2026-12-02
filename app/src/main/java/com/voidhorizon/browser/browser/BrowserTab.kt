@@ -467,9 +467,14 @@ class BrowserTab(
             if (session === this@BrowserTab.session) this@BrowserTab.canGoForward = canGoForward
         }
 
-        override fun onLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? =
-            if (!open || session !== this@BrowserTab.session) GeckoResult.deny() else
-            when (val d = NavigationPolicy.decide(request.uri)) {
+        override fun onLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? {
+            if (!open || session !== this@BrowserTab.session) return GeckoResult.deny()
+            val newWindow = request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW
+            // BUG-114: an empty new-window address is about:blank (desktop parity).
+            val uri = if (newWindow) request.uri.ifEmpty { "about:blank" } else request.uri
+            // BUG-115: a private tab's window is never refused here; onNewSession decides (see RefusedWindow).
+            val refuse: GeckoResult<AllowOrDeny>? = if (newWindow && isPrivate) null else GeckoResult.deny()
+            return when (val d = NavigationPolicy.decide(uri)) {
                 NavigationPolicy.Decision.Allow -> {
                     trackPrivateHttp(request.uri)
                     if (PrivateTransport.blocked(request.uri, isPrivate,
@@ -480,21 +485,23 @@ class BrowserTab(
                 }
                 is NavigationPolicy.Decision.DenySeparateNetwork -> {
                     notice = TabNotice.SeparateNetwork(d.network)
-                    GeckoResult.deny()
+                    refuse
                 }
                 is NavigationPolicy.Decision.DenyExternalScheme -> {
                     notice = TabNotice.ExternalSchemeBlocked(d.scheme)
-                    GeckoResult.deny()
+                    refuse
                 }
             }
+        }
 
         override fun onSubframeLoadRequest(session: GeckoSession, request: LoadRequest): GeckoResult<AllowOrDeny>? =
             if (!open || session !== this@BrowserTab.session ||
                 PrivateTransport.blocked(request.uri, isPrivate,
                     engine.shield is com.voidhorizon.browser.engine.ShieldStatus.Active)) GeckoResult.deny() else null
 
-        override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
+        override fun onNewSession(session: GeckoSession, requested: String): GeckoResult<GeckoSession>? {
             if (!open || session !== this@BrowserTab.session) return null
+            val uri = requested.ifEmpty { "about:blank" } // BUG-114
             // A page's new-window request goes through the same policy, then opens as a new tab
             // (in this tab at the tab limit or without a tab manager).
             when (val d = NavigationPolicy.decide(uri)) {
@@ -515,8 +522,18 @@ class BrowserTab(
                     }
                     return result
                 }
-                is NavigationPolicy.Decision.DenySeparateNetwork -> notice = TabNotice.SeparateNetwork(d.network)
-                is NavigationPolicy.Decision.DenyExternalScheme -> notice = TabNotice.ExternalSchemeBlocked(d.scheme)
+                is NavigationPolicy.Decision.DenySeparateNetwork -> {
+                    notice = TabNotice.SeparateNetwork(d.network)
+                    // BUG-115: Shield cancels this window's first request before any lookup.
+                    if (isPrivate && engine.shield is com.voidhorizon.browser.engine.ShieldStatus.Active) {
+                        return GeckoResult.fromValue(RefusedWindow.create())
+                    }
+                }
+                is NavigationPolicy.Decision.DenyExternalScheme -> {
+                    notice = TabNotice.ExternalSchemeBlocked(d.scheme)
+                    // BUG-115: another scheme makes no request from the throwaway window; nothing launches.
+                    if (isPrivate) return GeckoResult.fromValue(RefusedWindow.create())
+                }
             }
             return null
         }

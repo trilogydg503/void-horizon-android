@@ -125,10 +125,11 @@ class PopupRulesTest {
     @Test
     fun aPopupThatTurnsIntoAnAdIsClosed() {
         val opener = tabs.selected
-        // window.open('') is refused by the app's navigation policy before Shield is asked (an empty
-        // address has no scheme; BUG-114). Either way the ad it would load never reaches the server.
+        // window.open('') opens a blank tab (BUG-114); the ad it is sent to is refused inside it and
+        // Shield closes the tab.
         open(opener, "blank", "popblank")
-        awaitTitle(opener, "popup popblank null")
+        awaitTitle(opener, "popup popblank opened")
+        compose.waitUntil(timeoutMillis = 10_000) { compose.runOnIdle { tabs.tabs.size } == 1 }
         staysOneTab(opener, 2_000)
 
         // An allowed first hop that redirects to the ad: refused at the hop, the tab closes.

@@ -34,7 +34,11 @@ class VoidHorizonApp : Application() {
     fun tabsOrNull(): TabManager? = tabs
 
     @MainThread
-    fun tabs(): TabManager = tabs ?: TabManager(engine(), SearchSettings(this), media(), downloads(), SessionStore(File(filesDir, "profile")), history()).also { tabs = it }
+    fun tabs(): TabManager = tabs ?: TabManager(engine(), SearchSettings(this), media(), downloads(), SessionStore(File(filesDir, "profile")), history()).also {
+        tabs = it
+        // BUG-116: only the app's own tab manager closes Shield-refused pop-ups (not a test's second manager).
+        engine().protection.closePopupTab = it::closeRefusedPopup
+    }
 
     /** The selected tab. */
     @MainThread

@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   buildPopupEngine, composePopupText, popupDecision, popupFilterText, popupRule, popupRuleLabel,
+  separateNetworkTarget,
 } from "./src/popup-filters.js";
 import { prepareList } from "./src/list-text.js";
 
@@ -29,6 +30,17 @@ test("rewrites $popup rules to the pop-up type and skips everything else", () =>
     "site.example#?#.ad:has-text(popup)", "||ads.example^$popup,redirect=noop.js", "||ads.example^$popup,csp=x",
     "$popup,third-party", "$popup,domain=~site.example", "||ads.example^$popup,,third-party",
   ]) assert.equal(popupRule(line), null, line);
+});
+
+test("separate-network windows (BUG-115): .onion/.i2p web addresses only", () => {
+  for (const url of ["http://example.onion/", "https://abc.example.i2p/x?y=1", "http://EXAMPLE.ONION./",
+    "ws://chat.example.i2p/", "https://user:pw@deep.sub.example.onion:8443/"]) {
+    assert.equal(separateNetworkTarget(url), true, url);
+  }
+  for (const url of ["https://onion.example/", "https://example.com/i2p", "https://notonion/",
+    "intent://example.onion#Intent;end", "about:blank", "", "not a url", "https://example.onion.com/"]) {
+    assert.equal(separateNetworkTarget(url), false, url);
+  }
 });
 
 test("labels show the rule in list terms again", () => {

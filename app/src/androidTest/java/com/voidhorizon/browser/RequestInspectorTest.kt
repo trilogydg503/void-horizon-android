@@ -140,7 +140,14 @@ class RequestInspectorTest {
         load("insp-private")
         openInspector()
         node("inspector_reload").performClick()
-        compose.waitUntil(30_000) { has("blocked", "script", "http · IP address", "third") }
+        // Every allowed sub-resource the server audit counts must have been requested before the tab closes.
+        compose.waitUntil(30_000) {
+            has("blocked", "script", "http · IP address", "third") &&
+                has("allowed", "script", "http · IP address", "third") &&
+                has("allowed", "image", "http · IP address", "third") &&
+                has("allowed", "sub_frame", "http · IP address", "third") &&
+                has("allowed", "xmlhttprequest", "http · IP address", "third")
+        }
         compose.runOnIdle { owned.removeAt(owned.lastIndex).let { app.tabs().close(it) } }
         compose.waitUntil(5_000) { inspector.tabId == null }
         assertTrue(inspector.entries.isEmpty())

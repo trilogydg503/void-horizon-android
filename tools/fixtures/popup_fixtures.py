@@ -8,8 +8,11 @@ sees a /popup-ad/ request for those runs (verify_popup_rules.py):
 - direct:   window.open(/popup-ad/direct)                    refused before a tab exists
 - link:     <a target=_blank href=/popup-ad/link>             refused before a tab exists
 - blank:    window.open('') then location = /popup-ad/blank   tab opens, its navigation is refused, tab closes
+            (before BUG-114 was fixed, window.open('') itself was refused)
 - redirect: window.open(/popup-hop) -> 302 /popup-ad/redirect tab opens, the hop is refused, tab closes
 - ok:       window.open(/popup-ok.html)                       allowed: a tab with that page
+- intent, onion, i2p: window.open to an app link or a separate network (BUG-115): refused with a notice;
+  a private tab gets a hidden throwaway window, so window.open returns a window there
 The page title reports what window.open returned ("opened" or "null"; "clicked" for the link)."""
 from urllib.parse import parse_qs, urlsplit
 
@@ -28,6 +31,10 @@ def opener_page(run, case):
         "blank": f"var w=window.open('','_blank');if(w){{w.location.href='{AD}/popup-ad/blank?run={run}';}}report(w)",
         "redirect": f"report(window.open('{AD}/popup-hop?run={run}','_blank'))",
         "ok": f"report(window.open('{AD}/popup-ok.html?run={run}','_blank'))",
+        "intent": "report(window.open('intent://example.com/#Intent;scheme=https;package=com.example.none;end','_blank'))",
+        "onion": f"report(window.open('http://vhfixture{run.lower()}.onion/x','_blank'))",
+        "i2p": f"report(window.open('https://vhfixture{run.lower()}.i2p/x','_blank'))",
+        "hopi2p": f"report(window.open('{AD}/popup-hop-i2p?run={run}','_blank'))",
     }
     if case == "link":
         control = (f"<a id='go' target='_blank' style='{BUTTON}' href='{AD}/popup-ad/link?run={run}' "
@@ -58,11 +65,13 @@ def response(full_path):
     run = _run(query)
     if parts.path == "/popup-case.html":
         case = query.get("case", [""])[0]
-        return 200, "text/html; charset=utf-8", opener_page(run, case if case.isalpha() else ""), {}
+        return 200, "text/html; charset=utf-8", opener_page(run, case if case.isalnum() else ""), {}
     if parts.path.startswith("/popup-ad/"):
         return 200, "text/html; charset=utf-8", simple_page(f"popup-ad {run}"), {}
     if parts.path == "/popup-ok.html":
         return 200, "text/html; charset=utf-8", simple_page(f"popup-ok {run}"), {}
+    if parts.path == "/popup-hop-i2p":
+        return 302, "text/plain", b"", {"Location": f"http://vhfixture{run.lower()}.i2p/x"}
     if parts.path == "/popup-hop":
         return 302, "text/plain", b"", {"Location": f"{AD}/popup-ad/redirect?run={run}"}
     return None

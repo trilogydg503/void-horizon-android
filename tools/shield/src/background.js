@@ -17,7 +17,7 @@
 import { parse } from "tldts-experimental";
 import { privateTransport } from "./private-transport.js";
 import { SitePolicy, offMatchPatterns, siteKey } from "./site-policy.js";
-import { popupDecision, popupEngineFor } from "./popup-filters.js";
+import { popupDecision, popupEngineFor, separateNetworkTarget } from "./popup-filters.js";
 import { ListUpdater, loadStartupEngine } from "./updates.js";
 import { DEFAULT_SELECTION, listSelection, selectedRecipe } from "./list-selection.js";
 import { Inspection } from "./inspector.js";
@@ -178,6 +178,13 @@ browser.webRequest.onBeforeRequest.addListener(
     }
     // Before observe(): whether this is a fresh page-opened tab's first navigation (BUG-113).
     const popupOpener = details.type === "main_frame" ? popupNavigation(details) : null;
+    if (popupOpener && separateNetworkTarget(details.url)) {
+      // BUG-115: a page-opened window to .onion/.i2p never makes a request (no lookup of the name).
+      popupTabs.delete(details.tabId);
+      if (!details.incognito) report({ event: "BLOCK", type: "separate-network", incognito: false, url: details.url });
+      browser.tabs.remove(details.tabId).catch(() => {});
+      return { cancel: true };
+    }
     const page = policy.observe(details);
     if (details.type === "main_frame") publish(page);
     let blocker;
