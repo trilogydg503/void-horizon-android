@@ -7,6 +7,15 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-01 night — Claude Code: BUG-115 private window refusals, BUG-114, BUG-116, Shield 0.7.1 refresh**
+  (owner: "1. All a pass. 2. yes merged to main. 3. Yes fix and 4; yes, do the refresh."). Daily 0.1.14 is
+  owner-confirmed; BUG-111 and BUG-113 Verified/Closed. `main` was fast-forwarded to **`020ac57`**, nothing
+  pushed. New branch **`claude/private-refusals`** off it: one feat commit (BUG-114/115/116) and one chore commit
+  (Ghostery 2.20.3 + uAssets `00e7663ed6f1`, Shield 0.7.1); hashes in the ensuing docs commit's `git log`.
+  **Not merged into `main`.** Debug app only; daily stays 0.1.14. Open: none; BUG-114/115/116 await the owner's
+  check. Next free **BUG-117**. Upstream draft for Mozilla: `docs/UPSTREAM-BUG-115.md` (owner files it). The
+  ensuing docs commit leaves a clean tree.
+
 - **2026-12-01 final — Claude Code: `$popup` rules (BUG-113) and daily 0.1.14 installed** (owner: "1. Light and
   system default works. 2. I'm happy! 3. Merge to main and then do the $popup rules next. Build the daily app
   last"). Appearance and the `ublockorigin.github.io` host are owner-confirmed. `main` was fast-forwarded to
@@ -857,6 +866,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-01 night:** USB Pixel 9a, Android 17 / SDK 37, USB powered. Debug app installed over by
+  `run_phone_suite.py`, profile unchanged every run. Daily 0.1.14 untouched. Canary data cleared by the canary
+  tool. No reverse mappings left.
+
 - **2026-12-01 final:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app installed over by
   `run_phone_suite.py` (source `9e2a02a`), profile unchanged every run. Daily **0.1.14/15** installed 12:40
   (firstInstallTime 2026-10-23 15:42:09 unchanged), launched once and left running in front, nothing playing.
@@ -1252,6 +1265,28 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-01 night, BUG-114/115/116 and Shield 0.7.1:**
+  - BUG-115 (private tabs): new `browser/RefusedWindow.kt`, a hidden private throwaway `GeckoSession` that denies
+    every load and window and closes after its load stops or fails (max 3 s). `BrowserTab.onNewSession` returns
+    it in private tabs for external schemes, and for `.onion`/`.i2p` while Shield is active; `onLoadRequest`
+    no longer denies `TARGET_WINDOW_NEW` in private tabs for those cases. Normal tabs unchanged. Engine bug kept
+    upstream; draft `docs/UPSTREAM-BUG-115.md`.
+  - BUG-114: an empty new-window address is `about:blank` (opens; Shield judges its later navigation).
+  - BUG-116: only `VoidHorizonApp.tabs()` registers `closeRefusedPopup` (a test's second `TabManager` took over
+    the app-wide callback and refused pop-ups stayed open as empty tabs).
+  - Shield: `separateNetworkTarget` cancels `.onion`/`.i2p` in fresh page-opened tabs (defense in depth). Debug
+    BLOCK report `type=separate-network` (normal tabs only).
+  - Refresh: `@ghostery/adblocker*` 2.20.1 → **2.20.3** (`ghostery-bump-2.20.3.py`; lockfile: only the five
+    Ghostery packages changed; no new hosts in the bundle URL list); uBlock filters at uAssets
+    **`00e7663ed6f1`** (resources.json unchanged); YouTube case origins follow moved lines
+    (`youtube-cases-uassets-00e7663.py`); Horizon Shield **0.7.1**; notices regenerated; docs versions.
+  - Tests: `PrivateWindowRefusalTest` (7), `verify_private_refusals.py` audit, popup fixture cases
+    intent/onion/i2p/hopi2p; `RequestInspectorTest` private case waits for its allowed sub-resources (timing race
+    that failed the `request_inspector` audit once).
+  - Patch scripts: `BUG-115-{private-refusals,private-fixtures,separate-network-evidence,https-i2p-fixture}.py`,
+    `BUG-116-popup-close-owner.py`, `ghostery-bump-2.20.3{,-docs}.py`, `youtube-cases-uassets-00e7663.py`,
+    `shield-0.7.1.py`, `request-inspector-private-wait.py`.
 
 - **2026-12-01 final, BUG-113 pop-up rules (`9e2a02a`) and daily 0.1.14 (`ab90d45`):**
   - `tools/shield/src/popup-filters.js` (port of desktop `popup-filters.ts`): the lists' `$popup` rules
@@ -2406,6 +2441,21 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-01 night, BUG-114/115/116 and Shield 0.7.1:**
+  - **automated PASS:** `npm test` 112/112 (YouTube Layer 1 bundled 34/34, cached 34/34 after the origin-line
+    update; before it 4 named cases failed on moved lines only, rules unchanged); `ubo-freshness.mjs` exit 0
+    (uAssets master = pinned, Ghostery 2.20.3 = pinned); lint 0 errors; 182/182 JVM; host 223/223; bundle URL list
+    unchanged against `main`; notices regenerated (only Ghostery/uAssets versions changed).
+  - **device PASS (agent-observed):** `PrivateWindowRefusalTest` 7/7 + `verify_private_refusals.py` PASS
+    (`logs\bug116-after`); the BUG-116 test failed before its fix (`logs\bug116-before`). Full
+    `run_phone_suite.py --output logs\refresh-full-4` **288/288, 33/33 audits**, profile unchanged. Earlier full
+    runs: `refresh-full`/`-2` failed on BUG-116 (and once `YouTubeBackgroundChainTest#stopDuringHandoffKeepsTheNextTrackSilent`
+    in `ActivityScenario.close`, a test-harness teardown NPE, passed in every other run); `refresh-full-3` 288/288
+    but the `request_inspector` audit failed on the private-case timing race (test fixed, class + audit PASS
+    `logs\insp-class`). YouTube canary **5/5 PASS** (uAssets `00e7663ed6f1`, resources v2.20.3).
+  - **NOT RUN:** owner check in the debug app; self-traffic watch (no new host: bundle URL list unchanged; no
+    release build this session); release audits (no release build).
 
 - **2026-12-01 final, BUG-113 and release gate 0.1.14** (details: `docs/PERSONAL-APK.md`, Bug Tracker):
   - **automated PASS:** `npm test` 111/111; lint 0 errors; 182/182 JVM; host 223/223 (after the test-data fix;
@@ -4173,6 +4223,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-01 night:** BUG-111 and BUG-113 **Verified/Closed** (owner: "All a pass" on daily 0.1.14). BUG-114,
+  BUG-115 and new **BUG-116** Fixed — awaiting verification (device PASS). BUG-115 residuals documented (private
+  `.onion`/`.i2p` window before Shield is active, private `ws:`, private tab limit). Open: none. Next free
+  **BUG-117**.
+
 - **2026-12-01 final:** BUG-113 **Fixed — awaiting verification** (`9e2a02a`; owner real-site check). New
   **BUG-114** (blank pop-up `window.open('')` refused by `NavigationPolicy`; low, older behaviour) and **BUG-115**
   (high, engine: a refused new window in a private tab keeps the private session alive until the app restarts;
@@ -4431,6 +4486,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-01 night:** (1) In the **debug** app: a private tab with a site that opens app links or pop-ups;
+  normal browsing with Shield 0.7.1. (2) Merge `claude/private-refusals` into `main`? (3) Rebuild the daily app
+  (0.1.15) with it? (4) File `docs/UPSTREAM-BUG-115.md` at bugzilla.mozilla.org (your account) if you want it
+  upstream. Items (1)–(4) of the "final" entry below are answered: "All a pass", merged, fixed, refreshed.
 
 - **2026-12-01 final:** (1) On daily **0.1.14**: tabs and bookmarks still there; Appearance; your usual sites,
   including pop-ups that should still open (sign-in windows, links that open new tabs); background playback.
@@ -4825,6 +4885,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-01 night:** if the owner agrees: merge `claude/private-refusals` into `main`, then the release gate and
+daily 0.1.15 (`docs/PERSONAL-APK.md` routine: version patch, host/release audits, full phone suite, canary,
+self-traffic, install over). Acceptance as for 0.1.14. The "final" entry below (BUG-115) is done.
 
 **2026-12-01 final:** BUG-115 for the remaining paths. In a private tab, a page's new window that
 `NavigationPolicy` refuses (external scheme, `.onion`/`.i2p`, empty address) must not keep the private context

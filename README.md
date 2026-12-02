@@ -12,15 +12,25 @@ application IDs, profiles, signing keys or network settings.
 **2026-12-01 daily 0.1.14** (installed over 0.1.13, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)) adds
 router pages, Paste and go, Appearance, and Horizon Shield 0.6.0 and 0.7.0 below.
 
-**2026-12-01 Horizon Shield 0.7.0 — pop-up rules (branch `claude/shield-popup`, not yet in `main`; BUG-113):** EasyList's
+**2026-12-01 Horizon Shield 0.7.1 and private window refusals (debug app; branch `claude/private-refusals`):**
+Ghostery adblocker 2.20.3 and uBlock filters at uAssets `00e7663ed6f1` (YouTube rules unchanged, only their
+lines moved). In a private tab, a page's window to an app link (`intent:` …) or `.onion`/`.i2p` is no longer
+refused outright (that kept private data alive, BUG-115, an engine bug; draft upstream report
+[docs/UPSTREAM-BUG-115.md](docs/UPSTREAM-BUG-115.md)): a hidden throwaway private window takes it, loads nothing
+and closes, and the page shows the usual notice. A blank pop-up (`window.open('')`) now opens (BUG-114); if the
+page sends it to a pop-up ad, Shield refuses it and the empty tab closes (BUG-116 made sure the right tab list
+closes it). Normal tabs behave as before. Remaining gaps: before Shield has started, a private `.onion`/`.i2p`
+window is still refused (keeping the name off the network wins); same for a private `ws:` window and the private
+tab limit.
+
+**2026-12-01 Horizon Shield 0.7.0 — pop-up rules (in `main` and daily 0.1.14; BUG-113):** EasyList's
 and uBlock filters' `$popup` rules (about 2,900) now work, as on desktop (BUG-141). When a page opens a window
 (`window.open`, a `target=_blank` link) to a listed pop-up ad server, it is refused before a tab appears. A pop-up
 that redirects to one is closed. Ordinary pop-ups and new-tab links still open; **Off for this site** lets that
 site's pop-ups through; private tabs keep the rules, but there a refused pop-up shows briefly as a tab before
 Shield closes it (an engine bug, BUG-115, means refusing a private tab's window outright would keep its private
-data until the app restarts). Known gaps: a page's blank pop-up (`window.open('')`) never opens (BUG-114, older
-behaviour); a private page's pop-up to an app link (`intent:` …), `.onion`/`.i2p` or a blank address still hits
-BUG-115.
+data until the app restarts). Gaps in 0.7.0 that 0.7.1 above closes: blank pop-ups never opened (BUG-114); a
+private page's pop-up to an app link, `.onion`/`.i2p` or a blank address still hit BUG-115.
 
 **2026-12-01 Horizon Shield 0.6.0 — uBlock filters (debug app; branch `claude/theme-and-shield`):** the
 desktop's newer Shield (desktop BUG-143) on Android. **uBlock filters** (uBlockOrigin/uAssets, GPL-3.0) is now

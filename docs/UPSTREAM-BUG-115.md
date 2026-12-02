@@ -1,0 +1,53 @@
+# Draft upstream report — refused new window keeps private browsing alive (BUG-115)
+
+Draft for the owner to file at <https://bugzilla.mozilla.org/> (Product: GeckoView, Component: General).
+Not filed by an agent: filing is outward-facing and uses the owner's account. Nothing below is private data.
+
+## Summary
+
+GeckoView: refusing a page's new window from a private session (onLoadRequest deny, or onNewSession
+completing with null) keeps private browsing data alive after the last private session closes.
+
+## Environment
+
+- GeckoView 161.0.20261118180411 (arm64-v8a), Android 17 (SDK 37), Pixel 9a.
+- Embedder: an Android browser using `GeckoSessionSettings.usePrivateMode(true)` sessions.
+
+## Steps
+
+1. Open a private `GeckoSession`. Load a page that sets a cookie and `localStorage` for its origin.
+2. In that session, load a page whose button (user gesture) calls `window.open(url, "_blank")`.
+3. In the embedder, refuse the window, either way:
+   - `NavigationDelegate.onLoadRequest` returns `GeckoResult.deny()` for the `TARGET_WINDOW_NEW` request; or
+   - `NavigationDelegate.onNewSession` returns a `GeckoResult` completed with `null`.
+   `window.open` returns `null` in the page, as expected.
+4. Close every private session (`GeckoSession.close()`).
+5. Open a new private session and load the first page again.
+
+## Expected
+
+The cookie and `localStorage` are gone: the last private context exited.
+
+## Actual
+
+The new private session still sees the cookie and `localStorage` from step 1, also after waiting 5 s,
+until the app process ends.
+
+## Controls (same build, same steps)
+
+- No new window requested: data cleared.
+- The window allowed (a real session returned from `onNewSession`), then closed: data cleared.
+- The window allowed, and its first navigation cancelled by a WebExtension `webRequest` listener, then
+  the session closed: data cleared.
+
+## Possible cause (not verified in Gecko)
+
+`GeckoViewNavigation.createContentWindowInFrame` returns `null` on refusal without cancelling the
+pending `openWindowInfo`; its sibling `createContentWindow` calls `aOpenWindowInfo.cancel()` when the
+promise rejects. A browsing context prepared for the refused window may stay counted as a private
+context, so `last-pb-context-exited` never fires.
+
+## Embedder workaround
+
+Return a throwaway private session for windows the app would refuse (deny every navigation in it,
+close it once it has started), instead of refusing.
