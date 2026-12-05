@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-05 later — Claude Code: Print in private tabs, merge, daily 0.1.16 installed** (owner: "1. Print and
+  save to .PDF and reading it works well! 2. Yes, make it print in a private tab. 3. Merge to main and rebuild
+  the daily app"). Print **owner-confirmed PASS** (debug, before the private change). Private-tab Print + BUG-117
+  test fix **`beed352`**; `main` fast-forwarded from `b375528` to it (no merge commit, nothing pushed); release
+  source and latest implementation **`77e3a48`** (version 0.1.16/17) on `main`. Daily **0.1.16** installed over
+  0.1.15, profile kept. Open bugs: none; BUG-117 (test tooling) Verified/Closed; next free **BUG-118**. Work
+  continues on `main`. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-05 — Claude Code: Print for selected text in debug** (owner: "The next feature I would like to add
   in now. Highlighted text, and option to print the text."). Branch **`claude/print-selection`** off clean `main`
   at `b375528`, in the main checkout. **Not merged into `main`.** Implementation **`3491092`**. Debug app only;
@@ -886,6 +894,13 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-05 later:** USB Pixel 9a, Android 17 / SDK 37, 80 %, USB powered. Debug app installed over by
+  `run_phone_suite.py`, profile unchanged every run. Daily **0.1.16/17** installed 11:18 (firstInstallTime
+  2026-10-23 15:42:09 unchanged), launched once and left in front, nothing playing. Canary data cleared after the
+  canary and the self-traffic watch. Android's print spooler still holds one never-printed "VOID HORIZON selected
+  text" job (created 10:26, HP print service) from manual use; not touched. `ANDROID_SERIAL` set only in the
+  session shell.
+
 - **2026-12-05:** USB Pixel 9a, Android 17 / SDK 37, 76–80 %, USB powered. Debug app (0.1.15-debug + this
   branch) installed over by `run_phone_suite.py`, profile unchanged after every run. Daily 0.1.15 untouched.
   No reverse mappings left; the two test screenshots were pulled to `logs/` and removed from the phone.
@@ -1294,6 +1309,11 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-05 later:** Print is offered in private tabs too (owner decision), still with no other apps' text
+  actions there (`print-selection-private.py`). BUG-117: `PrintSelectionTest` ignores spooler jobs it did not
+  create and presses Back only with its own dialog in front (`print-selection-test-jobs.py`, `-nullable.py`).
+  Version 0.1.16/17 (`release-0.1.16.py`). Details: `docs/PRINT-SELECTION.md`, `docs/PERSONAL-APK.md`.
 
 - **2026-12-05, Print for selected text (`3491092`):** new `print/` package. `PrintSelectionDelegate` extends
   GeckoView's `BasicSelectionActionDelegate` and adds **Print** right after Select all. `TextPrintAdapter`
@@ -2485,6 +2505,19 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-05 later, private-tab Print and release gate 0.1.16** (details: `docs/PERSONAL-APK.md`):
+  - **owner-confirmed PASS:** Print → Save as PDF in the debug app ("works well!").
+  - **automated PASS:** lint 0 errors; JVM 191/191; `npm test` 112/112; host 223/223; canary tools 24/24;
+    `audit_release.py` PASS; licences 0 undeclared; notices current; release CLEAN, canary control OK; preflight
+    PASS_DEVICE_NOT_RUN on `77e3a48`.
+  - **device PASS (agent-observed):** `PrintSelectionTest` 5/5 with an older spooler job present (BUG-117 fix;
+    before it 0/5 twice), `PageContextMenuTest` 10/10 + audit, `PrivateTabsTest` 7/7; full
+    `run_phone_suite.py --output logs\release-0.1.16-full` **293/293, 33/33 audits, restart 1/1**, profile
+    unchanged; YouTube canary **5/5 PASS**; fresh-profile self-traffic **0 unapproved** (`199.232.145.91` =
+    approved Mozilla hosts via the phone's resolver, rechecked); daily install hash matches, launch 201 ms, Shield
+    active (Strict, 207,680 rules), no media session, no crash.
+  - **NOT RUN:** owner checks on daily 0.1.16.
 
 - **2026-12-05, Print for selected text:**
   - **automated PASS:** baseline before the change lint 0 errors / 182 JVM / build OK; after: lint 0 errors (25
@@ -4293,6 +4326,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-05 later:** BUG-117 (low, test tooling: print test vs. older spooler jobs) Verified/Closed, fix
+  `beed352`. Open: none. Next free **BUG-118**.
+
 - **2026-12-05:** no new bug. Open: none. Next free **BUG-117**.
 
 - **2026-12-02:** BUG-114, BUG-115 (app workaround; engine bug upstream, draft `docs/UPSTREAM-BUG-115.md`) and
@@ -4561,6 +4597,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-05 later:** on daily **0.1.16**: tabs and bookmarks still there; Print from a normal and a private
+  tab (Save as PDF); your usual sites; background playback. Still open: the BUG-115 Mozilla report; optional
+  uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The earlier 2026-12-05 entry below is answered
+  (PASS, private yes, merged, rebuilt).
 
 - **2026-12-05:** (1) In the **debug** app, on a real page: long-press text, drag the handles, tap **Print**,
   choose **Save as PDF**. Does the preview show the selected text, and does the saved PDF open? Optionally
@@ -4975,6 +5016,9 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-05 later:** wait for the owner's check of daily 0.1.16. If they want whole-page printing next, see the
+entry below. Keep running `Get-GeckoRelease.ps1` and `ubo-freshness.mjs` at session start.
 
 **2026-12-05:** act on the owner's answers in §6 for Print. If they ask for whole-page printing next: GeckoView's
 `session.printPageContent()` / `PrintDelegate` (verify against 161 first). Acceptance as for the selection:

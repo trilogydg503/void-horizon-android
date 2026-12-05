@@ -24,7 +24,7 @@ gaps remain separately documented.
   the spooler; afterwards only that old job remains, launcher in front, debug profile unchanged.
 - Note: the leftover job is held by Android's print spooler, not the app; the agent did not remove it. When the
   spooler drops such never-printed jobs (for example after a phone restart) was not verified.
-- Fixing commit(s): recorded in the next docs commit.
+- Fixing commit(s): `beed352` (with the private-tab Print change); in daily 0.1.16 source `77e3a48`.
 
 ### BUG-116 — A refused pop-up could stay open as an empty tab
 - Found 2026-12-01 by the full phone suite (`PrivateWindowRefusalTest#privateBlankWindowTurnedIntoAnAdLeavesNothingBehind`

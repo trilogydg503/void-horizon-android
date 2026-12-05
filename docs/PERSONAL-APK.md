@@ -31,6 +31,45 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.16 — 2026-12-05 (installed over 0.1.15)
+
+Owner: "1. Print and save to .PDF and reading it works well! 2. Yes, make it print in a private tab. 3. Merge to
+main and rebuild the daily app". Built from **`77e3a48`** on `main` (version only, on top of Print for selected
+text `3491092` + private tabs / BUG-117 `beed352`), versionCode **17**, with the existing personal key. Adds since
+0.1.15: **Print for selected text** in normal and private tabs (`docs/PRINT-SELECTION.md`). GeckoView 161.0.1
+and Horizon Shield 0.7.1 unchanged (`Get-GeckoRelease.ps1` up to date; uAssets master at `cb49a9e14a80` with
+YouTube +0/−0, not taken).
+
+`logs/personal-release/Void-Horizon-0.1.16-arm64.apk`, **218,091,406 bytes** (0.1.15: the same; zip alignment
+absorbed the change, while `classes.dex` grew 5,271,080 → 5,277,648 bytes and the R8 mapping lists the `print`
+classes; `aapt2` shows versionCode 17 / 0.1.16).
+SHA-256: `07674210bbf0e940e854d11f357074c6182607acc396e4b70665784e2780908e`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged, checked by
+preflight). R8 evidence: `logs/personal-release/r8-0.1.16/`.
+
+- `lintDebug testDebugUnitTest assembleDebug :app:assembleRelease :app:assembleCanary` PASS, **191 JVM**, lint 0
+  errors. Shield `npm test` **112/112** (YouTube Layer 1 cached 34/34). Host **223/223**. Canary tool tests 24/24.
+- `audit_release.py` PASS; licences **0 undeclared**; `make_notices.py --gecko-tag FIREFOX_161_0_1_BUILD1 --check`
+  current (no dependency change).
+- Release APK, unsigned and signed, **CLEAN**; canary control found every probe marker.
+- Debug gate on the release source (`logs/release-0.1.16-full`): **293/293, 33/33 audits, restart 1/1**, debug
+  profile unchanged.
+- `preflight-0.1.16.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `77e3a48`.
+- Live YouTube canary on `77e3a48` (`test-results/youtube-canary/2026-12-05_1109.json`): **5/5 PASS**.
+- Fresh-profile self-traffic (canary package, data cleared by the canary script, launch, 60 s): one endpoint the
+  watcher could not match, `199.232.145.91`; the phone's resolver maps both approved Mozilla settings hosts to it
+  (`mozilla.map.fastly.net`, checked again this time). Attributed: **0 unapproved**; also seen
+  `content-signature-2.cdn.mozilla.net` and `ublockorigin.github.io`. `Get-UidTraffic.ps1` delta 16,633,569 B in /
+  170,450 B out. Canary data cleared afterwards.
+- Before install: daily app not running, launcher in front, no media session. `adb install -r` **Success**;
+  0.1.16/17, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256 equals the candidate.
+- Basic launch **device PASS (agent-observed)**: 201 ms cold start (`am start -W`); `Shield active` with the saved
+  Strict set (207,680 rules after the in-app list update, YouTube ads on); no media session; no crash in the PID log
+  (`first-launch-0.1.16.txt`). One PSS sample: 338,161 KB. No screenshot and no page input.
+- **Owner checks on the daily app (open):** tabs and bookmarks kept, Print (including a private tab), usual
+  sites, background playback.
+- Known open in this build: none.
+
 ## Personal release 0.1.15 — 2026-12-02 (installed over 0.1.14)
 
 Owner: "2. Merge to main 3. There's a new engine update, lets get that in. 4. update the daily to the latest

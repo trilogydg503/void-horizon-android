@@ -9,7 +9,11 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-12-05 Print selected text (debug app; branch `claude/print-selection`):** long-press text to
+**2026-12-05 daily 0.1.16** (installed over 0.1.15, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md))
+adds Print for selected text below. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5, fresh-profile
+self-traffic 0 unapproved. In `main`.
+
+**2026-12-05 Print selected text (in `main` and daily 0.1.16):** long-press text to
 select it; the selection toolbar now reads **Copy · Select all · Print**. Print opens Android's print
 dialog with just the selected text (a printer or **Save as PDF**). Works in private tabs too (owner
 decision); never for password fields. Owner-confirmed in the debug app ("Print and save to .PDF and
