@@ -80,6 +80,7 @@ import com.voidhorizon.browser.engine.BrowserEngine
 import com.voidhorizon.browser.engine.ShieldStatus
 import com.voidhorizon.browser.profile.BookmarkRules
 import com.voidhorizon.browser.profile.BookmarkStore
+import com.voidhorizon.browser.print.PrintSelectionDelegate
 import com.voidhorizon.browser.profile.HistoryStore
 import org.mozilla.geckoview.GeckoView
 
@@ -604,6 +605,9 @@ private fun FullScreenWindow(fullScreen: Boolean, landscape: Boolean?) {
 @Composable
 private fun GeckoHost(tab: BrowserTab) {
     val viewRef = remember { arrayOfNulls<GeckoView>(1) }
+    // The selection toolbar with Print added; one per view, never left on a session the view let go of.
+    val activity = LocalActivity.current
+    val selectionDelegate = remember(activity) { activity?.let(::PrintSelectionDelegate) }
     // BUG-004: after Go, keyboard focus belongs to the page (also outside touch mode).
     LaunchedEffect(tab.contentFocusRequest) {
         if (tab.contentFocusRequest > 0) viewRef[0]?.requestFocus()
@@ -611,13 +615,20 @@ private fun GeckoHost(tab: BrowserTab) {
     AndroidView(
         factory = { context -> GeckoView(context).also { viewRef[0] = it } },
         update = { view ->
-            if (view.session !== tab.session) view.setSession(tab.session)
+            if (view.session !== tab.session) {
+                view.session?.let { old -> selectionDelegate?.detachFrom(old) }
+                view.setSession(tab.session)
+            }
+            selectionDelegate?.attachTo(tab.session)
             // Owner decision 2026-10-29: other apps' text actions (Ask Gemini …) only in normal tabs;
-            // private tabs keep Copy, Cut, Paste and Select all.
+            // private tabs keep Copy, Cut, Paste and Select all. Print follows the same switch.
             (tab.session.selectionActionDelegate as? org.mozilla.geckoview.BasicSelectionActionDelegate)
                 ?.enableExternalActions(!tab.isPrivate)
         },
-        onRelease = { view -> view.releaseSession() },
+        onRelease = { view ->
+            view.session?.let { old -> selectionDelegate?.detachFrom(old) }
+            view.releaseSession()
+        },
         modifier = Modifier.fillMaxSize(),
     )
 }

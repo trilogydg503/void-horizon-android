@@ -67,6 +67,14 @@ were rechecked; no toolchain bump this session.
 
 ## 3. Structure (current)
 
+2026-12-05 adds `print/`: `PrintSelectionDelegate` extends GeckoView's
+`BasicSelectionActionDelegate` with a **Print** toolbar action (after Select all; not in private
+tabs, password fields or where Copy is refused). The GeckoView host attaches it to the shown
+session and detaches it on switch/release. `TextPrintAdapter` renders only the selection's plain
+text to a PDF (`StaticLayout` + `PdfDocument`, worker thread) for Android's `PrintManager`;
+`SelectionPrint` holds the unit-tested rules. No permission, dependency, engine pref or network
+change. See [PRINT-SELECTION.md](PRINT-SELECTION.md).
+
 BUG-105 (2026-11-04) adds an event-driven handoff to the existing static YouTube
 background script: a trusted natural end of an observed playing hidden finite
 video refreshes only the site's existing idle guard. `media/MediaPlayback` also holds

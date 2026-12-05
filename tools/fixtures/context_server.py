@@ -160,6 +160,20 @@ def pages(path, run, query):
               "f.addEventListener('paste',function(e){var t=e.clipboardData.getData('text/plain');"
               "setTimeout(function(){report('paste',t);},0);});")
         return page(run, "field ready", markup, js)
+    if path == "/password.html":
+        markup = ("<input id='p' type='password' class='stage' aria-label='fixture password' "
+                  "value='fixture password words'><p>password fixture</p>")
+        return page(run, "password ready", markup)
+    if path == "/printmedia.html":
+        # Print while audio plays: text to select on top, the play button under it.
+        markup = (f"<p id='t' class='stage'>{WORDS * 3}</p>"
+                  "<button id='b' class='stage' style='background:#0b2e3d'>Play tone</button>"
+                  "<audio id='a' src='/tone.wav' loop></audio>")
+        js = ("var a=document.getElementById('a');document.getElementById('b').addEventListener('click',function(){"
+              "a.play().then(function(){setInterval(function(){"
+              "report('media','t='+a.currentTime.toFixed(1)+' paused='+a.paused);},1000);},"
+              "function(e){report('media','refused '+e.name);});});")
+        return page(run, "printmedia ready", markup, js)
     if path == "/clipread.html":
         markup = "<button id='b' class='stage'>Read clipboard</button><p>clipboard read fixture</p>"
         js = ("document.getElementById('b').addEventListener('click',function(){"
