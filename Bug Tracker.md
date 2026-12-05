@@ -1,9 +1,30 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-117`
+**Next free ID:** `BUG-118`
 
-**Open:** none. BUG-114/115/116 Verified/Closed 2026-12-02 (owner). BUG-115's engine bug stays upstream (draft
-`docs/UPSTREAM-BUG-115.md`, owner files it). Engine/upstream gaps remain separately documented.
+**Open:** none. BUG-117 (test tooling) Verified/Closed 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
+(owner). BUG-115's engine bug stays upstream (draft `docs/UPSTREAM-BUG-115.md`, owner files it). Engine/upstream
+gaps remain separately documented.
+
+### BUG-117 — PrintSelectionTest failed whenever an older print job was left in Android's spooler
+- Found 2026-12-05 by `PrintSelectionTest` (5/5 failed twice in a row) after the owner's own Print check in the
+  debug app; low (test tooling only, no app change). Introduced with the test in `3491092`.
+- Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 161.0.1, branch `claude/print-selection`.
+- Status: **Verified/Closed** 2026-12-05 (device PASS).
+- Repro: leave one "VOID HORIZON selected text" job in the print spooler in state CREATED (`adb shell dumpsys
+  print` shows `state=1`; here one created 10:26 phone time, with no print dialog on screen), then run the class.
+- Expected: the tests ignore jobs they did not create.
+- Actual: every test failed: the "exactly one open job" waits never held, and the cleanup pressed Back three
+  times with no dialog in front, closing the app's own activity ("Activity has been destroyed already").
+- Root cause: the test counted every job with the app's label and pressed Back on the count alone.
+- Fix (`tools/patches/print-selection-test-jobs.py`, `print-selection-test-jobs-nullable.py`): jobs present
+  before each test are ignored; Back only while one of this test's jobs is open and the app has lost focus;
+  the spooler is read through the app context.
+- Verification: device PASS — `PrintSelectionTest` 5/5 (`logs/print-private-fixed`) with the old job still in
+  the spooler; afterwards only that old job remains, launcher in front, debug profile unchanged.
+- Note: the leftover job is held by Android's print spooler, not the app; the agent did not remove it. When the
+  spooler drops such never-printed jobs (for example after a phone restart) was not verified.
+- Fixing commit(s): recorded in the next docs commit.
 
 ### BUG-116 — A refused pop-up could stay open as an empty tab
 - Found 2026-12-01 by the full phone suite (`PrivateWindowRefusalTest#privateBlankWindowTurnedIntoAnAdLeavesNothingBehind`

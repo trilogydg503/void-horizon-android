@@ -68,8 +68,8 @@ were rechecked; no toolchain bump this session.
 ## 3. Structure (current)
 
 2026-12-05 adds `print/`: `PrintSelectionDelegate` extends GeckoView's
-`BasicSelectionActionDelegate` with a **Print** toolbar action (after Select all; not in private
-tabs, password fields or where Copy is refused). The GeckoView host attaches it to the shown
+`BasicSelectionActionDelegate` with a **Print** toolbar action (after Select all; normal and
+private tabs, never password fields or where Copy is refused). The GeckoView host attaches it to the shown
 session and detaches it on switch/release. `TextPrintAdapter` renders only the selection's plain
 text to a PDF (`StaticLayout` + `PdfDocument`, worker thread) for Android's `PrintManager`;
 `SelectionPrint` holds the unit-tested rules. No permission, dependency, engine pref or network

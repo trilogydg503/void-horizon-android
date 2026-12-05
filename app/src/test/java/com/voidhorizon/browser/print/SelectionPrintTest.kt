@@ -29,15 +29,14 @@ class SelectionPrintTest {
         assertArrayEquals(arrayOf(Gecko.ACTION_COPY, SelectionPrint.ACTION), SelectionPrint.withPrint(arrayOf(Gecko.ACTION_COPY)))
     }
 
-    @Test fun offeredOnlyForCopyableVisibleTextOutsidePrivateTabs() {
-        assertTrue(SelectionPrint.offered("words", 0, copyAllowed = true, otherAppsAllowed = true))
-        assertTrue("Selected text in a field", SelectionPrint.offered("words", Gecko.FLAG_IS_EDITABLE, true, true))
-        assertFalse("Private tab", SelectionPrint.offered("words", 0, true, otherAppsAllowed = false))
-        assertFalse("Copy not allowed", SelectionPrint.offered("words", 0, copyAllowed = false, otherAppsAllowed = true))
-        assertFalse("Password field", SelectionPrint.offered("secret", Gecko.FLAG_IS_PASSWORD or Gecko.FLAG_IS_EDITABLE, true, true))
-        assertFalse("Caret only", SelectionPrint.offered("", Gecko.FLAG_IS_COLLAPSED, true, true))
-        assertFalse("Blank", SelectionPrint.offered(" \n\t", 0, true, true))
-        assertFalse("No text", SelectionPrint.offered(null, 0, true, true))
+    @Test fun offeredOnlyForCopyableVisibleText() {
+        assertTrue(SelectionPrint.offered("words", 0, copyAllowed = true))
+        assertTrue("Selected text in a field", SelectionPrint.offered("words", Gecko.FLAG_IS_EDITABLE, true))
+        assertFalse("Copy not allowed", SelectionPrint.offered("words", 0, copyAllowed = false))
+        assertFalse("Password field", SelectionPrint.offered("secret", Gecko.FLAG_IS_PASSWORD or Gecko.FLAG_IS_EDITABLE, true))
+        assertFalse("Caret only", SelectionPrint.offered("", Gecko.FLAG_IS_COLLAPSED, true))
+        assertFalse("Blank", SelectionPrint.offered(" \n\t", 0, true))
+        assertFalse("No text", SelectionPrint.offered(null, 0, true))
     }
 
     @Test fun prepareNormalisesLineBreaksAndDropsControlCharacters() {

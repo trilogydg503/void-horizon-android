@@ -11,9 +11,9 @@ application IDs, profiles, signing keys or network settings.
 
 **2026-12-05 Print selected text (debug app; branch `claude/print-selection`):** long-press text to
 select it; the selection toolbar now reads **Copy · Select all · Print**. Print opens Android's print
-dialog with just the selected text (a printer or **Save as PDF**). Not in private tabs or password
-fields. Device PASS in the debug app; the owner's Save as PDF check is open. The daily app 0.1.15 gets
-it with the next rebuild. Details: [`docs/PRINT-SELECTION.md`](docs/PRINT-SELECTION.md).
+dialog with just the selected text (a printer or **Save as PDF**). Works in private tabs too (owner
+decision); never for password fields. Owner-confirmed in the debug app ("Print and save to .PDF and
+reading it works well!"). Details: [`docs/PRINT-SELECTION.md`](docs/PRINT-SELECTION.md).
 
 **2026-12-02 GeckoView 161.0.1 and daily 0.1.15** (installed over 0.1.14, profile kept;
 [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **161.0.20261130185826** (161.0.1, a
@@ -886,8 +886,9 @@ Sharing a link from a real app (the shared-link card) is **owner-confirmed**
 - **Print selected text** (2026-12-05): select text with a long-press, then **Print** in the
   selection toolbar (right after Select all). Android's print dialog opens with the selected
   text as a plain PDF (11 pt, half-inch margins, page numbers): print it or **Save as PDF**.
-  Selections over 100,000 characters print their start and say so. Not in private tabs
-  (like other apps' text actions), password fields, or where Copy is not allowed. The app
+  Selections over 100,000 characters print their start and say so. Also in private tabs
+  (owner decision 2026-12-05; the job name is generic, and Android's print spooler holds the
+  text while it prints). Never for password fields or where Copy is not allowed. The app
   sends nothing itself; Android's print service reaches the printer you choose. Printing a
   whole page as shown is not built yet. Details: [`docs/PRINT-SELECTION.md`](docs/PRINT-SELECTION.md).
 

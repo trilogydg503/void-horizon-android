@@ -43,13 +43,11 @@ object SelectionPrint {
 
     /**
      * Offered only where Copy is offered (the page and Gecko allow the text out), never for
-     * password fields or an empty caret, and only where other apps' text actions are allowed:
-     * printing hands the text to Android's print spooler, so private tabs do not get it
-     * (owner decision 2026-10-29 for text actions in private tabs).
+     * password fields or an empty caret. Private tabs get it too (owner decision 2026-12-05),
+     * while they still keep no other apps' text actions (owner decision 2026-10-29).
      */
-    fun offered(text: String?, flags: Int, copyAllowed: Boolean, otherAppsAllowed: Boolean): Boolean =
-        otherAppsAllowed &&
-            copyAllowed &&
+    fun offered(text: String?, flags: Int, copyAllowed: Boolean): Boolean =
+        copyAllowed &&
             flags and SelectionActionDelegate.FLAG_IS_PASSWORD == 0 &&
             flags and SelectionActionDelegate.FLAG_IS_COLLAPSED == 0 &&
             !text.isNullOrBlank()

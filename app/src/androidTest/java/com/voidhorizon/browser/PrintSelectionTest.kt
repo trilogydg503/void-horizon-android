@@ -7,6 +7,8 @@ import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.print.PrintAttributes
+import android.print.PrintJob
+import android.print.PrintJobId
 import android.print.PrintJobInfo
 import android.print.PrintManager
 import android.view.Menu
@@ -23,6 +25,7 @@ import com.voidhorizon.browser.print.PrintSelectionDelegate
 import com.voidhorizon.browser.print.TextPrintAdapter
 import java.io.File
 import org.junit.After
+import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,26 +48,39 @@ class PrintSelectionTest {
     private val app get() = compose.activity.application as VoidHorizonApp
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val owned = mutableListOf<BrowserTab>()
-    private val jobLabel get() = compose.activity.getString(R.string.print_job_name)
+    private val jobLabel get() = instrumentation.targetContext.getString(R.string.print_job_name)
+
+    /** Jobs already in Android's print spooler before this test, such as one left from manual use. */
+    private var earlierJobs: Set<PrintJobId> = emptySet()
+
+    @Before fun noteEarlierJobs() {
+        earlierJobs = jobs().mapNotNull { it.id }.toSet()
+    }
 
     @After fun cleanup() {
-        // Never leave Android's print dialog over the app.
+        // Never leave this test's print dialog over the app. Back is pressed only while one of this
+        // test's jobs is open and the dialog has the focus, so it can never close the app itself.
         repeat(3) {
-            if (openJobs() == 0) return@repeat
+            val dialogInFront = runCatching { !compose.activity.hasWindowFocus() }.getOrDefault(false)
+            if (openJobs() == 0 || !dialogInFront) return@repeat
             instrumentation.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
             SystemClock.sleep(1_500)
         }
         compose.runOnIdle { owned.toList().forEach { if (it.open) app.tabs().close(it) } }
     }
 
-    /** Our print jobs still waiting in the print dialog (not printed, not cancelled). */
-    private fun openJobs(): Int {
-        var count = 0
+    /** The app's jobs in Android's print spooler, read through the app context. */
+    private fun jobs(): List<PrintJob> {
+        var list = emptyList<PrintJob>()
         instrumentation.runOnMainSync {
-            val manager = compose.activity.getSystemService(PrintManager::class.java)!!
-            count = manager.printJobs.count { it.info.label == jobLabel && it.info.state == PrintJobInfo.STATE_CREATED }
+            list = instrumentation.targetContext.getSystemService(PrintManager::class.java)!!.printJobs
         }
-        return count
+        return list
+    }
+
+    /** This test's print jobs still waiting in the print dialog (not printed, not cancelled). */
+    private fun openJobs(): Int = jobs().count {
+        it.id !in earlierJobs && it.info.label == jobLabel && it.info.state == PrintJobInfo.STATE_CREATED
     }
 
     private fun open(path: String, privateMode: Boolean = false): BrowserTab {
@@ -157,12 +173,23 @@ class PrintSelectionTest {
         compose.runOnIdle { assertTrue("The page stayed put", tab.url.endsWith("run=print-normal")) }
     }
 
-    @Test fun privateTabsGetNoPrintButKeepCopy() {
+    @Test fun privateTabsGetPrintButStillNoOtherAppsTextActions() {
         val tab = open("text.html?run=print-private", privateMode = true)
         touch()
         val titles = toolbarTitles(tab)
         assertTrue("Copy stays: $titles", compose.activity.getString(android.R.string.copy) in titles)
-        assertFalse("No Print in a private tab: $titles", print() in titles)
+        assertTrue("Print in a private tab (owner 2026-12-05): $titles", print() in titles)
+        val d = delegate(tab)
+        compose.runOnIdle { assertFalse("Still no other apps' text actions", d.areExternalActionsEnabled()) }
+        // The dialog opens from a private tab too; it is cancelled, nothing printed.
+        tapPrint(tab)
+        compose.waitUntil(15_000) { openJobs() == 1 }
+        compose.waitUntil(10_000) { !compose.activity.hasWindowFocus() }
+        SystemClock.sleep(2_000)
+        instrumentation.uiAutomation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        compose.waitUntil(10_000) { compose.activity.hasWindowFocus() }
+        compose.waitUntil(10_000) { openJobs() == 0 }
+        compose.runOnIdle { assertTrue("The private tab stayed on its page", tab.open && tab.url.endsWith("run=print-private")) }
     }
 
     @Test fun passwordFieldsGetNoPrint() {

@@ -621,7 +621,7 @@ private fun GeckoHost(tab: BrowserTab) {
             }
             selectionDelegate?.attachTo(tab.session)
             // Owner decision 2026-10-29: other apps' text actions (Ask Gemini …) only in normal tabs;
-            // private tabs keep Copy, Cut, Paste and Select all. Print follows the same switch.
+            // private tabs keep Copy, Cut, Paste and Select all. Print is in both (owner 2026-12-05).
             (tab.session.selectionActionDelegate as? org.mozilla.geckoview.BasicSelectionActionDelegate)
                 ?.enableExternalActions(!tab.isPrivate)
         },

@@ -16,9 +16,13 @@ Print in that dialog; Cancel or Back closes it.
   looks on screen is a separate feature that is not built yet.
 - **Long selections** (over 100,000 characters, about 30 A4 pages) print their start and say
   so on the last page: "[Selection shortened: only its first 100,000 characters are printed.]"
-- **Not offered** in private tabs (the same owner decision as for other apps' text actions,
-  2026-10-29: Print hands the text to Android's print spooler), for password fields, for an
-  empty caret, or where the page or Gecko does not allow Copy.
+- **Private tabs have Print too** (owner decision 2026-12-05: "Yes, make it print in a private
+  tab"). They still show no other apps' text actions (owner decision 2026-10-29). The print job
+  has the same generic name ("VOID HORIZON selected text"), never the page's title or address.
+  Android's print spooler holds the text while the job is open or printing, outside the private
+  session; a Save as PDF file is kept where you saved it after the private tabs close.
+- **Not offered** for password fields, for an empty caret, or where the page or Gecko does not
+  allow Copy.
 - **Audio is King:** page audio keeps playing while the print dialog is open and after it
   closes (tested with a playing tone).
 
@@ -28,7 +32,7 @@ Print in that dialog; Cancel or Back closes it.
   toolbar GeckoView shows by itself) and adds one action, right after Select all. The GeckoView
   host in `ui/BrowserScreen.kt` puts it on the session it shows and takes it off again on tab
   switch and release, so no background session keeps a reference to the activity. Other apps'
-  text actions and the private-tab rule are unchanged; Print follows the same switch.
+  text actions and their private-tab rule are unchanged; Print does not depend on that switch.
 - Only a tap on the toolbar starts it. The text is the selection GeckoView already gives the
   toolbar; the page is not asked for anything and cannot start printing through this.
 - `print/TextPrintAdapter.kt` is a `PrintDocumentAdapter`: it lays the text out with
@@ -50,7 +54,9 @@ Print in that dialog; Cancel or Back closes it.
   `tools/fixtures/context_server.py` (port 8724):
   - Print sits right after Select all and opens Android's print dialog. The toolbar closes
     first, and Back cancels the job with nothing printed. The tab stays on its page.
-  - Private tab: Copy present, no Print.
+  - Private tab: Copy and Print present, still no other apps' text actions. Print opens the dialog
+    there too; Back cancels it, and the private tab stays on its page. This changed with the owner's
+    2026-12-05 decision: the first version tested "no Print" there.
   - Password field: no Print.
   - Audio keeps playing behind the dialog and after it closes.
   - The adapter's PDF has the expected A4 page count and size, with text inside the margins and
@@ -63,10 +69,13 @@ Print in that dialog; Cancel or Back closes it.
 - **Regression (device PASS):** `PageContextMenuTest` 10/10, with its server audit
   `verify_link_menu.py` PASS. That class covers the selection toolbar's private-tab rule and
   audio during the menu. Also `TabsTest` 4/4 and `PrivateTabsTest` 7/7. The protected debug
-  profile was unchanged after every run. The full phone suite was NOT RUN.
-- **Owner checks (open):** on a real page, select text, Print, then choose **Save as PDF**.
-  The preview should show the selected text, and the saved PDF should open. Optionally
-  print it on the network printer.
+  profile was unchanged after every run. After the private-tab change: `PrintSelectionTest` 5/5,
+  `PageContextMenuTest` 10/10 + audit, `PrivateTabsTest` 7/7. The full suite ran in the release
+  gate for daily 0.1.16 (see `docs/PERSONAL-APK.md`).
+- **owner-confirmed PASS** (2026-12-05, debug app, before the private-tab change): "Print and save
+  to .PDF and reading it works well!"
+- **BUG-117 (test tooling):** a job left in Android's spooler from manual use made every test
+  fail. The test now ignores jobs it did not create.
 
 Run the phone test:
 

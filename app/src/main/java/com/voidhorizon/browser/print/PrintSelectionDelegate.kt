@@ -43,7 +43,6 @@ class PrintSelectionDelegate(activity: Activity) : BasicSelectionActionDelegate(
             text = selection.text,
             flags = selection.flags,
             copyAllowed = selection.isActionAvailable(SelectionActionDelegate.ACTION_COPY),
-            otherAppsAllowed = areExternalActionsEnabled(),
         )
     }
 
