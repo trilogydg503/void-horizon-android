@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-05 — Claude Code: Print for selected text in debug** (owner: "The next feature I would like to add
+  in now. Highlighted text, and option to print the text."). Branch **`claude/print-selection`** off clean `main`
+  at `b375528`, in the main checkout. **Not merged into `main`.** Implementation **`3491092`**. Debug app only;
+  **the daily release stays 0.1.15** until the owner asks for a rebuild. Open bugs: none; next free **BUG-117**.
+  BUG-115 upstream report still pending the owner. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-02 later:** owner: "All working well and checks out. MErge to main. And I will file that report. i
   will let you know once done so it can be marked done". Daily 0.1.15 **owner-confirmed PASS**. `main`
   fast-forwarded to **`673d01c`** (GeckoView 161.0.1 + 0.1.15), nothing pushed; work continues on `main`. Open
@@ -880,6 +886,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-05:** USB Pixel 9a, Android 17 / SDK 37, 76–80 %, USB powered. Debug app (0.1.15-debug + this
+  branch) installed over by `run_phone_suite.py`, profile unchanged after every run. Daily 0.1.15 untouched.
+  No reverse mappings left; the two test screenshots were pulled to `logs/` and removed from the phone.
+
 - **2026-12-02:** USB Pixel 9a, Android 17 / SDK 37, 80%, USB powered. Debug app on GeckoView 161.0.1 installed
   over by `run_phone_suite.py`, profile unchanged. Daily **0.1.15/16** installed 10:18 (firstInstallTime
   2026-10-23 15:42:09 unchanged), launched once and left running in front, nothing playing. Canary data cleared
@@ -1284,6 +1294,17 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-05, Print for selected text (`3491092`):** new `print/` package. `PrintSelectionDelegate` extends
+  GeckoView's `BasicSelectionActionDelegate` and adds **Print** right after Select all. `TextPrintAdapter`
+  renders the selection's plain text to a PDF for Android's `PrintManager` (`StaticLayout` + `PdfDocument` on a
+  worker thread; 11 pt, half-inch margins, page numbers). `SelectionPrint` holds the unit-tested rules. The
+  GeckoView host attaches the delegate to the shown session and detaches it on switch/release (patch
+  `print-selection.py`). Fixtures `/password.html` and `/printmedia.html` (`print-selection-fixtures.py`).
+  Decisions: plain text only, no page styles; >100,000 characters prints the start with a note; **not in private
+  tabs**, the same switch as the owner's 2026-10-29 rule for other apps' text actions (easy to change if the
+  owner wants Print there); never for password fields or where Copy is refused. No permission, dependency,
+  engine pref or network change. Details `docs/PRINT-SELECTION.md`.
 
 - **2026-12-02, GeckoView 161.0.1 and 0.1.15 (`9443ef6`):** catalog `geckoview = "161.0.20261130185826"`
   (`gecko-bump-161.0.1.py`), notices for `FIREFOX_161_0_1_BUILD1`, ARCHITECTURE toolchain row
@@ -2464,6 +2485,19 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-05, Print for selected text:**
+  - **automated PASS:** baseline before the change lint 0 errors / 182 JVM / build OK; after: lint 0 errors (25
+    warnings, as before), JVM 191/191 (`SelectionPrintTest` 9/9), `assembleDebug` + `assembleDebugAndroidTest`
+    OK. `Get-GeckoRelease.ps1` up to date (161.0.1). `ubo-freshness.mjs`: uAssets moved to `cb49a9e14a80`,
+    YouTube +0/−0, Ghostery 2.20.3 current (no refresh done).
+  - **device PASS:** `PrintSelectionTest` 5/5 (run twice, plus once for its first method), `PageContextMenuTest`
+    10/10 with `verify_link_menu.py` PASS, `TabsTest` 4/4, `PrivateTabsTest` 7/7; protected profile unchanged
+    every run. First `PrintSelectionTest` run was 4/5 due to a nested `runOnIdle` in the test itself (fixed
+    before commit; not a product defect).
+  - **device PASS (Claude-observed screenshot):** real long-press shows **Copy · Select all · Print · ⋮**; the
+    print dialog opened on the phone's saved network printer (offline then, so no preview) and Back cancelled it.
+  - **NOT RUN:** full phone suite, canary, release build. **Owner check open:** Save as PDF on a real page.
 
 - **2026-12-02, GeckoView 161.0.1 and release gate 0.1.15** (details: `docs/PERSONAL-APK.md`):
   - **automated PASS:** `check_gecko_prefs.py --ref FIREFOX_161_0_1_BUILD1` 26/26; POM deps and AAR manifest
@@ -4259,6 +4293,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-05:** no new bug. Open: none. Next free **BUG-117**.
+
 - **2026-12-02:** BUG-114, BUG-115 (app workaround; engine bug upstream, draft `docs/UPSTREAM-BUG-115.md`) and
   BUG-116 **Verified/Closed** (owner). Open: none. Next free **BUG-117**.
 
@@ -4525,6 +4561,13 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-05:** (1) In the **debug** app, on a real page: long-press text, drag the handles, tap **Print**,
+  choose **Save as PDF**. Does the preview show the selected text, and does the saved PDF open? Optionally
+  print it on your network printer. (2) Should Print also be offered in private tabs? It is off there now,
+  like other apps' text actions. (3) Merge `claude/print-selection` into `main`, and rebuild the daily app with
+  it? (4) Still open from before: the BUG-115 Mozilla report. Optional: uAssets refresh to `cb49a9e14a80`
+  (YouTube rules unchanged).
 
 - **2026-12-02 later:** only the Mozilla report: the owner files `docs/UPSTREAM-BUG-115.md` and tells us (ideally
   with the bug number); then mark it filed. Items (1)–(2) of the entry below are answered: daily 0.1.15 PASS,
@@ -4932,6 +4975,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-05:** act on the owner's answers in §6 for Print. If they ask for whole-page printing next: GeckoView's
+`session.printPageContent()` / `PrintDelegate` (verify against 161 first). Acceptance as for the selection:
+device test with the dialog cancelled, Audio is King check, nothing printed by tests. Re-run the release gate
+before any daily rebuild.
 
 **2026-12-02:** after the owner's check of daily 0.1.15, merge `claude/gecko-161-1130` into `main` if asked. Keep
 running `Get-GeckoRelease.ps1` and `ubo-freshness.mjs` at session start. The "night" entry below is done.
@@ -5541,6 +5589,11 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-12-05:** only the debug app was driven (focused suite runs). `PrintSelectionTest` opens Android's print
+  dialog, which defaults to the owner's saved network printer; the test never taps the dialog's Print and
+  cancels with Back. It does not screenshot the dialog (it shows saved printers). The one dialog screenshot
+  from development is only in ignored `logs/print-selection-run3/`; don't quote its printer name or address.
 
 - **2026-12-01:** only the debug app was driven (VIEW intents to `192.168.88.1`, screenshots, two focused
   suite runs). Router probed read-only from the PC (TCP connect to 80/443); no credentials typed by the agent.
