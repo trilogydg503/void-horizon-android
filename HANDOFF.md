@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-07 later — Claude Code: uBlock filters refresh, Horizon Shield 0.7.2 (debug)** (owner: "filed under
+  Bug 2102464, let's do the uBlock filter update next"). BUG-115 marked filed (`c974793` on `main`). Branch
+  **`claude/ubo-refresh`** off `main` at `c974793`: uAssets `00e7663ed6f1` → **`a8a93908669f`**, YouTube rules
+  49 (+0/−0, one Layer 1 case origin moved), engines byte-identical, Shield manifest 0.7.2, notices regenerated.
+  **Not merged into `main`; the daily app stays 0.1.16 / Shield 0.7.1** until the owner asks. Open bugs: none;
+  next free **BUG-118**. The ensuing commits leave a clean tree.
+
 - **2026-12-07 — Claude Code: daily 0.1.16 owner PASS; BUG-115 report evidence** (owner: "go all working well!
   Record it. Bug report for Mozilla is still open. Can you make a video evidence of the bug instead of the pics?
   Or make the pics more clear of the bug."). Daily 0.1.16 **owner-confirmed PASS**. The report draft now names both
@@ -2514,6 +2521,19 @@ Previous milestones retained:
 
 ## 4. Verification
 
+- **2026-12-07 later, uBlock filters refresh / Shield 0.7.2** (branch `claude/ubo-refresh`; Pixel 9a, Android 17 /
+  SDK 37, USB powered 93 %):
+  - **automated PASS:** `update-ubo.ps1` (uAssets master `a8a93908669f…`, resources.json unchanged); `npm run
+    build`: 49 YouTube rules, every engine `.bin` byte-identical to 0.7.1 (only `engine-info.json` provenance and
+    the subset's source/line comments changed); `npm test` **112/112** after `ubo-a8a9390-case-origin.py`
+    (`ubo-mobile-ad-js` origin `filters-2021.txt:2234` → `:2166`; before it 33/34 bundled); `ubo-freshness.mjs`
+    up to date; notices regenerated (uAssets version/source only), `--check` current; lint 0 errors (26 warnings:
+    +1 toolchain "newer version available", time-dependent); JVM 191/191; debug, androidTest and canary build.
+  - **device PASS (agent-observed):** `run_phone_suite.py --output logs\ubo-a8a9390-full` **293/293, 33/33
+    audits, restart 1/1**, profile unchanged; YouTube canary **5/5 PASS** (`test-results/youtube-canary/
+    2026-12-07_1120.json`, lists report `uAssets a8a93908669f`).
+  - **NOT RUN:** owner check (not needed for blocking: engines byte-identical); daily rebuild (owner's call).
+
 - **2026-12-07, BUG-115 evidence for the Mozilla report** (Pixel 9a, Android 17 / SDK 37, USB powered 74–78 %):
   - **device PASS (agent-observed):** temporary `Bug115VideoTest` via `run_phone_suite.py --class-name`:
     `#control` 1/1 and `#bug` 1/1, profile unchanged both times (`logs\bug115-video-control3`, `-bug2`). Log:
@@ -4620,6 +4640,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-07 later:** merge `claude/ubo-refresh` (Shield 0.7.2, uAssets `a8a93908669f`) into `main`, and rebuild
+  the daily app as 0.1.17 with it? Blocking is unchanged (engines byte-identical), so this is housekeeping.
+
 - **2026-12-07:** answered: the owner filed BUG-115 as **Mozilla Bug 2102464** and asked for the uBlock filter
   update next. Optional: uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The
   2026-12-05 later entry below is answered (PASS).
@@ -5042,6 +5065,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-07 later:** act on §6. If yes: fast-forward `main` to `claude/ubo-refresh`, then the personal release
+routine for 0.1.17 (`docs/PERSONAL-APK.md`: version patch, full gate, canary, self-traffic, sign, `adb install -r`).
+Mozilla Bug 2102464: watch for a fix; keep `RefusedWindow` until a fixed GeckoView is verified on the phone.
 
 **2026-12-07 (done the same day; kept as the recipe for a re-take):** record the BUG-115 video for the owner's
 Mozilla report once the phone is attached. Videos are in `logs\bug115-video2\`. Temporary,

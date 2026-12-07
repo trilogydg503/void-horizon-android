@@ -9,6 +9,12 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-07 Horizon Shield 0.7.2 — uBlock filters refresh (branch `claude/ubo-refresh`, debug only):** uBlock
+filters now at uAssets `a8a93908669f`. YouTube rules unchanged (49, only line numbers moved) and the compiled
+Shield engines are byte-identical, so blocking is the same; the version bump makes the phone take the new
+provenance. Phone suite 293/293 with 33/33 audits. The daily app stays on Shield 0.7.1 until a rebuild.
+BUG-115 is filed upstream as Mozilla Bug 2102464.
+
 **2026-12-05 daily 0.1.16** (installed over 0.1.15, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md))
 adds Print for selected text below. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5, fresh-profile
 self-traffic 0 unapproved. In `main`. Owner-confirmed on the daily app 2026-12-07 (tabs and bookmarks, Print
@@ -33,7 +39,8 @@ router pages, Paste and go, Appearance, and Horizon Shield 0.6.0 and 0.7.0 below
 **2026-12-01 Horizon Shield 0.7.1 and private window refusals (in `main` and daily 0.1.15):**
 Ghostery adblocker 2.20.3 and uBlock filters at uAssets `00e7663ed6f1` (YouTube rules unchanged, only their
 lines moved). In a private tab, a page's window to an app link (`intent:` …) or `.onion`/`.i2p` is no longer
-refused outright (that kept private data alive, BUG-115, an engine bug; draft upstream report
+refused outright (that kept private data alive, BUG-115, an engine bug; filed upstream as Mozilla
+[Bug 2102464](https://bugzilla.mozilla.org/show_bug.cgi?id=2102464), text in
 [docs/UPSTREAM-BUG-115.md](docs/UPSTREAM-BUG-115.md)): a hidden throwaway private window takes it, loads nothing
 and closes, and the page shows the usual notice. A blank pop-up (`window.open('')`) now opens (BUG-114); if the
 page sends it to a pop-up ad, Shield refuses it and the empty tab closes (BUG-116 made sure the right tab list
