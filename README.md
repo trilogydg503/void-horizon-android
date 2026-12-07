@@ -11,7 +11,8 @@ application IDs, profiles, signing keys or network settings.
 
 **2026-12-05 daily 0.1.16** (installed over 0.1.15, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md))
 adds Print for selected text below. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5, fresh-profile
-self-traffic 0 unapproved. In `main`.
+self-traffic 0 unapproved. In `main`. Owner-confirmed on the daily app 2026-12-07 (tabs and bookmarks, Print
+from normal and private tabs, usual sites, background playback).
 
 **2026-12-05 Print selected text (in `main` and daily 0.1.16):** long-press text to
 select it; the selection toolbar now reads **Copy · Select all · Print**. Print opens Android's print

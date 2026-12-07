@@ -4,7 +4,8 @@ Draft for the owner to file at <https://bugzilla.mozilla.org/> (Product: GeckoVi
 Not filed by an agent: filing is outward-facing and uses the owner's account. Nothing below is private data.
 
 **Status:** the owner is filing it (2026-12-02); mark it filed here and in Bug Tracker BUG-115 once the owner
-confirms.
+confirms. 2026-12-07: the owner asked for clearer evidence (a video or clearer pictures); a self-explaining
+recording is prepared and waits for the phone (HANDOFF §7).
 
 ## Summary
 
@@ -13,7 +14,9 @@ completing with null) keeps private browsing data alive after the last private s
 
 ## Environment
 
-- GeckoView 161.0.20261118180411 (arm64-v8a), Android 17 (SDK 37), Pixel 9a.
+- GeckoView (arm64-v8a) on a Pixel 9a, Android 17 (SDK 37). Reproduced on two builds:
+  - 161.0.20261118180411 (161.0): found 2026-12-01 by automated tests.
+  - 161.0.20261130185826 (161.0.1): the attached screenshots (2026-12-02) and video (2026-12-07).
 - Embedder: an Android browser using `GeckoSessionSettings.usePrivateMode(true)` sessions.
 
 ## Steps

@@ -66,8 +66,8 @@ preflight). R8 evidence: `logs/personal-release/r8-0.1.16/`.
 - Basic launch **device PASS (agent-observed)**: 201 ms cold start (`am start -W`); `Shield active` with the saved
   Strict set (207,680 rules after the in-app list update, YouTube ads on); no media session; no crash in the PID log
   (`first-launch-0.1.16.txt`). One PSS sample: 338,161 KB. No screenshot and no page input.
-- **Owner checks on the daily app (open):** tabs and bookmarks kept, Print (including a private tab), usual
-  sites, background playback.
+- **Owner-confirmed PASS 2026-12-07** ("go all working well!"): tabs and bookmarks kept, Print → Save as PDF from
+  a normal and a private tab, usual sites, background playback.
 - Known open in this build: none.
 
 ## Personal release 0.1.15 — 2026-12-02 (installed over 0.1.14)

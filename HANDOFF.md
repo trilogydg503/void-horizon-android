@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-07 — Claude Code: daily 0.1.16 owner PASS; BUG-115 report evidence** (owner: "go all working well!
+  Record it. Bug report for Mozilla is still open. Can you make a video evidence of the bug instead of the pics?
+  Or make the pics more clear of the bug."). Daily 0.1.16 **owner-confirmed PASS**. The report draft now names both
+  GeckoView builds the bug reproduced on (161.0 found, 161.0.1 screenshots). Video **prepared, not recorded**: the
+  phone was not attached (`adb devices` empty, twice). Latest implementation unchanged **`77e3a48`** on `main`;
+  no app code changed. Open bugs: none; next free **BUG-118**. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-05 later — Claude Code: Print in private tabs, merge, daily 0.1.16 installed** (owner: "1. Print and
   save to .PDF and reading it works well! 2. Yes, make it print in a private tab. 3. Merge to main and rebuild
   the daily app"). Print **owner-confirmed PASS** (debug, before the private change). Private-tab Print + BUG-117
@@ -2517,7 +2524,8 @@ Previous milestones retained:
     unchanged; YouTube canary **5/5 PASS**; fresh-profile self-traffic **0 unapproved** (`199.232.145.91` =
     approved Mozilla hosts via the phone's resolver, rechecked); daily install hash matches, launch 201 ms, Shield
     active (Strict, 207,680 rules), no media session, no crash.
-  - **NOT RUN:** owner checks on daily 0.1.16.
+  - **owner-confirmed PASS 2026-12-07** on daily 0.1.16 ("go all working well!"): tabs and bookmarks kept, Print
+    → Save as PDF from a normal and a private tab, usual sites, background playback.
 
 - **2026-12-05, Print for selected text:**
   - **automated PASS:** baseline before the change lint 0 errors / 182 JVM / build OK; after: lint 0 errors (25
@@ -4598,6 +4606,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-07:** plug in and unlock the phone for the BUG-115 video (see §7). Filing the Mozilla report stays the
+  owner's (their Bugzilla account). Optional: uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The
+  2026-12-05 later entry below is answered (PASS).
+
 - **2026-12-05 later:** on daily **0.1.16**: tabs and bookmarks still there; Print from a normal and a private
   tab (Save as PDF); your usual sites; background playback. Still open: the BUG-115 Mozilla report; optional
   uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The earlier 2026-12-05 entry below is answered
@@ -5016,6 +5028,17 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-07:** record the BUG-115 video for the owner's Mozilla report once the phone is attached. Temporary,
+never committed, in the session scratchpad: `bug115_demo_server.py` (self-explaining demo pages on
+`localhost:8730`: step headings, red/green result box), `bug115_repro_temp.py on|off` (debug only: private
+`intent:` windows refused as before the fix, FLAG_SECURE off), `Bug115VideoTest.kt` (`#bug`, `#control`; records
+`/data/local/tmp/vh-bug115-<mode>.mp4` and step screenshots). Flow: Device Check → `on` → copy the test into
+`app/src/androidTest/.../browser/` → build → server + `adb reverse tcp:8730 tcp:8730` → `run_phone_suite.py
+--class-name com.voidhorizon.browser.Bug115VideoTest#control`, then `#bug` (separate runs: a leaked private
+context would spoil a later control in the same process) → pull to `logs\bug115-video\`, delete on the phone →
+`adb reverse --remove tcp:8730` → `off`, delete the test, rebuild and `adb install -r` the normal debug app →
+`git status` clean. If the scratchpad is gone, the 12-02 originals are described in `docs/UPSTREAM-BUG-115.md`.
 
 **2026-12-05 later:** wait for the owner's check of daily 0.1.16. If they want whole-page printing next, see the
 entry below. Keep running `Get-GeckoRelease.ps1` and `ubo-freshness.mjs` at session start.
