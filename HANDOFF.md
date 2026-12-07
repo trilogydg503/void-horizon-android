@@ -4620,8 +4620,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-07:** file `docs/UPSTREAM-BUG-115.md` at bugzilla.mozilla.org with `logs\bug115-video2\bug115-bug.mp4`
-  and `bug115-control.mp4` (plus step screenshots if wanted); tell us the bug number so it can be marked filed. Optional: uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The
+- **2026-12-07:** answered: the owner filed BUG-115 as **Mozilla Bug 2102464** and asked for the uBlock filter
+  update next. Optional: uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The
   2026-12-05 later entry below is answered (PASS).
 
 - **2026-12-05 later:** on daily **0.1.16**: tabs and bookmarks still there; Print from a normal and a private

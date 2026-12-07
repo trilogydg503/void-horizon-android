@@ -3,8 +3,9 @@
 Draft for the owner to file at <https://bugzilla.mozilla.org/> (Product: GeckoView, Component: General).
 Not filed by an agent: filing is outward-facing and uses the owner's account. Nothing below is private data.
 
-**Status:** the owner is filing it (2026-12-02); mark it filed here and in Bug Tracker BUG-115 once the owner
-confirms. 2026-12-07: the owner asked for clearer evidence; videos and step screenshots recorded (below).
+**Status:** **filed by the owner 2026-12-07 as Mozilla
+[Bug 2102464](https://bugzilla.mozilla.org/show_bug.cgi?id=2102464)**, with the videos and step screenshots below.
+The app keeps its workaround until a fixed GeckoView is verified on the phone.
 
 ## Summary
 

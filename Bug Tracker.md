@@ -3,7 +3,7 @@
 **Next free ID:** `BUG-118`
 
 **Open:** none. BUG-117 (test tooling) Verified/Closed 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
-(owner). BUG-115's engine bug stays upstream (draft `docs/UPSTREAM-BUG-115.md`, owner files it). Engine/upstream
+(owner). BUG-115's engine bug stays upstream: Mozilla Bug 2102464 (filed 2026-12-07). Engine/upstream
 gaps remain separately documented.
 
 ### BUG-117 — PrintSelectionTest failed whenever an older print job was left in Android's spooler
@@ -65,8 +65,8 @@ gaps remain separately documented.
 - Root cause (engine, not proven in Gecko source): when the app refuses a page's new window,
   `GeckoViewNavigation.createContentWindowInFrame` returns null without cancelling the pending
   `openWindowInfo` (its sibling `createContentWindow` cancels it), and Gecko never sees the private
-  context end. Upstream: draft in `docs/UPSTREAM-BUG-115.md`; the owner is filing it (2026-12-02), to be marked
-  filed once the owner confirms. 2026-12-07: reproduced again on 161.0.20261130185826 (161.0.1) for a screen
+  context end. Upstream: **Mozilla Bug 2102464**, filed by the owner 2026-12-07 (text in
+  `docs/UPSTREAM-BUG-115.md`). Keep the workaround until a fixed GeckoView is verified on the phone. 2026-12-07: reproduced again on 161.0.20261130185826 (161.0.1) for a screen
   recording with a control run (local `logs\bug115-video2\`, temporary demo build, nothing committed).
 - Workaround for Horizon Shield's pop-up rules (`tools/patches/BUG-113-popup-private.py`): private tabs skip the
   pre-check; the window opens as a tab, Shield refuses its first navigation and closes it.
