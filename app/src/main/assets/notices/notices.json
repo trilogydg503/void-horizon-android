@@ -724,9 +724,9 @@
     },
     {
       "name": "uBlock filters (uAssets), YouTube subset",
-      "version": "00e7663ed6f1",
+      "version": "a8a93908669f",
       "licence": "GPL-3.0",
-      "source": "https://github.com/uBlockOrigin/uAssets/tree/00e7663ed6f149b50e6acb8e46c474de88c04155/filters",
+      "source": "https://github.com/uBlockOrigin/uAssets/tree/a8a93908669f198e61c9468319a98f014bc3a288/filters",
       "note": "Filter data in Horizon Shield, YouTube rules only, updated with the app. Attribution: Raymond Hill and the uBlock Origin / uAssets contributors."
     },
     {

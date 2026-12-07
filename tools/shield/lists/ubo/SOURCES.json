@@ -4,10 +4,10 @@
   "commit": "6f0610bf5eec1f31c4975ce0e707cdf47023e5b5",
   "release": "v2.20.3",
   "filters": {
-    "source": "https://github.com/uBlockOrigin/uAssets/tree/00e7663ed6f149b50e6acb8e46c474de88c04155/filters",
-    "commit": "00e7663ed6f149b50e6acb8e46c474de88c04155"
+    "source": "https://github.com/uBlockOrigin/uAssets/tree/a8a93908669f198e61c9468319a98f014bc3a288/filters",
+    "commit": "a8a93908669f198e61c9468319a98f014bc3a288"
   },
-  "fetched": "2026-12-01",
+  "fetched": "2026-12-07",
   "upstream": "https://github.com/gorhill/uBlock (scriptlets) and https://github.com/uBlockOrigin/uAssets (filters)",
   "license": "GPL-3.0 (uBlock Origin, uAssets); owner-approved 2026-10-12",
   "attribution": "Raymond Hill and the uBlock Origin / uAssets contributors",
@@ -20,27 +20,27 @@
     {
       "file": "filters.txt",
       "title": "uBlock filters",
-      "sha256": "2fea8ca57a2355fe1e6e9c7512741540d5054e6fe9821bcdf5f6133ac212c968"
+      "sha256": "8f8beb77214828ccc0efba7db70592a14296abd593557da42f316b3b1eeec33f"
     },
     {
       "file": "filters-2020.txt",
       "title": "uBlock filters (2020)",
-      "sha256": "bf16d89cb9fee7c581c7b364b031f3de4059322ce36e19c2e8a51c0a4c15a21a"
+      "sha256": "bd9a5b5209e59f3f57cbe3684eea5726ed95bc18b17bf82076f714bff55b7701"
     },
     {
       "file": "filters-2021.txt",
       "title": "uBlock filters (2021)",
-      "sha256": "ee2111c10cc224838a464ed23e7d8098ae54ac6b7ac125ce6eec088f82997837"
+      "sha256": "927d59179bd126150c0d45f6d5ec006a657fdce21887c866883c4b3a0b1a6ab8"
     },
     {
       "file": "filters-2022.txt",
       "title": "uBlock filters (2022)",
-      "sha256": "b4fc9b6f0366a284d17261d3c584a35bd7ee28c745fcbe3e9f50fc542371f37b"
+      "sha256": "a803685807331a3369acfac6fd3fd25420e9cd7b770a47c573177ce97c1e14cf"
     },
     {
       "file": "filters-2023.txt",
       "title": "uBlock filters (2023)",
-      "sha256": "5f64cf388c6c994046f2ebe40966c453939904b3e4a9b57686bec971eef5d45b"
+      "sha256": "04115340bc22b84c69032cc9817fa8153de10c58961ad0d8fb5ff39137f5ed75"
     },
     {
       "file": "filters-2024.txt",
@@ -50,17 +50,17 @@
     {
       "file": "filters-2025.txt",
       "title": "uBlock filters (2025)",
-      "sha256": "f2b9b1250c15abeee2558391c42fcb1f6a2e3949dbf6bb8f14af76c60230c4ef"
+      "sha256": "122d0191466c7af59996da6a400fc5b5121621c67f9e4d68d99f86ca5ba9a07b"
     },
     {
       "file": "filters-2026.txt",
       "title": "uBlock filters (2026)",
-      "sha256": "6a4bbf9c18301f8d27c4e762dbb19eac2d3edfdb735ee2bdf62e35ebad55240e"
+      "sha256": "696943fa0438ab6f2292e8d4dd16870665a50ed29d16da069bc9a66c947c8f3a"
     },
     {
       "file": "quick-fixes.txt",
       "title": "uBlock₀ filters – Quick fixes",
-      "sha256": "d8668792990d416dfc56d70ad3a11bdb6f2f93ccc2bd6ccf9a11af75d60d9e8c"
+      "sha256": "9c6b273824e958f6e6333e8208429a8b8343629fc012ec120f7fdbf54bc78b94"
     },
     {
       "file": "unbreak.txt",

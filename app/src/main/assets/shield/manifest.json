@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Horizon Shield",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "VOID HORIZON built-in content blocker: Ghostery adblocker engine (MPL-2.0) with EasyList + EasyPrivacy (bundled; updated in the app from easylist.to), uBlock filters (GPL-3.0; updated from ublockorigin.github.io) and uBlock Origin scriptlets (GPL-3.0).",
   "browser_specific_settings": {
     "gecko": { "id": "horizon-shield@voidhorizon.browser" }

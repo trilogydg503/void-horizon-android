@@ -23,8 +23,8 @@
     },
     {
       "title": "uBlock filters (YouTube subset)",
-      "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
-      "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
+      "version": "uAssets a8a93908669f · resources v2.20.3",
+      "sha256": "0c4aaf1fdee1d872ecb584c2c02053bc1549a4383c044ffea89862c56138363b",
       "scriptlets": true
     }
   ],
@@ -47,7 +47,7 @@
     "localhost"
   ],
   "update": {
-    "composition": "528574d1df7ea674275120abe4dadd989da463b3d3f83b2bbd6de671182150fa",
+    "composition": "8d381b4bff2433a6e18dcf99825a3713c63a704966e5e343b8689c48e00985fa",
     "inputs": {
       "uboSubset": "update/ubo-youtube-subset.txt",
       "resources": "update/resources.json",
@@ -182,8 +182,8 @@
       },
       {
         "title": "uBlock filters (YouTube subset)",
-        "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
-        "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
+        "version": "uAssets a8a93908669f · resources v2.20.3",
+        "sha256": "0c4aaf1fdee1d872ecb584c2c02053bc1549a4383c044ffea89862c56138363b",
         "scriptlets": true
       }
     ],
@@ -206,7 +206,7 @@
       "localhost"
     ],
     "update": {
-      "composition": "7068bad47d6028aec8e61486aaad6573538c8d47a5e5781b57b0a5fdf73fd621",
+      "composition": "b478319b7ace708dd24cea64ac19a3cedfbd698f27f6db5382c6249f01fa8758",
       "inputs": {
         "uboSubset": "update/ubo-youtube-subset.txt",
         "resources": "update/resources.json",
@@ -340,8 +340,8 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
-          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
+          "version": "uAssets a8a93908669f · resources v2.20.3",
+          "sha256": "0c4aaf1fdee1d872ecb584c2c02053bc1549a4383c044ffea89862c56138363b",
           "scriptlets": true
         }
       ],
@@ -364,7 +364,7 @@
         "localhost"
       ],
       "update": {
-        "composition": "6d6d6eae9ac77955700da82b52c98deb213bc0c55d3670be6994ca22228aea40",
+        "composition": "cd8348f4a188071132cdbd60ae50be40c7ee19bd477181a021ab489b09941958",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -477,8 +477,8 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
-          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
+          "version": "uAssets a8a93908669f · resources v2.20.3",
+          "sha256": "0c4aaf1fdee1d872ecb584c2c02053bc1549a4383c044ffea89862c56138363b",
           "scriptlets": true
         }
       ],
@@ -501,7 +501,7 @@
         "localhost"
       ],
       "update": {
-        "composition": "8f9bf7382ae7e1bbd7461fe71b081d4991f98c514cdbda878060d0b52b98707e",
+        "composition": "e23c09aaff7ad82feb29a9a6a99c2b64427e878bb5d4bd9adfebbc396c35bb2c",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -614,8 +614,8 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
-          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
+          "version": "uAssets a8a93908669f · resources v2.20.3",
+          "sha256": "0c4aaf1fdee1d872ecb584c2c02053bc1549a4383c044ffea89862c56138363b",
           "scriptlets": true
         }
       ],
@@ -638,7 +638,7 @@
         "localhost"
       ],
       "update": {
-        "composition": "93abf60257e1d2ed8130ffafcd2bda2b67f9f507058516fd6538a63a44b02297",
+        "composition": "5bece77427ebedf770df5cdeb6828041b878b56a79e554d18233871b0765e151",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",
@@ -750,8 +750,8 @@
         },
         {
           "title": "uBlock filters (YouTube subset)",
-          "version": "uAssets 00e7663ed6f1 · resources v2.20.3",
-          "sha256": "f4f2868fc47c3d42a47bae1942d49f261668383165945ae45db35f701d83d27d",
+          "version": "uAssets a8a93908669f · resources v2.20.3",
+          "sha256": "0c4aaf1fdee1d872ecb584c2c02053bc1549a4383c044ffea89862c56138363b",
           "scriptlets": true
         }
       ],
@@ -774,7 +774,7 @@
         "localhost"
       ],
       "update": {
-        "composition": "53d306c48f063f7ec3601e23e094574370b15d5fff5cdff63c46d5ecc175d798",
+        "composition": "913b73d43f57db6474e2c1ee9b95bed9145dee516de8d673a447e091c6e7c3b9",
         "inputs": {
           "uboSubset": "update/ubo-youtube-subset.txt",
           "resources": "update/resources.json",

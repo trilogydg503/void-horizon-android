@@ -30,7 +30,7 @@
     { "id": "ima-sdk", "page": "desktop", "url": "https://imasdk.googleapis.com/js/sdkloader/ima3.js", "type": "script", "expect": "block",
       "list": "EasyList", "rule": "||imasdk.googleapis.com^" },
     { "id": "ubo-mobile-ad-js", "page": "mobile", "url": "https://m.youtube.com/s/player/0123abcd/ad.js", "type": "script", "expect": "block",
-      "list": "uBlock filters (YouTube subset)", "origin": "filters-2021.txt:2234", "rule": "||m.youtube.com/*/ad.js$script" },
+      "list": "uBlock filters (YouTube subset)", "origin": "filters-2021.txt:2166", "rule": "||m.youtube.com/*/ad.js$script" },
     { "id": "ubo-stale-videoplayback", "page": "desktop", "url": "https://rr1---sn-canary.googlevideo.com/videoplayback?expire=1750000000&ei=CANARY&id=o-CANARY&itag=243&source=youtube", "type": "xmlhttprequest", "method": "GET", "expect": "unsupported", "gap": "GAP-SH-1",
       "list": "uBlock filters (YouTube subset)", "origin": "quick-fixes.txt:108", "rule": "/\\.googlevideo\\.com\\/videoplayback\\?expire=(?:[02-9]\\d+|1[1-68-9]\\d+|17[1-7]\\d+)&/$xhr,3p,method=get,domain=www.youtube.com" },
 
