@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-07 end — owner: "merge only. wait until next Geckoveiw engine update".** `main` fast-forwarded to
+  **`20d7c9a`** (Shield 0.7.2; latest implementation `092145e`), nothing pushed; work continues on `main`. Daily
+  app stays **0.1.16 / Shield 0.7.1** until the next GeckoView bump, which rebuilds it with 0.7.2.
+  `Get-GeckoRelease.ps1`: 161.0.20261130185826 is the latest (up to date). Open bugs: none; next free **BUG-118**.
+  The ensuing docs commit leaves a clean tree.
+
 - **2026-12-07 later — Claude Code: uBlock filters refresh, Horizon Shield 0.7.2 (debug)** (owner: "filed under
   Bug 2102464, let's do the uBlock filter update next"). BUG-115 marked filed (`c974793` on `main`). Branch
   **`claude/ubo-refresh`** off `main` at `c974793`: uAssets `00e7663ed6f1` → **`a8a93908669f`**, YouTube rules
@@ -4640,8 +4646,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-07 later:** merge `claude/ubo-refresh` (Shield 0.7.2, uAssets `a8a93908669f`) into `main`, and rebuild
-  the daily app as 0.1.17 with it? Blocking is unchanged (engines byte-identical), so this is housekeeping.
+- **2026-12-07 later:** answered: merged only; no daily rebuild until the next GeckoView update. Nothing is
+  pending with the owner.
 
 - **2026-12-07:** answered: the owner filed BUG-115 as **Mozilla Bug 2102464** and asked for the uBlock filter
   update next. Optional: uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The
@@ -5066,9 +5072,10 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-12-07 later:** act on §6. If yes: fast-forward `main` to `claude/ubo-refresh`, then the personal release
-routine for 0.1.17 (`docs/PERSONAL-APK.md`: version patch, full gate, canary, self-traffic, sign, `adb install -r`).
-Mozilla Bug 2102464: watch for a fix; keep `RefusedWindow` until a fixed GeckoView is verified on the phone.
+**2026-12-07 later:** at session start run `Get-GeckoRelease.ps1` and `ubo-freshness.mjs`. When a newer GeckoView
+appears: the Gecko bump routine (CLAUDE.md / AGENTS.md §10A), then the personal release 0.1.17 with it (it carries
+Shield 0.7.2; `docs/PERSONAL-APK.md`), after the owner's go for the daily rebuild. Mozilla Bug 2102464: check
+whether the new GeckoView fixes it; keep `RefusedWindow` until a fix is verified on the phone.
 
 **2026-12-07 (done the same day; kept as the recipe for a re-take):** record the BUG-115 video for the owner's
 Mozilla report once the phone is attached. Videos are in `logs\bug115-video2\`. Temporary,

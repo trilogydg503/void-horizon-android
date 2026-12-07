@@ -9,10 +9,11 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-12-07 Horizon Shield 0.7.2 — uBlock filters refresh (branch `claude/ubo-refresh`, debug only):** uBlock
+**2026-12-07 Horizon Shield 0.7.2 — uBlock filters refresh (in `main`; daily app at the next GeckoView update):** uBlock
 filters now at uAssets `a8a93908669f`. YouTube rules unchanged (49, only line numbers moved) and the compiled
 Shield engines are byte-identical, so blocking is the same; the version bump makes the phone take the new
-provenance. Phone suite 293/293 with 33/33 audits. The daily app stays on Shield 0.7.1 until a rebuild.
+provenance. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5. The daily app stays on Shield 0.7.1 until
+the next GeckoView update's rebuild (owner decision).
 BUG-115 is filed upstream as Mozilla Bug 2102464.
 
 **2026-12-05 daily 0.1.16** (installed over 0.1.15, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md))
