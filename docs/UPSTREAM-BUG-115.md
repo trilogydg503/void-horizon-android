@@ -4,8 +4,7 @@ Draft for the owner to file at <https://bugzilla.mozilla.org/> (Product: GeckoVi
 Not filed by an agent: filing is outward-facing and uses the owner's account. Nothing below is private data.
 
 **Status:** the owner is filing it (2026-12-02); mark it filed here and in Bug Tracker BUG-115 once the owner
-confirms. 2026-12-07: the owner asked for clearer evidence (a video or clearer pictures); a self-explaining
-recording is prepared and waits for the phone (HANDOFF §7).
+confirms. 2026-12-07: the owner asked for clearer evidence; videos and step screenshots recorded (below).
 
 ## Summary
 
@@ -46,7 +45,24 @@ until the app process ends.
 - The window allowed, and its first navigation cancelled by a WebExtension `webRequest` listener, then
   the session closed: data cleared.
 
-## Screenshots (attach)
+## Video and screenshots (attach) — 2026-12-07, preferred
+
+Recorded 2026-12-07 on the phone with GeckoView 161.0.20261130185826, kept locally in `logs\bug115-video2\`
+(git-ignored, not committed). Self-explaining demo pages (each screen names its step; step 4 shows the result in a
+red or green box), one origin (`http://localhost:8730`). As on 2026-12-02, a temporary debug build had the app's
+workaround off (private `intent:` window refused, `onNewSession` completing with null) and private-tab
+`FLAG_SECURE` off so the screen can be recorded; neither change was committed. Same app, same steps for both runs,
+each in a fresh app process.
+
+- `bug115-bug.mp4` (29 s, 1.7 MB): **Run A**, the window is refused. Step 2: `window.open()` returned `null`;
+  step 4: **"Data from step 1 is STILL HERE · cookie = secret · localStorage = secret"**.
+- `bug115-control.mp4` (29 s, 1.1 MB): **Run B (control)**, no window requested. Step 4: **"Data from step 1 is gone
+  (as expected) · cookie = empty · localStorage = empty"**.
+- Step screenshots: `bug-1-private-tab-stores-secret.png`, `bug-2-new-window-refused.png`,
+  `bug-3-all-private-tabs-closed.png`, `bug-4-new-private-tab-reads-data.png`; control:
+  `control-1-…`, `control-2-no-new-window.png`, `control-3-…`, `control-4-new-private-tab-reads-data.png`.
+
+## Screenshots, first set (superseded by the set above)
 
 Taken 2026-12-02 on the phone, fixture pages only, kept locally in `logs\bug115-screens\` (git-ignored, not
 committed). A temporary debug build had the app's workaround switched off (window refused, `onNewSession`

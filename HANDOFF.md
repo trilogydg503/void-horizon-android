@@ -10,9 +10,10 @@ milestone; commit it in a docs commit.
 - **2026-12-07 — Claude Code: daily 0.1.16 owner PASS; BUG-115 report evidence** (owner: "go all working well!
   Record it. Bug report for Mozilla is still open. Can you make a video evidence of the bug instead of the pics?
   Or make the pics more clear of the bug."). Daily 0.1.16 **owner-confirmed PASS**. The report draft now names both
-  GeckoView builds the bug reproduced on (161.0 found, 161.0.1 screenshots). Video **prepared, not recorded**: the
-  phone was not attached (`adb devices` empty, twice). Latest implementation unchanged **`77e3a48`** on `main`;
-  no app code changed. Open bugs: none; next free **BUG-118**. The ensuing docs commit leaves a clean tree.
+  GeckoView builds the bug reproduced on (161.0 found, 161.0.1 screenshots). BUG-115 **videos recorded** after the
+  owner plugged the phone in (one USB drop mid-check, nothing reached the phone; retried): `logs\bug115-video2\`
+  (local only). Debug app back on the normal build. Latest implementation unchanged **`77e3a48`** on `main`; no
+  app code changed. Open bugs: none; next free **BUG-118**. The ensuing docs commit leaves a clean tree.
 
 - **2026-12-05 later — Claude Code: Print in private tabs, merge, daily 0.1.16 installed** (owner: "1. Print and
   save to .PDF and reading it works well! 2. Yes, make it print in a private tab. 3. Merge to main and rebuild
@@ -2513,6 +2514,19 @@ Previous milestones retained:
 
 ## 4. Verification
 
+- **2026-12-07, BUG-115 evidence for the Mozilla report** (Pixel 9a, Android 17 / SDK 37, USB powered 74–78 %):
+  - **device PASS (agent-observed):** temporary `Bug115VideoTest` via `run_phone_suite.py --class-name`:
+    `#control` 1/1 and `#bug` 1/1, profile unchanged both times (`logs\bug115-video-control3`, `-bug2`). Log:
+    bug step 2 `window.open` null (`ExternalSchemeBlocked(intent)`), step 4 `cookie=secret storage=secret`; control
+    step 4 `cookie=empty storage=empty`. Videos finalised (29 s each, 1.7 / 1.1 MB); screenshots inspected. First
+    take discarded (step 2 result below the fold, `logs\bug115-video\`). The first attempt
+    (`logs\bug115-video-control`) stopped when the phone dropped off USB before Gradle ran; profile hashes
+    re-checked afterwards: unchanged.
+  - Cleanup: demo switch off, temporary test removed, server stopped, `adb reverse --remove tcp:8730`, files
+    deleted from the phone, normal debug build installed over (`adb install -r`, installed hash = build, first
+    install date kept); `git status` clean.
+  - **owner-confirmed PASS 2026-12-07:** daily 0.1.16 (see the 2026-12-05 later entry).
+
 - **2026-12-05 later, private-tab Print and release gate 0.1.16** (details: `docs/PERSONAL-APK.md`):
   - **owner-confirmed PASS:** Print → Save as PDF in the debug app ("works well!").
   - **automated PASS:** lint 0 errors; JVM 191/191; `npm test` 112/112; host 223/223; canary tools 24/24;
@@ -4606,8 +4620,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-07:** plug in and unlock the phone for the BUG-115 video (see §7). Filing the Mozilla report stays the
-  owner's (their Bugzilla account). Optional: uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The
+- **2026-12-07:** file `docs/UPSTREAM-BUG-115.md` at bugzilla.mozilla.org with `logs\bug115-video2\bug115-bug.mp4`
+  and `bug115-control.mp4` (plus step screenshots if wanted); tell us the bug number so it can be marked filed. Optional: uAssets refresh to `cb49a9e14a80` (YouTube rules unchanged). The
   2026-12-05 later entry below is answered (PASS).
 
 - **2026-12-05 later:** on daily **0.1.16**: tabs and bookmarks still there; Print from a normal and a private
@@ -5029,7 +5043,8 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-12-07:** record the BUG-115 video for the owner's Mozilla report once the phone is attached. Temporary,
+**2026-12-07 (done the same day; kept as the recipe for a re-take):** record the BUG-115 video for the owner's
+Mozilla report once the phone is attached. Videos are in `logs\bug115-video2\`. Temporary,
 never committed, in the session scratchpad: `bug115_demo_server.py` (self-explaining demo pages on
 `localhost:8730`: step headings, red/green result box), `bug115_repro_temp.py on|off` (debug only: private
 `intent:` windows refused as before the fix, FLAG_SECURE off), `Bug115VideoTest.kt` (`#bug`, `#control`; records
