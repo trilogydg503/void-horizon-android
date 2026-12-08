@@ -11,7 +11,9 @@ Usage (project root):
     python tools\\licenses\\make_notices.py logs\\release-deps.txt --gecko-tag FIREFOX_158_0_BUILD2
     python tools\\licenses\\make_notices.py logs\\release-deps.txt --gecko-tag FIREFOX_158_0_BUILD2 --check
 
-`--gecko-tag` is the Firefox source tag of the pinned GeckoView (shown as its source location).
+`--gecko-tag` is the Firefox source tag of the pinned GeckoView (shown as its source location): a
+`FIREFOX_...` tag or the exact 40-character git revision, the forms LicencesTest accepts. For a release
+tagged only `FIREFOX-ANDROID_...` (e.g. GeckoView 162.0), pass the tag's git revision (BUG-118).
 `--check` writes nothing and exits 1 when the committed file is stale. Any unknown licence, a
 missing licence text, or a GeckoView version different from the version catalog aborts.
 """
@@ -171,6 +173,9 @@ def main():
     parser.add_argument("--gecko-tag", required=True)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
+    if not re.fullmatch(r"FIREFOX_[A-Za-z0-9_]+|[0-9a-f]{40}", args.gecko_tag):
+        fail(f"--gecko-tag {args.gecko_tag!r} is not a FIREFOX_... tag or a 40-character git revision "
+             "(LicencesTest rejects it); for an Android-only tag pass its exact git revision (BUG-118)")
     text = build(Path(args.report), args.gecko_tag)
     current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.is_file() else None
     count = text.count('"licence":')
