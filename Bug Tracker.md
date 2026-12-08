@@ -2,8 +2,8 @@
 
 **Next free ID:** `BUG-119`
 
-**Open:** BUG-118 (release tooling) Fixed — awaiting verification (phone rerun of `LicencesTest`). BUG-117 (test
-tooling) Verified/Closed 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
+**Open:** none. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
+2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
 (owner). BUG-115's engine bug stays upstream: Mozilla Bug 2102464 (filed 2026-12-07). Engine/upstream
 gaps remain separately documented.
 
@@ -12,7 +12,7 @@ gaps remain separately documented.
   failure); low (release tooling; the shipped link would have worked, but the in-app contract and release gate
   failed). Exposed by the first GeckoView release whose POM revision carries only `FIREFOX-ANDROID_…` tags.
 - Device/build: Pixel 9a / Android 17 / SDK 37; debug app, GeckoView 162.0.20261204170453, commit `5e1260a`.
-- Status: **Fixed — awaiting verification** (phone rerun of `LicencesTest` / full suite).
+- Status: **Verified/Closed** 2026-12-08 (device PASS).
 - Repro: `python tools\licenses\make_notices.py logs\release-deps.txt --gecko-tag FIREFOX-ANDROID_162_0_BUILD2`,
   build, run `LicencesTest#noticesNameEveryShippedLicenceWithItsText`.
 - Expected: the generator only writes a GeckoView source the app accepts (`FIREFOX_…` tag or exact revision).
@@ -24,8 +24,9 @@ gaps remain separately documented.
   `28eab01ab96ba4885f9f693a946bf027b7d15658` (= `FIREFOX-ANDROID_162_0_BUILD2`; `api.txt`, changelog,
   `build.gradle` and `version.txt` 162.0 identical at both refs).
 - Verification: automated PASS — the Android tag is refused (exit 1), the revision writes, `--check` current, host
-  223/223. Phone: NOT RUN yet (the suite was stopped by Claude Code for low PC memory after the instrumentation
-  finished; the debug profile was checked unchanged against the run's `before.json`).
+  223/223. device PASS — full `run_phone_suite.py --output logs\gecko162-full-2` on `737fd9e`: **293/293** (incl.
+  `LicencesTest`), 33/33 audits, profile unchanged; daily 0.1.17 ships these notices. (The first run's runner had
+  been stopped by Claude Code for low PC memory; the debug profile was checked unchanged against its `before.json`.)
 - Fixing commit(s): `737fd9e` (branch `claude/gecko-162`).
 
 ### BUG-117 — PrintSelectionTest failed whenever an older print job was left in Android's spooler

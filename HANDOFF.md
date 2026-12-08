@@ -7,6 +7,12 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-08 later — Claude Code: daily 0.1.17 on GeckoView 162 installed** (owner: "go"). Phone gates all PASS
+  on `737fd9e` (suite 293/293 + 33/33 audits, restart 1/1, canary 5/5, self-traffic 0 unapproved); 0.1.17 installed
+  over the daily app, profile kept, launch check PASS. `claude/gecko-162` fast-forwarded into **`main`** after the
+  ensuing docs commit; nothing pushed. Latest implementation **`737fd9e`**. Open bugs: none (BUG-118
+  Verified/Closed); next free **BUG-119**. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-08 — Claude Code: GeckoView 162.0 bump and release 0.1.17 gates, paused** (owner: "There's a new engine
   update out. so lets get it in and run the release gates"). Branch **`claude/gecko-162`** off `main` at `e02bc8d`:
   **`5e1260a`** (bump to 162.0.20261204170453 + version 0.1.17/18) and **`737fd9e`** (BUG-118 fix). Not merged,
@@ -922,6 +928,12 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-12-08:** USB Pixel 9a, Android 17 / SDK 37, 73–76 %, USB powered. Debug app installed over by
+  `run_phone_suite.py` (GeckoView 162), profile unchanged every run; no `adb reverse` mappings left. Daily
+  **0.1.17/18** installed 11:41 (firstInstallTime 2026-10-23 15:42:09 unchanged), launched once and left in front,
+  nothing playing. Canary data cleared after the canary and the self-traffic watch. `ANDROID_SERIAL` set only in
+  the session shell.
 
 - **2026-12-05 later:** USB Pixel 9a, Android 17 / SDK 37, 80 %, USB powered. Debug app installed over by
   `run_phone_suite.py`, profile unchanged every run. Daily **0.1.16/17** installed 11:18 (firstInstallTime
@@ -2553,8 +2565,15 @@ Previous milestones retained:
     orphan Gradle daemon stopped, our debug/test packages force-stopped, our 10 `adb reverse` ports removed; no
     interrupted-run marker or recovery copies in the debug app; the four protected profile files match the run's
     `before.json` (no `--recover` needed).
-  - **NOT RUN (waiting for the owner's go):** full phone suite rerun with audits + `--restart-only`; YouTube canary;
-    fresh-profile self-traffic; daily install of 0.1.17 and launch check; Mozilla Bug 2102464 re-check on 162.
+  - **After the owner's "go" (12.9 GB free PC memory, Gradle daemons stopped first):**
+  - **device PASS (agent-observed):** `run_phone_suite.py --output logs\gecko162-full-2` **293/293, 33/33 audits**,
+    profile unchanged (BUG-118 verified); `--restart-only` (`logs\gecko162-restart`) **1/1**; YouTube canary **5/5
+    PASS** (`test-results/youtube-canary/2026-12-08_1133.json`, row in `docs/YOUTUBE-CANARY.md`); fresh-profile
+    self-traffic (canary, 60 s) **0 unapproved** after attributing `199.232.145.91` to the approved Mozilla settings
+    hosts via the phone's resolver, delta 16,014,250 B in / 182,360 B out, canary data cleared. Daily install:
+    `adb install -r` Success, 0.1.17/18, firstInstallTime kept, installed hash = candidate; launch 311 ms, Shield
+    active (Strict, 206,268 rules, YouTube ads on), no crash, media session inactive, PSS 286,537 KB.
+  - **NOT RUN:** owner checks on daily 0.1.17; Mozilla Bug 2102464 re-check on 162 (needs the temporary demo build).
 
 - **2026-12-07 later, uBlock filters refresh / Shield 0.7.2** (branch `claude/ubo-refresh`; Pixel 9a, Android 17 /
   SDK 37, USB powered 93 %):
@@ -4675,6 +4694,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-08 later:** on daily **0.1.17** (GeckoView 162): tabs and bookmarks still there; your usual sites; a
+  private tab; background playback (Audio is King — Gecko media changed with the engine). The entry below is
+  answered ("go").
+
 - **2026-12-08:** go to resume the phone gates for GeckoView 162 / 0.1.17 (Claude Code stopped the suite for low PC
   memory and must not restart it unasked): full phone suite + restart check, YouTube canary, fresh-profile
   self-traffic, then install 0.1.17 over the daily app. Closing other memory-heavy programs on the PC first helps.
@@ -5105,7 +5128,11 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-12-08:** after the owner's go, on `claude/gecko-162` (`737fd9e`): Device Check; check free PC memory (stop
+**2026-12-08 later:** record the owner's checks on daily 0.1.17. Optional: re-check Mozilla Bug 2102464 on GeckoView
+162 with the BUG-115 demo recipe below (debug only, workaround off temporarily; `RefusedWindow` stays unless a fix is
+verified on the phone). At session start keep running `Get-GeckoRelease.ps1` and `ubo-freshness.mjs`.
+
+**2026-12-08 (done the same day):** after the owner's go, on `claude/gecko-162` (`737fd9e`): Device Check; check free PC memory (stop
 Gradle daemons first); `run_phone_suite.py --output logs\gecko162-full-2` (expect 293/293, 33/33 audits) and
 `--restart-only`; `Invoke-YouTubeCanary.ps1 -SkipBuild`; fresh-profile `Watch-UidSockets.ps1` (0 unapproved); then
 merge to `main`, install `logs\personal-release\Void-Horizon-0.1.17-arm64.apk` over the daily app (`adb install -r`;

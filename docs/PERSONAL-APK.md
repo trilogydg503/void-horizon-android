@@ -31,6 +31,53 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.17 — 2026-12-08 (installed over 0.1.16)
+
+Owner: "merge only. wait until next Geckoveiw engine update" (2026-12-07), then "There's a new engine update out. so
+lets get it in and run the release gates" (2026-12-08). Built from **`737fd9e`** on branch `claude/gecko-162`
+(GeckoView bump + version `5e1260a`, BUG-118 notices fix `737fd9e`, on top of `main` `e02bc8d`), versionCode **18**,
+with the existing personal key. Adds since 0.1.16: GeckoView **162.0** (162.0.20261204170453; Firefox 162, MFSA
+2026-136, impact High: 61 high, 0 critical) and Horizon Shield **0.7.2** (uBlock filters at uAssets `a8a93908669f`,
+engines byte-identical to 0.7.1). uAssets master moved again to `f55aaaec744b` with YouTube +0/−0; not taken.
+
+`logs/personal-release/Void-Horizon-0.1.17-arm64.apk`, **219,418,510 bytes** (0.1.16: 218,091,406; the GeckoView
+AAR grew 602,027 bytes, mostly `libxul.so` and `omni.ja`).
+SHA-256: `7b8dc2ba53ef105c8c6891e7b9e1b7641803380887a18a7fd4f2758546703e3b`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged, checked by
+preflight). R8 evidence: `logs/personal-release/r8-0.1.17/`.
+
+- Gecko bump routine: POM revision `9fa68de0…` = `FIREFOX-ANDROID_162_0_BUILD2` / `FIREFOX-ANDROID_162_0_RELEASE` =
+  git `28eab01a…` (hg json-rev). POM dependency set identical; AAR file list and manifest identical; consumer
+  `proguard.txt` adds `-keepnames` for Play-services FIDO Parcelables (a WebAuthn hang fix) and SnakeYAML.
+  `api.txt`: `setKeepActive` returns `boolean`; experimental CVV-capture settings, `onTokenRejected`,
+  `SessionPdfFileSaver.save(boolean)`, `proguardUuid` added — none used. `check_gecko_prefs.py --ref
+  FIREFOX-ANDROID_162_0_BUILD2` **26/26**.
+- `lintDebug testDebugUnitTest assembleDebug :app:assembleRelease :app:assembleCanary` PASS, **191 JVM**, lint 0
+  errors. Shield `npm test` **112/112** (incl. YouTube Layer 1). Host **223/223**.
+- `audit_release.py` PASS; licences **0 undeclared**; notices regenerated with `--gecko-tag
+  28eab01ab96ba4885f9f693a946bf027b7d15658` (BUG-118: the Android-only tag failed `LicencesTest`) and `--check`
+  current. Only the GeckoView entry changed.
+- Release APK, unsigned and signed, **CLEAN**; canary control found every probe marker.
+- Debug gate (`logs/gecko162-full-2`): **293/293, 33/33 audits**, `--restart-only` **1/1**, debug profile unchanged.
+  The first run (`logs/gecko162-full`, on `5e1260a`) found BUG-118 (1 failure) and its runner was stopped by
+  Claude Code for low PC memory; rerun after the owner's "go".
+- `preflight-0.1.17.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `737fd9e`.
+- Live YouTube canary on GeckoView 162 (`test-results/youtube-canary/2026-12-08_1133.json`): **5/5 PASS**.
+- Fresh-profile self-traffic (canary package, data cleared by the canary script, launch, 60 s): one endpoint the
+  watcher could not match, `199.232.145.91`; the phone's resolver maps both approved Mozilla settings hosts to it
+  (`mozilla.map.fastly.net`, checked again). Attributed: **0 unapproved**; also seen
+  `content-signature-2.cdn.mozilla.net` and `ublockorigin.github.io`. `Get-UidTraffic.ps1` delta 16,014,250 B in /
+  182,360 B out. Canary data cleared afterwards.
+- Before install: daily app in the background, launcher in front, media session inactive, no audio player for its
+  UID. `adb install -r` **Success**; 0.1.17/18, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK
+  SHA-256 equals the candidate.
+- Basic launch **device PASS (agent-observed)**: 311 ms cold start (`am start -W`); `Shield active` with the saved
+  Strict set (206,268 rules, YouTube ads on); media session inactive; no crash in the PID log
+  (`first-launch-0.1.17.txt`). One PSS sample: 286,537 KB. No screenshot and no page input.
+- **NOT RUN:** owner checks on daily 0.1.17 (tabs and bookmarks kept, usual sites, private tabs, background
+  playback); Mozilla Bug 2102464 re-check on GeckoView 162 (`RefusedWindow` workaround stays).
+- Known open in this build: none.
+
 ## Personal release 0.1.16 — 2026-12-05 (installed over 0.1.15)
 
 Owner: "1. Print and save to .PDF and reading it works well! 2. Yes, make it print in a private tab. 3. Merge to

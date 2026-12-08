@@ -9,11 +9,18 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-12-07 Horizon Shield 0.7.2 — uBlock filters refresh (in `main`; daily app at the next GeckoView update):** uBlock
+**2026-12-08 GeckoView 162.0 and daily 0.1.17** (installed over 0.1.16, profile kept;
+[docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261204170453** (Firefox 162,
+security advisory MFSA 2026-136: 61 high, 0 critical). Dependencies unchanged, engine prefs 26/26 at
+`FIREFOX-ANDROID_162_0_BUILD2`; no GeckoView API the app uses changed. The daily app also gets Horizon Shield 0.7.2
+(uBlock filters refresh below). The offline notices cite GeckoView's exact source revision (BUG-118). Phone suite
+293/293 with 33/33 audits, YouTube canary 5/5, fresh-profile self-traffic 0 unapproved.
+
+**2026-12-07 Horizon Shield 0.7.2 — uBlock filters refresh (in `main` and daily 0.1.17):** uBlock
 filters now at uAssets `a8a93908669f`. YouTube rules unchanged (49, only line numbers moved) and the compiled
 Shield engines are byte-identical, so blocking is the same; the version bump makes the phone take the new
-provenance. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5. The daily app stays on Shield 0.7.1 until
-the next GeckoView update's rebuild (owner decision).
+provenance. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5. Reached the daily app with the GeckoView 162
+rebuild, 0.1.17 (owner decision).
 BUG-115 is filed upstream as Mozilla Bug 2102464.
 
 **2026-12-05 daily 0.1.16** (installed over 0.1.15, profile kept; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md))
