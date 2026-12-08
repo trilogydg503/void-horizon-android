@@ -26,7 +26,7 @@ gaps remain separately documented.
 - Verification: automated PASS — the Android tag is refused (exit 1), the revision writes, `--check` current, host
   223/223. Phone: NOT RUN yet (the suite was stopped by Claude Code for low PC memory after the instrumentation
   finished; the debug profile was checked unchanged against the run's `before.json`).
-- Fixing commit(s): recorded in the next docs commit.
+- Fixing commit(s): `737fd9e` (branch `claude/gecko-162`).
 
 ### BUG-117 — PrintSelectionTest failed whenever an older print job was left in Android's spooler
 - Found 2026-12-05 by `PrintSelectionTest` (5/5 failed twice in a row) after the owner's own Print check in the

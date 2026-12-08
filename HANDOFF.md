@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-08 — Claude Code: GeckoView 162.0 bump and release 0.1.17 gates, paused** (owner: "There's a new engine
+  update out. so lets get it in and run the release gates"). Branch **`claude/gecko-162`** off `main` at `e02bc8d`:
+  **`5e1260a`** (bump to 162.0.20261204170453 + version 0.1.17/18) and **`737fd9e`** (BUG-118 fix). Not merged,
+  nothing pushed. PC-side gates all PASS; the full phone suite ran but its runner was **stopped by Claude Code for
+  low PC memory** during the audit stage (instrumentation had finished: 293 tests, 1 failure = BUG-118, now fixed).
+  Phone gates wait for the owner's go. Daily app still **0.1.16**. Open: BUG-118 (Fixed — awaiting verification);
+  next free **BUG-119**. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-07 end — owner: "merge only. wait until next Geckoveiw engine update".** `main` fast-forwarded to
   **`20d7c9a`** (Shield 0.7.2; latest implementation `092145e`), nothing pushed; work continues on `main`. Daily
   app stays **0.1.16 / Shield 0.7.1** until the next GeckoView bump, which rebuilds it with 0.7.2.
@@ -2527,6 +2535,27 @@ Previous milestones retained:
 
 ## 4. Verification
 
+- **2026-12-08, GeckoView 162.0 / 0.1.17** (branch `claude/gecko-162`; Pixel 9a, Android 17 / SDK 37, USB powered
+  73–76 %):
+  - **automated PASS:** `Get-GeckoRelease.ps1` exit 2 before the bump (162.0.20261204170453); MFSA 2026-136 (High:
+    61 high, 0 critical, none marked exploited); POM revision `9fa68de0…` = `FIREFOX-ANDROID_162_0_BUILD2` = git
+    `28eab01a…`, POM dependency set identical; `check_gecko_prefs.py --ref FIREFOX-ANDROID_162_0_BUILD2` **26/26**;
+    `api.txt` delta read (nothing used changed); AAR file list and manifest identical. lint 0 errors (28 warnings:
+    25 baseline + date-dependent "newer version" notices); JVM **191/191**; `npm test` **112/112**; host **223/223**;
+    `audit_release.py` PASS; licences 0 undeclared; notices current (exact revision, BUG-118). Release unsigned and
+    signed **CLEAN**, canary control OK. `Void-Horizon-0.1.17-arm64.apk` 219,418,510 bytes, SHA-256
+    `7b8dc2ba53ef105c8c6891e7b9e1b7641803380887a18a7fd4f2758546703e3b`, certificate unchanged; preflight
+    **PREFLIGHT_PASS_DEVICE_NOT_RUN** on `737fd9e`. `ubo-freshness.mjs`: uAssets moved to `f55aaaec744b`, YouTube
+    +0/−0 (not taken).
+  - **device FAIL → fixed:** `run_phone_suite.py --output logs\gecko162-full` (on `5e1260a`): instrumentation
+    finished **293 tests, 1 failure** (`LicencesTest#noticesNameEveryShippedLicenceWithItsText` → BUG-118). The runner
+    was then stopped by Claude Code for low PC memory (3.1 GB free), so its audits and summary did not run. Cleanup:
+    orphan Gradle daemon stopped, our debug/test packages force-stopped, our 10 `adb reverse` ports removed; no
+    interrupted-run marker or recovery copies in the debug app; the four protected profile files match the run's
+    `before.json` (no `--recover` needed).
+  - **NOT RUN (waiting for the owner's go):** full phone suite rerun with audits + `--restart-only`; YouTube canary;
+    fresh-profile self-traffic; daily install of 0.1.17 and launch check; Mozilla Bug 2102464 re-check on 162.
+
 - **2026-12-07 later, uBlock filters refresh / Shield 0.7.2** (branch `claude/ubo-refresh`; Pixel 9a, Android 17 /
   SDK 37, USB powered 93 %):
   - **automated PASS:** `update-ubo.ps1` (uAssets master `a8a93908669f…`, resources.json unchanged); `npm run
@@ -4646,6 +4675,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-08:** go to resume the phone gates for GeckoView 162 / 0.1.17 (Claude Code stopped the suite for low PC
+  memory and must not restart it unasked): full phone suite + restart check, YouTube canary, fresh-profile
+  self-traffic, then install 0.1.17 over the daily app. Closing other memory-heavy programs on the PC first helps.
+
 - **2026-12-07 later:** answered: merged only; no daily rebuild until the next GeckoView update. Nothing is
   pending with the owner.
 
@@ -5071,6 +5104,13 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-08:** after the owner's go, on `claude/gecko-162` (`737fd9e`): Device Check; check free PC memory (stop
+Gradle daemons first); `run_phone_suite.py --output logs\gecko162-full-2` (expect 293/293, 33/33 audits) and
+`--restart-only`; `Invoke-YouTubeCanary.ps1 -SkipBuild`; fresh-profile `Watch-UidSockets.ps1` (0 unapproved); then
+merge to `main`, install `logs\personal-release\Void-Horizon-0.1.17-arm64.apk` over the daily app (`adb install -r`;
+APK SHA-256 `7b8dc2ba…`, rebuild + re-sign + re-preflight if any source changes), launch check, PERSONAL-APK and
+README entries, BUG-118 to Verified/Closed with the suite evidence. Re-check Mozilla Bug 2102464 on 162.
 
 **2026-12-07 later:** at session start run `Get-GeckoRelease.ps1` and `ubo-freshness.mjs`. When a newer GeckoView
 appears: the Gecko bump routine (CLAUDE.md / AGENTS.md §10A), then the personal release 0.1.17 with it (it carries
