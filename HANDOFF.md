@@ -7,6 +7,14 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-15 — Claude Code: GeckoView 162.0.1 and daily 0.1.18 installed** (owner: "New engine update out. lets
+  get it in. run the gates. refresh the install kit on E: drive and the last thing, back up repo to D: drive").
+  Branch **`claude/gecko-162.0.1`** off `main` at `c6bb851`: **`b96a716`** (bump to 162.0.20261214154921 + version
+  0.1.18/19; latest implementation). Every gate PASS; 0.1.18 installed over the daily app, profile kept. `main`
+  fast-forwarded to the branch after the ensuing docs commit; nothing pushed. E: install kit: skipped (owner: it is
+  the desktop kit). Repo backed up to `D:\Void Horizon Android Backup\` after the docs commit. Open bugs: none;
+  next free **BUG-119**. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-08 later — Claude Code: daily 0.1.17 on GeckoView 162 installed** (owner: "go"). Phone gates all PASS
   on `737fd9e` (suite 293/293 + 33/33 audits, restart 1/1, canary 5/5, self-traffic 0 unapproved); 0.1.17 installed
   over the daily app, profile kept, launch check PASS. `claude/gecko-162` fast-forwarded into **`main`** after the
@@ -929,6 +937,12 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-15:** USB Pixel 9a, Android 17 / SDK 37, 80 %, USB powered. Debug app installed over by
+  `run_phone_suite.py` (GeckoView 162.0.1), profile unchanged; no `adb reverse` mappings left. Daily **0.1.18/19**
+  installed 16:34 (firstInstallTime 2026-10-23 15:42:09 unchanged), launched once and left in front, nothing
+  playing. Canary data cleared after the canary and the self-traffic watch. `ANDROID_SERIAL` set only in the
+  session shell.
+
 - **2026-12-08:** USB Pixel 9a, Android 17 / SDK 37, 73–76 %, USB powered. Debug app installed over by
   `run_phone_suite.py` (GeckoView 162), profile unchanged every run; no `adb reverse` mappings left. Daily
   **0.1.17/18** installed 11:41 (firstInstallTime 2026-10-23 15:42:09 unchanged), launched once and left in front,
@@ -1350,6 +1364,13 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-15, GeckoView 162.0.1 and 0.1.18 (`b96a716`):** catalog `geckoview = "162.0.20261214154921"`
+  (`gecko-bump-162.0.1.py`), notices pinned to git `ce6adfe3…`, ARCHITECTURE toolchain row and ENGINE-UPDATE-CHECK
+  version (`gecko-bump-162.0.1-docs.py`), version 0.1.18/19 (`release-0.1.18.py`). No code change. Firefox 162.0.1 =
+  MFSA 2026-142 (High, one layout fix). Delta: POM deps, `api.txt`, AAR manifest/proguard identical; `omni.ja` pref
+  defaults change only for WebRTC SDP parsing and old `setParameters`; OneCRL dump refreshed. Decision: E: install
+  kit skipped (owner answer "Skip E: entirely"; it is the desktop Electron kit).
 
 - **2026-12-05 later:** Print is offered in private tabs too (owner decision), still with no other apps' text
   actions there (`print-selection-private.py`). BUG-117: `PrintSelectionTest` ignores spooler jobs it did not
@@ -2546,6 +2567,25 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-15, GeckoView 162.0.1 / 0.1.18** (branch `claude/gecko-162.0.1`; Pixel 9a, Android 17 / SDK 37, USB
+  powered 80 %; details `docs/PERSONAL-APK.md`):
+  - **automated PASS:** `Get-GeckoRelease.ps1` exit 2 before the bump (162.0.20261214154921); MFSA 2026-142 (High:
+    CVE-2026-151049); POM revision `fdd738b6…` = `FIREFOX_162_0_1_BUILD1` = git `ce6adfe3…` (hg json-rev + GitHub);
+    `check_gecko_prefs.py --ref FIREFOX_162_0_1_BUILD1` **26/26**; lint 0 errors (26 warnings); JVM **191/191**;
+    `npm test` **112/112**; host **223/223**; canary tools 24/24; `audit_release.py` PASS; licences 0 undeclared;
+    notices current. Release unsigned and signed **CLEAN**, canary control OK. `Void-Horizon-0.1.18-arm64.apk`
+    219,479,950 bytes, SHA-256 `4d96ea5f4a983ab5ea342f3ad4fb8347958e0a87297d250f7278b5f88349aa10`, certificate
+    unchanged; preflight **PREFLIGHT_PASS_DEVICE_NOT_RUN** on `b96a716`. `ubo-freshness.mjs`: uAssets moved to
+    `be7916f5b3af`, YouTube +0/−0 (not taken); Ghostery 2.20.3 current.
+  - **device PASS (agent-observed):** `run_phone_suite.py --output logs\gecko1621-full` **293/293, 33/33 audits,
+    restart 1/1**, profile unchanged; YouTube canary **5/5 PASS** (`test-results/youtube-canary/2026-12-15_1625.json`,
+    row in `docs/YOUTUBE-CANARY.md`); fresh-profile self-traffic (canary, 60 s) **0 unapproved** after attributing
+    `199.232.145.91` to the approved Mozilla settings hosts via the phone's resolver, delta 17,107,821 B in / 169,331
+    B out, canary data cleared. Daily install: `adb install -r` Success, 0.1.18/19, firstInstallTime kept, installed
+    hash = candidate; launch 319 ms, Shield active (Strict, 210,375 rules, YouTube ads on), no crash, media session
+    inactive, PSS 327,905 KB.
+  - **NOT RUN:** owner checks on daily 0.1.18; Mozilla Bug 2102464 re-check on 162.0.1.
 
 - **2026-12-08, GeckoView 162.0 / 0.1.17** (branch `claude/gecko-162`; Pixel 9a, Android 17 / SDK 37, USB powered
   73–76 %):
@@ -4422,6 +4462,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-15:** no new bug. Open: none. Next free **BUG-119**. Upstream: Mozilla Bug 2102464 (BUG-115) not
+  re-checked on 162.0.1.
+
 - **2026-12-05 later:** BUG-117 (low, test tooling: print test vs. older spooler jobs) Verified/Closed, fix
   `beed352`. Open: none. Next free **BUG-118**.
 
@@ -4693,6 +4736,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-15:** on daily **0.1.18** (GeckoView 162.0.1): tabs and bookmarks still there; your usual sites; a
+  private tab; background playback (Audio is King — Gecko media changed with the engine). The 2026-12-08 later entry
+  below (0.1.17 checks) was never recorded as answered; 0.1.18 supersedes it.
 
 - **2026-12-08 later:** on daily **0.1.17** (GeckoView 162): tabs and bookmarks still there; your usual sites; a
   private tab; background playback (Audio is King — Gecko media changed with the engine). The entry below is
@@ -5127,6 +5174,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-15:** record the owner's checks on daily 0.1.18. Optional: re-check Mozilla Bug 2102464 on GeckoView
+162.0.1 with the BUG-115 demo recipe below (debug only; `RefusedWindow` stays unless a fix is verified on the phone).
+At session start keep running `Get-GeckoRelease.ps1` and `ubo-freshness.mjs`. Install-kit requests during Android
+work: the E: and F: kits are desktop-only (owner, 2026-11-24 and 2026-12-15); a D: backup follows the folder pattern
+in `D:\Void Horizon Android Backup\` (bundle + repo copy + RESTORE.txt).
 
 **2026-12-08 later:** record the owner's checks on daily 0.1.17. Optional: re-check Mozilla Bug 2102464 on GeckoView
 162 with the BUG-115 demo recipe below (debug only, workaround off temporarily; `RefusedWindow` stays unless a fix is
@@ -5772,6 +5825,11 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-12-15:** daily app: one install-over (`adb install -r`) and one cold launch, read through its own PID log
+  only; no screenshot, page input, data clear or uninstall. `pm clear` used on the throwaway canary package only.
+  Signing key used from its existing folder outside Git; nothing pushed. E: drive not touched. The D: backup copies
+  the repo (with `local.properties` and `logs\personal-release`, as the 2026-12-13 backup did) but not the signing key.
 
 - **2026-12-05:** only the debug app was driven (focused suite runs). `PrintSelectionTest` opens Android's print
   dialog, which defaults to the owner's saved network printer; the test never taps the dialog's Print and

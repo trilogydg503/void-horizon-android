@@ -9,6 +9,12 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-15 GeckoView 162.0.1 and daily 0.1.18** (installed over 0.1.17, profile kept;
+[docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261214154921** (Firefox
+162.0.1, security advisory MFSA 2026-142, impact High: one layout memory-safety fix). Dependencies and GeckoView API
+unchanged, engine prefs 26/26 at `FIREFOX_162_0_1_BUILD1`; no new engine network source. Phone suite 293/293 with
+33/33 audits, YouTube canary 5/5, fresh-profile self-traffic 0 unapproved. Horizon Shield stays 0.7.2.
+
 **2026-12-08 GeckoView 162.0 and daily 0.1.17** (installed over 0.1.16, profile kept;
 [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261204170453** (Firefox 162,
 security advisory MFSA 2026-136: 61 high, 0 critical). Dependencies unchanged, engine prefs 26/26 at

@@ -31,6 +31,49 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.18 — 2026-12-15 (installed over 0.1.17)
+
+Owner: "New engine update out. lets get it in. run the gates" (2026-12-15). Built from **`b96a716`** on branch
+`claude/gecko-162.0.1` (GeckoView bump + version, on top of `main` `c6bb851`), versionCode **19**, with the existing
+personal key. Adds since 0.1.17: GeckoView **162.0.1** (162.0.20261214154921; MFSA 2026-142, impact High:
+CVE-2026-151049, invalid pointer in Layout: Generated Content, Lists, and Counters). Horizon Shield 0.7.2 unchanged;
+uAssets master moved to `be7916f5b3af` with YouTube +0/−0, not taken.
+
+`logs/personal-release/Void-Horizon-0.1.18-arm64.apk`, **219,479,950 bytes** (0.1.17: 219,418,510; the GeckoView
+AAR grew 18,795 bytes, mostly `libxul.so`).
+SHA-256: `4d96ea5f4a983ab5ea342f3ad4fb8347958e0a87297d250f7278b5f88349aa10`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged, checked by
+preflight). R8 evidence: `logs/personal-release/r8-0.1.18/`.
+
+- Gecko bump routine: POM revision `fdd738b6…` = `FIREFOX_162_0_1_BUILD1` / `FIREFOX-ANDROID_162_0_1_BUILD1` = git
+  `ce6adfe3…` (hg json-rev and the GitHub tag agree). POM dependency set and `api.txt` identical to 162.0; AAR file
+  list, manifest and consumer `proguard.txt` identical. `omni.ja`: same 4,103 entries; pref defaults change only for
+  WebRTC SDP parsing and `media.peerconnection.allow_old_setParameters`; OneCRL dump refreshed; no Remote Settings
+  collection added. `check_gecko_prefs.py --ref FIREFOX_162_0_1_BUILD1` **26/26**.
+- `lintDebug testDebugUnitTest assembleDebug :app:assembleRelease :app:assembleCanary` PASS, **191 JVM**, lint 0
+  errors (26 warnings). Shield `npm test` **112/112** (incl. YouTube Layer 1). Host **223/223**. Canary tools 24/24.
+- `audit_release.py` PASS; licences **0 undeclared**; notices regenerated with `--gecko-tag
+  ce6adfe35a9021167733ceda961c17a59df8928b` (exact revision, BUG-118 rule) and `--check` current. Only the GeckoView
+  entry changed; APKs rebuilt afterwards and checked to carry the new notices.
+- Release APK, unsigned and signed, **CLEAN**; canary control found every probe marker.
+- Debug gate (`logs/gecko1621-full`): **293/293, 33/33 audits, restart 1/1**, debug profile unchanged.
+- `preflight-0.1.18.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `b96a716`.
+- Live YouTube canary on GeckoView 162.0.1 (`test-results/youtube-canary/2026-12-15_1625.json`): **5/5 PASS**.
+- Fresh-profile self-traffic (canary package, data cleared by the canary script, launch, 60 s): one endpoint the
+  watcher could not match, `199.232.145.91`; the phone's resolver maps both approved Mozilla settings hosts to it
+  (`mozilla.map.fastly.net`, checked again). Attributed: **0 unapproved**; also seen
+  `content-signature-2.cdn.mozilla.net` and `ublockorigin.github.io`. `Get-UidTraffic.ps1` delta 17,107,821 B in /
+  169,331 B out. Canary data cleared afterwards.
+- Before install: daily app in the background, launcher in front, its media session inactive, no started audio
+  player. `adb install -r` **Success**; 0.1.18/19, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK
+  SHA-256 equals the candidate.
+- Basic launch **device PASS (agent-observed)**: 319 ms cold start (`am start -W`); `Shield active` with the saved
+  Strict set (210,375 rules, YouTube ads on); media session inactive; no crash in the PID log
+  (`first-launch-0.1.18.txt`). One PSS sample: 327,905 KB. No screenshot and no page input.
+- **NOT RUN:** owner checks on daily 0.1.18 (tabs and bookmarks kept, usual sites, private tabs, background
+  playback); Mozilla Bug 2102464 re-check on GeckoView 162.0.1 (`RefusedWindow` workaround stays).
+- Known open in this build: none.
+
 ## Personal release 0.1.17 — 2026-12-08 (installed over 0.1.16)
 
 Owner: "merge only. wait until next Geckoveiw engine update" (2026-12-07), then "There's a new engine update out. so
