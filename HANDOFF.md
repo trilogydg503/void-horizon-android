@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-17 — Claude Code: D: backup** (owner: "run the backup script now"). `Backup-ToDDrive.ps1` from the
+  clean tree at **`826e428`** (`main`): **BACKUP OK**, `D:\Void Horizon Android Backup\2026-12-17-1112\`, bundle
+  verified with 16 branches/tags, 263 release files 4.9 GB with matching sizes, 5.1 GB total, 191.2 GB left on D:.
+  Run without `-IncludeKeys` (it needs the owner's password). The encrypted keys are in `2026-12-16-1723\signing-keys.7z`
+  (unchanged since then). This note's docs commit is the only commit not in that backup. Open bugs: none; next
+  free **BUG-120**.
+
 - **2026-12-16 — Claude Code: daily 0.1.18 installed on a second phone, `INSTALL.md` added** (owner: "install Void
   Horizon on my other device ... Pixel 10 which is plugged in now. I use the 9a for most media stuff. Make it clear
   on how to install it on my other devices for the future"). Branch `main`; no app code changed, latest
