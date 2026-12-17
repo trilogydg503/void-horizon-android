@@ -1298,6 +1298,14 @@ icons change.
 
 Changes to existing source go through Python patch scripts in `tools\patches\`.
 
+**Backup to D:** run `.\tools\backup\Backup-ToDDrive.ps1` from a clean tree. It creates
+`D:\Void Horizon Android Backup\<yyyy-MM-dd-HHmm>\` with a verified `git bundle --all`, a copy of
+the repository (with `.git`, `local.properties` and the released APKs in `logs\personal-release`,
+but without build outputs, caches, worktrees or other logs), and `RESTORE.txt`. It never deletes
+older backups and never copies the signing key. Back the key up separately, encrypted, as
+described in `docs/PERSONAL-APK.md`. The script refuses to run with uncommitted changes unless you
+pass `-AllowDirty`, and it stops if the drive is missing or short of space.
+
 ## Normal session restore
 
 Saved in `files/profile/session.json`, excluded from cloud backup and device
