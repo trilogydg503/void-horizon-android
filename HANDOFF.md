@@ -7,6 +7,20 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-16 — Claude Code: daily 0.1.18 installed on a second phone, `INSTALL.md` added** (owner: "install Void
+  Horizon on my other device ... Pixel 10 which is plugged in now. I use the 9a for most media stuff. Make it clear
+  on how to install it on my other devices for the future"). Branch `main`; no app code changed, latest
+  implementation still **`b96a716`**. Device Check: **Pixel 10, Android 17 / SDK 37, arm64-v8a**, USB powered, 100%,
+  the only device connected; no VOID HORIZON package was on it before. `adb install -r
+  logs\personal-release\Void-Horizon-0.1.18-arm64.apk` **Success** (fresh install, versionCode 19, firstInstallTime
+  2026-12-16 17:17:24); installed `base.apk` SHA-256 equals the 0.1.18 candidate (`4d96ea5f…aa10`). Launch **device
+  PASS (agent-observed)**: cold start 206 ms, log `Shield active` with the fresh-profile Balanced set (156,660 rules,
+  YouTube ads on), no crash (`logs\pixel10-first-launch-0.1.18.txt`, local only). No page loaded, nothing tapped.
+  The Pixel 9a daily app was not touched. **NOT RUN:** owner checks on the Pixel 10 (sites, background playback,
+  default-browser choice). New owner-facing guide **`INSTALL.md`** (Method A adb, Method B copy-and-tap, updates,
+  bookmarks, troubleshooting, install log); README and `docs/PERSONAL-APK.md` link to it. Open bugs: none; next
+  free **BUG-119**. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-15 — Claude Code: GeckoView 162.0.1 and daily 0.1.18 installed** (owner: "New engine update out. lets
   get it in. run the gates. refresh the install kit on E: drive and the last thing, back up repo to D: drive").
   Branch **`claude/gecko-162.0.1`** off `main` at `c6bb851`: **`b96a716`** (bump to 162.0.20261214154921 + version
@@ -936,6 +950,12 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-12-16:** USB **Pixel 10** (owner's main phone), Android 17 / SDK 37, arm64-v8a, 100 %, USB powered, the
+  only device connected. Daily **0.1.18/19** freshly installed 17:17 (no debug or canary app on it), launched once
+  and left in front, nothing playing. No `adb reverse` mappings. The **Pixel 9a** (media phone,
+  where the debug/canary test packages live) was not connected this session. Next session: check which phone is
+  plugged in before any test run; the phone suite and canary expect the 9a's debug/canary setup.
 
 - **2026-12-15:** USB Pixel 9a, Android 17 / SDK 37, 80 %, USB powered. Debug app installed over by
   `run_phone_suite.py` (GeckoView 162.0.1), profile unchanged; no `adb reverse` mappings left. Daily **0.1.18/19**

@@ -7,7 +7,13 @@ VOID HORIZON is a clear-web browser with built-in ad and tracker blocking,
 the desktop edition and from the I2P-only Void Browser (Android): no shared
 application IDs, profiles, signing keys or network settings.
 
+**Installing on another phone or tablet:** see [`INSTALL.md`](INSTALL.md) (USB/adb or
+copy-and-tap, updates, moving bookmarks, troubleshooting).
+
 ## Current state — browser and release preflight
+
+**2026-12-16 daily 0.1.18 on a second phone:** first install on a Pixel 10 (Android 17) from the same signed APK
+(hash matches; cold start, `Shield active`, no crash). New [`INSTALL.md`](INSTALL.md) for future devices.
 
 **2026-12-15 GeckoView 162.0.1 and daily 0.1.18** (installed over 0.1.17, profile kept;
 [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261214154921** (Firefox
