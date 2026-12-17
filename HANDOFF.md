@@ -20,6 +20,14 @@ milestone; commit it in a docs commit.
   default-browser choice). New owner-facing guide **`INSTALL.md`** (Method A adb, Method B copy-and-tap, updates,
   bookmarks, troubleshooting, install log); README and `docs/PERSONAL-APK.md` link to it. Open bugs: none; next
   free **BUG-119**. The ensuing docs commit leaves a clean tree.
+  **Later the same day — backup script** (owner: "run the backup script now. get it in"). No script existed (the
+  12-13 and 12-15 D: backups were hand-made), so **`afab375`** adds `tools\backup\Backup-ToDDrive.ps1` (same layout:
+  verified `git bundle --all`, repo copy with `.git`/`local.properties`/`logs\personal-release`, RESTORE.txt;
+  refuses a dirty tree, checks drive and space, deletes nothing, never copies the signing key) plus a README
+  note. Run from the clean tree at `afab375`: **BACKUP OK**, `D:\Void Horizon Android Backup\2026-12-16-1723\`,
+  bundle verified with 16 branches/tags (24 refs, identical to the 12-15 bundle), 263 release files 4.9 GB with
+  matching sizes, copy's HEAD = `afab375`, 5.1 GB total, 196.4 GB left on D:. This HANDOFF note's own docs
+  commit is the only commit not in that backup.
 
 - **2026-12-15 — Claude Code: GeckoView 162.0.1 and daily 0.1.18 installed** (owner: "New engine update out. lets
   get it in. run the gates. refresh the install kit on E: drive and the last thing, back up repo to D: drive").
