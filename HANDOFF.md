@@ -2633,7 +2633,8 @@ Previous milestones retained:
     B out, canary data cleared. Daily install: `adb install -r` Success, 0.1.18/19, firstInstallTime kept, installed
     hash = candidate; launch 319 ms, Shield active (Strict, 210,375 rules, YouTube ads on), no crash, media session
     inactive, PSS 327,905 KB.
-  - **NOT RUN:** owner checks on daily 0.1.18; Mozilla Bug 2102464 re-check on 162.0.1.
+  - Owner checks on daily 0.1.18: **owner-confirmed PASS** 2026-12-16 (Pixel 9a and Pixel 10).
+  - **NOT RUN:** Mozilla Bug 2102464 re-check on 162.0.1.
 
 - **2026-12-08, GeckoView 162.0 / 0.1.17** (branch `claude/gecko-162`; Pixel 9a, Android 17 / SDK 37, USB powered
   73–76 %):
@@ -4785,12 +4786,14 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-16:** done. Pixel 10 daily 0.1.18 **owner-confirmed PASS** ("Pixel 10 all working well"), and the
-  signing-key backup is done too; see §1.
+- **2026-12-16:** nothing pending. Daily 0.1.18 **owner-confirmed PASS** on both phones: Pixel 10 ("Pixel 10 all
+  working well") and Pixel 9a ("9a also all working well"). That answers the 2026-12-15 entry below and replaces the
+  unanswered 0.1.17 one. The signing-key backup is done; see §1.
 
-- **2026-12-15:** on daily **0.1.18** (GeckoView 162.0.1): tabs and bookmarks still there; your usual sites; a
-  private tab; background playback (Audio is King — Gecko media changed with the engine). The 2026-12-08 later entry
-  below (0.1.17 checks) was never recorded as answered; 0.1.18 supersedes it.
+- **2026-12-15 (answered 2026-12-16: owner-confirmed PASS):** on daily **0.1.18** (GeckoView 162.0.1): tabs and
+  bookmarks still there; your usual sites; a private tab; background playback (Audio is King — Gecko media changed
+  with the engine). The 2026-12-08 later entry below (0.1.17 checks) was never recorded as answered; 0.1.18
+  supersedes it.
 
 - **2026-12-08 later:** on daily **0.1.17** (GeckoView 162): tabs and bookmarks still there; your usual sites; a
   private tab; background playback (Audio is King — Gecko media changed with the engine). The entry below is
@@ -5226,7 +5229,8 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-12-15:** record the owner's checks on daily 0.1.18. Optional: re-check Mozilla Bug 2102464 on GeckoView
+**2026-12-15:** record the owner's checks on daily 0.1.18 (done 2026-12-16: owner-confirmed PASS on the Pixel 9a
+and Pixel 10). Optional: re-check Mozilla Bug 2102464 on GeckoView
 162.0.1 with the BUG-115 demo recipe below (debug only; `RefusedWindow` stays unless a fix is verified on the phone).
 At session start keep running `Get-GeckoRelease.ps1` and `ubo-freshness.mjs`. Install-kit requests during Android
 work: the E: and F: kits are desktop-only (owner, 2026-11-24 and 2026-12-15); a D: backup follows the folder pattern

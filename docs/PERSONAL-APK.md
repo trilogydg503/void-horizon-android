@@ -75,8 +75,10 @@ preflight). R8 evidence: `logs/personal-release/r8-0.1.18/`.
 - Basic launch **device PASS (agent-observed)**: 319 ms cold start (`am start -W`); `Shield active` with the saved
   Strict set (210,375 rules, YouTube ads on); media session inactive; no crash in the PID log
   (`first-launch-0.1.18.txt`). One PSS sample: 327,905 KB. No screenshot and no page input.
-- **NOT RUN:** owner checks on daily 0.1.18 (tabs and bookmarks kept, usual sites, private tabs, background
-  playback); Mozilla Bug 2102464 re-check on GeckoView 162.0.1 (`RefusedWindow` workaround stays).
+- Owner checks on daily 0.1.18 (tabs and bookmarks kept, usual sites, private tabs, background playback):
+  **owner-confirmed PASS** 2026-12-16 on the Pixel 9a ("9a also all working well"). The Pixel 10 fresh install
+  was also owner-confirmed the same day.
+- **NOT RUN:** Mozilla Bug 2102464 re-check on GeckoView 162.0.1 (`RefusedWindow` workaround stays).
 - Known open in this build: none.
 
 ## Personal release 0.1.17 — 2026-12-08 (installed over 0.1.16)
