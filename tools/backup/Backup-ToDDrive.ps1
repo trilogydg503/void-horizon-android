@@ -10,23 +10,35 @@
       RESTORE.txt                   how to restore, and what is NOT in the backup
 
     Left out: build outputs, .gradle, .kotlin, node_modules, .claude worktree folders (their
-    branches are in the bundle), test-results and the rest of logs\. The signing key is never
-    copied. Nothing is deleted: older backup folders stay as they are.
+    branches are in the bundle), test-results and the rest of logs\. The signing keys are
+    added only with -IncludeKeys, as a password-protected 7-Zip archive made by
+    Backup-SigningKeys.ps1 (you type the password; it is never stored). Nothing is deleted:
+    older backup folders stay as they are.
 
     Refuses to run with uncommitted changes (they would be missing from the bundle) unless
     -AllowDirty is given. Owner rules: no here-strings; run from any folder.
 
 .EXAMPLE
     .\tools\backup\Backup-ToDDrive.ps1
+.EXAMPLE
+    .\tools\backup\Backup-ToDDrive.ps1 -IncludeKeys
 #>
 [CmdletBinding()]
 param(
     [string]$Destination = 'D:\Void Horizon Android Backup',
-    [switch]$AllowDirty
+    [switch]$AllowDirty,
+    [switch]$IncludeKeys
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+$keysScript = Join-Path $PSScriptRoot 'Backup-SigningKeys.ps1'
+if ($IncludeKeys) {
+    # Fail before the 5 GB copy, not after it.
+    if (-not (Test-Path -LiteralPath $keysScript)) { throw "Missing $keysScript" }
+    if ([Console]::IsInputRedirected) { throw '-IncludeKeys asks for a password. Run it yourself in a normal PowerShell window.' }
+}
 
 function Invoke-Git {
     param([Parameter(Mandatory)][string[]]$GitArgs)
@@ -190,3 +202,9 @@ Write-Host ('  Bundle:   verified, {0} branches/tags, {1:N1} MB' -f $bundleHeads
 Write-Host ('  Releases: {0} files, {1:N1} GB, sizes match' -f $releaseFiles, ($releaseBytes / 1GB))
 Write-Host ('  Total:    {0:N1} GB; {1:N1} GB left on {2}' -f ($total / 1GB), ((Get-PSDrive -Name $qualifier.TrimEnd(':')).Free / 1GB), $qualifier)
 if ($dirty.Count -gt 0) { Write-Host "  NOTE: run with -AllowDirty; $($dirty.Count) uncommitted change(s) are only in repo\, not in the bundle." }
+if ($IncludeKeys) {
+    Write-Host ''
+    & $keysScript -Target $target
+} else {
+    Write-Host '  Signing keys: not included (add them with .\tools\backup\Backup-SigningKeys.ps1).'
+}

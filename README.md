@@ -1302,9 +1302,18 @@ Changes to existing source go through Python patch scripts in `tools\patches\`.
 `D:\Void Horizon Android Backup\<yyyy-MM-dd-HHmm>\` with a verified `git bundle --all`, a copy of
 the repository (with `.git`, `local.properties` and the released APKs in `logs\personal-release`,
 but without build outputs, caches, worktrees or other logs), and `RESTORE.txt`. It never deletes
-older backups and never copies the signing key. Back the key up separately, encrypted, as
-described in `docs/PERSONAL-APK.md`. The script refuses to run with uncommitted changes unless you
-pass `-AllowDirty`, and it stops if the drive is missing or short of space.
+older backups. The script refuses to run with uncommitted changes unless you pass `-AllowDirty`,
+and it stops if the drive is missing or short of space.
+
+**Signing keys in the backup (encrypted):** add `-IncludeKeys`, or run
+`.\tools\backup\Backup-SigningKeys.ps1` on its own to add them to the newest backup folder. It
+creates `signing-keys.7z` (7-Zip AES-256, file names encrypted too) with the release key, its
+generated password file and the debug keystore. Restoring means extracting it into `%USERPROFILE%`.
+You type the archive password into 7-Zip's own prompt: twice to create, once more to test. It is
+never stored or passed as a parameter. Run it yourself in a normal PowerShell window; it refuses
+to run without a real console. **If you lose the password, the archive can't be opened.** Keep the
+password in a password manager or on paper, not on D: or in a file on this PC. Needs 7-Zip
+installed in Program Files.
 
 ## Normal session restore
 

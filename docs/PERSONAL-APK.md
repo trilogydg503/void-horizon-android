@@ -23,6 +23,9 @@ The signing helper generates a unique key once and reuses it. It keeps the key a
 generated password outside Git, with an owner-only directory ACL. Keep an encrypted
 offline backup of that whole directory: losing the key prevents installing compatible
 updates over the existing app. Never commit it or share it with the APK.
+`.\tools\backup\Backup-SigningKeys.ps1` (since 2026-12-16) makes that encrypted copy as
+`signing-keys.7z` in the newest `D:\Void Horizon Android Backup\` folder, protected by a password
+you choose and type yourself (see README, "Backup to D:").
 
 Transfer only the APK to another device, open it and follow Android's installation
 prompt. Android may require you to allow installations from the app opening that file.

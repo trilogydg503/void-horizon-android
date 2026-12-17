@@ -28,6 +28,17 @@ milestone; commit it in a docs commit.
   bundle verified with 16 branches/tags (24 refs, identical to the 12-15 bundle), 263 release files 4.9 GB with
   matching sizes, copy's HEAD = `afab375`, 5.1 GB total, 196.4 GB left on D:. This HANDOFF note's own docs
   commit is the only commit not in that backup.
+  **Then — encrypted keys** (owner: "how do I get that encrypted so we can include the keys in the backup"). New
+  `tools\backup\Backup-SigningKeys.ps1`: `signing-keys.7z` (7-Zip 25.01, AES-256, `-mhe=on`) holding
+  `.void-horizon-android-signing\{void-horizon-android.p12,credentials.json}` and `.android\debug.keystore`
+  (paths relative to `%USERPROFILE%`). It goes into the newest backup folder (or `-Target`). The owner types the
+  password into 7-Zip's own prompt; it is never a parameter or stored. Creating asks twice, then `7z t` asks once
+  more; a failure deletes the new archive. The SHA-256 and restore steps are appended to RESTORE.txt. It refuses
+  without a real console. `Backup-ToDDrive.ps1 -IncludeKeys` calls it (patch `tools\patches\backup-include-keys.py`,
+  idempotent; the refusal happens before the 5 GB copy). Checked by Claude Code: both scripts parse; both refuse
+  in a non-interactive shell (no folder created); 7-Zip switches tested on a dummy file in the scratchpad
+  (wrong password can't even list names; `-p` with no value prompts and makes no archive without input).
+  **NOT RUN with the real keys:** that needs the owner's password (see §6).
 
 - **2026-12-15 — Claude Code: GeckoView 162.0.1 and daily 0.1.18 installed** (owner: "New engine update out. lets
   get it in. run the gates. refresh the install kit on E: drive and the last thing, back up repo to D: drive").
@@ -4764,6 +4775,11 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-16:** (a) Run `.\tools\backup\Backup-SigningKeys.ps1` in your own PowerShell window. It adds the
+  encrypted keys to `D:\Void Horizon Android Backup\2026-12-16-1723\`. Choose a strong password and keep it off D:.
+  Then tell the agent the result line (`SIGNING KEYS BACKED UP` plus the archive SHA-256; never the password).
+  (b) Owner checks on the Pixel 10's daily 0.1.18: sites, background playback, default browser.
 
 - **2026-12-15:** on daily **0.1.18** (GeckoView 162.0.1): tabs and bookmarks still there; your usual sites; a
   private tab; background playback (Audio is King — Gecko media changed with the engine). The 2026-12-08 later entry
