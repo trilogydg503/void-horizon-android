@@ -43,6 +43,11 @@ milestone; commit it in a docs commit.
   was deleted by design; nothing changed in the backup folder. Fixed by `tools\patches\backup-keys-test-prompt.py`
   (test without `-p`; corrected "asks twice" wording: 7-Zip asks once to create, once to test). Fixed — awaiting
   verification by the owner's re-run. Next free **BUG-120**.
+  **Keys backed up (owner run, after `ff66976`):** `D:\Void Horizon Android Backup\2026-12-16-1723\signing-keys.7z`,
+  7,023 bytes, 3 files (7,045 bytes: release `.p12`, `credentials.json`, `debug.keystore`), SHA-256
+  `a04bfcd4ab5f7ae00f38ed0af35970945e8e0e8ab4a3a07baa1223d57186ff51` (matches its RESTORE.txt line). The 7-Zip test
+  passed with the owner's second entry; a wrong password exits 2 without listing names. **BUG-119
+  Verified/Closed.** Open bugs: none. The password is the owner's alone and appears nowhere in the repo or on D:.
 
 - **2026-12-15 — Claude Code: GeckoView 162.0.1 and daily 0.1.18 installed** (owner: "New engine update out. lets
   get it in. run the gates. refresh the install kit on E: drive and the last thing, back up repo to D: drive").
@@ -4780,10 +4785,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-16:** (a) Run `.\tools\backup\Backup-SigningKeys.ps1` in your own PowerShell window. It adds the
-  encrypted keys to `D:\Void Horizon Android Backup\2026-12-16-1723\`. Choose a strong password and keep it off D:.
-  Then tell the agent the result line (`SIGNING KEYS BACKED UP` plus the archive SHA-256; never the password).
-  (b) Owner checks on the Pixel 10's daily 0.1.18: sites, background playback, default browser.
+- **2026-12-16:** Owner checks on the Pixel 10's daily 0.1.18: sites, background playback, default browser.
+  (The signing-key backup gate from the same day is done; see §1.)
 
 - **2026-12-15:** on daily **0.1.18** (GeckoView 162.0.1): tabs and bookmarks still there; your usual sites; a
   private tab; background playback (Audio is King — Gecko media changed with the engine). The 2026-12-08 later entry
