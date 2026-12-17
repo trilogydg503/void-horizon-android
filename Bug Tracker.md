@@ -1,11 +1,29 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-119`
+**Next free ID:** `BUG-120`
 
-**Open:** none. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
+**Open:** BUG-119 (backup tooling, Fixed — awaiting verification by the owner's run). BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
 (owner). BUG-115's engine bug stays upstream: Mozilla Bug 2102464 (filed 2026-12-07). Engine/upstream
 gaps remain separately documented.
+
+### BUG-119 — Signing-key backup test step never asked for the password and always failed
+- Found 2026-12-16 by the owner on the first real run of `tools\backup\Backup-SigningKeys.ps1`: "its only letting
+  me enter the pw one time and goes straight to the error"; low (backup tooling; the script deleted the new
+  archive as designed, so nothing was lost or left half-done, and the keys and the backup folder were untouched).
+- Device/build: none (PC tooling); Windows PowerShell 5.1 console, 7-Zip 25.01, commit `894dd41`.
+- Status: **Fixed — awaiting verification** (the owner's next run with the real keys).
+- Repro: run the script, type a password at 7-Zip's create prompt.
+- Expected: a second password prompt for the test, then `SIGNING KEYS BACKED UP`.
+- Actual: no test prompt; `Cannot open encrypted archive. Wrong password?`, `Test failed (exit 2)`, archive deleted.
+- Root cause: `7z t -p` with no value means an **empty** password; only `7z a` treats a bare `-p` as "ask". Also,
+  `7z a -p` asks only once (no confirm prompt), so the script's "asks twice when creating" text was wrong.
+  Reproduced with a dummy archive in the scratchpad: `t -p` fails without asking; `t` without `-p` asks and passes
+  with the right password.
+- Fix (`tools/patches/backup-keys-test-prompt.py`): the test call drops `-p`, so 7-Zip asks, and that entry is
+  the typo check for the single create prompt. The help text, the on-screen text and the README wording are corrected.
+- Verification: patch applied twice (the second run changes nothing); script parses; dummy archive check as above.
+  Real-key run: NOT RUN (owner).
 
 ### BUG-118 — Notices generator accepted an Android-only Gecko tag that the app's licence test rejects
 - Found 2026-12-08 by the full phone suite on the GeckoView 162.0 bump (`logs/gecko162-full`: 293 tests, 1

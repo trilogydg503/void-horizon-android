@@ -39,6 +39,10 @@ milestone; commit it in a docs commit.
   in a non-interactive shell (no folder created); 7-Zip switches tested on a dummy file in the scratchpad
   (wrong password can't even list names; `-p` with no value prompts and makes no archive without input).
   **NOT RUN with the real keys:** that needs the owner's password (see §6).
+  **BUG-119:** the owner's first run failed at the test step (`7z t -p` = empty password, no prompt). The archive
+  was deleted by design; nothing changed in the backup folder. Fixed by `tools\patches\backup-keys-test-prompt.py`
+  (test without `-p`; corrected "asks twice" wording: 7-Zip asks once to create, once to test). Fixed — awaiting
+  verification by the owner's re-run. Next free **BUG-120**.
 
 - **2026-12-15 — Claude Code: GeckoView 162.0.1 and daily 0.1.18 installed** (owner: "New engine update out. lets
   get it in. run the gates. refresh the install kit on E: drive and the last thing, back up repo to D: drive").

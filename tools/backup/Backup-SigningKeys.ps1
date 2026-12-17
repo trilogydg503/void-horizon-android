@@ -14,8 +14,9 @@
     The password is typed into 7-Zip's own prompt in YOUR PowerShell window. It is never a
     parameter, never stored, never written to a file or the command history, and an agent
     can't run this script for you (it refuses when input is not a real console). 7-Zip asks
-    for it twice when creating, and the script then asks once more to test the archive. If
-    that test fails, the new archive is deleted and nothing else changes.
+    for it once when creating (it has no confirm prompt), then once more when the script
+    tests the archive; that second entry is the typo check. If the test fails, the new
+    archive is deleted and nothing else changes.
 
     Forgetting the password makes this archive useless. Keep the password somewhere
     other than D: and this PC: a password manager, or written down and kept somewhere safe.
@@ -87,7 +88,7 @@ foreach ($rel in $files) { Write-Host "  %USERPROFILE%\$rel" }
 Write-Host ''
 Write-Host 'Pick a strong password: at least 5-6 random words, or 20+ characters.'
 Write-Host 'Save it in a password manager or on paper, NOT on D: and not in a file on this PC.'
-Write-Host '7-Zip will ask for it twice. Nothing is shown while you type.'
+Write-Host 'You type it twice: once to create the archive, once to test it. Nothing is shown while you type.'
 Write-Host ''
 
 # --- 1. Create (7-Zip prompts for the password; -p with no value) ------------------------------
@@ -106,8 +107,10 @@ if ($addExit -ne 0) {
 
 # --- 2. Test: proves the password can be typed again and the data is intact --------------------
 Write-Host ''
-Write-Host 'Now type the same password once more to test the archive.'
-& $sevenZip t -p -- $archive
+Write-Host 'Now type the same password again to test the archive (this catches a typo).'
+# No -p here: for 't' a bare -p means an EMPTY password (only 'a' prompts on it).
+# Without -p, 7-Zip asks for the password when it opens the encrypted header.
+& $sevenZip t -- $archive
 $testExit = $LASTEXITCODE
 if ($testExit -ne 0) {
     Remove-Item -LiteralPath $archive -Force
