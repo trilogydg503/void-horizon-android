@@ -16,8 +16,8 @@ milestone; commit it in a docs commit.
   2026-12-16 17:17:24); installed `base.apk` SHA-256 equals the 0.1.18 candidate (`4d96ea5f…aa10`). Launch **device
   PASS (agent-observed)**: cold start 206 ms, log `Shield active` with the fresh-profile Balanced set (156,660 rules,
   YouTube ads on), no crash (`logs\pixel10-first-launch-0.1.18.txt`, local only). No page loaded, nothing tapped.
-  The Pixel 9a daily app was not touched. **NOT RUN:** owner checks on the Pixel 10 (sites, background playback,
-  default-browser choice). New owner-facing guide **`INSTALL.md`** (Method A adb, Method B copy-and-tap, updates,
+  The Pixel 9a daily app was not touched. Owner checks on the Pixel 10 (sites, background playback,
+  default-browser choice): **owner-confirmed PASS** later that day ("Pixel 10 all working well"). New owner-facing guide **`INSTALL.md`** (Method A adb, Method B copy-and-tap, updates,
   bookmarks, troubleshooting, install log); README and `docs/PERSONAL-APK.md` link to it. Open bugs: none; next
   free **BUG-119**. The ensuing docs commit leaves a clean tree.
   **Later the same day — backup script** (owner: "run the backup script now. get it in"). No script existed (the
@@ -4785,8 +4785,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-16:** Owner checks on the Pixel 10's daily 0.1.18: sites, background playback, default browser.
-  (The signing-key backup gate from the same day is done; see §1.)
+- **2026-12-16:** done. Pixel 10 daily 0.1.18 **owner-confirmed PASS** ("Pixel 10 all working well"), and the
+  signing-key backup is done too; see §1.
 
 - **2026-12-15:** on daily **0.1.18** (GeckoView 162.0.1): tabs and bookmarks still there; your usual sites; a
   private tab; background playback (Audio is King — Gecko media changed with the engine). The 2026-12-08 later entry

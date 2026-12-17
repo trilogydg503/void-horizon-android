@@ -13,7 +13,8 @@ copy-and-tap, updates, moving bookmarks, troubleshooting).
 ## Current state — browser and release preflight
 
 **2026-12-16 daily 0.1.18 on a second phone:** first install on a Pixel 10 (Android 17) from the same signed APK
-(hash matches; cold start, `Shield active`, no crash). New [`INSTALL.md`](INSTALL.md) for future devices.
+(hash matches; cold start, `Shield active`, no crash). **Owner-confirmed PASS** on the Pixel 10 ("all working
+well"). New [`INSTALL.md`](INSTALL.md) for future devices.
 
 **2026-12-15 GeckoView 162.0.1 and daily 0.1.18** (installed over 0.1.17, profile kept;
 [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261214154921** (Firefox
