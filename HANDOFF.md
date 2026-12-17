@@ -13,6 +13,10 @@ milestone; commit it in a docs commit.
   Run without `-IncludeKeys` (it needs the owner's password). The encrypted keys are in `2026-12-16-1723\signing-keys.7z`
   (unchanged since then). This note's docs commit is the only commit not in that backup. Open bugs: none; next
   free **BUG-120**.
+  **Then** (owner: "merge to main and wait for the next engine update"): nothing to merge; every branch is already
+  in `main` (`git branch --no-merged main` is empty). `Get-GeckoRelease.ps1`: pinned 162.0.20261214154921 = latest,
+  up to date. **Holding until the next GeckoView release**; then run the Gecko bump routine (AGENTS.md §10A) and
+  rebuild the daily app for **both phones** (Pixel 9a and Pixel 10; `INSTALL.md`).
 
 - **2026-12-16 — Claude Code: daily 0.1.18 installed on a second phone, `INSTALL.md` added** (owner: "install Void
   Horizon on my other device ... Pixel 10 which is plugged in now. I use the 9a for most media stuff. Make it clear
