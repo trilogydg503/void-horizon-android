@@ -133,6 +133,15 @@ class SourceBundleTest(unittest.TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 project_name(name)
 
+    def test_every_tracked_project_path_is_reviewed(self):
+        """BUG-120: a new root document must be reviewed in here, not discovered by a release preflight."""
+        listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True).stdout
+        names = [n for n in listed.decode("utf-8").split("\0") if n]
+        self.assertIn("README.md", names)
+        for name in names:
+            with self.subTest(name=name):
+                project_name(name)
+
     def test_archive_case_collision_is_rejected(self):
         stream = io.BytesIO()
         with zipfile.ZipFile(stream, "w") as archive:

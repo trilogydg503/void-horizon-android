@@ -1,11 +1,26 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-120`
+**Next free ID:** `BUG-121`
 
-**Open:** none. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
+**Open:** none. BUG-120 (release tooling) Verified/Closed 2026-12-21. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
 (owner). BUG-115's engine bug stays upstream: Mozilla Bug 2102464 (filed 2026-12-07). Engine/upstream
 gaps remain separately documented.
+
+### BUG-120 — Release preflight refused every commit after INSTALL.md was added
+- Found 2026-12-21 by the 0.1.19 release gate; low (release tooling only; no app change, nothing shipped wrongly).
+- Device/build: none (PC tooling); candidate `Void-Horizon-0.1.19-arm64.apk`, source `c8c967f`.
+- Status: **Verified/Closed** 2026-12-21 (tooling defect, no phone behavior).
+- Repro: run `candidate_preflight.py` with `--ref` at any commit since `ffa2cd7`.
+- Expected: `PREFLIGHT_PASS_DEVICE_NOT_RUN` for a good candidate.
+- Actual: `FAIL candidate preflight: Unreviewed project root path`, no report written.
+- Root cause: `ROOT_FILES` in `tools/release/source_bundle.py` lists the reviewed root files, and `INSTALL.md`
+  (added 2026-12-16 in `ffa2cd7`, after the 0.1.18 preflight) was never added. No test compared that list with the
+  repository's real tracked files.
+- Fix (`tools/patches/BUG-120.py`): `INSTALL.md` read (how-to only, no secrets or serials) and added to the list; new
+  host test `test_every_tracked_project_path_is_reviewed` runs the same check on every tracked path.
+- Verification: automated PASS — patch applied twice (second run changes nothing), host **224/224**, and the same
+  preflight command on the same APK and commit now reports `PREFLIGHT_PASS_DEVICE_NOT_RUN`.
 
 ### BUG-119 — Signing-key backup test step never asked for the password and always failed
 - Found 2026-12-16 by the owner on the first real run of `tools\backup\Backup-SigningKeys.ps1`: "its only letting
