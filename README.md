@@ -12,6 +12,12 @@ copy-and-tap, updates, moving bookmarks, troubleshooting).
 
 ## Current state — browser and release preflight
 
+**2026-12-21 GeckoView 162.0.2** (debug app and a signed 0.1.19 candidate; the daily app is still 0.1.18;
+[docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261218144139** (Firefox 162.0.2,
+a stability release, no security advisory listed for it). Its Android audio backend changed, so 0.1.19 waits for the
+owner's audio check. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5, fresh-profile self-traffic 0
+unapproved. Horizon Shield stays 0.7.2.
+
 **2026-12-16 daily 0.1.18 on a second phone:** first install on a Pixel 10 (Android 17) from the same signed APK
 (hash matches; cold start, `Shield active`, no crash). Daily 0.1.18 is **owner-confirmed PASS** on both the Pixel
 10 and the Pixel 9a ("all working well"). New [`INSTALL.md`](INSTALL.md) for future devices.

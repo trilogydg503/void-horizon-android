@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-21 — Claude Code: GeckoView 162.0.2 bump, 0.1.19 candidate gates PASS, waiting for the owner's audio
+  check** (owner: "there's an engine update out. lets get updated and run the gates"). Branch
+  **`claude/gecko-162.0.2`** off `main` at `713ca93`: **`c8c967f`** (bump to 162.0.20261218144139 + version 0.1.19/20;
+  latest app implementation), **`5e2b9db`** (BUG-120, release preflight), then the BUG-121 test-tooling fix. **Not
+  merged, nothing pushed.** Daily app still **0.1.18** on both phones; the debug app on the Pixel 9a is 0.1.19-debug.
+  Open bugs: none; next free **BUG-122**. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-17 — Claude Code: D: backup** (owner: "run the backup script now"). `Backup-ToDDrive.ps1` from the
   clean tree at **`826e428`** (`main`): **BACKUP OK**, `D:\Void Horizon Android Backup\2026-12-17-1112\`, bundle
   verified with 16 branches/tags, 263 release files 4.9 GB with matching sizes, 5.1 GB total, 191.2 GB left on D:.
@@ -990,6 +997,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-21:** USB **Pixel 9a**, Android 17 / SDK 37, 80 %, USB powered, the only device connected. Debug app
+  installed over by `run_phone_suite.py` (0.1.19-debug, GeckoView 162.0.2), profile unchanged; no `adb reverse`
+  mappings left; canary data cleared; launcher in front. Daily app not touched (0.1.18/19). Pixel 10 not connected.
+
 - **2026-12-16:** USB **Pixel 10** (owner's main phone), Android 17 / SDK 37, arm64-v8a, 100 %, USB powered, the
   only device connected. Daily **0.1.18/19** freshly installed 17:17 (no debug or canary app on it), launched once
   and left in front, nothing playing. No `adb reverse` mappings. The **Pixel 9a** (media phone,
@@ -1423,6 +1434,12 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-21, GeckoView 162.0.2 and 0.1.19 candidate:** catalog pin, notices (git `240969af…`), ARCHITECTURE row,
+  ENGINE-UPDATE-CHECK version and version 0.1.19/20 (`gecko-bump-162.0.2.py`, `-docs.py`, `release-0.1.19.py`). No app
+  code change. The engine's cubeb AAudio backend changed (Bug 2099037), hence the owner audio check before install.
+  BUG-120: `INSTALL.md` added to the reviewed root files plus a test over all tracked paths. BUG-121: a YouTube hide
+  case may name its list's exact replacement rule (EasyList `e006d4e4e9c8`); never accepted for the bundled set.
 
 - **2026-12-15, GeckoView 162.0.1 and 0.1.18 (`b96a716`):** catalog `geckoview = "162.0.20261214154921"`
   (`gecko-bump-162.0.1.py`), notices pinned to git `ce6adfe3…`, ARCHITECTURE toolchain row and ENGINE-UPDATE-CHECK
@@ -2626,6 +2643,18 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-21, GeckoView 162.0.2 / 0.1.19 candidate** (branch `claude/gecko-162.0.2`; Pixel 9a, Android 17 / SDK 37;
+  details `docs/PERSONAL-APK.md`, raw output `logs\gecko1622\`):
+  - **automated PASS:** prefs **26/26** at `FIREFOX_162_0_2_BUILD1`; lint 0 errors (28 warnings); JVM **191/191**;
+    host **224/224**; canary tools 24/24; `npm test` **113/113** on EasyList 202612220135 (111/112 before BUG-121);
+    `audit_release.py`; notices current; unsigned and signed release **CLEAN**; preflight
+    **PREFLIGHT_PASS_DEVICE_NOT_RUN** on `c8c967f`. APK SHA-256
+    `6a83c416f305fc2502f68da2fcee71f6dcee69bf9a5fdf881e573e53aaf9c192`, certificate unchanged.
+  - **device PASS (agent-observed):** `run_phone_suite.py --output logs\gecko1622-full` **293/293, 33/33 audits,
+    restart 1/1**, profile unchanged; YouTube canary **5/5 PASS**; fresh-profile self-traffic (canary, 60 s) **0
+    unapproved** after attributing `199.232.145.91` to the approved Mozilla settings hosts via the phone's resolver.
+  - **NOT RUN:** owner audio check; 0.1.19 install and launch on either phone; Mozilla Bug 2102464 re-check.
 
 - **2026-12-15, GeckoView 162.0.1 / 0.1.18** (branch `claude/gecko-162.0.1`; Pixel 9a, Android 17 / SDK 37, USB
   powered 80 %; details `docs/PERSONAL-APK.md`):
@@ -4797,6 +4826,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-21:** audio check in **Void Horizon Debug** on the Pixel 9a (GeckoView 162.0.2): sound is clean and in
+  sync, keeps playing with the screen off and in the background, stops when stopped, Bluetooth/headphone switch if
+  used. Then the owner's go to install 0.1.19 over the daily app on the Pixel 9a and, when plugged in, the Pixel 10.
+
 - **2026-12-16:** nothing pending. Daily 0.1.18 **owner-confirmed PASS** on both phones: Pixel 10 ("Pixel 10 all
   working well") and Pixel 9a ("9a also all working well"). That answers the 2026-12-15 entry below and replaces the
   unanswered 0.1.17 one. The signing-key backup is done; see §1.
@@ -5239,6 +5272,11 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-21:** after the owner's audio PASS and go, install `logs\personal-release\Void-Horizon-0.1.19-arm64.apk` with
+`adb install -r` on the Pixel 9a (daily app idle; keep firstInstallTime, compare the installed hash, launch check),
+then the Pixel 10; update the INSTALL.md log and PERSONAL-APK; merge the branch into `main` when the owner asks. An
+audio regression goes to Bug Tracker and `c8c967f` is reverted with `git revert`.
 
 **2026-12-15:** record the owner's checks on daily 0.1.18 (done 2026-12-16: owner-confirmed PASS on the Pixel 9a
 and Pixel 10). Optional: re-check Mozilla Bug 2102464 on GeckoView

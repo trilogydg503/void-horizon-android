@@ -1,11 +1,29 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-121`
+**Next free ID:** `BUG-122`
 
-**Open:** none. BUG-120 (release tooling) Verified/Closed 2026-12-21. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
+**Open:** none. BUG-120 (release tooling) and BUG-121 (test tooling) Verified/Closed 2026-12-21. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
 (owner). BUG-115's engine bug stays upstream: Mozilla Bug 2102464 (filed 2026-12-07). Engine/upstream
 gaps remain separately documented.
+
+### BUG-121 — YouTube Layer 1 reported lost coverage when EasyList improved a hiding rule
+- Found 2026-12-21 when the canary refreshed the list cache (EasyList 202612220135); low (test tooling; ads stayed
+  hidden, no app change). `npm test` passed earlier the same day on the older cached lists, then failed 111/112.
+- Device/build: PC check; the canary ran on Pixel 9a / Android 17 / SDK 37, GeckoView 162.0.20261218144139.
+- Status: **Verified/Closed** 2026-12-21 (automated PASS; live canary on the same lists 5/5).
+- Repro: `Update-ListCache.ps1`, then `npm test` in `tools\shield`.
+- Expected: a rule replaced by an equal or stronger one for the same slot is not reported as lost.
+- Actual: `FAIL hide-rich-item-ad-slot: lost coverage`.
+- Root cause: EasyList commit `e006d4e4e9c8` (2026-12-17, #26575) replaced
+  `m.youtube.com##ytm-rich-item-renderer > ad-slot-renderer` with
+  `m.youtube.com##ytm-rich-item-renderer:has(> ad-slot-renderer)`, which hides the whole grid item instead of leaving
+  an empty spot. The check compared the old selector text only.
+- Fix (`tools/patches/BUG-121.py`): a hide case may name one exact `replacement` line. It counts only when it is in
+  the named list and the engine applies it, is printed as a note, and never satisfies the bundled set.
+- Verification: automated PASS — `npm test` **113/113** (cached 34/34 with the note, bundled 34/34); the new test
+  proves that removing both rules still fails and that the bundled set still needs the recorded rule.
+- Note: the app's bundled EasyList (202612011647) keeps the old rule; the app gets the new one by its list update.
 
 ### BUG-120 — Release preflight refused every commit after INSTALL.md was added
 - Found 2026-12-21 by the 0.1.19 release gate; low (release tooling only; no app change, nothing shipped wrongly).

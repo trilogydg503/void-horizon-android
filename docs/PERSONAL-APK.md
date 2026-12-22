@@ -36,6 +36,39 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
+## Personal release 0.1.19 — 2026-12-21 (candidate, NOT INSTALLED: waits for the owner's audio check)
+
+Owner: "there's an engine update out. lets get updated and run the gates" (2026-12-21). Built from **`c8c967f`** on
+branch `claude/gecko-162.0.2` (GeckoView bump + version, on top of `main` `713ca93`), versionCode **20**, with the
+existing personal key. Adds since 0.1.18: GeckoView **162.0.2** (162.0.20261218144139), a stability release with no
+security advisory listed for it. Horizon Shield 0.7.2 unchanged; uAssets master at `0698ce2c6bdb` with YouTube
++0/−0, not taken.
+
+`logs/personal-release/Void-Horizon-0.1.19-arm64.apk`, **219,398,030 bytes** (0.1.18: 219,479,950).
+SHA-256: `6a83c416f305fc2502f68da2fcee71f6dcee69bf9a5fdf881e573e53aaf9c192`.
+Certificate SHA-256: `d520df8c7aad18974730e17bb8b4020d332d02aa01549277f080805e5eba3ee5` (unchanged, checked by
+preflight). R8 evidence: `logs/personal-release/r8-0.1.19/` (`mapping.txt` is byte-identical to 0.1.18's; its
+`pg_map_id` equals the one in the new dex).
+
+- **Audio backend changed** (Bug 2099037: cubeb AAudio asks `AudioManager` for sample rate and buffer size instead of
+  opening a dummy stream), so the Audio is King checks are owner-confirmed before this goes on the daily app.
+- Gecko bump routine: POM revision `b9752a64…` = `FIREFOX_162_0_2_BUILD1` = git `240969af…` (hg json-rev, Lando and
+  GitHub agree); POM dependency set, `api.txt`, AAR file list, manifest and `proguard.txt` identical; `omni.ja` same
+  4,103 entries, OneCRL dump refreshed, no Remote Settings collection added. Prefs **26/26** at that tag.
+- `lintDebug testDebugUnitTest assembleDebug :app:assembleRelease :app:assembleCanary` PASS, **191 JVM**, lint 0
+  errors (28 warnings). Host **224/224** (after BUG-120). Canary tools 24/24. `audit_release.py` PASS. Notices current.
+- Shield `npm test`: 112/112 on the older cached lists; 111/112 after the canary fetched EasyList 202612220135
+  (BUG-121, a stale test case, not lost coverage); **113/113** after the fix.
+- Release APK, unsigned and signed, **CLEAN**; canary control found every probe marker.
+- Debug gate (`logs/gecko1622-full`): **293/293, 33/33 audits, restart 1/1**, debug profile unchanged.
+- `preflight-0.1.19.json`: **PREFLIGHT_PASS_DEVICE_NOT_RUN**, checked against `c8c967f` (first refused: BUG-120).
+- Live YouTube canary (`test-results/youtube-canary/2026-12-21_1744.json`): **5/5 PASS**.
+- Fresh-profile self-traffic (canary, 60 s): the watcher could not match `199.232.145.91`; the phone's resolver maps
+  both approved Mozilla settings hosts to it. Attributed: **0 unapproved**. Delta 19,394,300 B in / 266,070 B out. PSS
+  one sample: 763,316 KB / 5 processes (earlier fresh canary samples: 748,134 and 823,708). Canary data cleared.
+- **NOT RUN:** owner audio check on the debug app; install and launch of 0.1.19 on the Pixel 9a and Pixel 10; Mozilla
+  Bug 2102464 re-check on 162.0.2 (`RefusedWindow` workaround stays).
+
 ## Personal release 0.1.18 — 2026-12-15 (installed over 0.1.17)
 
 Owner: "New engine update out. lets get it in. run the gates" (2026-12-15). Built from **`b96a716`** on branch
