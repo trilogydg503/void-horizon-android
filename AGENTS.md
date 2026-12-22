@@ -555,7 +555,16 @@ Initialize Git only inside the intended project. Stage specific intended files
 after inspecting `git status`/diffs. Include wrapper/catalog/config, curated
 assets, Python patch scripts and tests. Ignore `local.properties`, `.gradle/`,
 build outputs, APK/AABs, logs/screenshots, serials, signing keys/passwords and
-local profiles. Never push or rewrite shared history without authorization.
+local profiles.
+
+**GitHub (owner decision 2026-12-21):** public repository
+<https://github.com/trilogydg503/void-horizon-android>, GPL-3.0-or-later. Push `main` with `git push origin main`
+after each verified milestone that is merged into `main`. Only `main` is pushed: the older local `claude/*` and
+`archive/*` branches and `refs/codex/*` carry pre-publication history with personal details. Never use
+`git push --all`, `--mirror` or `--tags`, never push from an older backup or clone, and never force-push or
+rewrite history without the owner's explicit OK. Keep the real email, PC name, Windows account folder, phone
+serials, router model and private screenshots out of every tracked file and commit message; the only identity
+is `jass3n1337` with GitHub's no-reply address (section 3, rule 3).
 
 Use focused `feat:`, `fix: BUG-00N ...`, `docs:` and `chore:` commits after
 verified milestones. Write multiline commit text to a temporary file in `.git`

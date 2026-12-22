@@ -173,7 +173,7 @@ shows a preview and skips duplicates. Open tabs and history don't move.
 
 ## Never do this
 
-- Never copy the signing key folder (`C:\Users\Owner\.void-horizon-android-signing`)
+- Never copy the signing key folder (`%USERPROFILE%\.void-horizon-android-signing`)
   to a phone or alongside the APK. Only the APK file goes to devices. Keep the
   encrypted offline backup of that folder: without the key, no update can be
   installed over the existing app on any device.

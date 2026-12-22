@@ -475,8 +475,9 @@ browsing data or credentials in entries.
 - Never commit: `local.properties`, keystores/`*.jks`/`*.keystore`, signing
   passwords, `build\`, `.gradle\`, `logs\`, screenshots of real browsing,
   APK/AAB outputs.
-- Never push, rebase, amend shared history, `reset --hard`, or `clean -fd`
-  without explicit authorization.
+- Push only `main`, to `origin`, after a verified milestone is merged (owner decision 2026-12-21; AGENTS.md §15
+  has the full GitHub and personal-info rules). Never force-push, rebase, amend shared history, `reset --hard`,
+  or `clean -fd` without explicit authorization.
 - **The rollback is a phase.** Regressions are undone with `git revert` (a new
   commit), logged in Bug Tracker, and noted in HANDOFF.
 - Record fixing hashes in the tracker in the *next* docs commit; never chase a

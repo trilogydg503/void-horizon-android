@@ -26,7 +26,7 @@ DENIED_NAMES = {"local.properties", "keystore.properties", "signing.properties",
 DENIED_SUFFIXES = {".apk", ".aab", ".jks", ".keystore", ".p12", ".pfx", ".pem", ".key", ".hprof"}
 ROOT_DIRS = {"app", "docs", "gradle", "spike-gecko", "spike-webview", "tools"}
 ROOT_FILES = {".gitattributes", ".gitignore", "AGENTS.md", "CLAUDE.md", "README.md", "HANDOFF.md", "Bug Tracker.md",
-              "INSTALL.md", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat"}
+              "INSTALL.md", "LICENSE", "build.gradle.kts", "settings.gradle.kts", "gradle.properties", "gradlew", "gradlew.bat"}
 
 
 def require(condition, message):

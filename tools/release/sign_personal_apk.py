@@ -28,7 +28,7 @@ def main():
     require(not folder.is_relative_to(root), 'Signing key must be outside the repository')
     require(args.input.is_file() and not args.output.exists(), 'Input APK must exist and the output must be new')
     java = Path(r'C:\Program Files\Android\Android Studio\jbr\bin')
-    sdk = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\build-tools\36.0.0')
+    sdk = Path(os.environ['LOCALAPPDATA']) / r'Android\Sdk\build-tools\36.0.0'
     folder.mkdir(parents=True, exist_ok=True)
     # Restrict the directory before putting secret material inside it.
     subprocess.run(['icacls',str(folder),'/inheritance:r','/grant:r',os.environ['USERNAME']+':(OI)(CI)F'],check=True,stdout=subprocess.DEVNULL)

@@ -16,7 +16,7 @@ import time
 from phone_results import result_snapshot, capture_results
 
 ROOT = Path(__file__).resolve().parents[2]
-ADB = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe')
+ADB = Path(os.environ['LOCALAPPDATA']) / r'Android\Sdk\platform-tools\adb.exe'
 FILES = ('session.json', 'bookmarks.json', 'downloads.json', 'history.json')
 PACKAGE = 'com.voidhorizon.browser.debug'
 RECOVERY_CLASS = 'com.voidhorizon.browser.HistoryStoreTest'  # temporary folders only

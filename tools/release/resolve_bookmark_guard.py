@@ -11,12 +11,13 @@ Runs a no-Activity instrumentation; never installs, uninstalls or clears data.
 """
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-ADB = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe')
+ADB = Path(os.environ['LOCALAPPDATA']) / r'Android\Sdk\platform-tools\adb.exe'
 PACKAGE = 'com.voidhorizon.browser.debug'
 FILES = ('bookmarks.json', 'bookmarks-v1-backup.json')
 COPIES = ('no_backup/vh-owner-bookmarks.bin', 'cache/vh-owner-bookmarks.bin')

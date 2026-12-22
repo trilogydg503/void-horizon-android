@@ -1,12 +1,13 @@
 """Prove the test-only runner refuses a corrupt synthetic copy before JUnit starts."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-ADB = Path(r'C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe')
+ADB = Path(os.environ['LOCALAPPDATA']) / r'Android\Sdk\platform-tools\adb.exe'
 PACKAGE = 'com.voidhorizon.browser.debug'
 FILES = ('session.json', 'bookmarks.json', 'downloads.json', 'history.json', 'bookmarks-v1-backup.json')
 

@@ -1,14 +1,61 @@
 # VOID HORIZON for Android
 
-**Own your horizon.**
+**Own your horizon.** An Android web browser with ad and tracker blocking built in, made for everyday browsing. It
+is built with Kotlin, Jetpack Compose and GeckoView (the Firefox engine), and its blocker is called **Horizon Shield**.
+The Windows edition is [void-horizon](https://github.com/trilogydg503/void-horizon).
 
-VOID HORIZON is a clear-web browser with built-in ad and tracker blocking,
-**Horizon Shield**. This repository is the Android edition. It is separate from
-the desktop edition and from the I2P-only Void Browser (Android): no shared
+> **Status: personal project, early version (0.1.19).** Its author uses it daily, but it has not had an outside
+> security review and is not presented as a replacement for Brave, Chrome or Firefox. There is no ready-made
+> download: you build it from source.
+
+## What it does
+
+- **Blocks ads and trackers** before the request is sent, using EasyList, EasyPrivacy and uBlock filters. **Strict**
+  mode adds Fanboy's Annoyance List. You can turn blocking off for one site and back on again.
+- **Removes YouTube video ads** (on by default). YouTube changes often, so this can stop working at any time.
+- **Keeps audio playing** in the background and with the screen off, with media controls.
+- **Private tabs** use an isolated session that is cleared when the last one closes.
+- **Site permissions** such as camera, microphone and location are blocked until you allow them.
+- **Everyday browsing:** tabs, bookmarks, history, session restore, find in page, downloads, a PDF viewer, printing
+  selected text, dark and light themes.
+- **No account, telemetry, cloud sync or paid service.**
+
+## What to know first
+
+- Needs an ARM64 phone or tablet with Android 8.0 or later. Tested on a Pixel 9a and a Pixel 10 (Android 17).
+- No blocker catches every ad, and some sites may need Shield turned off to work.
+- It does not make you anonymous. Websites, your network and your internet provider can still see your traffic.
+- Google Safe Browsing is off, so there is no phishing or malware warning service.
+
+## Try it
+
+You need Windows 11, Git and Android Studio. In PowerShell:
+
+```powershell
+git clone https://github.com/trilogydg503/void-horizon-android.git
+cd void-horizon-android
+```
+
+Follow [Setup](#setup-windows-11-powershell-no-admin) from inside that folder, then build:
+
+```powershell
+.\gradlew.bat assembleDebug
+```
+
+## Find your way around
+
+- [Setup](#setup-windows-11-powershell-no-admin), [build, test, install](#build-test-install) and
+  [troubleshooting](#troubleshooting)
+- [Privacy and network behaviour](#privacy-and-network-behaviour-current-build)
+- [Installing on another phone or tablet](INSTALL.md), [architecture](docs/ARCHITECTURE.md) and the
+  [Bug Tracker](Bug%20Tracker.md)
+- [License](#license): GPL-3.0-or-later
+
+"The owner" in these docs is the project's author. Commit IDs quoted before December 21, 2026 are from before the
+history was cleaned for publishing; [docs/COMMIT-MAP.txt](docs/COMMIT-MAP.txt) lists the old and new IDs.
+
+This edition is separate from the desktop edition and from the I2P-only Void Browser (Android): no shared
 application IDs, profiles, signing keys or network settings.
-
-**Installing on another phone or tablet:** see [`INSTALL.md`](INSTALL.md) (USB/adb or
-copy-and-tap, updates, moving bookmarks, troubleshooting).
 
 ## Current state — browser and release preflight
 
@@ -1294,6 +1341,20 @@ BUG-023) is derived from the finished monochrome layer by
 `python tools\make_notification_icon.py` (standard library only; `--preview`
 prints an ASCII preview and writes nothing). Rerun it only after the launcher
 icons change.
+
+## License
+
+VOID HORIZON is Copyright (C) 2026 jass3n1337.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text (SPDX:
+`GPL-3.0-or-later`).
+
+GeckoView, the filter lists and the other bundled components are not covered by that notice. They keep their own
+licenses, listed in [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md). The license is for the code: it does not grant
+trademark rights in the VOID HORIZON name or icon.
 
 ## Working on this repository
 

@@ -8,6 +8,7 @@ log buffer overflows within minutes. Prints one line per change.
 import argparse
 import datetime
 import json
+import os
 import re
 import subprocess
 import threading
@@ -15,7 +16,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ADB = Path(r"C:\Users\Owner\AppData\Local\Android\Sdk\platform-tools\adb.exe")
+ADB = Path(os.environ["LOCALAPPDATA"]) / r"Android\Sdk\platform-tools\adb.exe"
 PACKAGE = "com.voidhorizon.browser.debug"
 
 

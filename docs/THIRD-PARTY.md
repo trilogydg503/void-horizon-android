@@ -85,6 +85,12 @@ Play services app's traffic, not this app's UID).
 
 ## Obligations to carry into Phase 4
 
+- **The app's own code is GPL-3.0-or-later since 2026-12-21** (`LICENSE`, owner decision; source public on GitHub).
+  Only source is published. Before giving anyone an APK: its exact source commit must be on GitHub, and the
+  proprietary Play services client libraries below need a decision (exclude them, or add a GPL section 7
+  permission for them), because the GPL alone does not cover combining them in a distributed build.
+  The in-app **Licences & notices** screen does not name the app's own license yet.
+
 - **MPL-2.0** (GeckoView, Ghostery, polyfill): file-level copyleft. We ship
   these files unmodified; the notice must state the MPL-2.0 and where the
   source is available (Mozilla / npm / GitHub). If we ever modify an MPL file,
