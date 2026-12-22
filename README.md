@@ -59,8 +59,8 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-12-21 GeckoView 162.0.2 and daily 0.1.19** (installed over 0.1.18 on the Pixel 9a, profile kept; the Pixel 10
-still has 0.1.18; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261218144139**
+**2026-12-21 GeckoView 162.0.2 and daily 0.1.19** (installed over 0.1.18 on the Pixel 9a and the Pixel 10, profiles
+kept; **owner-confirmed PASS** on the 9a; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261218144139**
 (Firefox 162.0.2, a stability release, no security advisory listed for it). Its Android audio backend changed; the
 audio check in the debug app is **owner-confirmed PASS**. Phone suite 293/293 with 33/33 audits, YouTube canary 5/5, fresh-profile self-traffic 0
 unapproved. Horizon Shield stays 0.7.2.

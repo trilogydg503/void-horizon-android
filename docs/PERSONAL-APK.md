@@ -74,8 +74,13 @@ preflight). R8 evidence: `logs/personal-release/r8-0.1.19/` (`mapping.txt` is by
   Strict set (211,020 rules, YouTube ads on); nothing playing; no crash in the PID log (`first-launch-0.1.19.txt`).
   PSS: main process 266,673 KB; all 8 processes 789,216 KB (`Get-AppPss.ps1`). The samples in older entries are
   main-process only for 0.1.13 and are not labelled for later versions. No screenshot and no page input.
-- **NOT RUN:** owner checks on daily 0.1.19 (tabs and bookmarks kept, usual sites, background playback); the Pixel 10
-  update; Mozilla Bug 2102464 re-check on 162.0.2 (`RefusedWindow` workaround stays).
+- Owner checks on daily 0.1.19, Pixel 9a (tabs and bookmarks, usual sites, background playback): **owner-confirmed
+  PASS** 2026-12-21.
+- Pixel 10 update (Android 17 / SDK 37): `adb install -r` **Success** 18:15, 0.1.19/20, firstInstallTime unchanged
+  2026-12-16 17:17:24, installed SHA-256 equals the candidate. Launch **device PASS (agent-observed)**: 216 ms cold
+  start, `Shield active` with the saved Strict set (210,243 rules, YouTube ads on), nothing playing, no crash
+  (`pixel10-first-launch-0.1.19.txt`).
+- **NOT RUN:** owner checks on the Pixel 10; Mozilla Bug 2102464 re-check on 162.0.2 (`RefusedWindow` workaround stays).
 
 ## Personal release 0.1.18 — 2026-12-15 (installed over 0.1.17)
 

@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-21 late — daily 0.1.19 on both phones** (owner: 9a checks "all check out"; "pixel 10 is now plugged in.
+  install the new update"). Pixel 9a **owner-confirmed PASS**. Pixel 10 updated from 0.1.18, profile kept, launch check
+  PASS. Branch `main`, pushed to `origin` with the ensuing docs commit; clean tree. Open bugs: none; next free
+  **BUG-122**.
+
 - **2026-12-21 night — Claude Code: source public on GitHub, GPL-3.0-or-later, history cleaned first** (owner: "look at
   the void horizon windows repo. we now push to my github. so lets do that. make sure any personal info stays out ...
   GPL-3.0 license. public repo"). <https://github.com/trilogydg503/void-horizon-android>, remote `origin`, branch
@@ -1017,6 +1022,9 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-12-21 late:** USB **Pixel 10**, Android 17 / SDK 37, 59 %, USB powered. Daily **0.1.19/20** installed 18:15,
+  launched once and left in front, nothing playing. No debug or canary run on it.
 
 - **2026-12-21:** USB **Pixel 9a**, Android 17 / SDK 37, 80 %, USB powered, the only device connected. Debug app
   installed over by `run_phone_suite.py` (0.1.19-debug, GeckoView 162.0.2), profile unchanged; no `adb reverse`
@@ -4852,9 +4860,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-21:** (1) checks on daily **0.1.19** on the Pixel 9a: tabs and bookmarks kept, usual sites, background
-  playback. (2) Plug in the **Pixel 10** to update it to 0.1.19. (3) Merge `claude/gecko-162.0.2` into `main`?
-  Answered: the debug audio check is owner-confirmed PASS.
+- **2026-12-21:** checks on daily **0.1.19** on the **Pixel 10**: tabs and bookmarks kept, usual sites, background
+  playback. Answered: debug audio check and daily 0.1.19 on the Pixel 9a are owner-confirmed PASS; `main` includes the
+  bump.
 
 - **2026-12-16:** nothing pending. Daily 0.1.18 **owner-confirmed PASS** on both phones: Pixel 10 ("Pixel 10 all
   working well") and Pixel 9a ("9a also all working well"). That answers the 2026-12-15 entry below and replaces the
@@ -5299,10 +5307,9 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-12-21:** when the Pixel 10 is plugged in, install `logs\personal-release\Void-Horizon-0.1.19-arm64.apk` on it with
-`adb install -r` (daily app idle; keep firstInstallTime, compare the installed hash, launch check); the Pixel 9a is
-done. Update the INSTALL.md log and PERSONAL-APK; merge the branch into `main` when the owner asks. An
-audio regression goes to Bug Tracker and `c8c967f` is reverted with `git revert`.
+**2026-12-21:** record the owner's Pixel 10 checks on 0.1.19 (both phones are updated). With the next app build, name the
+app's own license (GPL-3.0-or-later) and source URL in **Licences & notices** and check it on the phone. An audio
+regression goes to Bug Tracker and `6a2c25f` is reverted with `git revert`.
 
 **2026-12-15:** record the owner's checks on daily 0.1.18 (done 2026-12-16: owner-confirmed PASS on the Pixel 9a
 and Pixel 10). Optional: re-check Mozilla Bug 2102464 on GeckoView
