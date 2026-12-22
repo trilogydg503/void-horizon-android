@@ -7,6 +7,23 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-21 night — Claude Code: source public on GitHub, GPL-3.0-or-later, history cleaned first** (owner: "look at
+  the void horizon windows repo. we now push to my github. so lets do that. make sure any personal info stays out ...
+  GPL-3.0 license. public repo"). <https://github.com/trilogydg503/void-horizon-android>, remote `origin`, branch
+  **`main`** only. `main` now includes the GeckoView 162.0.2 / 0.1.19 work.
+  - Before the first push the history was rewritten once (git-filter-repo 2.47.0, in a separate clone) to remove the
+    owner's email, Windows account folder and router model: 304 commits before and after, only docs and tool scripts
+    changed, no app source. **All commit IDs changed.** IDs quoted below and in the Bug Tracker are the old ones; look
+    them up in `docs/COMMIT-MAP.txt` (0.1.19's source `c8c967f` is now `6a2c25f`).
+  - Old history: local branch `archive/main-before-publish`, the older `claude/*` branches, and
+    `D:\Void Horizon Android Backup\2026-12-21-1804`. **Never push any of them.** A local, untracked
+    `.git/hooks/pre-push` blocks other branches, other email addresses and the removed details.
+  - Rules: AGENTS.md §15. The license was added as `LICENSE` plus README, THIRD-PARTY and PERSONAL-APK notes.
+  - Checked: re-scan of all 304 commits clean; the cleaned clone builds (`testDebugUnitTest assembleDebug`, JVM
+    191/191); host 224/224 in this checkout.
+  - Open: the in-app **Licences & notices** screen does not name the app's own license yet (next app build). No APK is
+    published; the Play services question in `docs/THIRD-PARTY.md` comes first.
+
 - **2026-12-21 later — daily 0.1.19 installed on the Pixel 9a** (owner: "audio check passed, install 0.1.19 on the
   9a"). Profile kept, launch check PASS. The Pixel 10 still has 0.1.18. Branch `claude/gecko-162.0.2`, not merged,
   nothing pushed; this supersedes "waiting" below. The ensuing docs commit leaves a clean tree.
