@@ -188,7 +188,16 @@ function evaluateCosmetic(set, cases, c) {
   } else {
     const selector = filter.getSelector();
     const css = rules.styles + "\n" + JSON.stringify(rules.extended || []);
-    out.ok = css.includes(selector) || css.includes(JSON.stringify(selector).slice(1, -1));
+    const hides = (s) => css.includes(s) || css.includes(JSON.stringify(s).slice(1, -1));
+    out.ok = hides(selector);
+    // BUG-121: the list's own newer form of this rule. Exact line, in the list and applied; a drift
+    // note for refreshed lists, so the bundled set (where drift fails) still needs the recorded rule.
+    const newer = !out.ok && c.replacement ? CosmeticFilter.parse(c.replacement) : null;
+    if (newer && hides(newer.getSelector()) && !provenanceProblem(set, { ...c, rule: c.replacement })) {
+      out.ok = true;
+      out.drift = `hidden by the list's replacement rule ${c.replacement} instead of ${c.rule}`;
+      return out;
+    }
     if (!out.ok) out.problem = `lost coverage: "${selector}" not hidden on ${hostname} (${c.list}: ${c.rule})`;
   }
   if (out.ok) {

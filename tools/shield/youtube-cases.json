@@ -1,5 +1,5 @@
 {
-  "_comment": "YouTube regression cases for Horizon Shield (Layer 1, offline). Every block/hide/scriptlet case names the bundled list and the exact rule line it comes from; youtube-regression.mjs checks that the line is in that list, that the engine still applies it, and that YouTube's own traffic stays allowed. uBO cases also name their upstream origin (the '! file:line' comment above the rule in lists/ubo/youtube-subset.txt). expect 'unsupported' = the rule is in our lists but the Ghostery engine cannot load it (documented gap); the check fails when that changes so the case can be promoted to 'block'. Do not invent endpoints: add a case only for a rule that exists in our lists. Video IDs are the approved canary videos.",
+  "_comment": "YouTube regression cases for Horizon Shield (Layer 1, offline). Every block/hide/scriptlet case names the bundled list and the exact rule line it comes from; youtube-regression.mjs checks that the line is in that list, that the engine still applies it, and that YouTube's own traffic stays allowed. uBO cases also name their upstream origin (the '! file:line' comment above the rule in lists/ubo/youtube-subset.txt). expect 'unsupported' = the rule is in our lists but the Ghostery engine cannot load it (documented gap); the check fails when that changes so the case can be promoted to 'block'. A hide case may name 'replacement': the exact newer line its list now uses for the same slot (hide-rich-item-ad-slot: easylist e006d4e4e9c8, 2026-12-17); it counts for refreshed lists only, never for the bundled set. Do not invent endpoints: add a case only for a rule that exists in our lists. Video IDs are the approved canary videos.",
   "pages": {
     "mobile": "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
     "desktop": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
@@ -71,7 +71,8 @@
     { "id": "hide-lazy-list-ad-slot", "page": "mobile", "kind": "hide",
       "list": "EasyList", "rule": "m.youtube.com##lazy-list > ad-slot-renderer" },
     { "id": "hide-rich-item-ad-slot", "page": "mobile", "kind": "hide",
-      "list": "EasyList", "rule": "m.youtube.com##ytm-rich-item-renderer > ad-slot-renderer" },
+      "list": "EasyList", "rule": "m.youtube.com##ytm-rich-item-renderer > ad-slot-renderer",
+      "replacement": "m.youtube.com##ytm-rich-item-renderer:has(> ad-slot-renderer)" },
     { "id": "hide-desktop-rich-item-ad", "page": "desktop", "kind": "hide",
       "list": "EasyList", "rule": "youtube.com##ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)" }
   ]
