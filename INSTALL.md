@@ -188,3 +188,4 @@ shows a preview and skips duplicates. Open tabs and history don't move.
 | --- | --- | --- | --- | --- | --- |
 | 2026-10-23 onward | Pixel 9a | 17 (now) | 0.1.0 → 0.1.18 | Method A | Daily app, every version in `docs/PERSONAL-APK.md`. 0.1.18 **owner-confirmed PASS** 2026-12-16 |
 | 2026-12-16 | Pixel 10 | 17 (SDK 37) | 0.1.18 (code 19) | Method A | First install. `Success`, installed hash matches, cold start 206 ms, `Shield active` (Balanced, 156,660 rules), no crash in the app log. **Owner-confirmed PASS** the same day: "all working well" |
+| 2026-12-21 | Pixel 9a | 17 (SDK 37) | 0.1.18 → 0.1.19 (code 20) | Method A | Update. `Success`, profile kept, installed hash matches, cold start 215 ms, `Shield active` (Strict, 211,020 rules), no crash in the app log. Owner checks open |

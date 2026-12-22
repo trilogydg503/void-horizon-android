@@ -36,7 +36,7 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
-## Personal release 0.1.19 — 2026-12-21 (candidate, NOT INSTALLED: waits for the owner's audio check)
+## Personal release 0.1.19 — 2026-12-21 (installed over 0.1.18 on the Pixel 9a)
 
 Owner: "there's an engine update out. lets get updated and run the gates" (2026-12-21). Built from **`c8c967f`** on
 branch `claude/gecko-162.0.2` (GeckoView bump + version, on top of `main` `713ca93`), versionCode **20**, with the
@@ -66,8 +66,15 @@ preflight). R8 evidence: `logs/personal-release/r8-0.1.19/` (`mapping.txt` is by
 - Fresh-profile self-traffic (canary, 60 s): the watcher could not match `199.232.145.91`; the phone's resolver maps
   both approved Mozilla settings hosts to it. Attributed: **0 unapproved**. Delta 19,394,300 B in / 266,070 B out. PSS
   one sample: 763,316 KB / 5 processes (earlier fresh canary samples: 748,134 and 823,708). Canary data cleared.
-- **NOT RUN:** owner audio check on the debug app; install and launch of 0.1.19 on the Pixel 9a and Pixel 10; Mozilla
-  Bug 2102464 re-check on 162.0.2 (`RefusedWindow` workaround stays).
+- Audio check on the debug app (Pixel 9a): **owner-confirmed PASS** ("audio check passed, install 0.1.19 on the 9a").
+- Install on the Pixel 9a: launcher in front, no started audio player before. `adb install -r` **Success** 17:56;
+  0.1.19/20, firstInstallTime unchanged **2026-10-23 15:42:09**. Installed APK SHA-256 equals the candidate.
+- Basic launch **device PASS (agent-observed)**: 215 ms cold start (`am start -W`); `Shield active` with the saved
+  Strict set (211,020 rules, YouTube ads on); nothing playing; no crash in the PID log (`first-launch-0.1.19.txt`).
+  PSS: main process 266,673 KB; all 8 processes 789,216 KB (`Get-AppPss.ps1`). The samples in older entries are
+  main-process only for 0.1.13 and are not labelled for later versions. No screenshot and no page input.
+- **NOT RUN:** owner checks on daily 0.1.19 (tabs and bookmarks kept, usual sites, background playback); the Pixel 10
+  update; Mozilla Bug 2102464 re-check on 162.0.2 (`RefusedWindow` workaround stays).
 
 ## Personal release 0.1.18 — 2026-12-15 (installed over 0.1.17)
 

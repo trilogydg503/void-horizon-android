@@ -7,6 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-21 later — daily 0.1.19 installed on the Pixel 9a** (owner: "audio check passed, install 0.1.19 on the
+  9a"). Profile kept, launch check PASS. The Pixel 10 still has 0.1.18. Branch `claude/gecko-162.0.2`, not merged,
+  nothing pushed; this supersedes "waiting" below. The ensuing docs commit leaves a clean tree.
+
 - **2026-12-21 — Claude Code: GeckoView 162.0.2 bump, 0.1.19 candidate gates PASS, waiting for the owner's audio
   check** (owner: "there's an engine update out. lets get updated and run the gates"). Branch
   **`claude/gecko-162.0.2`** off `main` at `713ca93`: **`c8c967f`** (bump to 162.0.20261218144139 + version 0.1.19/20;
@@ -999,7 +1003,8 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 - **2026-12-21:** USB **Pixel 9a**, Android 17 / SDK 37, 80 %, USB powered, the only device connected. Debug app
   installed over by `run_phone_suite.py` (0.1.19-debug, GeckoView 162.0.2), profile unchanged; no `adb reverse`
-  mappings left; canary data cleared; launcher in front. Daily app not touched (0.1.18/19). Pixel 10 not connected.
+  mappings left; canary data cleared. Daily **0.1.19/20** installed 17:56 (firstInstallTime 2026-10-23 15:42:09
+  unchanged), launched once and left in front, nothing playing. Pixel 10 not connected (still 0.1.18).
 
 - **2026-12-16:** USB **Pixel 10** (owner's main phone), Android 17 / SDK 37, arm64-v8a, 100 %, USB powered, the
   only device connected. Daily **0.1.18/19** freshly installed 17:17 (no debug or canary app on it), launched once
@@ -2654,7 +2659,11 @@ Previous milestones retained:
   - **device PASS (agent-observed):** `run_phone_suite.py --output logs\gecko1622-full` **293/293, 33/33 audits,
     restart 1/1**, profile unchanged; YouTube canary **5/5 PASS**; fresh-profile self-traffic (canary, 60 s) **0
     unapproved** after attributing `199.232.145.91` to the approved Mozilla settings hosts via the phone's resolver.
-  - **NOT RUN:** owner audio check; 0.1.19 install and launch on either phone; Mozilla Bug 2102464 re-check.
+  - **owner-confirmed PASS:** audio check in the debug app ("audio check passed, install 0.1.19 on the 9a").
+  - **device PASS (agent-observed), daily install on the Pixel 9a 17:56:** `adb install -r` Success, 0.1.19/20,
+    firstInstallTime kept, installed hash = candidate; cold start 215 ms, `Shield active` (Strict, 211,020 rules,
+    YouTube ads on), no crash, nothing playing.
+  - **NOT RUN:** owner checks on daily 0.1.19; Pixel 10 update; Mozilla Bug 2102464 re-check.
 
 - **2026-12-15, GeckoView 162.0.1 / 0.1.18** (branch `claude/gecko-162.0.1`; Pixel 9a, Android 17 / SDK 37, USB
   powered 80 %; details `docs/PERSONAL-APK.md`):
@@ -4826,9 +4835,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
-- **2026-12-21:** audio check in **Void Horizon Debug** on the Pixel 9a (GeckoView 162.0.2): sound is clean and in
-  sync, keeps playing with the screen off and in the background, stops when stopped, Bluetooth/headphone switch if
-  used. Then the owner's go to install 0.1.19 over the daily app on the Pixel 9a and, when plugged in, the Pixel 10.
+- **2026-12-21:** (1) checks on daily **0.1.19** on the Pixel 9a: tabs and bookmarks kept, usual sites, background
+  playback. (2) Plug in the **Pixel 10** to update it to 0.1.19. (3) Merge `claude/gecko-162.0.2` into `main`?
+  Answered: the debug audio check is owner-confirmed PASS.
 
 - **2026-12-16:** nothing pending. Daily 0.1.18 **owner-confirmed PASS** on both phones: Pixel 10 ("Pixel 10 all
   working well") and Pixel 9a ("9a also all working well"). That answers the 2026-12-15 entry below and replaces the
@@ -5273,9 +5282,9 @@ tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
 
-**2026-12-21:** after the owner's audio PASS and go, install `logs\personal-release\Void-Horizon-0.1.19-arm64.apk` with
-`adb install -r` on the Pixel 9a (daily app idle; keep firstInstallTime, compare the installed hash, launch check),
-then the Pixel 10; update the INSTALL.md log and PERSONAL-APK; merge the branch into `main` when the owner asks. An
+**2026-12-21:** when the Pixel 10 is plugged in, install `logs\personal-release\Void-Horizon-0.1.19-arm64.apk` on it with
+`adb install -r` (daily app idle; keep firstInstallTime, compare the installed hash, launch check); the Pixel 9a is
+done. Update the INSTALL.md log and PERSONAL-APK; merge the branch into `main` when the owner asks. An
 audio regression goes to Bug Tracker and `c8c967f` is reverted with `git revert`.
 
 **2026-12-15:** record the owner's checks on daily 0.1.18 (done 2026-12-16: owner-confirmed PASS on the Pixel 9a
