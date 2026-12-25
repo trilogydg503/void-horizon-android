@@ -22,9 +22,10 @@ param(
 $ErrorActionPreference = "Stop"
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
-if (-not $env:ANDROID_SERIAL) { throw "Set `$env:ANDROID_SERIAL to the target phone first." }
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) { throw "No phone selected; the reason is printed above." }
 
-$uidLine = (& $adb shell pm list packages -U $Package) | Where-Object { $_ -match "package:$([regex]::Escape($Package)) uid:(\d+)" }
+$uidLine = (& $adb -s $serial shell pm list packages -U $Package) | Where-Object { $_ -match "package:$([regex]::Escape($Package)) uid:(\d+)" }
 if (-not $uidLine) { throw "Package $Package is not installed." }
 $null = $uidLine -match "uid:(\d+)"
 $uid = $Matches[1]
@@ -32,7 +33,7 @@ $uid = $Matches[1]
 $rb = [long]0
 $tb = [long]0
 $grab = $false
-foreach ($line in (& $adb shell dumpsys netstats detail)) {
+foreach ($line in (& $adb -s $serial shell dumpsys netstats detail)) {
     if ($line -match "^\s+ident=.*\suid=(\d+)\s") {
         $grab = ($Matches[1] -eq $uid)
     } elseif ($grab -and $line -match "st=\d+ rb=(\d+) rp=\d+ tb=(\d+)") {

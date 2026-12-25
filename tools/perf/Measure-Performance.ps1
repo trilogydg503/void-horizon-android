@@ -2,7 +2,7 @@
 .SYNOPSIS
     Phase 3 performance baseline: cold/hot start, time until browsing is allowed, memory and idle CPU.
 .DESCRIPTION
-    Targets only $env:ANDROID_SERIAL (USB, unlocked) and only this app. Measures from a blank
+    Targets one phone (USB, unlocked): $env:ANDROID_SERIAL, else tools\device\phone.py's choice, and only this app. Measures from a blank
     session so the owner's saved pages are never loaded: the saved session.json is backed up in
     the app's cache, removed for the run, and restored byte-for-byte (SHA-256 checked) with the
     app stopped. Cookies, bookmarks, history, downloads and settings are not touched.
@@ -15,7 +15,6 @@
     attached and stored site-permission answers are cleared, i.e. when navigation may start.
     Debug build numbers; release/R8 is not measured here. One run is a sample, not a benchmark.
 .EXAMPLE
-    $env:ANDROID_SERIAL = '<serial>'
     .\tools\perf\Measure-Performance.ps1 -ColdRuns 5 -HotRuns 5 -IdleSeconds 60
 #>
 param(
@@ -29,9 +28,9 @@ $ErrorActionPreference = 'Stop'
 $vhAdb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $vhAdb) { $vhAdb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
 if (-not (Test-Path -LiteralPath $vhAdb)) { throw 'ADB executable not found' }
-if (-not $env:ANDROID_SERIAL) { throw 'Set ANDROID_SERIAL to the authorized USB phone first' }
 $vhActivity = "$Package/com.voidhorizon.browser.MainActivity"
-$vhSerial = $env:ANDROID_SERIAL
+$vhSerial = if ($env:ANDROID_SERIAL) { $env:ANDROID_SERIAL } else { python (Join-Path $PSScriptRoot '..\device\phone.py') --package $Package }
+if (-not $vhSerial) { throw 'No phone selected; the reason is printed above.' }
 . (Join-Path $PSScriptRoot 'OwnerSession.ps1')
 $vhSessionState = New-OwnerSessionState
 $vhRepo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path

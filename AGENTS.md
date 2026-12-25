@@ -138,13 +138,25 @@ resolved executable in scripts. Do not assume the SDK exists at that path.
 | `unauthorized` | Owner unlocks the phone and accepts its USB debugging prompt |
 | `offline` | Recheck once; owner reconnects if still offline; avoid disrupting other ADB users |
 | No device | Owner connects/unlocks the phone and enables USB debugging |
-| Multiple devices | Reuse a previously authorized target if present; otherwise owner identifies the target |
+| Multiple devices | Normal: both of the owner's phones may be plugged in. Choose by model with `tools\device\phone.py` (below) |
 
 ADB state is the second field in its output; additional model/transport details
 may follow it. Do not parse readiness by assuming the line ends in `device`.
 Use a session-local `$env:ANDROID_SERIAL` or `adb -s` for every command after
 target selection, including reverse mappings, screenshots and log capture.
 Keep serials out of committed documents, scripts and test output.
+
+`python tools\device\phone.py` picks the phone by model name (BUG-122). Debug, canary and spike tools
+always use the test phone (`TEST_PHONE` in that file) and refuse any other. Tools for the daily app need
+a choice when several phones are ready. Gradle's install, uninstall and connected-test tasks refuse to
+run until `ANDROID_SERIAL` is set, because Gradle otherwise uses every connected phone:
+
+```powershell
+python tools\device\phone.py --list
+$env:ANDROID_SERIAL = python tools\device\phone.py --test
+$env:ANDROID_SERIAL = python tools\device\phone.py --phone "Pixel 10"
+Remove-Item Env:ANDROID_SERIAL
+```
 
 When ready, capture model, Android release, SDK, and power state:
 

@@ -39,9 +39,10 @@ param(
 $ErrorActionPreference = "Stop"
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
-if (-not $env:ANDROID_SERIAL) { throw "Set `$env:ANDROID_SERIAL to the target phone first." }
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) { throw "No phone selected; the reason is printed above." }
 
-$uidLine = (& $adb shell pm list packages -U $Package) | Where-Object { $_ -match "package:$([regex]::Escape($Package)) uid:(\d+)" }
+$uidLine = (& $adb -s $serial shell pm list packages -U $Package) | Where-Object { $_ -match "package:$([regex]::Escape($Package)) uid:(\d+)" }
 if (-not $uidLine) { throw "Package $Package is not installed." }
 $null = $uidLine -match "uid:(\d+)"
 $uid = $Matches[1]
@@ -73,7 +74,7 @@ foreach ($h in $ApprovedHosts) {
 
 # The phone's own configured DNS servers (addresses only; network names are never read).
 $resolvers = @{}
-foreach ($m in ((& $adb shell dumpsys connectivity) | Select-String -Pattern "DnsAddresses: \[([^\]]*)\]" -AllMatches)) {
+foreach ($m in ((& $adb -s $serial shell dumpsys connectivity) | Select-String -Pattern "DnsAddresses: \[([^\]]*)\]" -AllMatches)) {
     foreach ($g in $m.Matches) {
         foreach ($a in ($g.Groups[1].Value -split ",")) {
             $ip = $a.Trim().TrimStart("/")
@@ -85,8 +86,8 @@ foreach ($m in ((& $adb shell dumpsys connectivity) | Select-String -Pattern "Dn
 if ($Launch) {
     # monkey reports to stderr; Windows PowerShell 5.1 would turn that into a terminating error under Stop.
     $ErrorActionPreference = "Continue"
-    & $adb shell am force-stop $Package
-    & $adb shell monkey -p $Package -c android.intent.category.LAUNCHER 1 2>&1 | Out-Null
+    & $adb -s $serial shell am force-stop $Package
+    & $adb -s $serial shell monkey -p $Package -c android.intent.category.LAUNCHER 1 2>&1 | Out-Null
     $ErrorActionPreference = "Stop"
 }
 
@@ -97,7 +98,7 @@ if ($Launch) {
 $remoteLoop = 'end=$(( $(date +%s) + SECONDS )); while [ $(date +%s) -lt $end ]; do for f in tcp tcp6 udp udp6; do awk -v f=$f -v u=UID ''$8==u {print f, $3}'' /proc/net/$f 2>/dev/null; done; sleep 0.1; done | sort -u'
 $remoteLoop = $remoteLoop.Replace("SECONDS", "$Seconds").Replace("UID", "$uid")
 $seen = @{}
-foreach ($l in (& $adb shell $remoteLoop)) {
+foreach ($l in (& $adb -s $serial shell $remoteLoop)) {
     $p = $l.Trim() -split "\s+"
     if ($p.Count -lt 2) { continue }
     $f = $p[0]

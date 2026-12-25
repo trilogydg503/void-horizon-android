@@ -122,7 +122,7 @@ class MissingEvidenceTest(unittest.TestCase):
 
             def adb(argv, **_):
                 if argv[1:3] == ["devices", "-l"]:
-                    return "List of devices attached\nFAKE device model:Fixture\n"
+                    return "List of devices attached\nOTHER device model:Pixel_10\nFAKE device model:Pixel_9a\n"
                 if "sha256sum" in argv:
                     return "a" * 64 + "  profile-file\n"
                 return ""
@@ -194,7 +194,7 @@ class InterruptedRunRecoveryTest(unittest.TestCase):
 
             def adb(argv, **_):
                 if argv[1:3] == ["devices", "-l"]:
-                    return "List of devices attached\nFAKE device model:Fixture\n"
+                    return "List of devices attached\nOTHER device model:Pixel_10\nFAKE device model:Pixel_9a\n"
                 if any("ls no_backup" in str(part) for part in argv):
                     return listings.pop(0)
                 if "sha256sum" in argv:

@@ -26,6 +26,9 @@ import time
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "device"))
+from phone import PhoneError, choose  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 DEBUG, RELEASE = "com.voidhorizon.browser.debug", "com.voidhorizon.browser"
 ACTIVITY = "com.voidhorizon.browser.MainActivity"
@@ -73,17 +76,13 @@ class Device:
         return self.adb("shell", command, timeout=timeout, check=check)
 
 
-def select_serial(adb, run=subprocess.run, environ=os.environ):
+def select_serial(adb, run=subprocess.run, environ=os.environ, package=RELEASE):
     result = run([str(adb), "devices", "-l"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False)
     require(result.returncode == 0, "adb devices failed")
-    rows = [line.split() for line in result.stdout.decode("utf-8", errors="replace").splitlines()[1:] if line.strip()]
-    ready = [r[0] for r in rows if len(r) > 1 and r[1] == "device"]
-    wanted = environ.get("ANDROID_SERIAL")
-    if wanted:
-        require(wanted in ready, "ANDROID_SERIAL is not an authorized, online device")
-        return wanted
-    require(len(ready) == 1, f"Exactly one authorized device required ({len(ready)} ready); set ANDROID_SERIAL")
-    return ready[0]
+    try:
+        return choose(result.stdout.decode("utf-8", errors="replace"), package, environ.get("ANDROID_SERIAL"))
+    except PhoneError as error:
+        raise Failure(str(error))
 
 
 def device_state(device):
@@ -326,7 +325,7 @@ def run(args, runner=subprocess.run):
         require(args.preflight and args.release_profile_is_test_profile,
                 "Release mode needs --preflight <PREFLIGHT_PASS report> and --release-profile-is-test-profile")
     adb = Path(args.adb)
-    device = Device(adb, select_serial(adb, runner), runner)
+    device = Device(adb, select_serial(adb, runner, package=package), runner)
     out.mkdir(parents=True)
     report = {"schema": 1, "mode": args.mode, "package": package, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
               "device": device_state(device), "status": "FAIL", "owner_checks_not_run": OWNER_CHECKS}

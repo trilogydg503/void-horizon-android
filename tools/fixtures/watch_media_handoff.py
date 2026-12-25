@@ -11,9 +11,13 @@ import json
 import os
 import re
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "device"))
+from phone import PhoneError, select  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 ADB = Path(os.environ["LOCALAPPDATA"]) / r"Android\Sdk\platform-tools\adb.exe"
@@ -28,14 +32,18 @@ def main():
     out = args.output.resolve()
     if not out.is_relative_to(ROOT / "logs") or out.exists():
         raise SystemExit("REFUSED: use a new output folder under logs")
+    try:
+        serial = select(PACKAGE, adb=ADB)
+    except PhoneError as error:
+        raise SystemExit(f"REFUSED: {error}")
     out.mkdir(parents=True)
 
     def shell(*cmd):
-        return subprocess.run([str(ADB), "shell", *cmd], capture_output=True, text=True, errors="replace").stdout
+        return subprocess.run([str(ADB), "-s", serial, "shell", *cmd], capture_output=True, text=True, errors="replace").stdout
 
     since = shell("date", "+%m-%d %H:%M:%S.000").strip()
     last = None
-    stream = subprocess.Popen([str(ADB), "logcat", "-T", since, "-v", "time"],
+    stream = subprocess.Popen([str(ADB), "-s", serial, "logcat", "-T", since, "-v", "time"],
                               stdout=subprocess.PIPE, text=True, errors="replace")
 
     def keep_lines():

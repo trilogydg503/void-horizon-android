@@ -10,10 +10,13 @@ import os
 import re
 import socket
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "device"))
+from phone import PhoneError, select  # noqa: E402
 from shield_fixture_server import serve
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,12 +40,13 @@ def main():
     if not out.is_relative_to(ROOT / "logs") or out.exists():
         raise SystemExit("REFUSED: use a new output folder under logs")
     out.mkdir(parents=True)
-    devices = re.findall(r"^(\S+)\s+device\b", subprocess.check_output([str(ADB), "devices", "-l"], text=True), re.M)
-    if len(devices) != 1:
-        raise SystemExit("REFUSED: exactly one authorized device required")
+    try:
+        serial = select(PACKAGE, adb=ADB)
+    except PhoneError as error:
+        raise SystemExit(f"REFUSED: {error}")
 
     def adb(*cmd, binary=False):
-        return subprocess.check_output([str(ADB), "-s", devices[0], *cmd], text=not binary)
+        return subprocess.check_output([str(ADB), "-s", serial, *cmd], text=not binary)
 
     def shell(*cmd):
         return adb("shell", *cmd)
@@ -95,7 +99,7 @@ def main():
         before = hashes()
         for name in ("session.json", "history.json"):
             backup = "cache/bug105-" + name
-            if subprocess.run([str(ADB), "-s", devices[0], "shell", "run-as", PACKAGE, "test", "-e", backup],
+            if subprocess.run([str(ADB), "-s", serial, "shell", "run-as", PACKAGE, "test", "-e", backup],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
                 raise SystemExit("REFUSED: existing recovery backup")
             shell("run-as", PACKAGE, "cp", "files/profile/" + name, backup)

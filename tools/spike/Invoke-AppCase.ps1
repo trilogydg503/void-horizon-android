@@ -5,7 +5,7 @@
 .DESCRIPTION
   Prerequisites (repo root, PowerShell): fixture servers running
   (python tools\fixtures\shield_fixture_server.py), adb reverse tcp:8711 and
-  tcp:8712, debug app installed, $env:ANDROID_SERIAL set.
+  tcp:8712, debug app installed on the test phone.
 
   Steps: force-stop and cold-start the app, tap the address bar, type
   localhost:8711/<case page>?run=<Run>, press Enter, wait, then print the
@@ -41,26 +41,27 @@ $pages = @{
 
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
-if (-not $env:ANDROID_SERIAL) { throw "Set `$env:ANDROID_SERIAL to the target phone first." }
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) { throw "No phone selected; the reason is printed above." }
 
 $repo = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $requestLog = Join-Path $repo "logs\fixtures\requests.jsonl"
 
-& $adb shell am force-stop $Package
-& $adb shell monkey -p $Package -c android.intent.category.LAUNCHER 1 2>&1 | Out-Null
+& $adb -s $serial shell am force-stop $Package
+& $adb -s $serial shell monkey -p $Package -c android.intent.category.LAUNCHER 1 2>&1 | Out-Null
 Start-Sleep -Seconds 4
-& $adb shell input tap $AddressBarX $AddressBarY
+& $adb -s $serial shell input tap $AddressBarX $AddressBarY
 Start-Sleep -Seconds 2
-& $adb shell "input text 'localhost:8711/$($pages[$Case])?run=$Run'"
+& $adb -s $serial shell "input text 'localhost:8711/$($pages[$Case])?run=$Run'"
 Start-Sleep -Seconds 1
-& $adb shell input keyevent 66
+& $adb -s $serial shell input keyevent 66
 Start-Sleep -Seconds $WaitSeconds
 
-$appPid = (& $adb shell pidof $Package)
+$appPid = (& $adb -s $serial shell pidof $Package)
 Write-Output "case=$Case run=$Run package=$Package pid=$appPid"
 Write-Output "--- Shield (app log)"
 if ($appPid) {
-    & $adb logcat -d --pid=$appPid -t 4000 -s VHEngine | Where-Object { $_ -match "Shield active|BLOCK" } |
+    & $adb -s $serial logcat -d --pid=$appPid -t 4000 -s VHEngine | Where-Object { $_ -match "Shield active|BLOCK" } |
         ForEach-Object { ($_ -replace "^.*VHEngine\s*:\s*", "") -replace "\?run=[^& ]*&?", "?" }
 }
 

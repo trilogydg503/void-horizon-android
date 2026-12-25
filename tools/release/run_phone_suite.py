@@ -14,6 +14,8 @@ import subprocess
 import sys
 import time
 from phone_results import result_snapshot, capture_results
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'device'))
+from phone import PhoneError, select  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 ADB = Path(os.environ['LOCALAPPDATA']) / r'Android\Sdk\platform-tools\adb.exe'
@@ -41,13 +43,14 @@ def main():
         args.class_name = 'com.voidhorizon.browser.HttpExceptionTest#restartScope'
     out = args.output.resolve()
     require(out.is_relative_to((ROOT / 'logs').resolve()) and not out.exists(), 'Output must be a new folder under logs')
+    try:
+        serial = select(PACKAGE, adb=ADB)
+    except PhoneError as error:
+        raise SystemExit(f'REFUSED: {error}')
     out.mkdir(parents=True)
-    rows = subprocess.check_output([str(ADB), 'devices', '-l'], text=True)
-    devices = re.findall(r'^(\S+)\s+device\b', rows, re.M)
-    require(len(devices) == 1, 'Exactly one authorized phone required')
-    env = dict(os.environ, ANDROID_SERIAL=devices[0], JAVA_HOME=r'C:\Program Files\Android\Android Studio\jbr', TEMP=str(ROOT/'logs/java-tmp'), TMP=str(ROOT/'logs/java-tmp'), JDK_JAVA_OPTIONS='-Djava.io.tmpdir="'+str(ROOT/'logs/java-tmp')+'"')
+    env = dict(os.environ, ANDROID_SERIAL=serial, JAVA_HOME=r'C:\Program Files\Android\Android Studio\jbr', TEMP=str(ROOT/'logs/java-tmp'), TMP=str(ROOT/'logs/java-tmp'), JDK_JAVA_OPTIONS='-Djava.io.tmpdir="'+str(ROOT/'logs/java-tmp')+'"')
     def adb(*cmd):
-        return subprocess.check_output([str(ADB), '-s', devices[0], *cmd], text=True)
+        return subprocess.check_output([str(ADB), '-s', serial, *cmd], text=True)
     def hashes():
         def one(name):
             try:
@@ -112,7 +115,7 @@ def main():
             require(code == 0, 'HTTP restart audit failed')
         if not args.class_name:
             rows = subprocess.check_output([str(ADB),'devices','-l'],text=True)
-            require(re.search(r'^'+re.escape(devices[0])+r'\s+device\b',rows,re.M), 'Selected phone unavailable before restart batch')
+            require(re.search(r'^'+re.escape(serial)+r'\s+device\b',rows,re.M), 'Selected phone unavailable before restart batch')
             restart_since = out/'restart-start.txt'
             restart_since.write_text(datetime.datetime.now(datetime.timezone.utc).isoformat())
             restart = cmd + ['-Pandroid.testInstrumentationRunnerArguments.class=com.voidhorizon.browser.HttpExceptionTest#restartScope','-Pandroid.testInstrumentationRunnerArguments.vhHttpRestartStage=verify']

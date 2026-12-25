@@ -111,7 +111,7 @@ adb devices -l
 | `unauthorized` | RSA prompt not accepted | 🛑 Human gate: unlock phone, tap **Allow** on the USB debugging prompt |
 | `offline` | Stale connection | Run `adb kill-server` then `adb start-server`, re-check once; still offline → 🛑 Human gate: replug the cable |
 | nothing listed | Not plugged in / debugging off | 🛑 Human gate: plug in the phone, unlock it, confirm USB debugging is on |
-| more than one device | Ambiguous target | 🛑 Human gate: owner names the target; then use `$env:ANDROID_SERIAL` or `adb -s` for every command |
+| more than one device | Normal: both Pixels may be plugged in | Choose by model: `$env:ANDROID_SERIAL = python tools\device\phone.py --test` (or `--phone "Pixel 10"`); see AGENTS.md §6. Debug and canary work stays on the test phone |
 
 When ready, capture and report:
 

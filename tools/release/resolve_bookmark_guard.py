@@ -15,6 +15,10 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'device'))
+from phone import PhoneError, select  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 ADB = Path(os.environ['LOCALAPPDATA']) / r'Android\Sdk\platform-tools\adb.exe'
@@ -45,16 +49,16 @@ def main():
     out = args.output.resolve()
     if not out.is_relative_to(ROOT / 'logs') or out.exists():
         raise SystemExit('Output must be a new folder under project logs')
-    rows = subprocess.check_output([str(ADB), 'devices', '-l'], text=True)
-    ready = re.findall(r'^(\S+)\s+device\b', rows, re.M)
-    if len(ready) != 1:
-        raise SystemExit('Exactly one authorized phone required')
+    try:
+        serial = select(PACKAGE, adb=ADB)
+    except PhoneError as error:
+        raise SystemExit(f'REFUSED: {error}')
 
     def adb(*cmd):
-        return subprocess.check_output([str(ADB), '-s', ready[0], *cmd], text=True)
+        return subprocess.check_output([str(ADB), '-s', serial, *cmd], text=True)
 
     def exists(path):
-        return subprocess.run([str(ADB), '-s', ready[0], 'shell', 'run-as', PACKAGE, 'test', '-e', path],
+        return subprocess.run([str(ADB), '-s', serial, 'shell', 'run-as', PACKAGE, 'test', '-e', path],
                               capture_output=True).returncode == 0
 
     def hashes():

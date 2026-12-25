@@ -1280,9 +1280,15 @@ you choose `python tools/release/resolve_bookmark_guard.py --choice restore|keep
 Intermittent UI failures save evidence through
 `FailureCapture` (`adb pull /sdcard/Android/data/com.voidhorizon.browser.debug/files/test-failures`).
 
-With exactly one phone connected, `installDebug` installs over the existing
-app and **keeps its data**. With more than one device, set the target first:
-`$env:ANDROID_SERIAL = "<serial>"`. Never uninstall or clear app data to fix an
+Choose the phone first, even with only one plugged in; `installDebug` and the connected tests refuse
+to run without it (BUG-122), because Gradle would otherwise use every connected phone:
+
+```powershell
+$env:ANDROID_SERIAL = python tools\device\phone.py --test
+```
+
+`installDebug` then installs over the existing app and **keeps its data**. The scripts under `tools\`
+find the test phone themselves, so several phones can stay plugged in. Never uninstall or clear app data to fix an
 install problem — investigate instead.
 
 Launch on the phone:

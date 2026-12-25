@@ -15,8 +15,10 @@ $adb = "adb"
 if (-not (Get-Command adb -ErrorAction SilentlyContinue)) {
     $adb = Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"
 }
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) { throw "No phone selected; the reason is printed above." }
 
-$lines = & $adb shell dumpsys media_session
+$lines = & $adb -s $serial shell dumpsys media_session
 $inside = $false
 $found = $false
 foreach ($line in $lines) {

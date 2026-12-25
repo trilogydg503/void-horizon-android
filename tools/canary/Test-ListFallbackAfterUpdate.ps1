@@ -37,27 +37,28 @@ $Activity = "$Package/com.voidhorizon.browser.MainActivity"
 $remoteDump = "/data/local/tmp/vh_fallback_ui.xml"
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
-if (-not $env:ANDROID_SERIAL) { throw "Set `$env:ANDROID_SERIAL to the target phone first." }
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) { throw "No phone selected; the reason is printed above." }
 if ($Scenario -eq "RuleChange" -and -not $OldApk) { throw "RuleChange needs -OldApk." }
 foreach ($apk in @($OldApk, $NewApk)) { if ($apk -and -not (Test-Path $apk)) { throw "No APK at $apk" } }
 $localDump = Join-Path (New-Item -ItemType Directory -Force (Join-Path $PSScriptRoot "..\..\logs\bug104")).FullName "fallback-ui.xml"
 
 function Assert-Quiet {
-    $started = (& $adb shell dumpsys audio | Select-String "state:started").Count
+    $started = (& $adb -s $serial shell dumpsys audio | Select-String "state:started").Count
     if ($started -gt 0) { throw "Refusing to continue: $started media player(s) are running." }
 }
 
 function Install-Canary([string]$apk) {
-    & $adb shell am force-stop $Package
-    & $adb install -r -d $apk | Out-Null
-    Write-Output "installed: $("$(& $adb shell dumpsys package $Package | Select-String 'versionName' | Select-Object -First 1)".Trim())"
+    & $adb -s $serial shell am force-stop $Package
+    & $adb -s $serial install -r -d $apk | Out-Null
+    Write-Output "installed: $("$(& $adb -s $serial shell dumpsys package $Package | Select-String 'versionName' | Select-Object -First 1)".Trim())"
 }
 
 function Start-Canary {
-    & $adb shell am force-stop $Package
-    & $adb shell am start -W -n $Activity | Out-Null
+    & $adb -s $serial shell am force-stop $Package
+    & $adb -s $serial shell am start -W -n $Activity | Out-Null
     for ($i = 0; $i -lt 40; $i++) {
-        $appPid = "$(& $adb shell pidof $Package)".Trim()
+        $appPid = "$(& $adb -s $serial shell pidof $Package)".Trim()
         if ($appPid) { return ($appPid -split " ")[0] }
         Start-Sleep -Milliseconds 250
     }
@@ -67,7 +68,7 @@ function Start-Canary {
 # Waits for the app's own "List update" line; returns the outcome, or "" when none appeared.
 function Watch-ListUpdate([string]$appPid, [int]$seconds) {
     for ($i = 0; $i -lt $seconds; $i++) {
-        $line = & $adb logcat -d --pid=$appPid | Select-String "List update outcome=" | Select-Object -Last 1
+        $line = & $adb -s $serial logcat -d --pid=$appPid | Select-String "List update outcome=" | Select-Object -Last 1
         if ($line) { return ($line.Line -replace "^.*outcome=", "").Trim() }
         Start-Sleep -Seconds 1
     }
@@ -75,9 +76,9 @@ function Watch-ListUpdate([string]$appPid, [int]$seconds) {
 }
 
 function Get-Nodes {
-    & $adb shell uiautomator dump $remoteDump | Out-Null
-    & $adb pull $remoteDump $localDump 2>&1 | Out-Null
-    & $adb shell rm $remoteDump
+    & $adb -s $serial shell uiautomator dump $remoteDump | Out-Null
+    & $adb -s $serial pull $remoteDump $localDump 2>&1 | Out-Null
+    & $adb -s $serial shell rm $remoteDump
     return @(([xml](Get-Content -Raw $localDump)).SelectNodes("//node[@package='$Package']") | ForEach-Object { $_ })
 }
 
@@ -90,7 +91,7 @@ function Open-Panel {
     $strip = Get-Nodes | Where-Object { $_.text -like "Horizon Shield*" } | Select-Object -First 1
     if (-not $strip) { throw "Shield status strip not found" }
     $at = Get-Center $strip
-    & $adb shell input tap $at[0] $at[1]
+    & $adb -s $serial shell input tap $at[0] $at[1]
     Start-Sleep -Seconds 2
 }
 
@@ -99,7 +100,7 @@ function Find-InPanel([string]$pattern) {
     for ($i = 0; $i -lt 4; $i++) {
         $found = @(Get-Nodes | Where-Object { $_.text -match $pattern })
         if ($found) { return $found }
-        & $adb shell input swipe 300 2000 300 900 400
+        & $adb -s $serial shell input swipe 300 2000 300 900 400
         Start-Sleep -Seconds 1
     }
     return @()
@@ -109,7 +110,7 @@ function Read-ActiveLists {
     Open-Panel
     $texts = @(Find-InPanel "· \d{12}$" | ForEach-Object { $_.text })
     $texts += @(Get-Nodes | Where-Object { $_.text -match "^Bundled with this app build|^Last check|^Downloaded|^Using" } | ForEach-Object { $_.text })
-    & $adb shell input keyevent KEYCODE_BACK
+    & $adb -s $serial shell input keyevent KEYCODE_BACK
     Start-Sleep -Seconds 1
     return $texts
 }
@@ -122,7 +123,7 @@ function Get-Version([string[]]$texts, [string]$title) {
 Assert-Quiet
 $failed = $false
 try {
-    & $adb shell pm clear $Package | Out-Null
+    & $adb -s $serial shell pm clear $Package | Out-Null
     if ($Scenario -eq "RuleChange") {
         Install-Canary $OldApk
         $outcome = Watch-ListUpdate (Start-Canary) 90
@@ -160,9 +161,9 @@ try {
         $button = Find-InPanel "^Use previous lists$" | Select-Object -First 1
         if (-not $button) { throw "Use previous lists not offered" }
         $at = Get-Center $button
-        & $adb shell input tap $at[0] $at[1]
+        & $adb -s $serial shell input tap $at[0] $at[1]
         Start-Sleep -Seconds 5
-        & $adb shell input keyevent KEYCODE_BACK
+        & $adb -s $serial shell input keyevent KEYCODE_BACK
         Start-Sleep -Seconds 1
         $chosen = @(Read-ActiveLists)
         $chosen | ForEach-Object { Write-Output "  after Use previous: $_" }
@@ -181,7 +182,7 @@ try {
         elseif (-not $failed) { Write-Output "RESULT PASS: the choice held across a restart ($picked), no check ran" }
     }
 } finally {
-    & $adb shell am force-stop $Package
-    & $adb shell pm clear $Package | Out-Null
+    & $adb -s $serial shell am force-stop $Package
+    & $adb -s $serial shell pm clear $Package | Out-Null
 }
 if ($failed) { exit 1 }

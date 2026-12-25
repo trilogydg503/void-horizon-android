@@ -55,7 +55,7 @@ and it gives clear error messages.
 4. When the phone asks **"Allow USB debugging?"**, tick **Always allow from this
    computer** and tap **Allow**.
 
-### A2. Check that the PC sees exactly one device
+### A2. Choose the device
 
 Plain `adb` isn't on PATH on this PC, so the commands below call it by its
 full path. Paste the whole block into PowerShell:
@@ -63,19 +63,23 @@ full path. Paste the whole block into PowerShell:
 ```powershell
 cd "C:\void horizon android"
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-& $adb devices -l
+python tools\device\phone.py --list
+$env:ANDROID_SERIAL = python tools\device\phone.py --phone "Pixel 10"
 & $adb shell getprop ro.product.model
 & $adb shell getprop ro.build.version.release
 & $adb shell getprop ro.product.cpu.abi
 ```
 
-| `devices -l` shows | What to do |
+Put the model you want to install on in the fourth line. Several phones can be plugged in at the same
+time; every later `adb` command in this window goes only to the one you named.
+
+| The list shows | What to do |
 | --- | --- |
-| one line ending in `device` | Ready. `cpu.abi` should say `arm64-v8a`. |
+| your model with `device` | Ready. `cpu.abi` should say `arm64-v8a`. |
 | `unauthorized` | Unlock the phone and tap **Allow** on the USB debugging prompt. |
 | `offline` | Run `& $adb kill-server` then `& $adb start-server`. If it's still offline, unplug and replug the cable. |
 | nothing | Check the cable (some only charge), unlock the phone, and confirm USB debugging is on. |
-| two or more devices | Pick the target. Copy its serial (the first column) and run `$env:ANDROID_SERIAL = "<serial>"` in the same window. Every later `adb` command then goes to that device only. |
+| two phones of the same model | Run `& $adb devices -l`, copy the right serial (the first column) and set `$env:ANDROID_SERIAL = "<serial>"`. |
 
 ### A3. Install
 
@@ -168,7 +172,7 @@ shows a preview and skips duplicates. Open tabs and history don't move.
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | The device already has a newer version | Use the newest APK. Nothing is wrong. |
 | `INSTALL_FAILED_NO_MATCHING_ABIS` | The device isn't ARM64 (an old 32-bit phone) | Not supported. |
 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Not enough free space | Free up about 1 GB and try again. |
-| `adb` prints `more than one device/emulator` | Several devices are connected | Set `$env:ANDROID_SERIAL` as in step A2. |
+| `adb` prints `more than one device/emulator` | Several devices are connected and none is chosen | Choose one with `--phone` as in step A2. |
 | Play Protect: "Blocked by Play Protect" | It doesn't recognise the app | Tap **More details → Install anyway**. |
 
 ## Never do this

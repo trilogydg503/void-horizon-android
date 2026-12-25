@@ -18,7 +18,7 @@ def main():
     args=parser.parse_args()
     root=Path(__file__).resolve().parents[2]
     require(args.output.resolve().is_relative_to((root/'logs').resolve()) and not args.output.exists(),'New logs output required')
-    smoke=UiSmoke(Device(args.adb,select_serial(args.adb)),args.package,ACTIVITY)
+    smoke=UiSmoke(Device(args.adb,select_serial(args.adb,package=args.package)),args.package,ACTIVITY)
     try:
         checks=smoke.run(fixture_tab=not args.no_fixture_tab)
     except Failure as error:

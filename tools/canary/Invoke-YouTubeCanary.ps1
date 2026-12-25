@@ -61,15 +61,13 @@ $adbCommand = Get-Command adb -ErrorAction SilentlyContinue
 $adb = if ($adbCommand) { $adbCommand.Source } else { Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe" }
 if (-not (Test-Path $adb)) { Write-Output "BLOCKED: adb not found"; exit 5 }
 
-# --- Device check (AGENTS.md section 6): exactly one authorized device --------------------
-$rows = & $adb devices -l | Select-Object -Skip 1 | Where-Object { $_.Trim() }
-$ready = @($rows | Where-Object { ($_ -split "\s+")[1] -eq "device" })
-if ($ready.Count -ne 1) {
-    Write-Output "BLOCKED - HUMAN GATE: need exactly one authorized phone (found $($ready.Count); states: $(($rows | ForEach-Object { ($_ -split '\s+')[1] }) -join ', '))."
+# --- Device check (AGENTS.md section 6): the test phone, whatever else is plugged in (BUG-122) ---
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) {
+    Write-Output "BLOCKED - HUMAN GATE: the test phone is not ready (reason above)."
     Write-Output "Plug in and unlock the phone, accept USB debugging, then rerun."
     exit 5
 }
-$serial = ($ready[0] -split "\s+")[0]
 function Adb { & $adb -s $serial @args }
 function AdbText { (& $adb -s $serial @args) -join "`n" }
 

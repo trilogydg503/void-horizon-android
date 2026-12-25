@@ -5,16 +5,17 @@
 .DESCRIPTION
   Reads `dumpsys meminfo` "Total PSS by process" on the selected phone and sums
   the lines whose process name starts with the package. Prints only the package's
-  own processes; other apps' lines are never printed. Requires $env:ANDROID_SERIAL.
+  own processes; other apps' lines are never printed. Phone: tools\device\phone.py.
 
 .EXAMPLE
   .\tools\spike\Get-AppPss.ps1 -Package com.voidhorizon.browser.debug
 #>
 param([Parameter(Mandatory = $true)][string]$Package)
 $ErrorActionPreference = "Stop"
-if (-not $env:ANDROID_SERIAL) { throw "Set `$env:ANDROID_SERIAL to the target phone first." }
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) { throw "No phone selected; the reason is printed above." }
 $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-$lines = & $adb shell dumpsys meminfo
+$lines = & $adb -s $serial shell dumpsys meminfo
 $total = 0
 $count = 0
 $inPss = $false

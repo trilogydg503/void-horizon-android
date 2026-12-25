@@ -40,27 +40,28 @@ param(
 $ErrorActionPreference = "Stop"
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
-if (-not $env:ANDROID_SERIAL) { throw "Set `$env:ANDROID_SERIAL to the target phone first." }
+$serial = python (Join-Path $PSScriptRoot "..\device\phone.py") --package $Package
+if ($LASTEXITCODE -ne 0) { throw "No phone selected; the reason is printed above." }
 
 $repo = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $requestLog = Join-Path $repo "logs\fixtures\requests.jsonl"
 $spikeLogDir = Join-Path $repo "logs\spike"
 New-Item -ItemType Directory -Force $spikeLogDir | Out-Null
 
-& $adb shell am force-stop $Package
+& $adb -s $serial shell am force-stop $Package
 $startArgs = @("shell", "am", "start", "-W", "-n", "$Package/$Activity",
     "--es", "case", $Case, "--es", "run", $Run,
     "--ez", "sw_client", $SwClient.ToString().ToLower(),
     "--ez", "fresh", $Fresh.IsPresent.ToString().ToLower())
 if ($Gate) { $startArgs += @("--es", "gate", $Gate) }
 if ($Private) { $startArgs += @("--ez", "private", "true") }
-& $adb @startArgs | Out-Null
+& $adb -s $serial @startArgs | Out-Null
 Start-Sleep -Seconds $WaitSeconds
 
-$appPid = (& $adb shell pidof $Package)
+$appPid = (& $adb -s $serial shell pidof $Package)
 $logFile = Join-Path $spikeLogDir "$Run.txt"
 if ($appPid) {
-    & $adb logcat -d --pid=$appPid -t 4000 -s VHSpike | Set-Content -Encoding utf8 $logFile
+    & $adb -s $serial logcat -d --pid=$appPid -t 4000 -s VHSpike | Set-Content -Encoding utf8 $logFile
 } else {
     Set-Content -Encoding utf8 $logFile "no process for $Package"
 }
