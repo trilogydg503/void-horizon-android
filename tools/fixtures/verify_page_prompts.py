@@ -37,6 +37,10 @@ EXPECTED = {
     "pr-files": ("file", "a.txt|5|first;b.txt|6|second"),
     "pr-background": ("background", "true"),
     "pr-frame": ("frame", "returned"),
+    "pr-share": ("share", "ok"),
+    "pr-share-private": ("share", "ok"),
+    "pr-share-credentials": ("share", "DataError"),
+    "pr-share-late": ("share", "AbortError"),
 }
 
 

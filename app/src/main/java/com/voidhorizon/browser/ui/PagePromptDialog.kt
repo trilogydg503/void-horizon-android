@@ -1,6 +1,7 @@
 package com.voidhorizon.browser.ui
 
 import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -96,6 +97,7 @@ fun PagePromptDialog(tab: BrowserTab) {
             confirmButton = { TextButton(onClick = { prompts.resend(true) }, modifier = Modifier.testTag("prompt_resend")) { Text("Send again") } },
             dismissButton = { TextButton(onClick = { prompts.resend(false) }, modifier = Modifier.testTag("prompt_cancel")) { Text("Cancel") } },
         )
+        is Request.Share -> ShareSheet(request, prompts)
         is Request.Auth -> AuthDialog(request, prompts)
     }
 }
@@ -387,6 +389,22 @@ private fun FilesDialog(request: Request.Files, prompts: PagePrompts) {
             confirmButton = { TextButton(onClick = { prompts.dismiss() }, modifier = Modifier.testTag("prompt_ok")) { Text("Close") } },
         )
         else -> Unit
+    }
+}
+
+/** BUG-123: no dialog of our own; you tapped Share on the page, and Android's sheet lets you pick or cancel. */
+@Composable
+private fun ShareSheet(request: Request.Share, prompts: PagePrompts) {
+    val context = LocalContext.current
+    LaunchedEffect(request) {
+        if (request.stale()) {
+            prompts.dismiss()
+            return@LaunchedEffect
+        }
+        val opened = request.text != null &&
+            runCatching { context.startActivity(pageShareIntent(request.text, request.title)) }.isSuccess
+        prompts.shared(opened)
+        if (!opened) Toast.makeText(context, "This page's link can't be shared", Toast.LENGTH_SHORT).show()
     }
 }
 

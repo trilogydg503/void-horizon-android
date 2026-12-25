@@ -23,10 +23,10 @@ import com.voidhorizon.browser.browser.BrowserTab
 import com.voidhorizon.browser.browser.PageShare
 
 /** A chooser contains plain text only; no file grant, recipient or app is preselected. */
-fun pageShareIntent(url: String, title: String): Intent = Intent.createChooser(
+fun pageShareIntent(text: String, title: String): Intent = Intent.createChooser(
     Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, url)
+        putExtra(Intent.EXTRA_TEXT, text)
         putExtra(Intent.EXTRA_SUBJECT, PageShare.title(title))
     }, "Share page",
 )

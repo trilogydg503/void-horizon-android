@@ -22,6 +22,7 @@ Before this slice, GeckoView answered every page prompt as **dismissed**, becaus
 | leave warning (`beforeunload`) | **Leave this page?** **Stay / Leave** | Stay |
 | reload of a form result | **Send the form again?** **Cancel / Send again** | Cancel |
 | HTTP sign-in (Basic/Digest) | **Sign in to `host`**, username and password | Cancel |
+| share (`navigator.share`, for example YouTube's **Share**) | Android's share sheet, straight away (BUG-123) | Nothing is shared |
 
 Values are returned in the exact HTML formats (`2026-10-29`, `2026-10`, `2026-W44`, `09:30`,
 `2026-10-29T09:30`, `#12ab34`); `PromptValues` holds these rules with JVM tests.
@@ -56,12 +57,17 @@ Values are returned in the exact HTML formats (`2026-10-29`, `2026-10`, `2026-W4
   loading, when the tab closes (private tabs too) and at the next app start. A pick that
   cannot be read, or would leave the phone with less than 256 MiB free, fails visibly and
   gives the page nothing. Up to 20 files per pick.
+- **Sharing from a page:** only after a tap on the page (Gecko enforces this), and only plain text: the page's
+  text and link, never files. The link is handed over as the page gave it. Links with credentials, non-web
+  schemes and `.onion`/`.i2p` are refused with a short message. If you leave the tab before the page asks, the
+  request is dropped after 5 seconds, so no share sheet pops up later. The page is told that its request was
+  handed over, never which app you chose or whether you cancelled.
 - Private tabs get the same dialogs; nothing about them is saved.
 
 ## Not included (GeckoView defaults stay)
 
 Folder upload (the page sees a cancel), `capture` camera shortcuts (the picker still offers
-photos/files), popup-blocker prompts, Web Share (`navigator.share`, Slice 3), saved
+photos/files), popup-blocker prompts, sharing files from a page, saved
 logins/cards/addresses, client certificates and WebAuthn/identity prompts. Closing a tab does
 not show a leave warning (GeckoView has no permit-unload call for a tab close).
 

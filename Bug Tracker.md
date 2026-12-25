@@ -1,22 +1,66 @@
 # Bug Tracker — VOID HORIZON for Android
 
-**Next free ID:** `BUG-124`
+**Next free ID:** `BUG-126`
 
-**Open:** BUG-123 (Investigating). BUG-122 (device tooling) Verified/Closed 2026-12-25. BUG-120 (release tooling) and BUG-121 (test tooling) Verified/Closed 2026-12-21. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
+**Open:** BUG-125 (medium, background audio). BUG-124 (low). BUG-123 Fixed — awaiting verification (owner; device PASS). BUG-122 (device tooling) Verified/Closed 2026-12-25. BUG-120 (release tooling) and BUG-121 (test tooling) Verified/Closed 2026-12-21. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
 (owner). BUG-115's engine bug stays upstream: Mozilla Bug 2102464 (filed 2026-12-07). Engine/upstream
 gaps remain separately documented.
 
+### BUG-125 — A background track sometimes ends without the engine saying so
+- Found 2026-12-25 (Claude Code, phone suite); medium (Audio is King: the next video could stall in the background).
+- Device/build: Pixel 9a / Android 17 / SDK 37, 0.1.19-debug, GeckoView 162.0.20261218144139. Daily 0.1.19 has the same
+  engine and media code.
+- Status: **Open**. Not caused by BUG-123, see the comparison below.
+- Repro: run `YouTubeBackgroundChainTest` several times. About one class run in three fails, in a different test each time,
+  always at "track ended → media no longer active" (5 s).
+- Expected: when hidden page media ends, Gecko deactivates its media session and the app starts the BUG-105/106 wait for
+  the next track.
+- Actual: the sound stops, but the app gets only `onPause`; `onDeactivated`/`onStop` do not arrive within 5 s. The log has
+  `PAUSED` updates and no `handoff: waiting for next media`; that the engine callback is missing is inferred from this. In passing runs the handoff starts about 25 ms after the
+  sound stops.
+- Effect: the page's session is not kept active, so its up-next countdown may be throttled (BUG-106). Whether a real
+  YouTube playlist stalls is **NOT RUN**. No sound continues and nothing starts on its own.
+- Evidence (local `logs/`): full suite `full-share` 296/297; three class reruns 1 failed (`chain-rerun-2`); app source
+  without BUG-123 six runs 0 failed (`chain-base-*`); then alternating pairs (`ab-*`) — with BUG-123 **2 of 6** failed,
+  without it **3 of 6**. Totals: 4 of 10 with, 3 of 12 without.
+- Not known: whether GeckoView 162.0.2 introduced it. None of the older saved results shows it, but only one of them
+  (`gecko1622-full`) ran on this engine.
+- Affected: `media/MediaPlayback.kt` (`onPause`, `pageEnded`). Root cause not established.
+
+### BUG-124 — Date picker cuts off the last week when the phone is sideways
+- Found 2026-12-25 (Claude Code, phone suite run with the Pixel 9a in landscape); low.
+- Device/build: Pixel 9a / Android 17 / SDK 37, 0.1.19-debug, GeckoView 162.0.20261218144139.
+- Status: **Open**. Older than BUG-123 and unrelated to it.
+- Repro: turn the phone sideways, open a page with a date field, tap the field, look at a month with five or more weeks.
+- Expected: every day can be tapped, by scrolling if needed.
+- Actual: the last week (25–31 October in the test) is hidden behind **Clear / Cancel / OK**.
+- Evidence: `PagePromptsTest#dateTimeAndColorPickersReturnExactInputValues` failed twice in landscape
+  (`logs/green-prompts`, `logs/date-again`; screenshot `logs/date-picker.png`, local only) and passes upright.
+  Text size ruled out.
+- Affected: the date dialog in `ui/PagePromptDialog.kt`.
+- Workaround: hold the phone upright. Run the phone suite upright until this is fixed.
+
 ### BUG-123 — A page's own Share button does nothing (YouTube)
 - Found 2026-12-25 (owner: "you press the share button on youtube and it does nothing"); medium.
 - Device/build: Pixel 9a / Android 17 / SDK 37, 0.1.19 and 0.1.19-debug, GeckoView 162.0.20261218144139.
-- Status: **Investigating**.
+- Status: **Fixed — awaiting verification** (owner: share a video to a real app). Not in daily 0.1.19.
 - Repro: open a video on m.youtube.com, tap **Share** under the video.
 - Expected: Android's share sheet opens with the video's link.
 - Actual: nothing happens.
 - Root cause: GeckoView offers pages `navigator.share`, but `PagePrompts` did not override `onSharePrompt`. Its default
   returns null, which the engine answers as dismissed, so the page sees a share the user cancelled and shows nothing.
   Web Share was listed as not handled in `docs/PAGE-PROMPTS.md` (BUG-078, 2026-10-28) and never followed up.
+- Fix (`tools/patches/BUG-123.py`, tests `BUG-123-tests.py`): `onSharePrompt` opens Android's share sheet with the page's
+  text and link. Unsafe links (credentials, non-web schemes, `.onion`/`.i2p`) are refused with a short message; a
+  request older than 5 seconds is dropped. The page learns only that its request was handed over.
+- Files: `prompts/PagePrompts.kt`, `browser/PageShare.kt`, `ui/PagePromptDialog.kt`, `ui/PageShareButton.kt`.
+- Verification: before the fix the fixture page got `AbortError` (test failed, `logs/red-share`). After it: automated
+  PASS — JVM 193/193, lint 0 errors; device PASS (agent-observed, Pixel 9a debug) — 4 new phone tests and their server
+  audits, and on real YouTube **Share** opened Android's sheet with the video's `youtu.be` link. Nothing was sent.
+  Full suite: first run 296/297 (BUG-125), rerun 297/297, 33/33 audits, restart 1/1 (`logs/full-share-2`).
+- Limit: the link is not cleaned; YouTube's own link carries a `si=` identifier. **Tools → Share → Copy clean link**
+  gives one without it.
 
 ### BUG-122 — Device tools broke, or could reach the wrong phone, with two phones plugged in
 - Found 2026-12-25 (owner: "I have both pixel 9a and pixel 10 plugged in. So fix the tools"); medium (tooling; no app
@@ -36,7 +80,7 @@ gaps remain separately documented.
 - Verification: automated PASS — host **231/231** (7 new; the two source checks failed before the patch), canary tools
   24/24, performance safety 25/25; the Gradle guard proven with print-only tasks. Device PASS (agent-observed) with both
   phones connected — debug tools read the Pixel 9a, daily-app tools asked for a choice and then read the Pixel 10, and
-  debug tools refused while the Pixel 10 was selected.
+  debug tools refused while the Pixel 10 was selected. Fix commit `846227f`.
 
 ### BUG-121 — YouTube Layer 1 reported lost coverage when EasyList improved a hiding rule
 - Found 2026-12-21 when the canary refreshed the list cache (EasyList 202612220135); low (test tooling; ads stayed

@@ -1,5 +1,6 @@
 package com.voidhorizon.browser.browser
 
+import com.voidhorizon.browser.prompts.PromptValues
 import java.net.URI
 import java.net.URLDecoder
 import java.util.Locale
@@ -46,6 +47,17 @@ object PageShare {
         }
         if (retained.size == parts.size) return null
         return href.substringBefore('?') + (if (retained.isEmpty()) "" else "?" + retained.joinToString("&")) + (uri.rawFragment?.let { "#$it" } ?: "")
+    }
+
+    /**
+     * BUG-123: the plain text a page's own share request hands over, its link kept as the page gave it.
+     * Null when there is nothing to share or the link fails the same rules as [url].
+     */
+    fun fromPage(title: String?, text: String?, link: String?): String? {
+        val words = PromptValues.text(text, PromptValues.MAX_ANSWER)
+        if (link.isNullOrEmpty()) return words.ifEmpty { title(title.orEmpty()) }.ifEmpty { null }
+        val safe = url(link) ?: return null
+        return if (words.isEmpty()) safe else if (safe in words) words else "$words\n$safe"
     }
 
     fun titleAndLink(title: String, url: String): String = title(title).let { if (it.isEmpty()) url else "$it\n$url" }

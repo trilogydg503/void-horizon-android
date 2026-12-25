@@ -16,8 +16,8 @@ The Windows edition is [void-horizon](https://github.com/trilogydg503/void-horiz
 - **Keeps audio playing** in the background and with the screen off, with media controls.
 - **Private tabs** use an isolated session that is cleared when the last one closes.
 - **Site permissions** such as camera, microphone and location are blocked until you allow them.
-- **Everyday browsing:** tabs, bookmarks, history, session restore, find in page, downloads, a PDF viewer, printing
-  selected text, dark and light themes.
+- **Everyday browsing:** tabs, bookmarks, history, session restore, find in page, downloads, a PDF viewer, sharing
+  pages and videos, printing selected text, dark and light themes.
 - **No account, telemetry, cloud sync or paid service.**
 
 ## What to know first
@@ -58,6 +58,13 @@ This edition is separate from the desktop edition and from the I2P-only Void Bro
 application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
+
+**2026-12-25 Share buttons on pages work (BUG-123, debug app only so far):** tapping **Share** on YouTube, or on any page
+that uses the browser's share function, now opens Android's share sheet with that page's link. Before, nothing
+happened. Not in daily 0.1.19. Details: [`docs/PAGE-PROMPTS.md`](docs/PAGE-PROMPTS.md).
+
+**2026-12-25 several phones at once (BUG-122, tools only):** the device tools pick their phone by model, so both phones
+can stay plugged in. Debug and canary tools only use the test phone. See [Build, test, install](#build-test-install).
 
 **2026-12-21 GeckoView 162.0.2 and daily 0.1.19** (installed over 0.1.18 on the Pixel 9a and the Pixel 10, profiles
 kept; **owner-confirmed PASS** on the 9a; [docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): the engine is now GeckoView **162.0.20261218144139**

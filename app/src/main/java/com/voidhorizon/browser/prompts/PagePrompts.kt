@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.storage.StorageManager
 import android.provider.OpenableColumns
 import android.util.Log
@@ -11,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.voidhorizon.browser.BuildConfig
+import com.voidhorizon.browser.browser.PageShare
 import com.voidhorizon.browser.download.DownloadNames
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
@@ -27,6 +29,7 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.DateTimePrompt
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.FilePrompt
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.RepostConfirmPrompt
+import org.mozilla.geckoview.GeckoSession.PromptDelegate.SharePrompt
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.TextPrompt
 import java.io.File
 import java.io.IOException
@@ -44,8 +47,9 @@ import java.util.concurrent.Executors
  * - From the second alert/confirm/prompt of a document the dialog offers to block further
  *   ones for that document (reset when a new page starts).
  * - Page text is bounded plain text; the dialog names the tab's committed site itself.
- * - Not handled here (GeckoView defaults stay): popups, Web Share, saved logins/cards/
- *   addresses, client certificates, folder upload, WebAuthn/identity prompts.
+ * - A page's share button (navigator.share, BUG-123) opens Android's share sheet at once.
+ * - Not handled here (GeckoView defaults stay): popups, saved logins/cards/addresses,
+ *   client certificates, folder upload, WebAuthn/identity prompts.
  */
 class PagePrompts(private val context: Context) : PromptDelegate {
 
@@ -73,6 +77,12 @@ class PagePrompts(private val context: Context) : PromptDelegate {
         data class Files(override val site: String?, val multiple: Boolean, val mimeTypes: Array<String>, val stage: FileStage) : Request
         data class BeforeUnload(override val site: String?) : Request
         data class Repost(override val site: String?) : Request
+
+        /** [text] is null when the page asked to share something that must not leave the browser. */
+        data class Share(override val site: String?, val title: String, val text: String?, val askedAt: Long) : Request {
+            /** Gecko requires a tap within the last 5 s; a tab you return to later must not pop up a share sheet. */
+            fun stale() = SystemClock.elapsedRealtime() - askedAt > SHARE_FRESH_MS
+        }
         data class Auth(
             override val site: String?,
             val target: String?,
@@ -167,6 +177,10 @@ class PagePrompts(private val context: Context) : PromptDelegate {
     override fun onRepostConfirmPrompt(session: GeckoSession, prompt: RepostConfirmPrompt): GeckoResult<PromptResponse>? =
         show(session, prompt, Request.Repost(site()))
 
+    override fun onSharePrompt(session: GeckoSession, prompt: SharePrompt): GeckoResult<PromptResponse>? =
+        show(session, prompt, Request.Share(site(), PageShare.title(prompt.title.orEmpty()),
+            PageShare.fromPage(prompt.title, prompt.text, prompt.uri), SystemClock.elapsedRealtime()))
+
     override fun onAuthPrompt(session: GeckoSession, prompt: AuthPrompt): GeckoResult<PromptResponse>? {
         val options = prompt.authOptions
         val flags = options.flags
@@ -224,6 +238,14 @@ class PagePrompts(private val context: Context) : PromptDelegate {
 
     fun resend(send: Boolean) = answer {
         (it as RepostConfirmPrompt).confirm(if (send) AllowOrDeny.ALLOW else AllowOrDeny.DENY)
+    }
+
+    /**
+     * The share sheet opened, or could not. Android does not reliably say whether an app was chosen,
+     * so the page learns only that its request was handed over, never which app took it.
+     */
+    fun shared(opened: Boolean) = answer {
+        (it as SharePrompt).confirm(if (opened) SharePrompt.Result.SUCCESS else SharePrompt.Result.FAILURE)
     }
 
     fun signIn(username: String, password: String) = answer {
@@ -426,6 +448,7 @@ class PagePrompts(private val context: Context) : PromptDelegate {
         private const val TAG = "VHPrompts"
         const val MAX_FILES = 20
         const val MAX_CHOICES = 5_000
+        private const val SHARE_FRESH_MS = 5_000L
         private const val RESERVE_BYTES = 256L * 1024 * 1024
         private val copier = Executors.newSingleThreadExecutor { r -> Thread(r, "vh-upload-copy").apply { isDaemon = true } }
         @Volatile private var staleCleared = false

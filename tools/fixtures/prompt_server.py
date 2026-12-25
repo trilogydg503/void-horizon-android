@@ -176,6 +176,20 @@ def pages(path, run, query):
               "report('media',(a.paused?'paused':'playing')+' '+(a.currentTime-t0).toFixed(1));},1000);},"
               "function(e){report('media','refused '+e.name);});});")
         return page(run, "media ready", markup, js)
+    if path == "/share.html":
+        # BUG-123: the page's own share button. "late" asks 2 s after the tap, still inside the
+        # engine's 5 s user-gesture window, so a test can leave the tab first.
+        kind = query.get("kind", ["full"])[0]
+        data = {"full": {"title": "Fixture title", "text": "Fixture words",
+                         "url": "https://example.com/watch?v=abc&si=keep"},
+                "link": {"url": "/landing.html?shared=1"},
+                "credentials": {"url": "https://user:pw@example.com/"},
+                "late": {"url": "/landing.html?shared=late"}}[kind]
+        js = ("document.getElementById('b').addEventListener('click',function(){setTimeout(function(){"
+              "if(!navigator.share){report('share','unsupported');return;}"
+              f"navigator.share({json.dumps(data)}).then(function(){{report('share','ok');}},"
+              "function(e){report('share',e.name);});}," + ("2000" if kind == "late" else "0") + ");});")
+        return page(run, "share ready", "<button id='b' class='stage'>Share</button>", js)
     if path == "/frame.html":
         markup = (f"<div class='stage'>frame</div><iframe title='cross-origin frame' "
                   f"src='{SECOND}/frame-inner.html?{q}' style='width:90%;height:80px'></iframe>")

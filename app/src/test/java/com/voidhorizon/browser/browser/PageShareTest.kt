@@ -13,6 +13,21 @@ class PageShareTest {
         assertEquals(200, PageShare.title("a".repeat(500)).length)
         assertEquals("https://example.com/", PageShare.titleAndLink("", "https://example.com/"))
     }
+    @Test fun aPagesOwnShareKeepsItsTextAndLinkOnce() {
+        val link = "https://youtu.be/abc?si=x"
+        assertEquals(link, PageShare.fromPage("Video", null, link))
+        assertEquals("Look\n$link", PageShare.fromPage("Video", " Look ", link))
+        assertEquals("Look $link", PageShare.fromPage(null, "Look $link", link))
+        assertEquals("Only words", PageShare.fromPage("Video", "Only words", ""))
+        assertEquals("Video", PageShare.fromPage("Video", null, null))
+        assertNull(PageShare.fromPage(null, "", null))
+    }
+    @Test fun aPagesOwnShareNeverHandsOverAnUnsafeLinkOrHiddenCharacters() {
+        listOf("https://user:pw@example.com/", "file:///sdcard/x", "javascript:alert(1)", "https://hidden.onion/")
+            .forEach { assertNull(it, PageShare.fromPage("t", "words", it)) }
+        assertEquals("AB", PageShare.fromPage(null, "A\u202e\u0007B", null))
+        assertTrue(PageShare.fromPage(null, "a".repeat(50_000), null)!!.length <= 10_001)
+    }
     @Test fun desktopAmazonAndYoutubeCases() {
         assertEquals("https://www.amazon.com/dp/B0ABCDEF12", PageShare.clean("https://www.amazon.com/name/dp/B0ABCDEF12/ref=x?th=1"))
         assertEquals("https://www.amazon.co.uk/dp/B0ABCDEF12", PageShare.clean("https://www.amazon.co.uk/gp/product/B0ABCDEF12?psc=1"))

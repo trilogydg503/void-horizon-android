@@ -1,5 +1,10 @@
 # Page sharing — Slice 3 of 12
 
+Two ways to share: **Tools → Share** below, and a page's own Share button such as YouTube's (BUG-123), which opens
+Android's share sheet directly with the text and link the page supplies. Rules for the second are in
+[PAGE-PROMPTS.md](PAGE-PROMPTS.md); its links are not cleaned (YouTube adds a `si=` identifier). Use **Tools → Share →
+Copy clean link** for a link without it.
+
 Tools → Share acts on a loaded, committed HTTP(S) page. Blank, dormant, loading,
 crashed and error tabs cannot share; credential-bearing and separate-network URLs
 are refused. Switching tabs or changing the address closes the panel.

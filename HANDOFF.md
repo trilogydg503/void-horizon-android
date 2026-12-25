@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-25 — Claude Code: tools work with both phones plugged in; Share buttons on pages work (debug app)** (owner: "I
+  have both pixel 9a and pixel 10 plugged in ... fix the tools"; "share youtube videos. Right now, you press the share
+  button on youtube and it does nothing"). Branch **`claude/multi-device-youtube-share-654bde`** off `main` at `c7a20ac`:
+  **`846227f`** (BUG-122, tools), then the BUG-123 commit that carries this note (latest app implementation). **Not merged,
+  nothing pushed.** Daily app still **0.1.19** on both phones, without the Share fix. Open: **BUG-125** (medium,
+  background audio), **BUG-124** (low); BUG-123 waits for the owner. Next free **BUG-126**. Clean tree after the commit.
+
 - **2026-12-21 late — daily 0.1.19 on both phones** (owner: 9a checks "all check out"; "pixel 10 is now plugged in.
   install the new update"). Pixel 9a **owner-confirmed PASS**. Pixel 10 updated from 0.1.18, profile kept, launch check
   PASS. Branch `main`, pushed to `origin` with the ensuing docs commit; clean tree. Open bugs: none; next free
@@ -1023,6 +1030,10 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-25:** USB **Pixel 9a** and **Pixel 10** together, both Android 17 / SDK 37. Pixel 9a: debug app installed over
+  (0.1.19-debug), profile unchanged, 80 %, no `adb reverse` mappings; its History holds a YouTube visit from the check.
+  Pixel 10: read only; 0.1.19 from 2026-12-21 18:15, no debug or canary app. Hold the 9a upright during the suite (BUG-124).
+
 - **2026-12-21 late:** USB **Pixel 10**, Android 17 / SDK 37, 59 %, USB powered. Daily **0.1.19/20** installed 18:15,
   launched once and left in front, nothing playing. No debug or canary run on it.
 
@@ -1464,6 +1475,13 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-25, BUG-122 (`846227f`):** `tools/device/phone.py` picks the phone by model. Test packages only go to the Pixel
+  9a; daily-app tools need a choice when both are connected. A Gradle guard refuses install and connected-test tasks
+  without `ANDROID_SERIAL`. AGENTS.md §6.
+- **2026-12-25, BUG-123:** `PagePrompts.onSharePrompt` opens Android's share sheet with the page's text and link. Decisions:
+  no dialog of our own; the link stays as the page gave it (YouTube's `si=` included), like **Share via Android**; works
+  in private tabs; no files; dropped after 5 s; the page never learns which app was chosen. `docs/PAGE-PROMPTS.md`.
 
 - **2026-12-21, GeckoView 162.0.2 and 0.1.19 candidate:** catalog pin, notices (git `240969af…`), ARCHITECTURE row,
   ENGINE-UPDATE-CHECK version and version 0.1.19/20 (`gecko-bump-162.0.2.py`, `-docs.py`, `release-0.1.19.py`). No app
@@ -2673,6 +2691,16 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-25, BUG-122 and BUG-123** (Pixel 9a and Pixel 10 connected; raw output in the worktree's `logs/`):
+  - **automated PASS:** host 231/231; canary tools 24/24; performance safety 25/25; `npm test` 113 (112 pass, 1 skipped);
+    JVM 193/193; lint 0 errors (28 warnings); `Get-GeckoRelease.ps1` up to date.
+  - **device PASS (agent-observed):** tools chose the right phone with both connected. BUG-123: the test failed before the
+    fix (`red-share`); real YouTube **Share** opened Android's sheet with the video's link, nothing sent.
+  - **Full suite:** first run **FAIL** 296/297 (`full-share`, BUG-125; audits not reached). Rerun **PASS** 297/297, 33/33
+    audits, restart 1/1, profile unchanged (`full-share-2`). BUG-125 is intermittent, so the pass does not clear it.
+  - **BUG-125 comparison:** the background-chain class failed 4 of 10 runs with BUG-123 and 3 of 12 without.
+  - **NOT RUN:** YouTube canary, self-traffic, release build and release audits; sharing to a real app (owner).
 
 - **2026-12-21, GeckoView 162.0.2 / 0.1.19 candidate** (branch `claude/gecko-162.0.2`; Pixel 9a, Android 17 / SDK 37;
   details `docs/PERSONAL-APK.md`, raw output `logs\gecko1622\`):
@@ -4585,6 +4613,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-25:** BUG-122 Verified/Closed (`846227f`). BUG-123 Fixed — awaiting verification. **BUG-125** (medium) Open:
+  background media sometimes ends without the engine reporting it. **BUG-124** (low) Open: date picker cut off in
+  landscape. Next free **BUG-126**.
+
 - **2026-12-15:** no new bug. Open: none. Next free **BUG-119**. Upstream: Mozilla Bug 2102464 (BUG-115) not
   re-checked on 162.0.1.
 
@@ -4859,6 +4891,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-25:** in the debug app on the Pixel 9a, share a YouTube video to an app you use and check that the link opens
+  (BUG-123). Decide when to merge and build daily 0.1.20; the signed build is a human gate. The 2026-12-21 checks of
+  0.1.19 on the Pixel 10 are not recorded as answered.
 
 - **2026-12-21:** checks on daily **0.1.19** on the **Pixel 10**: tabs and bookmarks kept, usual sites, background
   playback. Answered: debug audio check and daily 0.1.19 on the Pixel 9a are owner-confirmed PASS; `main` includes the
@@ -5306,6 +5342,12 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-25:** BUG-125 before daily 0.1.20. Find out whether GeckoView 162.0.2 introduced it (same class on 162.0.1, about
+ten runs) and whether a real YouTube playlist stalls in the background. Reproduce: `python tools/release/run_phone_suite.py
+--output logs/<name> --class-name com.voidhorizon.browser.YouTubeBackgroundChainTest`, several times. Accept: root cause
+recorded, and at least 12 class runs in a row without a failure. Then BUG-124. The 2026-12-21 Licences & notices item still
+goes with the next app build.
 
 **2026-12-21:** record the owner's Pixel 10 checks on 0.1.19 (both phones are updated). With the next app build, name the
 app's own license (GPL-3.0-or-later) and source URL in **Licences & notices** and check it on the phone. An audio
@@ -5962,6 +6004,10 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-12-25:** only the debug app on the Pixel 9a was installed or driven; the Pixel 10 was only read. The share sheet was
+  closed with Back, no app was picked. For the BUG-125 comparison the app source was reverted by patch and restored; the
+  restore was compared byte for byte.
 
 - **2026-12-15:** daily app: one install-over (`adb install -r`) and one cold launch, read through its own PID log
   only; no screenshot, page input, data clear or uninstall. `pm clear` used on the throwaway canary package only.
