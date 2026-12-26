@@ -60,6 +60,10 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-25 background play and date picker (BUG-125, BUG-124, debug app only so far):** the next video now follows
+reliably when the app is in the background (owner-confirmed), and the date picker's last week can be reached with the
+phone sideways. Not in daily 0.1.19.
+
 **2026-12-25 Share buttons on pages work (BUG-123, debug app only so far):** tapping **Share** on YouTube, or on any page
 that uses the browser's share function, now opens Android's share sheet with that page's link. Before, nothing
 happened. Not in daily 0.1.19. Details: [`docs/PAGE-PROMPTS.md`](docs/PAGE-PROMPTS.md).

@@ -2,7 +2,7 @@
 
 **Next free ID:** `BUG-126`
 
-**Open:** BUG-124 (low). BUG-125 (medium, background audio) Fixed — awaiting verification (owner; device PASS). BUG-123 Fixed — awaiting verification (owner; device PASS). BUG-122 (device tooling) Verified/Closed 2026-12-25. BUG-120 (release tooling) and BUG-121 (test tooling) Verified/Closed 2026-12-21. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
+**Open:** none. BUG-123, BUG-124 and BUG-125 Verified/Closed 2026-12-25. BUG-122 (device tooling) Verified/Closed 2026-12-25. BUG-120 (release tooling) and BUG-121 (test tooling) Verified/Closed 2026-12-21. BUG-119 (backup tooling) Verified/Closed 2026-12-16. BUG-118 (release tooling) Verified/Closed 2026-12-08. BUG-117 (test tooling) Verified/Closed
 2026-12-05. BUG-114/115/116 Verified/Closed 2026-12-02
 (owner). BUG-115's engine bug stays upstream: Mozilla Bug 2102464 (filed 2026-12-07). Engine/upstream
 gaps remain separately documented.
@@ -11,8 +11,8 @@ gaps remain separately documented.
 - Found 2026-12-25 (Claude Code, phone suite); medium (Audio is King: the next video could stall in the background).
 - Device/build: Pixel 9a / Android 17 / SDK 37, 0.1.19-debug, GeckoView 162.0.20261218144139. Daily 0.1.19 has the same
   engine and media code.
-- Status: **Fixed — awaiting verification** (owner: YouTube autoplay in the background). Not in daily 0.1.19. Not caused
-  by BUG-123, see the comparison below.
+- Status: **Verified/Closed** 2026-12-25. **Owner-confirmed PASS** (debug, real YouTube): "autoplay working" and "it stays
+  paused". Not in daily 0.1.19. Fix commit `2980c2e`. Not caused by BUG-123, see the comparison below.
 - Repro: run `YouTubeBackgroundChainTest` several times. About one class run in three fails, in a different test each time,
   always at "track ended → media no longer active" (5 s).
 - Expected: when hidden page media ends, Gecko deactivates its media session and the app starts the BUG-105/106 wait for
@@ -42,12 +42,12 @@ gaps remain separately documented.
   the forced case failed before the fix (`logs/bug125-red`) and passes after; then **12 of 12** class runs, 9/9 each
   (`logs/bug125-fixed-1` to `-12`). In 3 of those runs the engine misreported a natural end (4 times) and the app caught
   every one. Full suite 300/300, 33/33 audits, restart 1/1 (`logs/bug125-full`).
-- **NOT RUN:** a real YouTube playlist in the background, by ear (owner).
+- **Owner-confirmed PASS** 2026-12-25: real YouTube in the background, next video and Pause.
 
 ### BUG-124 — Date picker cuts off the last week when the phone is sideways
 - Found 2026-12-25 (Claude Code, phone suite run with the Pixel 9a in landscape); low.
 - Device/build: Pixel 9a / Android 17 / SDK 37, 0.1.19-debug, GeckoView 162.0.20261218144139.
-- Status: **Open**. Older than BUG-123 and unrelated to it.
+- Status: **Verified/Closed** 2026-12-25 (device PASS). Not in daily 0.1.19. Older than BUG-123 and unrelated to it.
 - Repro: turn the phone sideways, open a page with a date field, tap the field, look at a month with five or more weeks.
 - Expected: every day can be tapped, by scrolling if needed.
 - Actual: the last week (25–31 October in the test) is hidden behind **Clear / Cancel / OK**.
@@ -55,12 +55,19 @@ gaps remain separately documented.
   (`logs/green-prompts`, `logs/date-again`; screenshot `logs/date-picker.png`, local only) and passes upright.
   Text size ruled out.
 - Affected: the date dialog in `ui/PagePromptDialog.kt`.
-- Workaround: hold the phone upright. Run the phone suite upright until this is fixed.
+- Root cause: Material's date dialog limits its height to the window, and the calendar inside did not scroll, so in a short
+  window its last rows were pushed under the buttons.
+- Fix (`tools/patches/BUG-124.py`, tests `BUG-124-tests.py`): the calendar area scrolls; the buttons stay in place.
+- Verification: device PASS (agent-observed, Pixel 9a debug) — the new test turns only the app sideways and opens every
+  picker. Before the fix 29 October had no visible area (`logs/bug124-red`); after it the class passes 20/20 upright and
+  sideways, and the server got the right dates (`logs/bug124-green`). Full suite 301/301,
+  33/33 audits, restart 1/1, profile unchanged (`logs/bug124-full`).
 
 ### BUG-123 — A page's own Share button does nothing (YouTube)
 - Found 2026-12-25 (owner: "you press the share button on youtube and it does nothing"); medium.
 - Device/build: Pixel 9a / Android 17 / SDK 37, 0.1.19 and 0.1.19-debug, GeckoView 162.0.20261218144139.
-- Status: **Fixed — awaiting verification** (owner: share a video to a real app). Not in daily 0.1.19.
+- Status: **Verified/Closed** 2026-12-25. **Owner-confirmed PASS** (debug, shared to a real app): "the share works". Not in
+  daily 0.1.19. Fix commit `872ee24`.
 - Repro: open a video on m.youtube.com, tap **Share** under the video.
 - Expected: Android's share sheet opens with the video's link.
 - Actual: nothing happens.

@@ -32,6 +32,11 @@ EXPECTED = {
     "pr-week": ("week", "2026-W45"),
     "pr-datetime": ("datetime", "2026-10-30T21:45"),
     "pr-color": ("color", "#12ab34"),
+    "prs-time": ("time", "empty"),
+    "prs-month": ("month", "2026-11"),
+    "prs-week": ("week", "2026-W45"),
+    "prs-datetime": ("datetime", "2026-10-30T21:45"),
+    "prs-color": ("color", "#12ab34"),
     "pr-file": ("file", "upload-fixture.txt|17|VH upload fixture"),
     "pr-file-cancel": ("file", "cancel"),
     "pr-files": ("file", "a.txt|5|first;b.txt|6|second"),
@@ -65,8 +70,9 @@ def main():
         seen = reports(run, case)
         check(run, bool(seen) and seen[-1] == value, f"{case}={seen[-1] if seen else 'no report'}")
 
-    dates = reports("pr-date", "date")
-    check("pr-date", dates[-2:] == ["2026-10-29", "empty"], f"date reports={dates}")
+    for run in ("pr-date", "prs-date"):  # prs: the app turned sideways (BUG-124)
+        dates = reports(run, "date")
+        check(run, dates[-2:] == ["2026-10-29", "empty"], f"date reports={dates}")
 
     unload = [r for r in rows if r["run"] == "pr-unload-next" and r["path"] == "/landing.html"]
     check("pr-unload", reports("pr-unload", "unload")[-1:] == ["armed"] and len(unload) == 1,

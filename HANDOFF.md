@@ -7,6 +7,13 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-25 evening — Claude Code: BUG-124 fixed; BUG-123/125 owner-confirmed; public-release decisions recorded**
+  (owner: "autoplay working ... it stays paused ... the share works. Next lets fix the open bug", and the release decisions
+  in §3). Same branch **`claude/multi-device-youtube-share-654bde`**: `846227f`, `872ee24`, **`2980c2e`** (BUG-125), then
+  a docs commit for the release plan and the BUG-124 commit that carries this note (latest app implementation). **Not
+  merged, nothing pushed.** Daily app still **0.1.19** on both phones. Open bugs: **none**. Next free **BUG-126**. Clean
+  tree after the commits. This supersedes the entries below.
+
 - **2026-12-25 later — Claude Code: BUG-125 fixed in debug, background tracks no longer miss the next-video wait** (owner
   handed over the previous session's report, which proposed this bug next). Same branch
   **`claude/multi-device-youtube-share-654bde`**: `846227f` (BUG-122), **`872ee24`** (BUG-123), then the BUG-125 commit
@@ -1037,6 +1044,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-25 evening:** Pixel 9a: debug app installed over (0.1.19-debug with BUG-124), profile unchanged, no `adb
+  reverse` mappings. Pixel 10 not used. The suite no longer needs the phone upright for the date picker.
+
 - **2026-12-25 later:** same two phones on USB. Pixel 9a: debug app installed over (0.1.19-debug with BUG-125), profile
   unchanged, 76 %, no `adb reverse` mappings. Pixel 10: status read only, nothing installed or driven.
 
@@ -1485,6 +1495,12 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-25, BUG-124:** the date dialog's calendar scrolls, so every day can be reached sideways. One line in
+  `ui/PagePromptDialog.kt`.
+- **2026-12-25, public release (owner decisions, nothing built):** no Google developer verification; an install guide and
+  a SHA-256 with every download; custom ROMs tap and install; the first public release, on the owner's MyVibesRadio I2P
+  site, is version 1.0. Plan, sources and open items: `docs/PUBLIC-RELEASE.md`; rule in AGENTS.md §15.
 
 - **2026-12-25, BUG-125:** `MediaPlayback.endedAsPause` starts the BUG-105 wait when a hidden page pauses itself within 1 s
   of its media's end, because Gecko may report the end only as a pause. Pauses the app asked for never count. Decision:
@@ -2706,6 +2722,15 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-25, BUG-124** (Pixel 9a, raw output in the worktree's `logs/`):
+  - **automated PASS:** `lintDebug testDebugUnitTest assembleDebug`, JVM 194/194; host 231/231; `npm test` 113 (112 pass,
+    1 skipped: no cached lists in the worktree); that check run separately on the main checkout's lists, 34/34.
+  - **device PASS (agent-observed):** sideways test failed before the fix (`bug124-red`), class 20/20 after
+    (`bug124-green`). Full suite 301/301, 33/33 audits, restart 1/1, profile unchanged (`bug124-full`).
+  - **owner-confirmed PASS (debug):** BUG-125 on real YouTube (autoplay in the background, Pause stays paused) and BUG-123
+    (share to a real app).
+  - **NOT RUN:** YouTube canary, self-traffic, release build and release audits.
 
 - **2026-12-25, BUG-125** (Pixel 9a, raw output in the worktree's `logs/`):
   - **automated PASS:** `lintDebug testDebugUnitTest assembleDebug`, JVM 194/194; host 231/231; `npm test` 113 (112 pass,
@@ -4637,6 +4662,8 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 5. Bugs
 
+- **2026-12-25 evening:** BUG-123, BUG-124 and BUG-125 Verified/Closed. Open: none. Next free **BUG-126**.
+
 - **2026-12-25 later:** **BUG-125** Fixed — awaiting verification (owner); engine cause, present since at least 159.0.1.
   BUG-123 Fixed — awaiting verification (`872ee24`). Open: **BUG-124** (low). Next free **BUG-126**.
 
@@ -4918,6 +4945,10 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 - **Engine gaps:** GAP-GK-1..6 (GAP-GK-6 new) — see Bug Tracker.
 
 ## 6. Blocked on owner
+
+- **2026-12-25 evening:** merge this branch into `main` (and push), and build signed daily **0.1.20** for both phones. The
+  BUG-123 and BUG-125 checks below are answered. For later: the open decisions in `docs/PUBLIC-RELEASE.md`, first the Play
+  services libraries.
 
 - **2026-12-25 later:** in the debug app on the Pixel 9a, play YouTube with autoplay on, lock the phone, and let two or
   three videos follow each other; also check that Pause on the media card stays paused (BUG-125). The BUG-123 share
@@ -5373,6 +5404,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-25 evening:** after the owner's go-ahead, merge and prepare daily 0.1.20: add the app's own licence and source
+address to **Licences & notices**, bump the version, then every release gate (self-traffic, YouTube canary, signed build,
+preflight). Accept: all gates pass, then install over 0.1.19 on each phone. This replaces the tasks below.
 
 **2026-12-25 later:** BUG-124: the date picker's last week must be reachable with the phone sideways. Reproduce:
 `PagePromptsTest#dateTimeAndColorPickersReturnExactInputValues` with the Pixel 9a in landscape. Accept: passes in both
@@ -6040,6 +6075,9 @@ and further media milestones remain open. BFCache/history
 without a network request needs explicit count/lifecycle coverage.
 
 ## 8. Safety notes
+
+- **2026-12-25 evening:** the sideways test turns only the app's own window; no phone setting was changed. Pixel 10 not
+  used. The site address of the public release is left out of the docs, because the repository is public.
 
 - **2026-12-25 later:** only the debug app on the Pixel 9a was installed over and driven, by the suite runner. Phone never
   locked or slept; the Pixel 10 was only read.

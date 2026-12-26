@@ -3,6 +3,8 @@ package com.voidhorizon.browser
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.SystemClock
 import android.view.MotionEvent
@@ -10,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -22,6 +25,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.voidhorizon.browser.browser.BrowserTab
@@ -189,10 +194,28 @@ class PagePromptsTest {
         awaitTitle(multi, "done multi red+green")
     }
 
-    @Test fun dateTimeAndColorPickersReturnExactInputValues() {
-        val date = open("date.html?run=pr-date")
+    private val sideways get() =
+        compose.activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    @Test fun dateTimeAndColorPickersReturnExactInputValues() = pickers("pr")
+
+    @Test fun bug124PickersWorkWithThePhoneSideways() {
+        val before = compose.activity.requestedOrientation
+        compose.runOnIdle { compose.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
+        try {
+            compose.waitUntil(10_000) { sideways }
+            pickers("prs")
+            assertTrue("The app turned back during the test", sideways)
+        } finally {
+            compose.runOnIdle { compose.activity.requestedOrientation = before }
+        }
+    }
+
+    private fun pickers(run: String) {
+        val date = open("date.html?run=$run-date")
         tapStage()
         awaitDialog("prompt_date")
+        if (sideways) compose.onNodeWithTag("prompt_date").performTouchInput { swipeUp() }
         // The month pager also composes the neighbouring months off screen; tap the visible 29.
         // Material 3 day cells carry a full description ("Thursday, October 29, 2026").
         val days = compose.onAllNodes(hasText("29", substring = true) and hasClickAction())
@@ -204,6 +227,10 @@ class PagePromptsTest {
             it.boundsInWindow.left >= 0f && it.boundsInWindow.right <= width && "October" in label(it)
         }
         assertTrue("A visible October 29 exists; width=$width found=${nodes.map { it.boundsInWindow to label(it) }}", visible >= 0)
+        val day = days[visible].fetchSemanticsNode().boundsInWindow
+        val ok = compose.onNodeWithTag("prompt_ok").fetchSemanticsNode().boundsInWindow
+        assertTrue("October 29 is whole and above the buttons; day=$day ok=$ok",
+            day.height >= 36 * compose.activity.resources.displayMetrics.density && day.bottom <= ok.top)
         days[visible].performClick()
         compose.onNodeWithTag("prompt_ok").performClick()
         awaitTitle(date, "done date 2026-10-29")
@@ -212,17 +239,18 @@ class PagePromptsTest {
         compose.onNodeWithTag("prompt_clear").performClick()
         awaitTitle(date, "done date empty")
 
-        val time = open("time.html?run=pr-time")
+        val time = open("time.html?run=$run-time")
         tapStage()
         awaitDialog("prompt_time")
+        compose.onNodeWithTag("prompt_ok").assertIsDisplayed()
         compose.onNodeWithTag("prompt_clear").performClick()
         awaitTitle(time, "done time empty")
 
         // Month, week and datetime-local open the matching dialog; values use the exact formats.
         listOf(
-            "month.html?run=pr-month" to "2026-11",
-            "week.html?run=pr-week" to "2026-W45",
-            "datetime.html?run=pr-datetime" to "2026-10-30T21:45",
+            "month.html?run=$run-month" to "2026-11",
+            "week.html?run=$run-week" to "2026-W45",
+            "datetime.html?run=$run-datetime" to "2026-10-30T21:45",
         ).forEach { (path, value) ->
             val tab = open(path)
             tapStage()
@@ -231,7 +259,7 @@ class PagePromptsTest {
             awaitTitle(tab, "done ${path.substringBefore('.')} $value")
         }
 
-        val color = open("color.html?run=pr-color")
+        val color = open("color.html?run=$run-color")
         tapStage()
         awaitDialog("prompt_color_hex")
         compose.onNodeWithTag("prompt_color_hex").performTextClearance()

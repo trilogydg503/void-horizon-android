@@ -269,7 +269,8 @@ private fun DateTimeDialog(request: Request.DateTime, prompts: PagePrompts) {
             },
             dismissButton = clear,
         ) {
-            Column(Modifier.testTag("prompt_date")) {
+            // BUG-124: a sideways window is too short for a whole month; the buttons stay in place.
+            Column(Modifier.testTag("prompt_date").verticalScroll(rememberScrollState())) {
                 Box(Modifier.padding(start = 24.dp, top = 16.dp)) { SiteLine(request.site) }
                 DatePicker(state = state)
             }

@@ -14,7 +14,7 @@ Before this slice, GeckoView answered every page prompt as **dismissed**, becaus
 | `prompt()` | Message, text field (default filled), **Cancel / OK** | Cancel (`null`) |
 | `<select>` | Choice list with groups, separators, disabled options | Cancel (unchanged) |
 | `<select multiple>` | Checkbox list, **OK** | Cancel |
-| date, month, week | Material date picker in the field's min/max range, **Clear / Cancel / OK** | Cancel |
+| date, month, week | Material date picker in the field's min/max range, **Clear / Cancel / OK**; the calendar scrolls when the phone is sideways (BUG-124) | Cancel |
 | time | Time picker (follows the phone's 12/24-hour setting), **Clear / Cancel / OK** | Cancel |
 | datetime-local | Date picker, **Next**, then time picker | Cancel |
 | colour | Palette, the page's suggested colours, `#rrggbb` field | Cancel |
