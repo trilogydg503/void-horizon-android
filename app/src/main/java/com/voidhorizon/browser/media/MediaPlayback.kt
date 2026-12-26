@@ -51,6 +51,8 @@ import android.media.session.MediaSession as PlatformSession
  * throttles or suspends a hidden page's timers, which stalls the page's own countdown.
  * Stop, Pause, unplugged headphones or lost audio focus end the wait and keep the page's
  * next track from sounding while the app stays hidden.
+ * BUG-125: Gecko may report a track's end only as a pause. A hidden page that pauses itself at the
+ * end of its media gets the same wait; a pause the app asked for never does.
  */
 class MediaPlayback(private val context: Context) {
 
@@ -68,6 +70,7 @@ class MediaPlayback(private val context: Context) {
     private var handoff = false
     private var handoffSession: GeckoSession? = null
     private var pausedAt = 0L
+    private var pauseSent = false
     private var declined: GeckoSession? = null
     private var declinedUntil = 0L
     private val wakeLock = context.getSystemService(PowerManager::class.java)
@@ -171,6 +174,7 @@ class MediaPlayback(private val context: Context) {
             control(session, mediaSession)
             if (!playing) positionNow()?.let { positions[session] = it } // advance from now, not from the report
             playing = true
+            pauseSent = false
             requestFocus()
             update()
         }
@@ -180,7 +184,7 @@ class MediaPlayback(private val context: Context) {
             positionNow()?.let { positions[session] = it } // keep where it paused
             pausedAt = SystemClock.elapsedRealtime()
             playing = false
-            update()
+            if (!endedAsPause()) update()
         }
 
         override fun onStop(session: GeckoSession, mediaSession: MediaSession) {
@@ -205,7 +209,7 @@ class MediaPlayback(private val context: Context) {
             } else {
                 positions.remove(session)
             }
-            if (session === owner) update()
+            if (session === owner && !endedAsPause()) update()
         }
 
         override fun onFullscreen(
@@ -264,7 +268,22 @@ class MediaPlayback(private val context: Context) {
     }
 
     private fun pause() {
-        if (handoff) decline() else gecko?.pause()
+        if (handoff) {
+            decline()
+        } else {
+            pauseSent = true
+            gecko?.pause()
+        }
+    }
+
+    /** BUG-125: starts the handoff when the last pause was a hidden page's own, at the end of its media. */
+    private fun endedAsPause(): Boolean {
+        if (gecko == null || playing || pauseSent || visible || !MediaPlaybackService.running) return false
+        val at = owner?.let { positions[it] } ?: return false
+        if (!MediaControls.pausedAtEnd(at.position, at.duration, SystemClock.elapsedRealtime() - pausedAt)) return false
+        Log.i(TAG, "handoff: end reported as a pause")
+        pageEnded()
+        return true
     }
 
     /** Page media stopped by itself or timed out; engine callbacks only, never the user's Stop. */
@@ -327,6 +346,7 @@ class MediaPlayback(private val context: Context) {
     private fun release() {
         endHandoff()
         playing = false
+        pauseSent = false
         owner = null
         gecko = null
         main.removeCallbacks(pausedTimeout)
@@ -365,10 +385,13 @@ class MediaPlayback(private val context: Context) {
                 hasFocus = true
                 session.notifySystemAudioFocusChange(MediaSession.SYSTEM_AUDIO_FOCUS_GAIN)
             }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ->
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                pauseSent = true
                 session.notifySystemAudioFocusChange(MediaSession.SYSTEM_AUDIO_FOCUS_TRANSIENT_LOSS)
+            }
             AudioManager.AUDIOFOCUS_LOSS -> {
                 hasFocus = false
+                pauseSent = true
                 session.notifySystemAudioFocusChange(MediaSession.SYSTEM_AUDIO_FOCUS_PERMANENT_LOSS)
             }
             // AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK: Android ducks the volume itself.

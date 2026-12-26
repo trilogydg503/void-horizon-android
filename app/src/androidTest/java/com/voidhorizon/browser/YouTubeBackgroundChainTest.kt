@@ -1,6 +1,7 @@
 package com.voidhorizon.browser
 
 import android.content.Intent
+import android.media.session.MediaController
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -54,11 +55,19 @@ class YouTubeBackgroundChainTest {
 
     @Test fun handoffExpiresWithoutANextTrack() = chain(run = "solo105")
 
+    /** The engine reports this track's end only as a pause, every time. */
+    @Test fun bug125AnEndReportedOnlyAsAPauseStillGetsTheNextTrack() = chain(run = "late105")
+
+    @Test fun bug125APageThatPausesMidTrackStaysPaused() = chain(run = "mid105")
+
+    @Test fun bug125AUserPauseNearTheEndIsNotAnEnding() = chain(run = "solo105", pauseNearEnd = true)
+
     private fun chain(
         idleGuard: Boolean = false,
         stop: Boolean = false,
         stopInHandoff: Boolean = false,
         returnInHandoff: Boolean = false,
+        pauseNearEnd: Boolean = false,
         run: String = if (idleGuard) "idle105" else "chain105",
     ) {
         compose.waitUntil(30_000) { app.engine().shield is ShieldStatus.Active }
@@ -89,6 +98,26 @@ class YouTubeBackgroundChainTest {
                 instrumentation.runOnMainSync {
                     assertTrue(!app.media().active && !MediaPlaybackService.running)
                     assertTrue(!tab.title.endsWith("playing2"))
+                }
+                return
+            }
+            if (pauseNearEnd) {
+                val card = MediaController(compose.activity, app.media().sessionToken)
+                waitFor(12_000) {
+                    val state = card.playbackState
+                    val near = state != null && app.media().playing &&
+                        state.position + SystemClock.elapsedRealtime() - state.lastPositionUpdateTime >= 59_150
+                    if (near) app.media().onNotificationAction(MediaPlaybackService.ACTION_PAUSE)
+                    near
+                }
+            }
+            if (pauseNearEnd || run == "mid105") {
+                waitFor(12_000) { tab.title.endsWith("paused1") }
+                SystemClock.sleep(4_000)
+                instrumentation.runOnMainSync {
+                    assertTrue("a pause was taken for an ending", app.media().active)
+                    assertTrue(!app.media().playing && MediaPlaybackService.running)
+                    assertTrue(tab.title.endsWith("paused1"))
                 }
                 return
             }

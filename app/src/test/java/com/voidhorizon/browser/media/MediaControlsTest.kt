@@ -74,6 +74,15 @@ class MediaControlsTest {
     }
 
     @Test
+    fun bug125APauseAtTheEndIsAnEnding() {
+        assertTrue(MediaControls.pausedAtEnd(59.831, 60.0, 0)) // the phone case
+        assertTrue(MediaControls.pausedAtEnd(60.0, 60.0, 50))
+        assertFalse(MediaControls.pausedAtEnd(57.0, 60.0, 0)) // paused mid-track
+        assertFalse(MediaControls.pausedAtEnd(60.0, 60.0, 3_001)) // paused earlier, reported now
+        assertFalse(MediaControls.pausedAtEnd(3_600.0, Double.POSITIVE_INFINITY, 0)) // live stream
+    }
+
+    @Test
     fun skipsStayInsideTheMedia() {
         assertEquals(30.0, MediaControls.skipTarget(20.0, forward = true, duration = 60.0), 1e-9)
         assertEquals(10.0, MediaControls.skipTarget(20.0, forward = false, duration = 60.0), 1e-9)

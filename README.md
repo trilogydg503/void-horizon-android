@@ -834,7 +834,8 @@ saved-profile hashes unchanged.
   page script keeps YouTube from pausing itself when the app is in the background.
   It also refreshes the site's independent idle guard at a natural background video
   end (BUG-105 candidate); it does not call Play or choose the next video. When hidden
-  media ends by itself on any site, the media card and service stay for up to 45 s so the
+  media ends by itself on any site (also when the engine reports the end only as a pause,
+  BUG-125, debug app only so far), the media card and service stay for up to 45 s so the
   page's own next track can start, and that page's timers keep running during the wait (it can
   briefly see itself as visible); Stop or Pause there ends the wait and keeps that next
   track silent while the app is hidden. Automated
