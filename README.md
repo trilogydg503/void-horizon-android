@@ -49,7 +49,6 @@ Follow [Setup](#setup-windows-11-powershell-no-admin) from inside that folder, t
 - [Privacy and network behaviour](#privacy-and-network-behaviour-current-build)
 - [Installing on another phone or tablet](INSTALL.md), [architecture](docs/ARCHITECTURE.md) and the
   [Bug Tracker](Bug%20Tracker.md)
-- [Public release plan](docs/PUBLIC-RELEASE.md): no APK is published yet; no Google developer verification
 - [License](#license): GPL-3.0-or-later
 
 "The owner" in these docs is the project's author. Commit IDs quoted before December 21, 2026 are from before the

@@ -578,11 +578,6 @@ rewrite history without the owner's explicit OK. Keep the real email, PC name, W
 serials, router model and private screenshots out of every tracked file and commit message; the only identity
 is `jass3n1337` with GitHub's no-reply address (section 3, rule 3).
 
-**Public APK (owner decision 2026-12-25):** no Google developer verification, in any form; do not propose it again.
-The first public release, on the owner's MyVibesRadio I2P site, is version **1.0**, with an install guide and a
-SHA-256 for every download. Plan and open items: `docs/PUBLIC-RELEASE.md`. Building, signing and publishing it stay
-human gates.
-
 Use focused `feat:`, `fix: BUG-00N ...`, `docs:` and `chore:` commits after
 verified milestones. Write multiline commit text to a temporary file in `.git`
 or use multiple `-m` arguments; no heredoc. Record fixing hashes in the next docs
