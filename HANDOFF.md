@@ -7,6 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-26 — Claude Code: daily 0.1.20 installed on both phones** (owner: "yes, install 0.1.20 on both phones"). Latest
+  app implementation is still `9d831a6`; `main` was pushed at `d315c87`, then the docs commit that carries this note. Open
+  bugs: none. Next free **BUG-126**. Clean tree after the commit. This supersedes the entries below.
+
 - **2026-12-25 night — Claude Code: merged, pushed, and daily 0.1.20 built and signed** (owner: "yes, merge, push, and build
   0.1.20"). `main` was fast-forwarded to `cf2e194` and pushed. Then **`9d831a6`** (latest app implementation: licence
   notice, version 0.1.20/21) and the docs commit that carries this note, merged and pushed the same way. **0.1.20 is not
@@ -1048,6 +1052,8 @@ Previous snapshot (2026-10-13, evening, Codex):
   are historical; audible private-media confirmation remains pending.
 
 ## 2. Device
+
+- **2026-12-26:** Pixel 9a and Pixel 10 (Android 17 / SDK 37): daily app **0.1.20/21**, installed over 0.1.19, profiles kept.
 
 - **2026-12-25 night:** Pixel 9a: debug app installed over (0.1.20-debug), profile unchanged; canary app data cleared; no
   `adb reverse` mappings. Pixel 10: not used.
@@ -2733,6 +2739,9 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-26, daily 0.1.20 on both phones:** install, matching hash, cold start, `Shield active` (Strict) and no crash:
+  **device PASS (agent-observed)**. Owner checks on the daily app **NOT RUN**.
 
 - **2026-12-25, 0.1.20:** every release gate PASS; commands and numbers in `docs/PERSONAL-APK.md`. Suite 301/301 with 33/33
   audits, YouTube canary 5/5, self-traffic 0 unapproved after attribution, preflight PASS, personal-detail scan of the APK
@@ -4961,6 +4970,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-26:** daily 0.1.20 on both phones: tabs and bookmarks still there, a YouTube playlist going on by itself in the
+  background, Share opening the share sheet. The install request below is done.
+
 - **2026-12-25 night:** go-ahead to install 0.1.20 over 0.1.19 on the Pixel 9a, then on the Pixel 10. Merge, push and build
   are done, so the request below is answered. For later: the open decisions in `docs/PUBLIC-RELEASE.md`.
 
@@ -5422,6 +5434,9 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-26:** record the owner's 0.1.20 checks. No open bug; after that the owner picks the next feature or an item from
+`docs/PUBLIC-RELEASE.md`. This replaces the tasks below.
 
 **2026-12-25 night:** after the owner's go-ahead, install 0.1.20 with `adb install -r` on each phone, one at a time. Accept:
 `Success`, first install time unchanged, installed SHA-256 equals the one in `docs/PERSONAL-APK.md`, `Shield active`, no

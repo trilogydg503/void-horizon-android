@@ -60,17 +60,17 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
-**2026-12-25 daily 0.1.20 built and signed, not installed yet** ([docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): brings the
+**2026-12-26 daily 0.1.20 installed on both phones, profiles kept** ([docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): brings the
 background play, Share and date picker fixes below to the daily app, and **Licences & notices** now names the app's own
 licence and source address.
 
-**2026-12-25 background play and date picker (BUG-125, BUG-124, debug app only so far):** the next video now follows
+**2026-12-25 background play and date picker (BUG-125, BUG-124, in daily 0.1.20):** the next video now follows
 reliably when the app is in the background (owner-confirmed), and the date picker's last week can be reached with the
-phone sideways. Not in daily 0.1.19.
+phone sideways.
 
-**2026-12-25 Share buttons on pages work (BUG-123, debug app only so far):** tapping **Share** on YouTube, or on any page
+**2026-12-25 Share buttons on pages work (BUG-123, in daily 0.1.20):** tapping **Share** on YouTube, or on any page
 that uses the browser's share function, now opens Android's share sheet with that page's link. Before, nothing
-happened. Not in daily 0.1.19. Details: [`docs/PAGE-PROMPTS.md`](docs/PAGE-PROMPTS.md).
+happened. Details: [`docs/PAGE-PROMPTS.md`](docs/PAGE-PROMPTS.md).
 
 **2026-12-25 several phones at once (BUG-122, tools only):** the device tools pick their phone by model, so both phones
 can stay plugged in. Debug and canary tools only use the test phone. See [Build, test, install](#build-test-install).
@@ -844,7 +844,7 @@ saved-profile hashes unchanged.
   It also refreshes the site's independent idle guard at a natural background video
   end (BUG-105 candidate); it does not call Play or choose the next video. When hidden
   media ends by itself on any site (also when the engine reports the end only as a pause,
-  BUG-125, debug app only so far), the media card and service stay for up to 45 s so the
+  BUG-125, in daily 0.1.20), the media card and service stay for up to 45 s so the
   page's own next track can start, and that page's timers keep running during the wait (it can
   briefly see itself as visible); Stop or Pause there ends the wait and keeps that next
   track silent while the app is hidden. Automated

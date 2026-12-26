@@ -37,7 +37,7 @@ Automation checks startup, Shield prevention, memory and traffic. Audible playba
 and real YouTube ad behavior retain their stated limits; automated fixture results
 do not prove what every live video or audio device will do.
 
-## Personal release 0.1.20 — 2026-12-25 (built and signed, not installed yet)
+## Personal release 0.1.20 — 2026-12-25 (installed over 0.1.19 on both phones, 2026-12-26)
 
 Owner: "yes, merge, push, and build 0.1.20" (2026-12-25). Built from **`9d831a6`**, versionCode **21**, with the existing
 personal key. Adds since 0.1.19: reliable next video in the background (BUG-125), Share buttons on pages (BUG-123), the date
@@ -62,7 +62,14 @@ preflight). R8 evidence: `logs/personal-release/r8-0.1.20/`.
   approved Mozilla settings hosts to it, as for 0.1.19. Attributed: **0 unapproved**. Delta 18,963,787 B in / 215,953 B
   out. PSS one sample: 768,566 KB / 5 processes (0.1.19: 763,316). Canary data cleared.
 - Background autoplay, Pause and Share: **owner-confirmed PASS** on the debug app, 2026-12-25.
-- **NOT RUN:** install and launch of 0.1.20 on either phone.
+- Installs, 2026-12-26 (owner: "yes, install 0.1.20 on both phones"; Android 17 / SDK 37, nothing playing before):
+  `adb install -r` **Success**, 0.1.20/21, installed APK SHA-256 equals the candidate, on both.
+  - Pixel 9a: firstInstallTime unchanged 2026-10-23 15:42:09. Launch **device PASS (agent-observed)**: 199 ms cold start,
+    `Shield active` with the saved Strict set (212,618 rules, YouTube ads on), nothing playing, no crash.
+  - Pixel 10: firstInstallTime unchanged 2026-12-16 17:17:24. Launch **device PASS (agent-observed)**: 179 ms cold start,
+    `Shield active` with the saved Strict set (211,922 rules, YouTube ads on), nothing playing, no crash.
+  - Logs: `first-launch-0.1.20.txt`, `pixel10-first-launch-0.1.20.txt` (ignored `logs/personal-release/`).
+- **NOT RUN:** owner checks on the daily app (tabs and bookmarks, background playback, Share), either phone.
 
 ## Personal release 0.1.19 — 2026-12-21 (installed over 0.1.18 on the Pixel 9a)
 
