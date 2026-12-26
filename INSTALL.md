@@ -6,7 +6,8 @@ first install, updates later on, and what to do when something goes wrong.
 
 Scope: your own devices only. Don't post the APK on a public link or share it
 with other people. Before any wider sharing, read the notes in
-[`docs/PERSONAL-APK.md`](docs/PERSONAL-APK.md) first.
+[`docs/PERSONAL-APK.md`](docs/PERSONAL-APK.md) first. The guide for other people comes with the public version 1.0:
+[`docs/PUBLIC-RELEASE.md`](docs/PUBLIC-RELEASE.md).
 
 ## What you are installing
 
