@@ -7,6 +7,10 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-26 later — Claude Code: daily 0.1.20 owner-confirmed PASS on both phones** ("all three checks pass on both
+  phones": tabs and bookmarks, YouTube playlist in the background, Share). Docs only; latest app implementation is still
+  `9d831a6`. Open bugs: none. Next free **BUG-126**. Clean tree after the docs commit that carries this note.
+
 - **2026-12-26 — Claude Code: daily 0.1.20 installed on both phones** (owner: "yes, install 0.1.20 on both phones"). Latest
   app implementation is still `9d831a6`; `main` was pushed at `d315c87`, then the docs commit that carries this note. Open
   bugs: none. Next free **BUG-126**. Clean tree after the commit. This supersedes the entries below.
@@ -4970,6 +4974,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-26 later:** the 0.1.20 checks below are answered (PASS). Open: what to do next, and the decisions in
+  `docs/PUBLIC-RELEASE.md`, first the Play services libraries.
+
 - **2026-12-26:** daily 0.1.20 on both phones: tabs and bookmarks still there, a YouTube playlist going on by itself in the
   background, Share opening the share sheet. The install request below is done.
 
@@ -5434,6 +5441,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-26 later:** the owner picks. Suggested: the Play services decision for the public 1.0. Compare keeping
+`play-services-fido` with a licence permission against excluding it; accept when the owner has both options with their
+effect on passkeys and, for exclusion, a debug-app test that no page can crash the app. This replaces the tasks below.
 
 **2026-12-26:** record the owner's 0.1.20 checks. No open bug; after that the owner picks the next feature or an item from
 `docs/PUBLIC-RELEASE.md`. This replaces the tasks below.

@@ -69,7 +69,8 @@ preflight). R8 evidence: `logs/personal-release/r8-0.1.20/`.
   - Pixel 10: firstInstallTime unchanged 2026-12-16 17:17:24. Launch **device PASS (agent-observed)**: 179 ms cold start,
     `Shield active` with the saved Strict set (211,922 rules, YouTube ads on), nothing playing, no crash.
   - Logs: `first-launch-0.1.20.txt`, `pixel10-first-launch-0.1.20.txt` (ignored `logs/personal-release/`).
-- **NOT RUN:** owner checks on the daily app (tabs and bookmarks, background playback, Share), either phone.
+- Owner checks on daily 0.1.20, both phones (tabs and bookmarks, YouTube playlist in the background, Share):
+  **owner-confirmed PASS** 2026-12-26 ("all three checks pass on both phones").
 
 ## Personal release 0.1.19 — 2026-12-21 (installed over 0.1.18 on the Pixel 9a)
 
