@@ -57,6 +57,17 @@ fun LicencesPanel(dismiss: () -> Unit) {
                 )
             }
             item {
+                SelectionContainer {
+                    Column(modifier = Modifier.fillMaxWidth().testTag("licences_app")) {
+                        Text(stringResource(R.string.licences_app), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(R.string.licences_source, stringResource(R.string.licences_app_url)),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+            item {
                 Text(
                     stringResource(R.string.licences_intro, notices.components.size),
                     style = MaterialTheme.typography.bodyMedium,

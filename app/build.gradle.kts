@@ -17,8 +17,8 @@ android {
         applicationId = "com.voidhorizon.browser"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "0.1.19"
+        versionCode = 21
+        versionName = "0.1.20"
         // The bundled engine version, compared by the tap-only engine update check.
         buildConfigField("String", "GECKOVIEW_VERSION", "\"${libs.versions.geckoview.get()}\"")
 

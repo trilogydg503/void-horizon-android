@@ -241,6 +241,8 @@
     <string name="permissions_startup_retry">Retry permission check</string>
     <string name="licences_open">Licences &amp; notices</string>
     <string name="licences_title">Licences and notices</string>
+    <string name="licences_app">VOID HORIZON is free software. You may use, share and change it under the GNU General Public License, version 3 or (at your option) any later version. It comes with no warranty.</string>
+    <string name="licences_app_url" translatable="false">https://github.com/trilogydg503/void-horizon-android</string>
     <string name="licences_intro">Third-party components in VOID HORIZON: %1$d. Each is listed by licence with its version and source. The licence texts are stored in the app; nothing here is loaded from the network.</string>
     <string name="licences_show_text">Licence text</string>
     <string name="licences_terms_at">Terms: %1$s (not included in the app)</string>

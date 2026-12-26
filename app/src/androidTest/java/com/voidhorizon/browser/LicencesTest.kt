@@ -2,8 +2,10 @@ package com.voidhorizon.browser
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -64,6 +66,10 @@ class LicencesTest {
         compose.runOnIdle { tabs.newTab()?.let { owned += it } }
         compose.onNodeWithTag("licences_open").performClick()
         compose.onNodeWithTag("licences_list").assertIsDisplayed()
+        // The app's own licence comes first, with the address of its source.
+        compose.onNodeWithTag("licences_app").assertIsDisplayed()
+        compose.onNodeWithText("GNU General Public License, version 3 or", substring = true).assertIsDisplayed()
+        compose.onNode(hasText("https://github.com/trilogydg503/void-horizon-android", substring = true)).assertIsDisplayed()
         snapshot("vh-licences.png")
         compose.onNodeWithTag("licences_list").performScrollToNode(hasTestTag("licence_GPL-3.0"))
         compose.onNodeWithTag("licence_text_GPL-3.0").performClick()
