@@ -8,8 +8,8 @@ milestone; commit it in a docs commit.
 ## 1. Snapshot
 
 - **2026-12-26, docs only — Claude Code: the 2026-12-25 public-release decisions are withdrawn** (owner: "I made a mistake
-  when I made this decision. I was in the wrong repo"). `ebaf033` is reverted; details in §3. Branch
-  `claude/i2p-privacy-docs-rollback-34622e`, not merged, not pushed. No app change: latest app implementation is still
+  when I made this decision. I was in the wrong repo"). `ebaf033` is reverted in `f8a0cca`; details in §3.
+  Merged into `main` and pushed with this note (owner: "Merge and push"). No app change: latest app implementation is still
   `9d831a6`, daily **0.1.20** on both phones. Phone not connected, so the device check is BLOCKED. Open bugs: none. Next
   free **BUG-126**. Clean tree after the commit that carries this note.
 
