@@ -65,12 +65,12 @@ needs a way to check on the phone itself, tried out before it is recommended.
 
 - [ ] Google Play services libraries: decide to exclude them or add a licence permission. They are proprietary and
       the GPL alone does not cover handing out an APK with them (`docs/THIRD-PARTY.md`). Removing them affects passkeys.
-- [ ] **Licences & notices** in the app names the app's own licence and the source address.
+- [x] **Licences & notices** in the app names the app's own licence and the source address (0.1.20).
 - [ ] The exact source commit of the APK is on GitHub before the APK is offered.
 - [ ] Decide on the signing key. Recommended: keep the current one, so the owner's phones update to 1.0 with their
       data kept. A new key could not install over the daily app.
 - [ ] Version 1.0 has a higher `versionCode` than the last daily build.
-- [ ] Check the APK itself for personal details (paths, account names), not only the source.
+- [ ] Check the APK itself for personal details (paths, account names), not only the source. 0.1.20 is clean; repeat for 1.0.
 - [ ] Current GeckoView, and every release gate in AGENTS.md and `docs/PERSONAL-APK.md`.
 - [ ] Decide how people hear about security updates. The app does not check for new versions of itself.
 - [ ] The file is about 220 MB, which is slow over I2P: offer a download that can be resumed.

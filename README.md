@@ -60,6 +60,10 @@ application IDs, profiles, signing keys or network settings.
 
 ## Current state — browser and release preflight
 
+**2026-12-25 daily 0.1.20 built and signed, not installed yet** ([docs/PERSONAL-APK.md](docs/PERSONAL-APK.md)): brings the
+background play, Share and date picker fixes below to the daily app, and **Licences & notices** now names the app's own
+licence and source address.
+
 **2026-12-25 background play and date picker (BUG-125, BUG-124, debug app only so far):** the next video now follows
 reliably when the app is in the background (owner-confirmed), and the date picker's last week can be reached with the
 phone sideways. Not in daily 0.1.19.

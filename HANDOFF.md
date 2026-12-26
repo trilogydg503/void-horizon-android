@@ -7,6 +7,11 @@ milestone; commit it in a docs commit.
 
 ## 1. Snapshot
 
+- **2026-12-25 night — Claude Code: merged, pushed, and daily 0.1.20 built and signed** (owner: "yes, merge, push, and build
+  0.1.20"). `main` was fast-forwarded to `cf2e194` and pushed. Then **`9d831a6`** (latest app implementation: licence
+  notice, version 0.1.20/21) and the docs commit that carries this note, merged and pushed the same way. **0.1.20 is not
+  installed on any phone**; both still run 0.1.19. Open bugs: none. Next free **BUG-126**. This supersedes the entries below.
+
 - **2026-12-25 evening — Claude Code: BUG-124 fixed; BUG-123/125 owner-confirmed; public-release decisions recorded**
   (owner: "autoplay working ... it stays paused ... the share works. Next lets fix the open bug", and the release decisions
   in §3). Same branch **`claude/multi-device-youtube-share-654bde`**: `846227f`, `872ee24`, **`2980c2e`** (BUG-125), then
@@ -1044,6 +1049,9 @@ Previous snapshot (2026-10-13, evening, Codex):
 
 ## 2. Device
 
+- **2026-12-25 night:** Pixel 9a: debug app installed over (0.1.20-debug), profile unchanged; canary app data cleared; no
+  `adb reverse` mappings. Pixel 10: not used.
+
 - **2026-12-25 evening:** Pixel 9a: debug app installed over (0.1.19-debug with BUG-124), profile unchanged, no `adb
   reverse` mappings. Pixel 10 not used. The suite no longer needs the phone upright for the date picker.
 
@@ -1495,6 +1503,9 @@ Previous snapshot (2026-10-13, evening, Codex):
   uninstalls this session.
 
 ## 3. What changed
+
+- **2026-12-25, 0.1.20:** the app's own licence (GPL-3.0-or-later) and source address come first in **Licences & notices**
+  (`ui/LicencesPanel.kt`, `strings.xml`).
 
 - **2026-12-25, BUG-124:** the date dialog's calendar scrolls, so every day can be reached sideways. One line in
   `ui/PagePromptDialog.kt`.
@@ -2722,6 +2733,10 @@ Previous milestones retained:
   results), `docs/THIRD-PARTY.md` (licences), README, ARCHITECTURE.
 
 ## 4. Verification
+
+- **2026-12-25, 0.1.20:** every release gate PASS; commands and numbers in `docs/PERSONAL-APK.md`. Suite 301/301 with 33/33
+  audits, YouTube canary 5/5, self-traffic 0 unapproved after attribution, preflight PASS, personal-detail scan of the APK
+  clean. **NOT RUN:** install and launch on a phone.
 
 - **2026-12-25, BUG-124** (Pixel 9a, raw output in the worktree's `logs/`):
   - **automated PASS:** `lintDebug testDebugUnitTest assembleDebug`, JVM 194/194; host 231/231; `npm test` 113 (112 pass,
@@ -4946,6 +4961,9 @@ Previous Shield milestone evidence (retained, not upgraded or all rerun):
 
 ## 6. Blocked on owner
 
+- **2026-12-25 night:** go-ahead to install 0.1.20 over 0.1.19 on the Pixel 9a, then on the Pixel 10. Merge, push and build
+  are done, so the request below is answered. For later: the open decisions in `docs/PUBLIC-RELEASE.md`.
+
 - **2026-12-25 evening:** merge this branch into `main` (and push), and build signed daily **0.1.20** for both phones. The
   BUG-123 and BUG-125 checks below are answered. For later: the open decisions in `docs/PUBLIC-RELEASE.md`, first the Play
   services libraries.
@@ -5404,6 +5422,10 @@ BUG-017 → owner-confirmed; fullscreen stays landscape until exit (accepted);
 tabs and bookmarks → owner-confirmed working.
 
 ## 7. Next task (default if no other priority is given)
+
+**2026-12-25 night:** after the owner's go-ahead, install 0.1.20 with `adb install -r` on each phone, one at a time. Accept:
+`Success`, first install time unchanged, installed SHA-256 equals the one in `docs/PERSONAL-APK.md`, `Shield active`, no
+crash; then the owner's own check. Add the rows to the `INSTALL.md` log. This replaces the tasks below.
 
 **2026-12-25 evening:** after the owner's go-ahead, merge and prepare daily 0.1.20: add the app's own licence and source
 address to **Licences & notices**, bump the version, then every release gate (self-traffic, YouTube canary, signed build,

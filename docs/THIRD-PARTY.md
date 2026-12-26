@@ -89,7 +89,7 @@ Play services app's traffic, not this app's UID).
   Only source is published. Before giving anyone an APK: its exact source commit must be on GitHub, and the
   proprietary Play services client libraries below need a decision (exclude them, or add a GPL section 7
   permission for them), because the GPL alone does not cover combining them in a distributed build.
-  The in-app **Licences & notices** screen does not name the app's own license yet.
+  The in-app **Licences & notices** screen names the app's own license and source address since 0.1.20.
 
 - **MPL-2.0** (GeckoView, Ghostery, polyfill): file-level copyleft. We ship
   these files unmodified; the notice must state the MPL-2.0 and where the
